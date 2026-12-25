@@ -30,7 +30,8 @@ impl Fishsticks {
         }
     }
 
-    /// Notes that go with the open scene, those of its own topic first.
+    /// Notes that go with the open scene. The main one comes first, then
+    /// those of the scene's own topic.
     fn scene_notes(&self) -> Vec<&'static Note> {
         let id = match &self.lab {
             Some(b) => LABS.iter().find(|l| l.title == b.title).map(|l| l.id),
@@ -47,7 +48,7 @@ impl Fishsticks {
         };
         let mut found: Vec<_> = notes().iter().filter(|n| n.scenes.iter().any(|s| s == id)).collect();
         let topic = self.topic();
-        found.sort_by_key(|n| Some(n.topic) != topic);
+        found.sort_by_key(|n| (n.main_in.iter().all(|s| s != id), Some(n.topic) != topic, n.scenes.len()));
         found
     }
 
@@ -72,7 +73,6 @@ pub fn entry(ui: &mut Ui, name: &str, inside: impl FnOnce(&mut Ui)) -> bool {
             let fill = if over { theme::PICKED.gamma_multiply(0.6) } else { egui::Color32::TRANSPARENT };
             egui::Frame::new().fill(fill).corner_radius(8).inner_margin(6).show(ui, |ui| {
                 ui.style_mut().interaction.selectable_labels = false;
-                ui.set_min_width(ui.available_width());
                 inside(ui);
             });
         })
@@ -85,13 +85,15 @@ fn title(ui: &mut Ui, n: &Note) {
     ui.add(egui::Label::new(RichText::new(&n.name).strong()).wrap());
 }
 
-/// The formulas of a scene, for the card that describes it.
+/// The formulas of a scene, for the card at its corner: the main one, or a few
+/// while the card is open.
 pub fn card(app: &mut Fishsticks, ui: &mut Ui) {
-    const MOST: usize = 3;
+    let most = if app.about { 3 } else { 1 };
     let found = app.scene_notes();
     let mut open = None;
-    for n in found.iter().take(MOST) {
+    for n in found.iter().take(most) {
         let name = &n.name;
+        // Only as wide as it needs to be, so that it hides little of the scene.
         if entry(ui, name, |ui| {
             ui.label(RichText::new(name).small().color(theme::SOFT_INK));
             formula::show(ui, &n.formulas[0], 14.0);
@@ -101,7 +103,10 @@ pub fn card(app: &mut Fishsticks, ui: &mut Ui) {
     }
     if let Some(name) = open {
         app.open_note(name);
-    } else if found.len() > MOST && ui.link(RichText::new("More in the notebook").small()).clicked() {
+    } else if app.about
+        && found.len() > most
+        && ui.link(RichText::new("More in the notebook").small()).clicked()
+    {
         app.notebook = Notebook { back: app.panel, ..Default::default() };
         app.panel = Some(Panel::Notebook);
     }
@@ -114,6 +119,7 @@ pub fn short(app: &mut Fishsticks, ui: &mut Ui, n: &Note) {
         ui,
         |ui| {
             open = entry(ui, &n.name, |ui| {
+                ui.set_min_width(ui.available_width());
                 title(ui, n);
                 for f in &n.formulas {
                     formula::show(ui, f, 15.0);
@@ -183,6 +189,7 @@ fn one(app: &mut Fishsticks, ui: &mut Ui, n: &'static Note, list: &str) {
     let mut scene = None;
     let top = ui.push_id(list, |ui| {
         entry(ui, &n.name, |ui| {
+            ui.set_min_width(ui.available_width());
             title(ui, n);
             let shown = if open { n.formulas.len() } else { 1 };
             for f in &n.formulas[..shown] {
@@ -254,6 +261,7 @@ mod tests {
             assert!(notes().iter().any(|n| n.scenes.iter().any(|s| s == id)), "no note goes with {id}");
         }
         for n in notes() {
+            assert!(n.main_in.iter().all(|s| n.scenes.contains(s)), "{}", n.name);
             for s in &n.scenes {
                 assert!(ids.contains(&s.as_str()), "{}: there is no scene {s}", n.name);
             }

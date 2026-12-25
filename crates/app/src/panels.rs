@@ -88,6 +88,8 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             if app.about && app.lesson.is_none() && !about.is_empty() {
                 let about = RichText::new(about).small().color(theme::SOFT_INK);
                 ui.add(egui::Label::new(about).wrap());
+            }
+            if app.lesson.is_none() {
                 crate::notebook::card(app, ui);
             }
             if app.lab.is_none() {
@@ -404,6 +406,7 @@ fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, verdicts: Vec<fs_laws::Verdic
             }
         };
         let opened = crate::notebook::entry(ui, v.law.name, |ui| {
+            ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
                 match colour {

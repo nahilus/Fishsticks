@@ -11,6 +11,7 @@ symbols = [
 ]
 holds = "Round bodies, and gravity that is not extreme"
 scenes = ["orbit", "drop"]
+main_in = ["orbit"]
 
 [[note]]
 name = "Free-fall acceleration"

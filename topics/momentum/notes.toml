@@ -35,6 +35,7 @@ symbols = [
 holds = "No net force from outside"
 laws = ["MOM-2"]
 scenes = ["drop", "bump", "spring", "astronauts"]
+main_in = ["bump", "drop"]
 
 [[note]]
 name = "Centre of mass"

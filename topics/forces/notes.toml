@@ -46,6 +46,7 @@ symbols = [
 ]
 holds = "Near the ground"
 scenes = ["stack", "skydiver"]
+main_in = ["stack"]
 
 [[note]]
 name = "Slope"

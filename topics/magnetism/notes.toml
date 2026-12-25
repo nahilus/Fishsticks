@@ -12,6 +12,7 @@ symbols = [
 ]
 holds = "All three measured by the same observer"
 scenes = ["field", "bottle"]
+main_in = ["bottle"]
 
 [[note]]
 name = "A magnetic force does no work"

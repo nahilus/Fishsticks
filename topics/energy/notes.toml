@@ -12,6 +12,7 @@ symbols = [
 ]
 holds = "The first form is for a steady force"
 scenes = ["towed", "belt"]
+main_in = ["towed"]
 
 [[note]]
 name = "Kinetic energy"
@@ -61,6 +62,7 @@ symbols = [
 ]
 holds = "The stretch is not too large"
 scenes = ["spring", "towed", "bouncing"]
+main_in = ["bouncing"]
 
 [[note]]
 name = "Energy balance"
@@ -111,6 +113,7 @@ symbols = [
 holds = "The surfaces slide"
 laws = ["ENE-5"]
 scenes = ["belt", "slope"]
+main_in = ["belt"]
 
 [[note]]
 name = "Power"
