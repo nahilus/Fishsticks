@@ -25,7 +25,15 @@ const SCRIPTS: &[(&str, &str)] = scripts![
     "twins",
     "lightning",
     "crash",
-    "field"
+    "field",
+    "ship",
+    "two-balls",
+    "astronauts",
+    "towed",
+    "bouncing",
+    "disc-and-hoop",
+    "skaters",
+    "beams"
 ];
 
 fn assert_same_scene(name: &str, a: &Scene, b: &Scene) {
@@ -249,6 +257,8 @@ fn the_documented_commands_work() {
         panic!()
     };
     assert_eq!((id.as_str(), system.ids().len(), observer), ("MOM-2", 2, Observer::at(Id(2))));
+    let r = run("create ball at -r(ball1) -v -v(ball1) -m 1 kg -r 1 m").echo;
+    assert!(r.starts_with("create ball ball2 at (-1, -1, -0) m @ Truck -v (-3, -4, -0) m/s @ Truck"), "{r}");
     assert_eq!(run("run 10 s").act, Act::Run(10_000));
     assert_eq!(run("run 5 steps").act, Act::Run(5));
 }
@@ -395,6 +405,14 @@ fn a_script_runs_and_reports_the_line_of_a_mistake() {
     assert_eq!(e.line, 6);
     assert!(read_script("run 2e6 steps").is_err());
     assert!(read_script("undo").is_err());
+}
+
+#[test]
+fn loops_cannot_be_nested_without_end() {
+    let (mut c, mut s) = console();
+    let e = c.execute(&mut s, &("for i in 1: ".repeat(5000) + "settle")).unwrap_err();
+    assert!(e.message.contains("Too many loops"));
+    c.execute(&mut s, &("for i in 1: ".repeat(8) + "settle")).unwrap();
 }
 
 #[test]

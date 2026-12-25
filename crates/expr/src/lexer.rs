@@ -54,7 +54,7 @@ fn in_word(c: char) -> bool {
 
 /// Split text into words, numbers and signs. A `#` starts a comment. With
 /// `flags`, a minus after a space and right before a letter starts an option,
-/// unless it is inside brackets or follows another sign.
+/// unless it is inside brackets or a value is due.
 pub fn words(text: &str, flags: bool) -> Result<Vec<Token>, Error> {
     let mut out: Vec<Token> = vec![];
     let mut depth = 0usize;
@@ -105,8 +105,14 @@ pub fn words(text: &str, flags: bool) -> Result<Vec<Token>, Error> {
                 return Err(Error::new(format!("{c} has no meaning here."), start..start + c.len_utf8()));
             }
             at += c.len_utf8();
-            let after_sign = out.last().is_some_and(|t| matches!(t.kind, TokenKind::Symbol(s) if s != ')'));
-            if flags && sign == '-' && depth == 0 && spaced && !after_sign && next.is_some_and(begins_word) {
+            // A value must follow these, so a minus after them belongs to it.
+            let negates = out.last().is_some_and(|t| match &t.kind {
+                TokenKind::Symbol(s) => *s != ')',
+                TokenKind::Word(w) => ["at", "to", "in", "from", "uniform"].contains(&w.as_str()),
+                TokenKind::Flag(_) => text[end_of(at, in_word)..].starts_with('('),
+                _ => false,
+            });
+            if flags && sign == '-' && depth == 0 && spaced && !negates && next.is_some_and(begins_word) {
                 at = end_of(at, in_word);
                 TokenKind::Flag(text[start + c.len_utf8()..at].into())
             } else {

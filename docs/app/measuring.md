@@ -22,7 +22,7 @@ One small language drives arrows, plots and commands. Units and vectors are chec
 | `system`, `system(a, b)`, `everything`, `cm(a, b)` | The chosen system, another one, every body, a centre of mass |
 | `@ turning(platform)` | Axes that turn with a body |
 | `(3, 4) m/s`, `v.x`, `abs(v)`, `dot`, `cross`, `unit`, `turn(v, 30 deg)` | Vectors |
-| `sqrt sin cos tan asin acos atan atan2 exp ln min max mod rem floor` | Functions |
+| `sqrt cbrt sin cos tan asin acos atan atan2 exp ln min max mod rem floor` | Functions |
 | `G c h e kB pi` | Constants, as the scene has them |
 
 Where the usual notation could be read two ways, the language asks instead of guessing:

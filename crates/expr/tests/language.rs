@@ -104,6 +104,7 @@ fn units_multiply_as_dimensions_do() {
     same("3 s⁻¹", "3 Hz");
     same("(3, 4) m/s", "(3 m/s, 4 m/s)");
     same("sqrt(9 m^2)", "3 m");
+    same("cbrt(8 m^3)", "2 m");
     same("(8 m^3)^(1/3)", "2 m");
     assert_eq!(value("6 N/m").dim, Unit::named("N").unwrap().dim.times(value("1 m").dim, -1).unwrap());
     // With spaces, m is the selected ball's mass.
@@ -170,6 +171,7 @@ fn nonsense_is_refused_with_a_reason() {
         ("K(cm(Ball))", "only a point"),
         ("K(Truck)", "no mass"),
         ("2 m^2.5", "whole number"),
+        ("cbrt(8 m^2)", "no cube root"),
         ("(1 m)^0.5", "cannot be raised"),
         ("", "missing"),
         ("3 +", "missing"),

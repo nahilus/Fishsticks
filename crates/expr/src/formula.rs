@@ -108,6 +108,7 @@ table! {
 table! {
     Function {
         Sqrt = "sqrt",
+        Cbrt = "cbrt",
         Abs = "abs",
         Sin = "sin",
         Cos = "cos",

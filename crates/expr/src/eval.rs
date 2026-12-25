@@ -400,6 +400,15 @@ fn call(f: Function, args: &[Value]) -> Result<Value, String> {
             let dim = a.dim.power(0.5).ok_or_else(|| format!("{} has no square root.", a.dim))?;
             Ok(Value::number(number(a)?.sqrt(), dim))
         }
+        F::Cbrt => {
+            let whole = a.dim.0.iter().all(|n| n % 3 == 0);
+            let dim = Dim(a.dim.0.map(|n| n / 3));
+            if whole {
+                Ok(Value::number(math::cbrt(number(a)?), dim))
+            } else {
+                Err(format!("{} has no cube root.", a.dim))
+            }
+        }
         F::Abs => Ok(Value::number(a.size(), a.dim)),
         F::Sin => of_plain(math::sin),
         F::Cos => of_plain(math::cos),

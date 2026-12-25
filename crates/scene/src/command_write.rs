@@ -102,9 +102,9 @@ impl Writer {
     /// Everything in the order it was made, since that order gives the ids.
     fn things(&mut self, w: &World) -> Result<(), String> {
         let there: BTreeSet<Id> = w.anchors().collect();
-        let last = there.last().map_or(0, |id| id.0);
+        let places = w.places() as u32;
         let mut n = 1;
-        while n <= last {
+        while n < places {
             let id = Id(n);
             n += 1;
             if !there.contains(&id) {

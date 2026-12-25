@@ -126,6 +126,13 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
 
 /// Most commands one `for` may carry out, loops inside it included.
 const MOST_REPEATS: usize = 2000;
+/// Most loops inside one another.
+const MOST_NESTED: usize = 8;
+
+struct Budget {
+    commands: usize,
+    loops: usize,
+}
 
 /// What a person at the command line has set up around the scene.
 #[derive(Clone, Debug, Default)]
@@ -139,11 +146,11 @@ pub struct Console {
 impl Console {
     /// Carry out one command. On an error nothing has changed.
     pub fn execute(&mut self, scene: &mut Scene, text: &str) -> Result<Reply, Error> {
-        let mut left = MOST_REPEATS;
+        let mut left = Budget { commands: MOST_REPEATS, loops: MOST_NESTED };
         self.one(scene, text, &mut left)
     }
 
-    fn one(&mut self, scene: &mut Scene, text: &str, left: &mut usize) -> Out<Reply> {
+    fn one(&mut self, scene: &mut Scene, text: &str, left: &mut Budget) -> Out<Reply> {
         let tokens = words(text, true)?;
         let Some(first) = tokens.first() else {
             return Ok(Reply { echo: String::new(), act: Act::Nothing });
@@ -153,7 +160,12 @@ impl Console {
             _ => return Err(Error::new("A command starts with a word, such as create.", first.span.clone())),
         };
         if verb == "for" {
-            return self.repeat(scene, text, left);
+            let deeper = left.loops.checked_sub(1);
+            left.loops =
+                deeper.ok_or_else(|| Error::new("Too many loops inside one another.", first.span.clone()))?;
+            let done = self.repeat(scene, text, left);
+            left.loops += 1;
+            return done;
         }
         let mut line = Line::new(text, scene, &self.variables, self.selected, self.here)?;
         line.words.advance();
@@ -215,7 +227,7 @@ impl Console {
     }
 
     /// `for i in 1 to 5: command`, or `for y in -10, 10: command`.
-    fn repeat(&mut self, scene: &mut Scene, text: &str, left: &mut usize) -> Out<Reply> {
+    fn repeat(&mut self, scene: &mut Scene, text: &str, left: &mut Budget) -> Out<Reply> {
         let mut line = Line::new(text, scene, &self.variables, self.selected, self.here)?;
         line.words.advance();
         let name = variable_name(&mut line)?;
@@ -228,7 +240,7 @@ impl Console {
             let last = line.words.formula()?;
             for i in line.whole(&first)?..=line.whole(&last)? {
                 values.push(Value::number(i as f64, fs_expr::Dim::NONE));
-                if values.len() > *left {
+                if values.len() > left.commands {
                     let text = format!("A loop may carry out {MOST_REPEATS} commands at most.");
                     return Err(Error::new(text, first.span().start..last.span().end));
                 }
@@ -246,11 +258,11 @@ impl Console {
         let (old_scene, old_console) = (scene.clone(), self.clone());
         let mut replies = vec![];
         for v in values {
-            let round = left.checked_sub(1).ok_or_else(|| {
+            let round = left.commands.checked_sub(1).ok_or_else(|| {
                 Error::new(format!("A loop may carry out {MOST_REPEATS} commands at most."), 0..start)
             });
             let done = round.and_then(|n| {
-                *left = n;
+                left.commands = n;
                 self.variables.insert(name.clone(), v);
                 self.one(scene, &text[start..], left).map_err(|e| {
                     let message = format!("{} (with {name} = {v})", e.message);

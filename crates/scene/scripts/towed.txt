@@ -1,0 +1,14 @@
+scene "Work depends on who measures it" -chapter 7 -step 1 ms
+about "Seen from above, on ice. A truck tows a sled with a spring. From the ice, the truck does work on the \
+    spring and sled. From the truck, its hook never moves, so it does none."
+
+# On ice, nothing else pushes.
+create observer Ice at (0, 0) m @ Start
+create observer Truck at (0, 0) m @ Ice -v (3, 0) m/s @ Ice
+create ball Sled at (-3, 0) m @ Ice -m 10 kg -r 40 cm
+spring Sled to Truck -k 40 N/m -rest 3 m
+
+for i in -4 to 12: decorate post at (3*i, -1.5) m @ Ice -height 0 m
+view Ice -centre (3, 0) m -height 9 m
+observers Ice, Truck, Sled
+trace Sled
