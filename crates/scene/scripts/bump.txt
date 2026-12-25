@@ -1,0 +1,12 @@
+scene "A bump that makes heat" -chapter 9 -step 1 ms
+about "The balls part at half the speed they met. Momentum is the same before and after. Some motion has \
+    become heat, and every observer finds the same amount."
+
+create ball Red at (-4, 0) m @ Start -v (3, 0) m/s @ Start -m 2 kg -r 40 cm
+create ball Blue at (1.5, 0) m @ Start -v (-1, 0) m/s @ Start -m 1 kg -r 30 cm
+contact -bounce 0.5 -stick 0 -slide 0
+
+view Start -centre (0.5, 0) m -height 6.5 m
+observers Start, Red, Blue
+trace Red, Blue
+speed 0.5

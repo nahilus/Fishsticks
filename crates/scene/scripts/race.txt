@@ -1,0 +1,21 @@
+scene "Ball, disc and hoop, rolling" -chapter 10 -step 1 ms
+about "All start two metres apart. The more of its mass is at the rim, the more of its energy a body must \
+    put into turning, and the slower it rolls down."
+
+create earth
+# A hill falling to the right, ending in flat ground.
+let tilt = -12 deg
+let up = turn((0, 1), tilt)
+let down = turn((1, 0), tilt)
+floor on Ground -normal up -bounce 0 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0 -stick 0.6 -slide 0.5
+
+create ball Ball at up*(0.5 m) - down*(14 m) @ Ground -m 1 kg -r 0.5 m
+create disk Disc at up*(0.5 m) - down*(16 m) @ Ground -m 1 kg -r 0.5 m
+create hoop Hoop at up*(0.5 m) - down*(18 m) @ Ground -m 1 kg -r 0.5 m
+gravity
+settle
+
+view Ground -centre (-8, 1.6) m -height 13.5 m
+observers Ground, Ball, Disc, Hoop
+trace Ball, Disc, Hoop
