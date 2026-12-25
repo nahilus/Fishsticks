@@ -29,7 +29,7 @@ fn it_follows_the_processor_until_chaos_parts_them() {
     let Some(gpu) = Gpu::for_test() else { return };
     let mut gas = gas(2000, Speeds::Settled);
     let crowd = Crowd::new(&gpu.device, &gpu.queue, &gas);
-    run(&gpu, &crowd, 100);
+    run(gpu, &crowd, 100);
     gas.run(100);
     let (unit, _) = crowd.units();
     let places = gpu.read::<[i32; 2]>(crowd.places());
@@ -47,12 +47,12 @@ fn it_runs_backwards_to_the_same_bits() {
     let Some(gpu) = Gpu::for_test() else { return };
     let crowd = Crowd::new(&gpu.device, &gpu.queue, &gas(2000, Speeds::Settled));
     let start = gpu.read::<[i32; 2]>(crowd.places());
-    run(&gpu, &crowd, 1000);
+    run(gpu, &crowd, 1000);
     let there = gpu.read::<[i32; 2]>(crowd.places());
     assert_ne!(there, start);
     let back: Vec<[i32; 2]> = gpu.read::<[i32; 2]>(crowd.momenta()).iter().map(|p| p.map(|x| -x)).collect();
     gpu.queue.write_buffer(crowd.momenta(), 0, bytemuck::cast_slice(&back));
-    run(&gpu, &crowd, 1000);
+    run(gpu, &crowd, 1000);
     assert_eq!(gpu.read::<[i32; 2]>(crowd.places()), start);
 }
 
@@ -62,10 +62,10 @@ fn it_keeps_energy_and_finds_the_spread_of_speeds() {
     let gas = gas(20_000, Speeds::Alike);
     let total = gas.kinetic(V3::ZERO) + gas.potential();
     let crowd = Crowd::new(&gpu.device, &gpu.queue, &gas);
-    run(&gpu, &crowd, 6000);
+    run(gpu, &crowd, 6000);
     // KIN-3: at first all have the mean energy. Later the share above x times
     // the mean is e^(−x) in the plane.
-    let mean = kinetic(&gpu, &crowd) / crowd.len() as f64;
+    let mean = kinetic(gpu, &crowd) / crowd.len() as f64;
     let each = gpu.read::<[i32; 2]>(crowd.momenta());
     for x in [0.25, 0.5, 1.0, 2.0, 3.0] {
         let above = each.iter().filter(|&&p| crowd.kinetic(p) > x * mean).count() as f64 / each.len() as f64;
@@ -90,6 +90,6 @@ fn it_keeps_momentum_to_the_last_digit() {
     let crowd = Crowd::new(&gpu.device, &gpu.queue, &gas);
     let along = || gpu.read::<[i32; 2]>(crowd.momenta()).iter().map(|p| i64::from(p[0])).sum::<i64>();
     let before = along();
-    run(&gpu, &crowd, 500);
+    run(gpu, &crowd, 500);
     assert_eq!(along(), before);
 }

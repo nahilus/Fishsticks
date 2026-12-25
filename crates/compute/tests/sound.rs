@@ -43,7 +43,7 @@ fn the_shader_agrees_with_the_processor() {
         let mut sheet = Sheet::new(room.clone(), 120);
         let mut sound = Sound::new(&gpu.device, &room, 120);
         assert_eq!(sound.step_size(), sheet.step_size());
-        run(&gpu, &mut sound, &room, 301);
+        run(gpu, &mut sound, &room, 301);
         (0..301).for_each(|_| sheet.step());
         let psi = gpu.read::<f32>(sound.psi());
         assert_eq!(psi.len(), sheet.psi().len());
@@ -59,12 +59,12 @@ fn starting_again_gives_the_same() {
     let Some(gpu) = Gpu::for_test() else { return };
     let room = room();
     let mut sound = Sound::new(&gpu.device, &room, 120);
-    run(&gpu, &mut sound, &room, 100);
+    run(gpu, &mut sound, &room, 100);
     let first = gpu.read::<f32>(sound.psi());
     let mut encoder = gpu.device.create_command_encoder(&Default::default());
     sound.restart(&mut encoder);
     gpu.queue.submit([encoder.finish()]);
-    run(&gpu, &mut sound, &room, 100);
+    run(gpu, &mut sound, &room, 100);
     assert_eq!(first, gpu.read::<f32>(sound.psi()));
 }
 
@@ -78,7 +78,7 @@ fn a_finer_grid_comes_to_the_same_sound() {
     let mut coarse = Sheet::new(room.clone(), 120);
     let mut fine = Sound::new(&gpu.device, &room, 480);
     (0..200).for_each(|_| coarse.step());
-    run(&gpu, &mut fine, &room, 800);
+    run(gpu, &mut fine, &room, 800);
     let psi = gpu.read::<f32>(fine.psi());
     let mut off = 0.0f64;
     for j in 0..80 {

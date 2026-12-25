@@ -19,5 +19,5 @@ The gas shader, `gas.wgsl`, is described in [gas.md](gas.md).
 - **Shaders use 32-bit numbers** and may differ in the last digits between machines, so nothing that must replay exactly may depend on them.
 - **Drawing reads the buffers directly.** In the app, the paint callback's `prepare` has the device, queue and encoder: run the kernels there.
 - A pass may hold many runs. Each sees what the one before wrote.
-- Tests start with `Gpu::for_test()`. Without a graphics card they say `SKIPPED`; with `FISHSTICKS_GPU=1`, as on the build server, that is a failure.
+- Tests start with `Gpu::for_test()`. Without a graphics card they say `SKIPPED`; with `FISHSTICKS_GPU=1`, as on the build server, that is a failure. Tests in one file share one device, because starting several side by side can crash the Vulkan loader.
 - `gpu.is_software()` means the shader ran on the processor. The results count; the speed does not.
