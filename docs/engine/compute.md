@@ -11,6 +11,8 @@
 | `Gpu::open()` | A device without a window, on desktop, for tests and speed measurements |
 | `gpu.read(buffer)` | Copies back and waits. For tests, not for every frame |
 
+The gas shader, `gas.wgsl`, is described in [gas.md](gas.md).
+
 ## Rules
 
 - **The processor's version is the reference.** It uses 64-bit numbers and gives the same bits everywhere. The shader is tested against it.

@@ -5,6 +5,9 @@
                     repeatable random numbers
       sims/
         bodies/     bodies, forces, joints, impacts, books, worldlines (2D)
+        fluids/     floating, pipes, flowing liquid
+        heat/       conduction, engines
+        particles/  gases made of molecules
         fields/     charges, currents, metal, induction, light on a grid (3D)
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
@@ -16,7 +19,7 @@
     topics/         one folder per textbook chapter, with its lessons
     tools/          replay: desktop and WebAssembly give the same bits
 
-Later stages add `sims/particles`, `sims/circuits` and `sims/rays`.
+Later stages add `sims/circuits` and `sims/rays`.
 
 ## Who may depend on whom
 

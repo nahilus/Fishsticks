@@ -13,4 +13,4 @@ Book chapter 14.
 
 - The buoyant force has a reaction: the fluid is pushed down, and a scale under the tank reads it. `MOM-2` for the whole tank tests this.
 - Speeds in `FLU-4` are relative to an observer for whom the flow is steady. Bernoulli fails for others, and the app says why.
-- Formula-based flow comes first. A particle fluid must reproduce `FLU-1` to `FLU-4` before it is used in lessons.
+- How each is computed is in [heat-and-fluids.md](../engine/heat-and-fluids.md).
