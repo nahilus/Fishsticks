@@ -4,6 +4,8 @@
 mod app;
 mod camera;
 mod canvas;
+mod console;
+mod files;
 mod format;
 mod learn;
 mod make;
@@ -17,6 +19,7 @@ use app::Fishsticks;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    // The name of a scene, or a saved file.
     let scene = std::env::args().nth(1);
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
@@ -42,7 +45,7 @@ fn main() {
         let canvas = document.get_element_by_id("fishsticks").expect("the canvas");
         let canvas = canvas.dyn_into::<web_sys::HtmlCanvasElement>().expect("a canvas");
         let note = document.get_element_by_id("note");
-        // The part of the address after # names a scene.
+        // The part of the address after # names a scene or holds one.
         let scene = window.location().hash().ok().map(|h| h.trim_start_matches('#').to_owned());
         let runner = eframe::WebRunner::new();
         let start = runner.start(

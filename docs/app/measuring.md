@@ -39,7 +39,7 @@ The code is the crate `fs-expr`, which knows the language, and `fs_scene::comman
 
 - **Forces:** each force on a body, by cause and by the other body. Fictitious ones dashed.
 - **Energy:** the terms of Eq. 8.2 for the chosen system, with numerical error on its own line.
-- **Solver:** the same scene under different methods and step sizes.
+- **Solver** (planned): the same scene under different methods and step sizes.
 - **Approximations:** each one in use, what it replaces and its error now.
 
 ## Law panel

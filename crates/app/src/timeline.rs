@@ -74,9 +74,10 @@ fn bar(app: &mut Fishsticks, ui: &mut Ui) {
     let x = |step: f64| middle.x + (half * squeeze(step - now, near)) as f32;
 
     let soft = Color32::from_rgb(0x4A, 0x59, 0x53);
-    paint.line_segment([Pos2::new(x(0.0), line), Pos2::new(x(1e18), line)], Stroke::new(3.0, soft));
+    let first = s.first() as f64;
+    paint.line_segment([Pos2::new(x(first), line), Pos2::new(x(1e18), line)], Stroke::new(3.0, soft));
     paint.line_segment(
-        [Pos2::new(x(0.0), line), Pos2::new(x(s.head() as f64), line)],
+        [Pos2::new(x(first), line), Pos2::new(x(s.head() as f64), line)],
         Stroke::new(3.0, theme::GREEN),
     );
 
@@ -86,9 +87,9 @@ fn bar(app: &mut Fishsticks, ui: &mut Ui) {
     let small = FontId::proportional(10.5);
     for power in 0..6 {
         let gap = ten * fs_core::math::pow(10.0, f64::from(power));
-        let first = ((now * h / gap).round() - 6.0).max(0.0);
+        let from = ((now * h / gap).round() - 6.0).max((first * h / gap).ceil());
         for k in 0..13 {
-            let t = (first + f64::from(k)) * gap;
+            let t = (from + f64::from(k)) * gap;
             let px = x(t / h);
             if taken.iter().any(|p| (p - px).abs() < 58.0) || !rect.shrink(20.0).x_range().contains(px) {
                 continue;

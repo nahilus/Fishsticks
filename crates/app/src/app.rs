@@ -2,6 +2,8 @@
 
 use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
+use crate::console::{Arrow, CommandLine};
+use crate::files::{self, Files};
 use crate::learn::Running;
 use crate::make::{Grip, Tool, covers, rubber};
 use crate::sight::Eye;
@@ -48,6 +50,17 @@ pub struct Fishsticks {
     pub grip: Option<Grip>,
     pub panel: Option<Panel>,
     pub lesson: Option<Running>,
+    pub line: CommandLine,
+    pub files: Files,
+    /// Something the person should know, until they close it.
+    pub notice: Option<String>,
+    /// What is typed in the plot panel, and what is wrong with it.
+    pub formula: String,
+    pub formula_wrong: Option<String>,
+    /// Arrows asked for by formula.
+    pub arrows: Vec<Arrow>,
+    /// Where the pointer last was, for the camera's observer.
+    pub pointer: Option<V3>,
     pub open_law: Option<&'static str>,
     /// The camera still has to be fitted to the scene, once the size is known.
     fit: Option<(V3, f64)>,
@@ -93,19 +106,50 @@ impl Fishsticks {
             grip: None,
             panel: Some(Panel::Laws),
             lesson: None,
+            line: Default::default(),
+            files: Default::default(),
+            notice: None,
+            formula: String::new(),
+            formula_wrong: None,
+            arrows: vec![],
+            pointer: None,
             open_law: None,
             fit: None,
             held: None,
             last_frame: None,
         };
         app.open((first.build)());
+        if let Some(name) = scene.filter(|s| preset(s).is_none() && !s.is_empty()) {
+            app.open_named(name);
+        }
         app
+    }
+
+    /// What came after `#` in the address, or on the command line.
+    fn open_named(&mut self, name: &str) {
+        if let Some(script) = files::unpack(name) {
+            return self.open_script(&script);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        match std::fs::read_to_string(name) {
+            Ok(script) => self.open_script(&script),
+            Err(e) => self.notice = Some(format!("{name} could not be opened: {e}")),
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.notice = Some("The scene in this link could not be read.".into());
+        }
+    }
+
+    pub fn frame(&mut self, centre: V3, height: f64) {
+        self.fit = Some((centre, height));
     }
 
     pub fn open(&mut self, scene: Scene) {
         self.camera.observer = scene.view.clone();
-        self.fit = Some((scene.centre, scene.height));
+        self.frame(scene.centre, scene.height);
         self.selected.clear();
+        self.arrows.clear();
         (self.tool, self.grip) = (Tool::Select, None);
         self.shown.scales = Default::default();
         self.session = Session::new(scene);
@@ -165,6 +209,11 @@ impl Fishsticks {
         if pressed(Key::Space) {
             self.session.playing = !self.session.playing;
         }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Slash)) {
+            // The key that opens the line should not be typed into it.
+            ctx.input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(t) if t == "/")));
+            self.line.show();
+        }
         let jump = if shift { 100 } else { 1 };
         if pressed(Key::ArrowRight) {
             self.session.playing = false;
@@ -195,6 +244,7 @@ impl Fishsticks {
     pub fn forget_missing(&mut self) {
         let world = self.session.world();
         self.selected.retain(|&id| world.is_body(id));
+        self.arrows.retain(|a| world.is_body(a.on));
         self.camera.observer = self.session.books().observer().clone();
     }
 
@@ -207,7 +257,8 @@ impl Fishsticks {
             self.camera.scale = (self.camera.size[1] / height).min(self.camera.size[0] / (height * WIDE));
         }
         let ppp = f64::from(ui.ctx().pixels_per_point());
-        let picture = draw(&self.session, &self.camera, &mut self.shown, &self.selected, ppp);
+        let picture =
+            draw(&self.session, &self.camera, &mut self.shown, &mut self.arrows, &self.selected, ppp);
         self.pointer(ui, rect, &response, &picture.targets);
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(rect, Shapes(picture.frame)));
         for l in &picture.labels {
@@ -238,6 +289,7 @@ impl Fishsticks {
     ) {
         let local = |p: Pos2| [f64::from(p.x - rect.left()), f64::from(p.y - rect.top())];
         if let Some(p) = response.hover_pos() {
+            self.pointer = Some(self.camera.world_at(local(p)));
             let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
             let factor = f64::from(pinch) * fs_core::math::exp(f64::from(scroll) * 0.004);
             if factor != 1.0 {
@@ -315,6 +367,11 @@ impl eframe::App for Fishsticks {
         let now = Instant::now();
         let passed = self.last_frame.replace(now).map_or(0.0, |t| (now - t).as_secs_f64().min(0.1));
         self.keys(&ctx);
+        match self.files.arrived() {
+            Some(Ok(script)) => self.open_script(&script),
+            Some(Err(e)) => self.notice = Some(e),
+            None => {}
+        }
         self.session.advance(passed, || now.elapsed() > Duration::from_millis(9));
         timeline::show(self, ui);
         panels::show(self, ui);

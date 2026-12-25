@@ -45,6 +45,12 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         card().show(ui, |ui| {
             ui.set_max_width(if narrow { 230.0 } else { 300.0 });
             scene_menu(app, ui);
+            if let Some(notice) = app.notice.clone() {
+                ui.label(RichText::new(notice).small());
+                if ui.small_button("Close").clicked() {
+                    app.notice = None;
+                }
+            }
             camera_menu(app, ui);
             sight_picker(app, ui);
             // During a lesson this would give the answer away.
@@ -56,6 +62,13 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         });
     });
     area("tools", Align2::CENTER_BOTTOM).show(ctx, |ui| {
+        if app.line.open {
+            card().show(ui, |ui| {
+                ui.set_width((canvas.width() - 60.0).min(620.0));
+                crate::console::show(app, ui);
+            });
+            ui.add_space(6.0);
+        }
         card().show(ui, |ui| {
             if let Some(hint) = app.tool.hint(app.grip.is_some()) {
                 ui.horizontal(|ui| {
@@ -114,13 +127,18 @@ fn round_button(ui: &mut Ui, name: &str, colour: Color32, open: bool) -> egui::R
 fn scene_menu(app: &mut Fishsticks, ui: &mut Ui) {
     let title = app.session.scene().title.clone();
     ui.menu_button(RichText::new(title).strong(), |ui| {
-        for p in PRESETS {
-            if ui.button(format!("{}  ·  chapter {}", p.title, p.chapter)).clicked() {
-                app.lesson = None;
-                app.open((p.build)());
-                ui.close();
+        app.file_menu(ui);
+        ui.separator();
+        let tallest = (ui.ctx().content_rect().height() - 300.0).max(150.0);
+        ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
+            for p in PRESETS {
+                if ui.button(format!("{}  ·  chapter {}", p.title, p.chapter)).clicked() {
+                    app.lesson = None;
+                    app.open((p.build)());
+                    ui.close();
+                }
             }
-        }
+        });
     });
 }
 
@@ -183,6 +201,16 @@ fn shown_menu(app: &mut Fishsticks, ui: &mut Ui) {
     ui.checkbox(&mut s.acceleration, RichText::new("Acceleration").color(theme::ink(theme::ACCELERATION)));
     ui.checkbox(&mut s.forces, RichText::new("Forces").color(theme::ink(theme::FORCE)));
     ui.checkbox(&mut s.fictitious, "Effects of the observer's own motion (dashed)");
+    let mut doomed = None;
+    for (i, a) in app.arrows.iter().enumerate() {
+        ui.horizontal(|ui| {
+            ui.label(format!("{} on {}", a.text, app.session.world().name(a.on)));
+            if ui.small_button("Remove").clicked() {
+                doomed = Some(i);
+            }
+        });
+    }
+    doomed.map(|i| app.arrows.remove(i));
     ui.separator();
     ui.checkbox(&mut s.paths, "Paths");
     ui.checkbox(&mut s.names, "Names");
@@ -387,7 +415,7 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     let by = app.camera.observer.clone();
     let who = observer_name(app, &by);
     let w = app.session.world();
-    ui.heading(w.name(id));
+    let mut name = w.name(id).to_owned();
     let (r, u) = (w.position(id).by(by.clone()).value, w.velocity(id).by(by.clone()).value);
     let mut mass = w.mass(id);
     let solid = w.solid(id).clone();
@@ -406,6 +434,27 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
         })
         .collect();
 
+    // Kept while it is typed, and used once the field is left.
+    let draft = egui::Id::unique(("name", id));
+    if let Some(typed) = ui.data(|d| d.get_temp::<String>(draft)) {
+        name = typed;
+    }
+    let field = egui::TextEdit::singleline(&mut name).font(egui::TextStyle::Heading).frame(egui::Frame::NONE);
+    let field = ui.add(field).on_hover_text("Click to rename");
+    if field.changed() {
+        ui.data_mut(|d| d.insert_temp(draft, name.clone()));
+    }
+    if field.lost_focus() {
+        ui.data_mut(|d| d.remove::<String>(draft));
+        let name = name.trim();
+        let world = app.session.world();
+        if world.find(name).is_some_and(|other| other != id) {
+            // They could not be told apart in formulas or in a saved file.
+            app.notice = Some(format!("There is already something called {name}."));
+        } else if !name.is_empty() && world.name(id) != name {
+            app.session.edit(|w| w.rename(id, name));
+        }
+    }
     ui.horizontal(|ui| {
         ui.label("Mass");
         let speed = mass * 0.01;
