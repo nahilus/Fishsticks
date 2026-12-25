@@ -19,7 +19,9 @@ const LINES: usize = 60;
 const EMPTY: [(&str, &str); 2] = [
     (
         "Empty scene on Earth",
-        "scene \"New scene on Earth\"\ncreate earth\ngravity\nsettle\n\
+        "scene \"New scene on Earth\"\ncreate earth\ngravity\n\
+         contact -bounce 0.3 -stick 0.6 -slide 0.5\n\
+         floor on Ground -normal (0, 1) -bounce 0.3 -stick 0.6 -slide 0.5\nsettle\n\
          view Ground -centre (0, 4) m -height 11 m\nobservers Ground",
     ),
     ("Empty scene in space", "scene \"New scene in space\""),

@@ -5,7 +5,7 @@ use crate::camera::Camera;
 use crate::console::Arrow;
 use crate::sight::Eye;
 use crate::{format, theme};
-use fs_bodies::{Force, Solid};
+use fs_bodies::{Force, Solid, World};
 use fs_core::math::{TAU, turn};
 use fs_core::{Id, V3, v3};
 use fs_render::{Colour, Frame};
@@ -153,6 +153,7 @@ pub fn draw(
         let reach = solid.reach();
         let huge = reach * camera.scale > 4000.0;
         if !huge && !decorated {
+            floors(&mut b, session);
             decorate(&mut b, session);
             decorated = true;
         }
@@ -303,6 +304,45 @@ pub fn draw(
     b.out
 }
 
+/// Solid ground, slopes and belts: everything behind their surface.
+fn floors(b: &mut Brush, session: &Session) {
+    let world = session.world();
+    let camera = b.camera;
+    let eye = Eye { session, camera };
+    let axes = world.axes_angle(&camera.observer);
+    let far = (camera.size[0] + camera.size[1]) / camera.scale;
+    for f in world.forces() {
+        let &Force::Floor { anchor, normal, .. } = f else { continue };
+        let body = world.owner(anchor).map_or(0.0, |id| world.angle(id).by(World::START).value);
+        let up = turn(normal, body - axes);
+        let side = v3(up.y, -up.x, 0.0);
+        let foot = eye.place(anchor);
+        // The point of the surface nearest to the middle of the view.
+        let near = camera.centre + up * (foot - camera.centre).dot(up);
+        if (near - camera.centre).length() > far && (camera.centre - foot).dot(up) > 0.0 {
+            continue;
+        }
+        let ends = [near - side * far, near + side * far];
+        let deep = up * (2.0 * far);
+        let area = [ends[0], ends[1], ends[1] - deep, ends[0] - deep].map(|r| b.point(r));
+        b.out.frame.convex(&area, theme::EARTH);
+        b.out.frame.line(area[0], area[1], b.px(2.0), theme::EARTH_EDGE);
+        if world.owner(anchor).is_none() {
+            // Marks that move with the surface.
+            let (gap, _) = camera.grid();
+            let along = (near - foot).dot(side);
+            let first = ((along - far) / gap).ceil() as i64;
+            let last = ((along + far) / gap).floor() as i64;
+            for i in first..=last.min(first + 400) {
+                let top = foot + side * (i as f64 * gap);
+                let low = top - (up + side) * (0.25 * gap);
+                let (p, q) = (b.point(top), b.point(low));
+                b.out.frame.line(p, q, b.px(2.0), theme::EARTH_EDGE);
+            }
+        }
+    }
+}
+
 fn decorate(b: &mut Brush, session: &Session) {
     let (scene, camera) = (session.scene(), b.camera);
     let eye = Eye { session, camera };
@@ -402,6 +442,10 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         }
     }
     if shown.forces {
+        for c in world.contacts() {
+            let at = b.point(place(c.a) + turn(c.arm, -world.axes_angle(by)));
+            b.out.frame.disc(at, b.px(3.5), theme::PAPER, b.px(2.0), theme::FORCE);
+        }
         let all: Vec<_> = chosen.iter().map(|&id| (id, world.forces_on(id))).collect();
         let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.force.length()).fold(0.0, f64::max);
         let scale = shown.scales[3].fit(longest);

@@ -1,0 +1,35 @@
+title = "Friction that speeds things up"
+chapter = 8
+sections = "8.3"
+scene = "belt"
+
+[[step]]
+say = "A belt moves at 2.5 m/s. A crate at rest is set down on it and slides."
+view = "Ground"
+show = ["velocity", "forces"]
+
+[[step]]
+ask = "From the ground, what does friction do to the crate?"
+options = ["It slows it down", "It speeds it up"]
+answer = 1
+because = "Friction acts against the slip between the surfaces, not against motion. The belt slips forward under the crate, so the crate is dragged forward."
+until = 0.8
+
+[[step]]
+ask = "Now ride on the belt. What does friction do there?"
+options = ["It brings the crate to rest", "It speeds it up"]
+answer = 0
+because = "From the belt, the crate arrives sliding backwards at 2.5 m/s and friction stops it. The force and the heat are the same for both observers. Kinetic energy and work are not."
+view = "Belt"
+law = "ENE-1"
+system = ["Crate"]
+holds = true
+until = 1.5
+
+[[step]]
+say = "The energy balance closes from the ground too, with other numbers in it."
+view = "Ground"
+law = "ENE-1"
+system = ["Crate"]
+holds = true
+until = 1.5
