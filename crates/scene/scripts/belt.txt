@@ -7,6 +7,7 @@ create observer Belt at (0, 1) m @ Ground -v (2.5, 0) m/s @ Ground
 create box Crate at (-3, 1.5) m @ Ground -m 5 kg -width 1 m -height 1 m
 gravity
 floor on Belt -normal (0, 1) -bounce 0 -stick 0.4 -slide 0.25
+contact -bounce 0 -stick 0.4 -slide 0.25
 settle
 
 view Ground -centre (0, 2) m -height 6 m

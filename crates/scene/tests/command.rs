@@ -288,7 +288,8 @@ fn forces_are_measured_with_newtons_third_law() {
 
 fn console() -> (Console, Scene) {
     let mut c = Console::default();
-    let mut s = built("truck");
+    // Here the truck is only an observer.
+    let mut s = read_script(include_str!("passing_truck.txt")).unwrap();
     c.execute(&mut s, "view ground").unwrap();
     (c, s)
 }

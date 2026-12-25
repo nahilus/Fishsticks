@@ -1,6 +1,7 @@
 //! Particles and rigid bodies. State is private: everything read from here is
 //! measured by an observer. See docs/engine/ and docs/laws/.
 
+mod arrange;
 mod books;
 mod contact;
 mod drag;

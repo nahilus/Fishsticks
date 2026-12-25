@@ -220,17 +220,29 @@ fn real(all: &[Feature], f: &Feature, a: Pace, b: Pace, t: f64, blur: f64) -> bo
 
 /// How far apart two bodies are now, or minus how deep they overlap.
 pub(crate) fn apart(all: &[Feature]) -> f64 {
+    parting(all).map_or(f64::MAX, |p| p.0)
+}
+
+/// The same, with the feature along whose normal they are nearest to being
+/// apart.
+pub(crate) fn parting(all: &[Feature]) -> Option<(f64, &Feature)> {
     let round = |f: &&Feature| matches!(f.against, Against::Round { .. });
-    let least = |gaps: &mut dyn Iterator<Item = f64>| gaps.fold(f64::MAX, f64::min);
+    let least = |x: (f64, &'_ Feature), y: (f64, &'_ Feature)| y.0 < x.0;
+    let nearest = |of: &dyn Fn(&&Feature) -> bool| {
+        all.iter().filter(of).map(|f| (f.gap, f)).reduce(|x, y| if least(x, y) { y } else { x })
+    };
     let still = (V3::ZERO, 0.0);
     let deepest = all
         .iter()
         .filter(|f| f.side.is_some())
-        .map(|f| (least(&mut all.iter().filter(|g| g.side == f.side).map(|g| g.gap)), f));
-    match deepest.reduce(|x, y| if y.0 > x.0 { y } else { x }) {
-        Some((depth, f)) if !all.iter().any(|f| round(&f)) || real(all, f, still, still, 0.0, 0.0) => depth,
-        Some(_) => least(&mut all.iter().filter(round).map(|f| f.gap)),
-        None => least(&mut all.iter().map(|f| f.gap)),
+        .filter_map(|f| nearest(&|g| g.side == f.side))
+        .reduce(|x, y| if y.0 > x.0 { y } else { x });
+    match deepest {
+        Some((_, f)) if all.iter().any(|f| round(&f)) && !real(all, f, still, still, 0.0, 0.0) => {
+            nearest(&round)
+        }
+        Some(found) => Some(found),
+        None => nearest(&|_| true),
     }
 }
 

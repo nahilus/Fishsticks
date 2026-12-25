@@ -62,6 +62,12 @@ fn solid_ground(w: &mut World, ground: Id) {
     w.add_force(Force::Floor { anchor: ground, normal: V3::Y, surface });
 }
 
+/// Nothing passes through anything else.
+fn solid(w: &mut World) {
+    let surface = Surface { bounce: 0.5, stick: 0.6, slide: 0.5 };
+    w.add_force(Force::Contact { between: None, surface });
+}
+
 fn landscape(s: &mut Scene, ground: Id) {
     for i in -40i32..=40 {
         let x = 12.0 * f64::from(i) + 3.0 * f64::from(i % 3);
@@ -69,13 +75,37 @@ fn landscape(s: &mut Scene, ground: Id) {
     }
 }
 
+/// Four bodies: a bed four metres long, a cab, and two wheels that roll freely.
+/// The top of the bed is one metre up.
+fn rolling_truck(w: &mut World, ground: Id, v: V3) -> Id {
+    let bed = NewBody::new("Truck", 900.0, Solid::rectangle(4.0, 0.24));
+    let bed = w.add(bed, ground, v3(0.0, 0.88, 0.0), v);
+    let corners = [(-0.7, -0.8), (0.7, -0.8), (0.7, 0.1), (0.3, 0.9), (-0.7, 0.9)];
+    let shape = Solid::plate(corners.map(|(x, y)| v3(x, y, 0.0)).to_vec());
+    let cab = w.add(NewBody::new("Truck cab", 700.0, shape), bed, v3(2.75, 0.7, 0.0), V3::ZERO);
+    // A pin and a rod together hold the cab still on the bed.
+    let foot = w.add_marker("Truck cab foot", cab, v3(-0.75, -0.7, 0.0));
+    let seat = w.add_marker("Truck cab seat", bed, v3(2.0, 0.0, 0.0));
+    w.add_force(Force::Pivot { a: foot, b: seat });
+    let back = w.add_marker("Truck cab back", cab, v3(-0.75, -0.1, 0.0));
+    let stay = w.add_marker("Truck cab stay", bed, v3(1.4, 0.0, 0.0));
+    w.add_force(Force::Rod { a: back, b: stay, length: v3(0.6, 0.6, 0.0).length() });
+    for (name, on, at) in
+        [("Truck back wheel", bed, v3(-1.3, -0.44, 0.0)), ("Truck front wheel", cab, v3(0.1, -1.14, 0.0))]
+    {
+        let axle = w.add_marker(&format!("{name} axle"), on, at);
+        let wheel = NewBody::new(name, 40.0, Solid::Disk { radius: 0.44 }).omega(-v.x / 0.44);
+        let wheel = w.add(wheel, axle, V3::ZERO, V3::ZERO);
+        w.add_force(Force::Pivot { a: wheel, b: axle });
+    }
+    bed
+}
+
 fn truck() -> Scene {
     let (mut w, earth, ground) = earth(1e-3);
-    // The truck is driven, so it is held at constant velocity from outside.
-    let truck = w.add_free("Truck", ground, v3(0.0, 1.0, 0.0), v3(8.0, 0.0, 0.0));
-    let thrown = w.add(ball("Ball", 0.5, 0.12), truck, v3(0.0, 1.0, 0.0), v3(0.0, 9.0, 0.0));
+    let truck = rolling_truck(&mut w, ground, v3(8.0, 0.0, 0.0));
+    let thrown = w.add(ball("Ball", 0.5, 0.12), truck, v3(0.0, 1.12, 0.0), v3(0.0, 9.0, 0.0));
     w.add_force(Force::Gravity);
-    w.add_force(Force::Wall { anchor: truck, normal: V3::Y, half: 2.0, bounce: 0.6 });
     solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
@@ -86,10 +116,9 @@ fn truck() -> Scene {
         w,
     );
     landscape(&mut s, ground);
-    s.decorate(truck, V3::ZERO, DecorKind::Truck { length: 4.0, height: 1.0 });
     s.view = truck.into();
     s.observers = vec![truck, ground, thrown];
-    s.centre = v3(0.0, 2.5, 0.0);
+    s.centre = v3(0.6, 2.6, 0.0);
     s.height = 9.0;
     s.traced = vec![thrown];
     s.system = System::new([thrown, earth]);
@@ -154,6 +183,7 @@ fn boat() -> Scene {
     let raft = w.add(ball("Raft", 80.0, 0.6), bank, v3(-8.0, 0.0, 0.0), V3::ZERO);
     let medium = Medium { anchor: river };
     w.add_force(Force::Drag { on: raft, medium, law: Drag::Linear { b: 60.0 } });
+    solid(&mut w);
     let mut s = Scene::new(
         "Boat on a river",
         4,
@@ -178,6 +208,7 @@ fn spring() -> Scene {
     let a = w.add(ball("Red", 1.0, 0.25), World::START, v3(-1.5, 0.0, 0.0), v3(0.6, 1.2, 0.0));
     let b = w.add(ball("Blue", 3.0, 0.4), World::START, v3(1.5, 0.0, 0.0), v3(0.6, -0.2, 0.0));
     w.add_force(Force::Spring { a, b, k: 6.0, rest: 2.0 });
+    solid(&mut w);
     let mut s = Scene::new(
         "Two masses and a spring",
         15,
@@ -206,6 +237,7 @@ fn pendulum() -> Scene {
         bobs.push(bob);
     }
     w.add_force(Force::Gravity);
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "Pendulums, wide and narrow",
@@ -238,6 +270,7 @@ fn orbit() -> Scene {
     let planet =
         w.add(ball("Planet", 6e24, 6e8), one, v3(0.0, far, 0.0) - centre, v3(-round, 0.0, 0.0) - drift);
     w.add_force(Force::Gravity);
+    solid(&mut w);
     w.settle();
     let mut s = Scene::new(
         "Two stars and a planet",
@@ -397,6 +430,7 @@ fn field() -> Scene {
     let rider = w.add_free("Moving observer", World::START, V3::ZERO, v3(1.0, 0.0, 0.0));
     let b = v3(0.0, 0.0, 2.0);
     w.add_force(Force::Field { anchor: World::START, e: V3::ZERO, b });
+    solid(&mut w);
     let mut s = Scene::new(
         "Charge in a magnetic field",
         28,
@@ -416,6 +450,7 @@ fn ship() -> Scene {
     let light = w.add_free("Lighthouse", World::START, V3::ZERO, V3::ZERO);
     let ship = w.add(ball("Ship", 5e4, 1.6), light, v3(-12.0, -6.0, 0.0), v3(3.0, 1.0, 0.0));
     let gull = w.add(ball("Gull", 1.0, 0.4), ship, v3(0.0, 4.0, 0.0), v3(-1.0, 1.0, 0.0));
+    solid(&mut w);
     let mut s = Scene::new(
         "A gull, a ship and a lighthouse",
         2,
@@ -461,6 +496,7 @@ fn astronauts() -> Scene {
     let a = w.add(ball("Light astronaut", 60.0, 0.4), World::START, v3(-4.0, 0.0, 0.0), v3(0.0, 0.4, 0.0));
     let b = w.add(ball("Heavy astronaut", 120.0, 0.5), World::START, v3(2.0, 0.0, 0.0), v3(0.0, -0.2, 0.0));
     w.add_force(Force::Spring { a, b, k: 40.0, rest: 1.0 });
+    solid(&mut w);
     let mut s = Scene::new(
         "Two astronauts and an elastic cord",
         5,
@@ -480,6 +516,7 @@ fn towed() -> Scene {
     let truck = w.add_free("Truck", ice, V3::ZERO, v3(3.0, 0.0, 0.0));
     let sled = w.add(ball("Sled", 10.0, 0.4), ice, v3(-3.0, 0.0, 0.0), V3::ZERO);
     w.add_force(Force::Spring { a: sled, b: truck, k: 40.0, rest: 3.0 });
+    solid(&mut w);
     let mut s = Scene::new(
         "Work depends on who measures it",
         7,
@@ -507,6 +544,7 @@ fn bouncing() -> Scene {
     w.add_force(Force::Spring { a: weight, b: hook, k: 40.0, rest: 1.2 });
     let medium = Medium { anchor: ground };
     w.add_force(Force::Drag { on: weight, medium, law: Drag::Linear { b: 0.4 } });
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "A weight bouncing in air",
@@ -540,6 +578,7 @@ fn disc_and_hoop() -> Scene {
         round.push(body);
     }
     w.add_force(Force::Gravity);
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "A disc and a hoop, swinging",
@@ -564,6 +603,7 @@ fn skaters() -> Scene {
     let a = w.add(ball("Red skater", 50.0, 0.3), World::START, v3(-2.5, 0.0, 0.0), v3(0.0, -1.0, 0.0));
     let b = w.add(ball("Blue skater", 50.0, 0.3), World::START, v3(2.5, 0.0, 0.0), v3(0.0, 1.0, 0.0));
     w.add_force(Force::Spring { a, b, k: 60.0, rest: 1.5 });
+    solid(&mut w);
     let mut s = Scene::new(
         "Skaters pulling together",
         11,
@@ -598,6 +638,7 @@ fn beams() -> Scene {
         }
     }
     w.add_force(Force::Gravity);
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "Which beam stays level?",
@@ -694,6 +735,7 @@ fn belt() -> Scene {
     let surface = Surface { bounce: 0.0, stick: 0.4, slide: 0.25 };
     w.add_force(Force::Gravity);
     w.add_force(Force::Floor { anchor: belt, normal: V3::Y, surface });
+    w.add_force(Force::Contact { between: None, surface });
     w.settle();
     let mut s = Scene::new(
         "A crate on a moving belt",
@@ -735,7 +777,8 @@ fn bump() -> Scene {
 fn race() -> Scene {
     let (mut w, earth, ground) = earth(1e-3);
     let angle = 12.0 * fs_core::math::PI / 180.0;
-    let (down, up) = hill(&mut w, ground, angle, Surface { bounce: 0.0, stick: 0.6, slide: 0.5 });
+    let surface = Surface { bounce: 0.0, stick: 0.6, slide: 0.5 };
+    let (down, up) = hill(&mut w, ground, angle, surface);
     let mut racers = vec![];
     for (name, far, solid) in [
         ("Ball", 14.0, Solid::Sphere { radius: 0.5 }),
@@ -745,6 +788,7 @@ fn race() -> Scene {
         racers.push(w.add(NewBody::new(name, 1.0, solid), ground, up * 0.5 - down * far, V3::ZERO));
     }
     w.add_force(Force::Gravity);
+    w.add_force(Force::Contact { between: None, surface });
     w.settle();
     let mut s = Scene::new(
         "Ball, disc and hoop, rolling",

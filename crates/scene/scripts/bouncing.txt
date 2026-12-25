@@ -9,6 +9,8 @@ anchor Weight to Ground
 gravity
 spring Weight to Hook -k 40 N/m -rest 1.2 m
 drag on Weight in Ground -b 0.4 kg/s
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.5 -stick 0.6 -slide 0.5
 settle
 
 for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m

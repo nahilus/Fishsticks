@@ -12,6 +12,7 @@ create ball Red at (apart, 0) @ Gold -v (0, sqrt(G*(m1 + m2)/apart)*0.9) @ Gold 
 # Placed and moving relative to the point the stars circle.
 create ball Planet at (0, far) @ cm(Gold, Red) -v (-sqrt(G*(m1 + m2)/far), 0) @ cm(Gold, Red) -m 6e24 kg -r 6e8 m
 gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
 settle
 
 view cm(Gold, Red) -height 6e11 m

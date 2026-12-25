@@ -11,6 +11,7 @@ create ball Ball at up*0.5 m - down*14 m @ Ground -m 1 kg -r 0.5 m
 create disk Disc at up*0.5 m - down*16 m @ Ground -m 1 kg -r 0.5 m
 create hoop Hoop at up*0.5 m - down*18 m @ Ground -m 1 kg -r 0.5 m
 gravity
+contact -bounce 0 -stick 0.6 -slide 0.5
 settle
 
 view Ground -centre (-8, 1.6) m -height 13.5 m

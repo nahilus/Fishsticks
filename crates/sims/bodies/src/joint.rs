@@ -4,6 +4,7 @@
 //! See docs/engine/integration.md.
 
 use crate::force::{End, Force, arm, end};
+use crate::solver::Stage;
 use crate::step::Movement;
 use crate::world::World;
 use fs_core::math::{cross_z, turn};
@@ -23,6 +24,12 @@ pub(crate) struct Joint {
     sep: V3,
     /// Rod length, or `None` for a pivot.
     length: Option<f64>,
+}
+
+impl Joint {
+    pub fn ends(&self) -> [(End, V3, f64); 2] {
+        [(self.a, self.arm_a, 1.0), (self.b, self.arm_b, -1.0)]
+    }
 }
 
 /// Momentum and spin of every body before a solver starts its rounds, and how
@@ -89,7 +96,29 @@ impl World {
         1.0 / b.mass + if b.inertia > 0.0 { lever * lever / b.inertia } else { 0.0 }
     }
 
-    fn pull(&mut self, j: &Joint, impulse: V3, start: &Start) {
+    /// What a joint still asks for, as if in a set of linear equations: the
+    /// direction of its impulse, that of the speed it changes, and the change.
+    /// `drift` is the time in which positions must come to fit, if they must.
+    pub(crate) fn joint_miss(&self, j: &Joint, drift: Option<f64>) -> [Option<(V3, V3, f64)>; 2] {
+        let (off, over) = match drift {
+            Some(h) => (j.sep + self.reach(j.a, j.arm_a, h) - self.reach(j.b, j.arm_b, h), h),
+            None => (self.end_velocity(j.a, j.arm_a) - self.end_velocity(j.b, j.arm_b), 1.0),
+        };
+        match j.length {
+            None => [V3::X, V3::Y].map(|d| Some((d, d, -off.dot(d) / over))),
+            Some(length) => {
+                let n = j.sep.normalize();
+                let (along, miss) = if drift.is_some() {
+                    (off.normalize(), 0.5 * (length * length - off.length_squared()) / (over * off.length()))
+                } else {
+                    (n, -off.dot(n))
+                };
+                [Some((n, along, miss)), None]
+            }
+        }
+    }
+
+    pub(crate) fn pull(&mut self, j: &Joint, impulse: V3, start: &Start) {
         for (on, by, arm, impulse) in [(j.a, j.b, j.arm_a, impulse), (j.b, j.a, j.arm_b, -impulse)] {
             if let End::Body(i) = on {
                 #[cfg(feature = "sabotage")]
@@ -135,12 +164,32 @@ impl World {
     pub(crate) fn hold_positions(&mut self, h: f64) {
         let joints = self.joints();
         let start = self.start_joints(false);
-        for _ in 0..MOST_ROUNDS {
-            if self.place_round(&joints, h, &start) <= TIGHT {
+        self.fit_joints(&joints, Stage::Place(h), &start);
+        self.finish_joints(&start);
+    }
+
+    /// A joint that hangs on another undoes part of its work, so rounds over the
+    /// joints take turns with a solution for all of them at once. Ends when all
+    /// fit, or when rounding allows no better.
+    fn fit_joints(&mut self, joints: &[Joint], stage: Stage, start: &Start) {
+        let (mut best, mut idle) = (f64::INFINITY, 0);
+        for round in 1..=MOST_ROUNDS {
+            let worst = match stage {
+                Stage::Place(h) => self.place_round(joints, h, start),
+                Stage::Pace => self.pace_round(joints, 0.0, start),
+            };
+            if worst <= TIGHT {
                 break;
             }
+            idle = if worst < 0.5 * best { 0 } else { idle + 1 };
+            best = best.min(worst);
+            if idle >= 24 {
+                break;
+            }
+            if joints.len() > 1 && round % 4 == 0 {
+                self.jump_joints(stage, joints, start);
+            }
         }
-        self.finish_joints(&start);
     }
 
     /// One pass over the joints. Returns the worst miss before it, as a fraction.
@@ -178,22 +227,20 @@ impl World {
     pub(crate) fn settle_joints(&mut self) {
         let joints = self.joints();
         let start = self.start_joints(true);
-        for _ in 0..MOST_ROUNDS {
-            if self.pace_round(&joints, &start) <= TIGHT {
-                break;
-            }
-        }
+        self.fit_joints(&joints, Stage::Pace, &start);
         self.finish_joints(&start);
     }
 
-    pub(crate) fn pace_round(&mut self, joints: &[Joint], start: &Start) -> f64 {
+    /// Speeds count from `floor` up: beside something fast, something at rest is
+    /// only as still as rounding lets it be.
+    pub(crate) fn pace_round(&mut self, joints: &[Joint], floor: f64, start: &Start) -> f64 {
         let mut worst = 0.0f64;
         for j in joints {
             let (ua, ub) = (self.end_velocity(j.a, j.arm_a), self.end_velocity(j.b, j.arm_b));
             let u = ua - ub;
             // A pinned point can be still while its body turns fast, so rounding
             // is measured against the parts and not against their sum.
-            let size = self.briskness(j.a, j.arm_a) + self.briskness(j.b, j.arm_b);
+            let size = floor + self.briskness(j.a, j.arm_a) + self.briskness(j.b, j.arm_b);
             if size == 0.0 {
                 continue;
             }

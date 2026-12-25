@@ -459,7 +459,7 @@ impl World {
 
     // ---- the anchor tree ------------------------------------------------
 
-    fn depth(&self, mut id: Id) -> usize {
+    pub(crate) fn depth(&self, mut id: Id) -> usize {
         let mut d = 0;
         while let Some(p) = self.node(id).parent {
             id = p;

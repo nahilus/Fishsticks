@@ -7,7 +7,7 @@
 //! first alone.
 
 use crate::force::End;
-use crate::joint::Joint;
+use crate::joint::{Joint, Start};
 use crate::touch::{FLAT, Feature, Pace, swing};
 use crate::world::World;
 use fs_core::V3;
@@ -82,14 +82,22 @@ struct Bugs {
     pull: bool,
 }
 
-/// One unknown: an impulse on a contact, and the speed it must bring to zero.
+/// One unknown: an impulse, and the speed it must bring to zero.
 struct Unknown {
-    contact: usize,
+    of: Of,
+    ends: [(End, V3, f64); 2],
     /// Direction of the impulse, and of the speed.
     push: V3,
     along: V3,
     miss: f64,
-    normal: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Of {
+    /// The push of a contact, and its friction if that holds.
+    Press(usize),
+    Grip(usize),
+    Joint(usize),
 }
 
 impl World {
@@ -191,7 +199,7 @@ impl World {
                 rounds += 1;
                 let loose = match stage {
                     Stage::Place(h) => self.place_round(joints, h, &start),
-                    Stage::Pace => self.pace_round(joints, &start),
+                    Stage::Pace => self.pace_round(joints, noise, &start),
                 };
                 worst =
                     (loose / (10.0 * crate::joint::TIGHT)).max(self.round(held, stage, rough, bugs) / least);
@@ -212,7 +220,6 @@ impl World {
                 break;
             }
             if rounds >= MOST_ROUNDS {
-                self.record.unsolved = true;
                 break;
             }
             if waits > 0 {
@@ -224,7 +231,7 @@ impl World {
                 waits = wait;
             }
             before = worst;
-            self.jump(held, stage, rough, bugs);
+            self.jump(held, stage, joints, &start, rough, bugs);
         }
         self.finish_joints(&start);
     }
@@ -270,9 +277,17 @@ impl World {
     }
 
     /// Take the contacts that press, stick and slide now to be the right ones,
-    /// and solve for all their impulses at once. Goes towards the answer only
+    /// and solve for all their impulses and those of joints at once. Goes towards the answer only
     /// until one of them would change.
-    fn jump(&mut self, held: &mut [Held], stage: Stage, rough: f64, bugs: Bugs) {
+    fn jump(
+        &mut self,
+        held: &mut [Held],
+        stage: Stage,
+        joints: &[Joint],
+        start: &Start,
+        rough: f64,
+        bugs: Bugs,
+    ) {
         let mut unknowns: Vec<Unknown> = vec![];
         for (contact, k) in held.iter().enumerate().filter(|(_, k)| k.jn != 0.0) {
             let (opening, slip) = self.speeds(k, stage);
@@ -280,9 +295,16 @@ impl World {
             let slides = k.jt.abs() >= most * (1.0 - 1e-12);
             // Friction at its limit grows with the push.
             let push = if slides && most > 0.0 { k.n + k.t * (k.jt / k.jn) } else { k.n };
-            unknowns.push(Unknown { contact, push, along: k.n, miss: k.target - opening, normal: true });
+            let (ends, of) = (k.ends(), Of::Press(contact));
+            unknowns.push(Unknown { of, ends, push, along: k.n, miss: k.target - opening });
             if !slides {
-                unknowns.push(Unknown { contact, push: k.t, along: k.t, miss: -slip, normal: false });
+                unknowns.push(Unknown { of: Of::Grip(contact), ends, push: k.t, along: k.t, miss: -slip });
+            }
+        }
+        let drift = if let Stage::Place(h) = stage { Some(h) } else { None };
+        for (i, j) in joints.iter().enumerate() {
+            for (push, along, miss) in self.joint_miss(j, drift).into_iter().flatten() {
+                unknowns.push(Unknown { of: Of::Joint(i), ends: j.ends(), push, along, miss });
             }
         }
         let n = unknowns.len();
@@ -290,7 +312,7 @@ impl World {
         let mut m = vec![vec![0.0; n + 1]; n];
         for (row, r) in m.iter_mut().zip(&unknowns) {
             for (x, c) in row.iter_mut().zip(&unknowns) {
-                *x = self.response(&held[r.contact], r.along, &held[c.contact], c.push);
+                *x = self.response(r, c);
             }
             row[n] = r.miss;
         }
@@ -298,12 +320,13 @@ impl World {
         let mut part = 1.0f64;
         let mut next: Vec<(f64, f64)> = held.iter().map(|k| (k.jn, k.jt)).collect();
         for (u, &d) in unknowns.iter().zip(&step) {
-            let k = &held[u.contact];
-            if u.normal {
-                next[u.contact].0 += d;
-                next[u.contact].1 += d * (u.push.dot(k.t));
-            } else {
-                next[u.contact].1 += d;
+            match u.of {
+                Of::Press(i) => {
+                    next[i].0 += d;
+                    next[i].1 += d * u.push.dot(held[i].t);
+                }
+                Of::Grip(i) => next[i].1 += d,
+                Of::Joint(_) => {}
             }
         }
         for (k, to) in held.iter().zip(&next) {
@@ -326,6 +349,11 @@ impl World {
         if !part.is_finite() || step.iter().any(|x| !x.is_finite()) {
             return;
         }
+        for (u, d) in unknowns.iter().zip(step) {
+            if let Of::Joint(i) = u.of {
+                self.pull(&joints[i], u.push * (d * part), start);
+            }
+        }
         for (k, to) in held.iter_mut().zip(next) {
             let (dn, dt) = ((to.0 - k.jn) * part, (to.1 - k.jt) * part);
             self.nudge(k, k.n * dn + k.t * dt);
@@ -334,11 +362,16 @@ impl World {
         }
     }
 
-    /// Relative speed along `d` at contact `k` for a unit impulse `e` at `l`.
-    fn response(&self, k: &Held, d: V3, l: &Held, e: V3) -> f64 {
+    pub(crate) fn jump_joints(&mut self, stage: Stage, joints: &[Joint], start: &Start) {
+        self.jump(&mut [], stage, joints, start, 1.0, Bugs::default());
+    }
+
+    /// Relative speed that `row` looks at for a unit impulse of `column`.
+    fn response(&self, row: &Unknown, column: &Unknown) -> f64 {
+        let (d, e) = (row.along, column.push);
         let mut sum = 0.0;
-        for (p, arm_p, sign_p) in k.ends() {
-            for (q, arm_q, sign_q) in l.ends() {
+        for (p, arm_p, sign_p) in row.ends {
+            for (q, arm_q, sign_q) in column.ends {
                 if let (End::Body(i), End::Body(j)) = (p, q)
                     && i == j
                 {

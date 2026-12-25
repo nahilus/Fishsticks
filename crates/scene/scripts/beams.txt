@@ -36,6 +36,8 @@ anchor "2.5 kg right Beam B" to Ground
 rod "2.5 kg right Beam B" to "Beam B right end" -length 1 m
 
 gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.5 -stick 0.6 -slide 0.5
 settle
 
 for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
