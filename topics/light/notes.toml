@@ -121,8 +121,8 @@ symbols = [
 ]
 holds = "A round opening without flaws, and small angles"
 laws = ["OPT-8"]
-scenes = ["stars"]
-main_in = ["stars"]
+scenes = ["headlights"]
+main_in = ["headlights"]
 
 [[note]]
 name = "Thin films"
@@ -165,7 +165,7 @@ symbols = [
 ]
 holds = "Light that swings one way, and a perfect filter"
 laws = ["OPT-9"]
-scenes = ["filters"]
+scenes = ["filters", "glare"]
 main_in = ["filters"]
 
 [[note]]
@@ -178,5 +178,5 @@ symbols = [
 ]
 holds = "Clear materials"
 laws = ["OPT-12"]
-scenes = ["glare", "refraction"]
+scenes = ["glare"]
 main_in = ["glare"]

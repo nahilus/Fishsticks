@@ -32,6 +32,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Gases made of molecules, on both processors | [engine/gas.md](docs/engine/gas.md) |
 | Conduction, engines, floating, flowing liquid | [engine/heat-and-fluids.md](docs/engine/heat-and-fluids.md) |
 | Charges, currents, metal, induction, light on a grid | [engine/fields.md](docs/engine/fields.md) |
+| Rays, lenses, films, filters, light waves on a flat grid | [engine/light.md](docs/engine/light.md) |
 | Saving, rewinding, replaying | [engine/time-and-replay.md](docs/engine/time-and-replay.md) |
 | Work on the graphics card | [engine/compute.md](docs/engine/compute.md) |
 | Rust types and traits | [engine/api.md](docs/engine/api.md) |

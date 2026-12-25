@@ -2,7 +2,7 @@
 //! the rays that come of it.
 
 use super::colour::{added, name, pure};
-use super::{CHALK, FAINT, Paper, boxed, dashes, words};
+use super::{CHALK, FAINT, FLASHES, Paper, boxed, dashes, words};
 use crate::camera::Camera;
 use crate::format::number;
 use crate::icons::{Icon, button_in};
@@ -22,8 +22,6 @@ const DEGREE: f64 = TAU / 360.0;
 const ROOM: [f64; 2] = [0.8, 0.45];
 const MOST: usize = 14;
 const MOST_LAMPS: usize = 4;
-/// From one flash of the lamps to the next, in seconds: 25 cm of light.
-const FLASHES: f64 = 0.25 / 299_792_458.0;
 const TICK: f64 = 1e-11;
 
 /// What the readings are about.
@@ -78,16 +76,6 @@ pub fn refraction() -> Box<dyn Lab> {
     ))
 }
 
-pub fn glare() -> Box<dyn Lab> {
-    let water = Thing::new(Kind::Block { size: [1.5, 0.3], glass: GLASSES[1] }, 0.0, -0.25);
-    boxed(RayLab::new(
-        "Light glances off water. Choose which way its field swings, and turn the laser until the glare \
-         is gone.",
-        About::Surface,
-        vec![water, lamp(GREEN, Fans::One, -0.5, 0.3, -36.9)],
-    ))
-}
-
 pub fn fibre() -> Box<dyn Lab> {
     let glass = Thing::new(Kind::Block { size: [1.2, 0.1], glass: GLASSES[0] }, 0.06, 0.0);
     boxed(RayLab::new(
@@ -106,23 +94,13 @@ pub fn prism() -> Box<dyn Lab> {
     ))
 }
 
-pub fn lens() -> Box<dyn Lab> {
-    let glass = Kind::Lens { bends: [4.8, 4.8], high: 0.11, glass: GLASSES[0] };
-    boxed(RayLab::new(
-        "Every ray from the lamp that goes through the lens ends up at one place: the image. Drag the \
-         lamp, and change how round the lens is.",
-        About::Image,
-        vec![Thing::new(glass, -0.1, 0.0), lamp(GREEN, spread(0.17), -0.58, 0.04, -4.8)],
-    ))
-}
-
 pub fn mirror() -> Box<dyn Lab> {
     let mirror = Kind::Mirror { bend: 2.0, high: 0.16 };
     boxed(RayLab::new(
-        "A hollow mirror gathers light too. Drag the lamp closer than half its radius, and the image moves \
-         behind the mirror.",
+        "A torch is a bulb in front of a hollow mirror. Drag the bulb until the light leaves in a straight \
+         beam.",
         About::Image,
-        vec![Thing::new(mirror, 0.45, 0.0), lamp(GREEN, spread(0.2), -0.12, 0.05, -5.0)],
+        vec![Thing::new(mirror, 0.45, 0.0), lamp(Colour::One(580e-9), spread(0.42), 0.08, 0.0, 0.0)],
     ))
 }
 
@@ -148,7 +126,9 @@ fn knob(kind: &Kind) -> V3 {
         Kind::Lamp { .. } => v3(0.13, 0.0, 0.0),
         Kind::Block { size, .. } => v3(0.0, size[1] / 2.0 + gap, 0.0),
         Kind::Prism { side, .. } => v3(0.0, 0.58 * side + gap, 0.0),
-        Kind::Half { radius: r, .. } | Kind::Lens { high: r, .. } => v3(0.0, r + gap, 0.0),
+        Kind::Half { radius: r, .. } | Kind::Drop { radius: r, .. } | Kind::Lens { high: r, .. } => {
+            v3(0.0, r + gap, 0.0)
+        }
         Kind::Mirror { high, .. } | Kind::Stop { high } => v3(0.0, high + gap, 0.0),
     }
 }
@@ -276,7 +256,9 @@ impl RayLab {
             let edges = t.kind.edges();
             // Corners in order. A half disc is its round side, closed.
             let round = matches!(t.kind, Kind::Half { .. });
-            let points: Vec<Pos2> = if round {
+            let points: Vec<Pos2> = if matches!(t.kind, Kind::Drop { .. }) {
+                edges.iter().flat_map(|e| e.points(32)).map(place).collect()
+            } else if round {
                 edges[1].points(32).into_iter().map(place).collect()
             } else {
                 edges.iter().map(|e| place(e.points(1)[0])).collect()
@@ -452,6 +434,30 @@ impl RayLab {
         }
     }
 
+    /// The moon to the bare eye, and through the telescope.
+    fn draw_moons(&self, p: &Paper, painter: &Painter) {
+        let times = self.readings()[2].1;
+        let lamp = self.bench.things.iter().find(|t| matches!(t.kind, Kind::Lamp { .. }));
+        let same_way = lamp.is_some_and(|t| wrapped(t.angle) / DEGREE * self.comes_out() > 0.0);
+        if !times.is_finite() {
+            return;
+        }
+        let turned = if same_way { 1.0 } else { -1.0 };
+        for (x, size, turned, text) in
+            [(-0.3, 1.0, 1.0, "To your eye"), (0.1, times.min(8.0), turned, "Through the telescope")]
+        {
+            let (at, r) = (p.at(v3(x, -0.29, 0.0)), 9.0 * size as f32);
+            painter.circle_filled(at, r, Color32::from_rgb(0xE9, 0xE6, 0xD8));
+            for (dx, dy, wide) in
+                [(-0.35, -0.4, 0.3), (0.3, -0.15, 0.18), (-0.15, 0.2, 0.14), (0.1, -0.6, 0.12)]
+            {
+                let spot = at + Vec2::new(dx, dy) * (r * turned);
+                painter.circle_filled(spot, wide * r, Color32::from_rgb(0xB9, 0xB6, 0xA8));
+            }
+            words(painter, p.at(v3(x, -0.4, 0.0)), Align2::CENTER_CENTER, text, CHALK);
+        }
+    }
+
     // ---- controls of what is picked
 
     fn lamp_controls(ui: &mut Ui, kind: &mut Kind, angles: bool) -> Edit {
@@ -523,6 +529,7 @@ impl RayLab {
         let (Kind::Block { glass, .. }
         | Kind::Prism { glass, .. }
         | Kind::Half { glass, .. }
+        | Kind::Drop { glass, .. }
         | Kind::Lens { glass, .. }) = kind
         else {
             return edit;
@@ -623,23 +630,6 @@ impl Lab for RayLab {
         "Bench"
     }
 
-    fn stage(&mut self, step: &fs_session::Step) {
-        for word in &step.show {
-            let Some(way) = [("mixed", Polar::Mixed), ("across", Polar::Across), ("along", Polar::Along)]
-                .into_iter()
-                .find(|w| w.0 == word)
-            else {
-                continue;
-            };
-            for t in &mut self.bench.things {
-                if let Kind::Lamp { polar, .. } = &mut t.kind {
-                    *polar = way.1;
-                }
-            }
-            self.changed(Edit::None);
-        }
-    }
-
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let corner = v3(ROOM[0], ROOM[1], 0.0);
@@ -659,6 +649,9 @@ impl Lab for RayLab {
         }
         if self.angles {
             self.draw_angles(&p, &inside);
+        }
+        if self.about == About::Telescope {
+            self.draw_moons(&p, &inside);
         }
         // Ten centimetres, to compare with.
         let foot = v3(-ROOM[0] + 0.03, -ROOM[1] + 0.03, 0.0);

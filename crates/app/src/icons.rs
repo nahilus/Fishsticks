@@ -91,7 +91,6 @@ pub enum Icon {
     Wavelength,
     Telescope,
     Angle,
-    Stars,
 }
 
 impl Icon {
@@ -212,7 +211,6 @@ impl Icon {
             Self::Wavelength => "M A 7 12 4 180 360 A 15 12 4 180 0 M 3 19 11 19",
             Self::Telescope => "M 3 14 17 6.5 19.5 11 5 18 Z M 11.5 15 8 21.5 M 11.5 15 16 21.5",
             Self::Angle => "M 20 19 4 19 16 6 M A 4 19 9 -45 0",
-            Self::Stars => "D 8 12 2.4 D 16 12 2.4 M 8 5 8 7 M 16 5 16 7 M 8 17 8 19 M 16 17 16 19",
         }
     }
 
@@ -371,7 +369,6 @@ mod tests {
             Icon::Wavelength,
             Icon::Telescope,
             Icon::Angle,
-            Icon::Stars,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
         }

@@ -3,20 +3,19 @@ sections = "37.6"
 scene = "glare"
 
 [[step]]
-say = "Light glances off water at 53° from upright. It comes from a lamp, so half of it swings level, and half swings up and down."
-show = ["mixed"]
-until = 3e-9
+say = "The sky is reflected in a lake, and hides the fish. Half of the light that arrives swings level, and half swings up and down."
+show = ["bare"]
+until = 5e-9
 
 [[step]]
-ask = "Now the lamp sends only the light that swings up and down. How bright is the glare?"
-options = ["Just as bright", "Half as bright", "Gone"]
-answer = 2
-because = "At this one angle, the water throws back none of the light that swings up and down. All of the glare from a lake swings level."
-show = ["along"]
+ask = "These sunglasses let through only light that swings up and down. What do you see now?"
+options = ["Everything is half as bright", "The glare is gone", "The fish are gone"]
+answer = 1
+because = "At 53°, water throws back only light that swings level, and the glasses stop just that. Half of the light from the fish still gets through."
+show = ["glasses"]
 law = "OPT-12"
 holds = true
-until = 7e-9
+until = 1e-8
 
 [[step]]
-say = "The glasses have filters with upright lines, so they stop light that swings level. Turn the laser, and find where the glare comes back."
-show = ["across"]
+say = "Turn the glasses by dragging the round view. This is what you see when you tilt your head. Then drag the light of the sky higher, and the glasses help less."

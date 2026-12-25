@@ -1,0 +1,24 @@
+title = "Where rainbows come from"
+sections = "34.6"
+scene = "rainbow"
+
+[[step]]
+say = "A sunbeam goes into a drop of rain. Some of it is thrown back at the far side, and leaves the drop again as colours. The dots on the picture of the sky show where you would see this beam."
+until = 6e-9
+
+[[step]]
+ask = "You drag the beam from the middle of the drop to its rim. What do the dots in the sky do?"
+options = ["They go up all the way", "They go up, stop, and come back down", "They stay at one place"]
+answer = 1
+because = "No light comes back higher than 42°. Many beams turn round close to that angle, so a lot of light gathers there, and you see a bright bow."
+note = "Angle of the rainbow"
+
+[[step]]
+ask = "Which colour is on the outside of the bow?"
+options = ["Red", "Violet"]
+answer = 0
+because = "Water bends red the least, so red comes back at the largest angle. The faint second bow comes from light thrown back twice, and has its colours the other way round."
+law = "OPT-2"
+holds = true
+until = 1.2e-8
+note = "Colours spread out (dispersion)"

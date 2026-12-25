@@ -71,7 +71,7 @@ impl Soap {
     /// Part of each colour that comes back, from violet to red.
     fn draw_chart(&self, p: &Paper, painter: &Painter) {
         let (left, right, foot, top) = (0.046, 0.094, -0.044, -0.009);
-        let most = 0.18;
+        let most = 0.10;
         let thick = self.thick(self.down);
         let mut mesh = Mesh::default();
         let mut line = vec![];
@@ -141,7 +141,7 @@ impl Lab for Soap {
     }
 
     fn view(&self) -> (V3, f64) {
-        (v3(0.049, -0.026, 0.0), 0.076)
+        (v3(0.040, -0.024, 0.0), 0.080)
     }
 
     fn speed(&self) -> f64 {
@@ -154,7 +154,7 @@ impl Lab for Soap {
 
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
-        let room = p.night(v3(-0.005, 0.005, 0.0), v3(0.102, -0.057, 0.0));
+        let room = p.night(v3(-0.022, 0.005, 0.0), v3(0.102, -0.057, 0.0));
         let inside = p.within(room);
         let dots = (0..ROWS).flat_map(|i| {
             let colour = self.colour(self.thick(TALL * (i as f64 + 0.5) / ROWS as f64));
@@ -171,7 +171,7 @@ impl Lab for Soap {
         }
         inside.circle(end(WIDE + 0.0015), 6.0, Color32::WHITE, Stroke::new(1.4, theme::INK));
         let text = format!("{:.0} nm", self.thick(self.down) * 1e9);
-        words(&inside, end(WIDE + 0.0015) + Vec2::new(0.0, -9.0), Align2::CENTER_BOTTOM, text, CHALK);
+        words(&inside, end(WIDE + 0.0015) + Vec2::new(10.0, 0.0), Align2::LEFT_CENTER, text, CHALK);
         self.draw_chart(&p, &inside);
     }
 

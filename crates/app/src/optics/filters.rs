@@ -39,7 +39,7 @@ pub struct Filters {
 }
 
 pub fn filters() -> Box<dyn Lab> {
-    let mut camera = Camera3::over(Id(0).into(), V3::ZERO, 1.75e-6);
+    let mut camera = Camera3::over(Id(0).into(), V3::ZERO, 2.05e-6);
     (camera.yaw, camera.pitch) = (-0.62, 0.3);
     let filters = vec![Filter { at: -1.0e-6, angle: 0.0 }, Filter { at: 1.0e-6, angle: 60.0 * DEGREE }];
     boxed(Filters {

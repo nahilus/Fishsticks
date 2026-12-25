@@ -87,6 +87,11 @@ pub enum Kind {
         radius: f64,
         glass: Material,
     },
+    /// Round, such as a drop of rain.
+    Drop {
+        radius: f64,
+        glass: Material,
+    },
     /// `bends` are 1/radius of the left and the right face, above zero where
     /// they bulge.
     Lens {
@@ -112,6 +117,7 @@ impl Kind {
             Self::Block { glass, .. }
             | Self::Prism { glass, .. }
             | Self::Half { glass, .. }
+            | Self::Drop { glass, .. }
             | Self::Lens { glass, .. } => Some(glass),
             _ => None,
         }
@@ -141,6 +147,10 @@ impl Kind {
                 Edge::Line { a: v3(0.0, -r, 0.0), b: v3(0.0, r, 0.0) },
                 Edge::Arc { centre: 0.0, radius: r, side: 1.0, high: r },
             ],
+            Self::Drop { radius: r, .. } => {
+                let side = |side| Edge::Arc { centre: 0.0, radius: r, side, high: r };
+                vec![side(-1.0), side(1.0)]
+            }
             Self::Lens { bends, high, .. } => {
                 let [left, right] = Self::faces(bends, high);
                 let rim = [left + sag(bends[0], high), right - sag(bends[1], high)];
@@ -170,6 +180,7 @@ impl Kind {
                 (0..3).all(|i| fs_core::math::cross_z(c[(i + 1) % 3] - c[i], r - c[i]) >= 0.0)
             }
             Self::Half { radius, .. } => r.x >= 0.0 && r.length_squared() <= radius * radius,
+            Self::Drop { radius, .. } => r.length_squared() <= radius * radius,
             Self::Lens { bends, high, .. } => {
                 let [left, right] = Self::faces(bends, high);
                 r.y.abs() <= high && r.x >= left + sag(bends[0], r.y) && r.x <= right - sag(bends[1], r.y)

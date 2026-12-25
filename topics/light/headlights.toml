@@ -1,0 +1,19 @@
+title = "One light or two?"
+sections = "37.3"
+scene = "headlights"
+
+[[step]]
+say = "A car is 12 km away on a dark, straight road. Its two headlights are 1.5 m apart, and yet you see one light. The faint lines show where the car really is."
+until = 60.0
+
+[[step]]
+ask = "Your eyes are perfect. Why do the two lights melt into one?"
+options = ["The lights are too weak", "Light spreads as it enters the eye", "The air mixes them"]
+answer = 1
+because = "The black opening of your eye is about 3 mm wide. Light through it spreads by 1.22 λ/D, so each lamp becomes a small disc, and the two discs overlap."
+law = "OPT-8"
+holds = true
+until = 200.0
+
+[[step]]
+say = "Drag the car nearer until one light becomes two. The green mark shows where the formula puts it. Then take the binoculars: their opening is wider, so they can tell the two apart from much further away."

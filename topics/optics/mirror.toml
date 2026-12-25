@@ -1,16 +1,17 @@
-title = "Images in a hollow mirror"
+title = "Build a torch"
 sections = "35.2"
 scene = "mirror"
 
 [[step]]
-say = "The mirror is a piece of a ball with a radius of 50 cm. F marks its focus, 25 cm in front. Light from the lamp comes back, and meets at the image."
+say = "The mirror is a piece of a ball with a radius of 50 cm. F marks its focus, 25 cm in front. The bulb shines on it from further away, and the light meets again on the left."
 until = 4e-9
 
 [[step]]
-ask = "What happens when the lamp is closer to the mirror than F?"
-options = ["The image moves behind the mirror", "The image lands on the lamp", "Nothing changes"]
+ask = "Where do you put the bulb to get a straight beam?"
+options = ["At F", "As close to the mirror as you can", "As far away as you can"]
 answer = 0
-because = "The mirror can no longer bring the light together. It still spreads, and seems to come from behind the mirror, larger than the lamp. A shaving mirror works like this."
+because = "Light from far away meets at F. Light goes the same way in both directions, so light from F leaves side by side. Car headlights work like this."
+note = "Focal length of a mirror"
 
 [[step]]
-say = "Drag the lamp and try it. The rays are followed exactly, and the formula is only for light near the middle. The readings show both answers."
+say = "Drag the bulb to F and see. Light near the rim is still a little off, since the mirror is part of a ball. Now go closer than F: the light spreads as if from behind the mirror, as in a make-up mirror."

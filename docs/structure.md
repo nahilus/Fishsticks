@@ -9,7 +9,9 @@
         fluids/     floating, pipes, flowing liquid
         heat/       conduction, engines
         particles/  gases made of molecules
-        fields/     charges, currents, metal, induction, light on a grid (3D)
+        fields/     charges, currents, metal, induction, light on a grid (3D),
+                    light waves on a flat grid
+        optics/     rays, lenses, slits, films, filters
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas
@@ -20,7 +22,7 @@
     topics/         one folder per topic, with its lessons and notes
     tools/          replay: desktop and WebAssembly give the same bits
 
-Later stages add `sims/circuits` and `sims/rays`.
+A later stage adds `sims/circuits`.
 
 ## Who may depend on whom
 

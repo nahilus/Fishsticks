@@ -4,7 +4,7 @@ use super::colour::{name, pure, shown};
 use super::{CHALK, FAINT, Paper, Slide, boxed, words};
 use crate::camera::Camera;
 use crate::icons::Icon;
-use crate::lab::{Edit, Lab};
+use crate::lab::{Edit, Lab, Phase, Touch};
 use crate::theme;
 use crate::waves::{slide, toggle};
 use eframe::egui::{Align2, Color32, Mesh, Painter, Rect, Sense, Shape, Stroke, Ui, Vec2};
@@ -25,6 +25,9 @@ const LENS: f64 = 4.2 * UM;
 /// bright place is in the direction in which the light goes.
 const SCREEN: f64 = 17.4 * UM;
 const TALL: f64 = 5.6 * UM;
+/// The scene opens this many steps after the lamp was lit, when the first waves
+/// are behind the wall.
+const LEAD: u64 = 300;
 /// Light has crossed the grid and died out after this many metres of its way.
 const SETTLES: f64 = 26.0 * UM;
 
@@ -45,12 +48,23 @@ pub struct Behold {
     meet: f64,
     show_rays: bool,
     picture: Slide,
+    held: Option<Held>,
+    fresh: bool,
+}
+
+/// What of the wall can be dragged.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Held {
+    /// The edge of a slit or of the lens. It moves with its mirror image.
+    Edge(usize),
+    /// The middle of a slit.
+    Middle(usize),
 }
 
 pub fn one_slit() -> Box<dyn Lab> {
     let slits = Slits { count: 1, width: 2.4 * UM, apart: 2.4 * UM };
     boxed(Behold::new(
-        "A gap a few waves wide. The narrower you make it, the wider the light spreads behind it.",
+        "A gap a few waves wide. Drag its edges: the narrower the gap, the wider the light spreads behind it.",
         Behind::Slits(slits),
     ))
 }
@@ -59,7 +73,7 @@ pub fn two_slits() -> Box<dyn Lab> {
     let slits = Slits { count: 2, width: 0.8 * UM, apart: 2.4 * UM };
     boxed(Behold::new(
         "Light goes through two narrow slits. Behind them the waves cross: in some directions they add up, \
-         in others they cancel. The strip on the right shows what a screen far away would.",
+         in others they cancel. The strip on the right shows what a screen far away would. Drag the slits.",
         Behind::Slits(slits),
     ))
 }
@@ -83,8 +97,11 @@ impl Behold {
             meet: 0.0,
             show_rays: true,
             picture: Slide::default(),
+            held: None,
+            fresh: false,
         };
         lab.build();
+        Rc::make_mut(&mut lab.flat).run(LEAD);
         lab
     }
 
@@ -277,7 +294,7 @@ impl Lab for Behold {
     }
 
     fn step_number(&self) -> u64 {
-        self.flat.step_number()
+        self.flat.step_number() - LEAD
     }
 
     fn copy(&self) -> Box<dyn Lab> {
@@ -368,6 +385,53 @@ impl Lab for Behold {
         whole.line_segment(ends, Stroke::new(2.0, FAINT));
         let beside = ends[1] + Vec2::new(6.0, 0.0);
         words(&whole, beside, Align2::LEFT_CENTER, "1 µm, a thousandth of a millimetre", FAINT);
+    }
+
+    fn touch(&mut self, touch: Touch) -> Option<Edit> {
+        let y = touch.at.y - self.flat.size().y / 2.0;
+        match touch.phase {
+            Phase::Down => {
+                let off = |at: f64| (y - at).abs();
+                let near = 2.5 * touch.reach;
+                let (wall, mut all) = match self.behind {
+                    Behind::Lens(high) => (LENS, vec![(off(high).min(off(-high)), Held::Edge(0))]),
+                    Behind::Slits(s) => {
+                        let one = |i: usize| {
+                            let (at, half) = (s.middle(i), s.width / 2.0);
+                            let middle = (s.count > 1).then_some((off(at), Held::Middle(i)));
+                            [Some((off(at - half).min(off(at + half)), Held::Edge(i))), middle]
+                        };
+                        (WALL, (0..s.count).flat_map(one).flatten().collect::<Vec<_>>())
+                    }
+                };
+                all.retain(|h| h.0 < near && (touch.at.x - wall).abs() < near);
+                self.held = all.into_iter().min_by(|a, b| a.0.total_cmp(&b.0)).map(|h| h.1);
+                self.fresh = true;
+                self.held.map(|_| Edit::None)
+            }
+            Phase::Move => {
+                let held = self.held?;
+                let whole = |x: f64, from: f64, to: f64| (x.clamp(from, to) / CELL).round() * CELL;
+                match (&mut self.behind, held) {
+                    (Behind::Lens(high), _) => *high = whole(y.abs(), UM, 3.0 * UM),
+                    (Behind::Slits(s), Held::Edge(i)) => {
+                        let widest = if s.count > 1 { (0.8 * s.apart).min(4.0 * UM) } else { 6.0 * UM };
+                        s.width = whole(2.0 * (y - s.middle(i)).abs(), 0.4 * UM, widest);
+                    }
+                    (Behind::Slits(s), Held::Middle(i)) => {
+                        // How many spacings this slit is from the middle.
+                        let part = s.middle(i) / s.apart;
+                        if part.abs() > 0.1 {
+                            s.apart = whole(y / part, UM, 8.0 * UM / s.count as f64);
+                            s.width = s.width.min(whole(0.8 * s.apart, 0.4 * UM, 4.0 * UM));
+                        }
+                    }
+                }
+                self.build();
+                Some(if std::mem::take(&mut self.fresh) { Edit::New } else { Edit::More })
+            }
+            Phase::Up => self.held.take().map(|_| Edit::None),
+        }
     }
 
     fn controls(&mut self, ui: &mut Ui) -> Edit {
