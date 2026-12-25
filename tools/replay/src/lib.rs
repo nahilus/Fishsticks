@@ -3,8 +3,11 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_fields::{Line, presets};
 
-pub const SCENES: u32 = 6;
+const BODIES: u32 = 6;
+const FIELDS: u32 = presets::SETTINGS.len() as u32;
+pub const SCENES: u32 = BODIES + FIELDS + 2;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -13,6 +16,9 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
+    if scene >= BODIES {
+        return fields(scene - BODIES);
+    }
     let mut w = match scene {
         0 => springs(Spacetime::Galilean),
         1 => orbits(),
@@ -23,6 +29,26 @@ pub extern "C" fn digest(scene: u32) -> u64 {
     };
     w.run(if scene < 3 { 20_000 } else { 3_000 });
     w.digest()
+}
+
+/// The field scenes of the app, then its two boxes of light.
+fn fields(scene: u32) -> u64 {
+    if scene >= FIELDS {
+        let mut grid = if scene == FIELDS { presets::antenna() } else { presets::light_pushes() }.grid;
+        grid.run(100);
+        return grid.digest();
+    }
+    let s = (presets::SETTINGS[scene as usize].1)();
+    let mut lab = s.lab;
+    lab.run(300);
+    // What is worked out for the eye too, such as field lines.
+    let eye = lab.eye(fs_fields::Lab::START);
+    let lines =
+        [Line::Electric, Line::Magnetic].into_iter().flat_map(|l| eye.lines(l, 6, s.centre, 2.0 * s.reach));
+    lines
+        .flatten()
+        .flat_map(|r| r.to_array())
+        .fold(lab.digest(), |h, x| (h ^ x.to_bits()).wrapping_mul(0x0100_0000_01b3))
 }
 
 fn springs(spacetime: Spacetime) -> World {

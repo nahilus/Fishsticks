@@ -2602,6 +2602,7 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fields",
 ]
 
 [[package]]

@@ -100,6 +100,9 @@ pub struct FieldLab {
     speed: f64,
     centre: V3,
     reach: f64,
+    /// The scene starts with a closed coil, so its current is plotted. The list
+    /// of plots has to stay the same from then on.
+    coils: bool,
     /// Where everything was, at every few steps, for the trails of loose things.
     past: VecDeque<Vec<V3>>,
     view: Rc<RefCell<View>>,
@@ -133,7 +136,9 @@ impl FieldLab {
             laws: None,
             changing: false,
         };
+        let coils = s.lab.ids().any(|i| matches!(s.lab.kind(i), Kind::Circuit { .. }));
         Box::new(Self {
+            coils,
             lab: s.lab,
             about: s.about,
             probe: s.probe,
@@ -633,12 +638,14 @@ impl Lab for FieldLab {
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
         let b = self.lab.books(fs_fields::Lab::START);
         let first = self.lab.ids().find(|&i| matches!(self.lab.kind(i), Kind::Circuit { .. }));
-        vec![
-            ("Current in the first coil", first.map_or(0.0, |i| self.lab.current(i)), "A"),
-            ("Kinetic energy", b.kinetic_now, "J"),
-            ("Energy in the fields", self.lab.stored_energy(), "J"),
-            ("Heat", b.heat, "J"),
-        ]
+        let mut all = vec![];
+        if self.coils {
+            all.push(("Current in the first coil", first.map_or(0.0, |i| self.lab.current(i)), "A"));
+            all.push(("Heat", b.heat, "J"));
+        }
+        all.push(("Kinetic energy", b.kinetic_now, "J"));
+        all.push(("Energy in the fields", self.lab.stored_energy(), "J"));
+        all
     }
 
     fn view(&self) -> (V3, f64) {

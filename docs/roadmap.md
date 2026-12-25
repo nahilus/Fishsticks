@@ -24,6 +24,8 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 Stages 1 to 6. In stage 5 the elastic contact method, which gives Newton's cradle its true answer, is still to come.
 
+Stage 9: charges, currents, metal, magnets, induction and a 3D camera, with the ELE and MAG laws, 12 scenes and 12 lessons. Light on a grid came with it, because MAG-5 to MAG-7 need it. Fields delayed by light travel time for charges on known paths (level 3) are still to come.
+
 ## Open questions
 
 - Does the interface use egui? Assumed yes, not confirmed.
