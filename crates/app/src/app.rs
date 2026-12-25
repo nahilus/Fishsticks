@@ -38,6 +38,7 @@ pub enum Tool {
 pub enum Panel {
     Laws,
     Energy,
+    Plots,
     Object,
 }
 
@@ -236,7 +237,7 @@ impl Fishsticks {
                 && !self.session.playing
             {
                 let r = Eye { session: &self.session, camera: &self.camera }.place(id);
-                self.held = Some((id, r - self.camera.from_screen(local(p))));
+                self.held = Some((id, r - self.camera.world_at(local(p))));
                 self.selected = vec![id];
                 self.session.keep_for_undo();
             }
@@ -244,7 +245,7 @@ impl Fishsticks {
         if response.dragged() {
             match (self.held, response.interact_pointer_pos()) {
                 (Some((id, grip)), Some(p)) => {
-                    let to = self.camera.from_screen(local(p)) + grip;
+                    let to = self.camera.world_at(local(p)) + grip;
                     self.move_to(id, to);
                 }
                 _ => {
@@ -275,7 +276,7 @@ impl Fishsticks {
                     }
                 }
                 (Tool::Select, None) => self.selected.clear(),
-                (Tool::Ball, _) => self.add_ball(self.camera.from_screen(local(p))),
+                (Tool::Ball, _) => self.add_ball(self.camera.world_at(local(p))),
             }
         }
         if response.secondary_clicked()

@@ -6,6 +6,7 @@ mod camera;
 mod canvas;
 mod format;
 mod panels;
+mod plots;
 mod sight;
 mod theme;
 mod timeline;

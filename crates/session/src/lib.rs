@@ -1,6 +1,10 @@
 //! Running a scene: play, step, rewind, edit and undo.
 //! See docs/engine/time-and-replay.md and docs/app/timeline.md.
 
+mod plot;
+
+pub use plot::{Measure, Plot};
+
 use fs_bodies::{Books, History, World};
 use fs_core::{Observer, System};
 use fs_laws::Verdict;
@@ -27,6 +31,7 @@ struct State {
     history: History,
     saves: BTreeMap<u64, Arc<Save>>,
     gap: u64,
+    plots: Vec<Plot>,
     head: u64,
     edits: Vec<u64>,
 }
@@ -57,6 +62,7 @@ impl Session {
             history: History::new(TRACE),
             saves: BTreeMap::new(),
             gap: 16,
+            plots: vec![],
             head: 0,
             edits: vec![],
         };
@@ -174,6 +180,25 @@ impl Session {
         self.redo.clear();
     }
 
+    pub fn plots(&self) -> &[Plot] {
+        &self.now.plots
+    }
+
+    pub fn add_plot(&mut self, mut plot: Plot) {
+        let start = self.now.edits.last().copied().unwrap_or(0);
+        let mut world = self.now.saves[&start].world.clone();
+        plot.record(&world);
+        while world.step_number() < self.now.head {
+            world.step();
+            plot.record(&world);
+        }
+        self.now.plots.push(plot);
+    }
+
+    pub fn remove_plot(&mut self, index: usize) {
+        self.now.plots.remove(index);
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty()
     }
@@ -205,6 +230,9 @@ impl State {
 
     fn remember(&mut self) {
         self.history.record(&self.world);
+        for p in &mut self.plots {
+            p.record(&self.world);
+        }
         if let Some(ahead) = &mut self.ahead {
             let lead = (self.scene.lead / ahead.step_size()).ceil() as u64;
             while ahead.step_number() < self.world.step_number() + lead {
@@ -245,6 +273,9 @@ impl State {
         self.books = Books::open(&self.world, system, self.books.observer().clone());
         self.saves.split_off(&step);
         self.history.cut(step.wrapping_sub(1));
+        for p in &mut self.plots {
+            p.cut(step);
+        }
         if step == 0 {
             self.history = History::new(TRACE);
         }
@@ -291,6 +322,21 @@ mod tests {
         assert_eq!((s.head(), s.world().digest()), (500, old));
         s.redo();
         assert_eq!(s.head(), 200);
+    }
+
+    #[test]
+    fn a_plot_added_late_matches_one_added_early() {
+        let height = || {
+            let measure = |w: &World| Some(w.position(w.find("Ball")?).by(w.find("Ground")?).value.y);
+            Plot::new("height", "m", Arc::new(measure))
+        };
+        let mut s = session("drop");
+        s.add_plot(height());
+        s.seek(700);
+        s.seek(200);
+        s.add_plot(height());
+        assert_eq!(s.plots()[0].points(), s.plots()[1].points());
+        assert_eq!(s.plots()[0].points().len(), 701);
     }
 
     #[test]

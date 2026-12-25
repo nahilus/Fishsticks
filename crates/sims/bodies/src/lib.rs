@@ -4,6 +4,7 @@
 mod books;
 mod drag;
 mod edit;
+mod exact;
 mod fictitious;
 mod force;
 mod history;
@@ -15,6 +16,7 @@ mod step;
 mod world;
 
 pub use books::{Books, Cause};
+pub use exact::Exact;
 pub use force::{Drag, Force, Medium};
 pub use history::{Glimpse, History, Sight};
 pub use measure::{ForceOn, Path};

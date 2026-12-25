@@ -75,7 +75,8 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         for (panel, name, colour) in [
             (Panel::Laws, "Laws", theme::GREEN),
             (Panel::Energy, "Energy", theme::YELLOW),
-            (Panel::Object, "Object", theme::GREEN),
+            (Panel::Plots, "Plots", theme::GREEN),
+            (Panel::Object, "Object", theme::YELLOW),
         ] {
             let open = app.panel == Some(panel);
             if round_button(ui, name, colour, open).clicked() {
@@ -185,6 +186,7 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match panel {
             Panel::Laws => laws(app, ui),
             Panel::Energy => energy(app, ui),
+            Panel::Plots => crate::plots::show(app, ui),
             Panel::Object => object(app, ui),
         });
     };

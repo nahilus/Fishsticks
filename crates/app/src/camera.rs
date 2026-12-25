@@ -23,7 +23,7 @@ impl Camera {
         [self.size[0] / 2.0 + d.x, self.size[1] / 2.0 - d.y]
     }
 
-    pub fn from_screen(&self, p: [f64; 2]) -> V3 {
+    pub fn world_at(&self, p: [f64; 2]) -> V3 {
         let (x, y) = (p[0] - self.size[0] / 2.0, self.size[1] / 2.0 - p[1]);
         self.centre + v3(x, y, 0.0) / self.scale
     }
@@ -34,9 +34,9 @@ impl Camera {
 
     /// Zoom while keeping what is under `p` in place.
     pub fn zoom(&mut self, factor: f64, p: [f64; 2]) {
-        let held = self.from_screen(p);
+        let held = self.world_at(p);
         self.scale = (self.scale * factor).clamp(1e-24, 1e12);
-        self.centre += held - self.from_screen(p);
+        self.centre += held - self.world_at(p);
     }
 
     /// Distance between major grid lines, and how many minor ones divide it.
@@ -65,8 +65,8 @@ mod tests {
             size: [800.0, 600.0],
         };
         let p = [120.0, 90.0];
-        let before = c.from_screen(p);
+        let before = c.world_at(p);
         c.zoom(3.0, p);
-        assert!((c.from_screen(p) - before).length() < 1e-12);
+        assert!((c.world_at(p) - before).length() < 1e-12);
     }
 }

@@ -271,7 +271,7 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
 }
 
 fn decorate(b: &mut Brush, session: &Session) {
-    let (world, scene, camera) = (session.world(), session.scene(), b.camera);
+    let (scene, camera) = (session.scene(), b.camera);
     let eye = Eye { session, camera };
     let place = |id: Id| eye.place(id);
     for d in &scene.decor {

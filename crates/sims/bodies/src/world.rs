@@ -280,7 +280,7 @@ impl World {
                 }
             }
         }
-        self.nodes[id.0 as usize].kind = NodeKind::Gone;
+        self.nodes[id.0 as usize] = Node::gone();
         self.record = Record::default();
     }
 
@@ -300,7 +300,7 @@ impl World {
         node.offset = offset;
     }
 
-    fn insert(&mut self, node: Node) -> Id {
+    pub(crate) fn insert(&mut self, node: Node) -> Id {
         self.nodes.push(node);
         Id(self.nodes.len() as u32 - 1)
     }
