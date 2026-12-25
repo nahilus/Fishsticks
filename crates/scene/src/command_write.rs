@@ -6,7 +6,7 @@ use crate::command::{Console, read_script};
 use crate::command_build::{METHODS, show_shape};
 use crate::command_look::decor_line;
 use crate::command_source::{CONSTANTS, show, show_list, show_name, show_observer, show_text};
-use fs_bodies::{Drag, Force, Solid, World};
+use fs_bodies::{Drag, Force, Solid, Surface, World};
 use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE};
 use fs_core::{Id, Spacetime, V3, v3};
 use std::collections::BTreeSet;
@@ -277,5 +277,16 @@ fn show_force(w: &World, force: &Force) -> String {
             show(*half, "m"),
             show(*bounce, "")
         ),
+        Force::Contact { between, surface } => {
+            let pair = between.map_or(String::new(), |(a, b)| format!(" {} to {}", name(a), name(b)));
+            format!("contact{pair} {}", surface_flags(surface))
+        }
+        Force::Floor { anchor, normal, surface } => {
+            format!("floor on {} -normal {} {}", name(*anchor), show(*normal, ""), surface_flags(surface))
+        }
     }
+}
+
+fn surface_flags(s: &Surface) -> String {
+    format!("-bounce {} -stick {} -slide {}", show(s.bounce, ""), show(s.stick, ""), show(s.slide, ""))
 }
