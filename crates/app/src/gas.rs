@@ -354,7 +354,7 @@ impl Lab for GasLab {
         let beside = touch.at.y > -touch.reach && touch.at.y < high + touch.reach;
         match touch.phase {
             Phase::Down => {
-                let on_divider = |x: f64| beside && (touch.at.x - x).abs() < touch.reach;
+                let on_divider = |x: f64| beside && (touch.at.x - x).abs() < 2.0 * touch.reach;
                 if self.colour_by_side && on_divider(self.gas.divider().unwrap_or(long / 2.0)) {
                     let to = if self.gas.divider().is_some() { None } else { Some(long / 2.0) };
                     self.gas.divide(to);

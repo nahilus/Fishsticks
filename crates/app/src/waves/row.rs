@@ -10,7 +10,7 @@ use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Ui, 
 use fs_core::math::{TAU, sin};
 use fs_core::{V3, v3};
 use fs_laws::Verdict;
-use fs_laws::waves::{check_driven, resonance, steady_amplitude};
+use fs_laws::waves::{check_driven, steady_amplitude};
 use fs_waves::Driven;
 
 const COUNT: usize = 5;
@@ -211,8 +211,7 @@ impl Lab for Row {
             if !self.fresh {
                 return Some(Edit::More);
             }
-            let d = &self.now[i];
-            self.shake(resonance(d.mass, d.k, d.b).unwrap_or(TOWERS[i].1));
+            self.shake(TOWERS[i].1);
             return Some(Edit::New);
         }
         let x = (t.at.x - foot(i)).clamp(-FAR, FAR);

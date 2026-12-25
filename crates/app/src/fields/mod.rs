@@ -346,6 +346,13 @@ impl FieldLab {
             // Small things are hard to hit, so a near miss counts for them.
             let reach = reach.max(12.0 / view.camera.points(depth));
             let off = (at - from).cross(way).length();
+            // What is inside a coil comes before the coil.
+            let hollow = |id| matches!(self.lab.kind(id), Kind::Coil { .. } | Kind::Circuit { .. });
+            let depth = if matches!(pick, Pick::Thing(id) if hollow(id)) {
+                depth + view.camera.distance
+            } else {
+                depth
+            };
             if off <= reach && best.is_none_or(|b| depth < b.0) {
                 best = Some((depth, pick));
             }
@@ -568,7 +575,7 @@ impl FieldLab {
                         p.head(at + r + z * *half, z.cross(r) * current.signum(), 14.0, theme::INK);
                     }
                 }
-                if matches!(self.lab.kind(id), Kind::Circuit { .. }) && view.picked != Some(Pick::Thing(id)) {
+                if matches!(self.lab.kind(id), Kind::Circuit { .. }) {
                     // A bulb above a coil that stands, where nothing passes, and beside one
                     // that lies, wherever it is seen from.
                     let right = V3::Y.cross(view.camera.back()).normalize_or_zero();
@@ -979,7 +986,9 @@ impl Lab for FieldLab {
             let [x, y] = [V3::Y.cross(view.camera.back()).normalize(), V3::Y];
             let up = view.camera.back().cross(x);
             p.circle(at, x * (size * 1.3), up * (size * 1.3), 2.0, theme::GREEN);
-            p.words(at + y * (size * 1.3), 14.0, self.lab.name(id), theme::INK);
+            // Above it, or below a coil, which has its bulb there.
+            let way = if matches!(self.lab.kind(id), Kind::Circuit { .. }) { -1.0 } else { 1.0 };
+            p.words(at + y * (size * 1.3 * way), 14.0 * way as f32, self.lab.name(id), theme::INK);
         }
         p.paint(painter);
     }
