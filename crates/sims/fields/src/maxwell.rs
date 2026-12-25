@@ -535,8 +535,9 @@ impl Grid {
         if steps == 0.0 { f64::INFINITY } else { self.d * (size / steps).sqrt() }
     }
 
-    /// The largest ∮B·dA over any one cell, and the largest single flux.
-    pub fn magnetic_leak(&self) -> (f64, f64) {
+    /// The largest ∮B·dA over any one cell, and the largest single flux. Cells
+    /// within `margin` of a side are left out.
+    pub fn magnetic_leak(&self, margin: usize) -> (f64, f64) {
         let mut leak = vec![0.0; self.b[0].len()];
         let mut most: f64 = 0.0;
         for (axis, part) in self.b.iter().enumerate() {
@@ -544,7 +545,9 @@ impl Grid {
             most = part.iter().fold(most, |m, x| m.max(x.abs()));
         }
         let area = self.d * self.d;
-        (leak.iter().fold(0.0, |m: f64, x| m.max(x.abs())) * area, most * area)
+        let inside = |i: &usize| (0..3).all(|a| (margin..self.n[a] - margin).contains(&self.cell(*i)[a]));
+        let worst = (0..leak.len()).filter(inside).map(|i| leak[i].abs()).fold(0.0, f64::max);
+        (worst * area, most * area)
     }
 
     /// Work done on clouds, from J·E.

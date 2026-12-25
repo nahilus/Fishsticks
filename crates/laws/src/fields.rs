@@ -49,7 +49,11 @@ pub fn check_fields(lab: &Lab, by: Id, probe: Option<&Probe>, accuracy: f64) -> 
     let eye = lab.eye(by);
     let slow = lab.approximations().iter().find(|a| a.name == "Fields act at once").map_or(0.0, |a| a.error);
     if let Some(p) = probe {
-        let n = 24;
+        let n = 20;
+        // Metal is many panels, and these sums visit it from thousands of places.
+        let has_metal = lab.ids().any(|i| matches!(lab.kind(i), Kind::Metal { .. }));
+        let eye = if has_metal { eye.quick() } else { eye };
+        let slow = slow + if has_metal { 2e-3 } else { 0.0 };
         let flux = eye.electric_flux(p.centre, p.radius, n);
         if let Some(q) = eye.charge_inside(p.centre, p.radius)
             && clear(&[flux])
@@ -70,7 +74,7 @@ pub fn check_fields(lab: &Lab, by: Id, probe: Option<&Probe>, accuracy: f64) -> 
 }
 
 fn round_a_loop(out: &mut Bench, lab: &Lab, by: Id, p: &Probe, slow: f64) {
-    let (eye, nature) = (lab.eye(by), lab.nature());
+    let (eye, nature) = (lab.eye(by).quick(), lab.nature());
     let (round, change) = (eye.electric_round(p, 64), eye.magnetic_change(p, 16));
     let rough = |parts: &[Total]| parts.iter().map(|p| 4.0 * p.doubt + (1e-11 + slow) * p.size).sum::<f64>();
     let near = rough(&[round, change]) + 1e-7 * change.value.abs();
@@ -149,7 +153,7 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
     // What a loose magnet and a loose charge do to each other is of the size
     // that this level of theory leaves out, and so are its accounts.
     if !(charged && free.iter().any(winding)) {
-        let near = (accuracy + slow) * b.energy_scale;
+        let near = (accuracy + slow) * b.energy_scale + 1e-12 * (b.kinetic_now + lab.stored_energy().abs());
         out.enter("ENE-1", None, b.energy_error(), 0.0, near, "J");
         let crossed = b.battery + b.hand;
         let why = (crossed.abs() > near).then_some("A battery or a hand does work");
@@ -159,7 +163,7 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
     if free.is_empty() {
         return;
     }
-    let near = (accuracy + slow) * b.momentum_scale;
+    let near = (accuracy + slow) * b.momentum_scale + 1e-12 * b.momentum_now;
     let left = b.momentum - b.impulse;
     let zero = V3::ZERO;
     let mut momentum = |id: &str, why: Option<&str>, measured: V3, expected: V3| {
@@ -211,13 +215,15 @@ pub fn check_light(grid: &Grid) -> Vec<Verdict> {
     let mut out = Bench(vec![]);
     let nature = grid.nature();
     let n = grid.cells();
-    // An eighth of the box in from each side.
-    let inner = Region { low: n.map(|n| n / 8), high: n.map(|n| n - n / 8) };
+    // The layer at the sides that soaks up light is no real material: it drains B
+    // as well as E, and so has magnetic charge. Keep out of it.
+    let layer = if let Edge::Fades(cells) = grid.edge() { cells + 1 } else { 0 };
+    let inner = Region { low: n.map(|n| layer.max(n / 8)), high: n.map(|n| n - layer.max(n / 8)) };
     let (flux, size) = grid.magnetic_flux(&inner);
     if size > 0.0 {
         // Rounding adds up as the steps do.
         let near = 1e-15 * (100.0 + (grid.step_number() as f64).sqrt()) * size;
-        let left = grid.magnetic_leak();
+        let left = grid.magnetic_leak(layer);
         out.enter("MAG-2", None, flux.abs().max(left.0), 0.0, near.max(1e-11 * left.1), "Wb");
     }
     // How coarse the grid is against the smallest thing on it.

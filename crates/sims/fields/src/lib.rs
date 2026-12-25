@@ -9,6 +9,7 @@ mod lab;
 mod lines;
 pub mod maxwell;
 mod mesh;
+pub mod presets;
 pub mod quadrature;
 mod shape;
 mod step;

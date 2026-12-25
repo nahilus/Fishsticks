@@ -598,3 +598,32 @@ fn stepping_back_from_a_copy_gives_the_same_bits() {
     assert_eq!(lab.digest(), copy.digest());
     assert!(cos(0.0) == 1.0);
 }
+
+#[test]
+fn every_scene_obeys_every_law_it_can() {
+    use fs_fields::presets::{SETTINGS, antenna, light_pushes};
+    for (name, build) in SETTINGS {
+        let s = build();
+        let mut lab = s.lab;
+        let mut seen = 0;
+        for _ in 0..4 {
+            lab.run(200);
+            for by in lab.ids().collect::<Vec<_>>() {
+                for v in check_fields(&lab, by, s.probe.as_ref(), 1e-3) {
+                    assert_ne!(v.state(), State::Broken, "{name} from {}: {v:?}", lab.name(by));
+                    seen += 1;
+                }
+            }
+        }
+        assert!(seen > 0, "{name} checks nothing");
+    }
+    for s in [antenna(), light_pushes()] {
+        let mut grid = s.grid;
+        for _ in 0..3 {
+            grid.run(30);
+            for v in fs_laws::check_light(&grid) {
+                assert_ne!(v.state(), State::Broken, "{v:?}");
+            }
+        }
+    }
+}

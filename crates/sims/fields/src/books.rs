@@ -46,6 +46,8 @@ pub struct Books {
     /// Size of the amounts that should cancel.
     pub energy_scale: f64,
     pub momentum_scale: f64,
+    /// All sizes of momentum added up, as they are now.
+    pub momentum_now: f64,
 }
 
 impl Lab {
@@ -144,6 +146,11 @@ impl Lab {
             impulse,
             energy_scale: t.traffic + stored.abs() + flows + v.length() * t.moved,
             momentum_scale: t.moved,
+            momentum_now: self
+                .things
+                .iter()
+                .map(|t| if let Motion::Free { p } = t.motion { p.length() } else { 0.0 })
+                .sum(),
         }
     }
 }
