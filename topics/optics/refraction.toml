@@ -1,0 +1,30 @@
+title = "Light meets glass"
+sections = "34.3 to 34.5"
+scene = "refraction"
+
+[[step]]
+say = "A laser points at a block of glass. Dots along the beam show how fast the light goes. Angles are measured from the dashed line, which stands square on the glass."
+
+[[step]]
+ask = "Which way does light bend as it goes into the glass?"
+options = ["Towards the dashed line", "Away from it", "Not at all"]
+answer = 0
+because = "Light is slower in glass, and the dots there are closer together. Snell's law then asks for a smaller angle."
+law = "OPT-2"
+holds = true
+until = 5e-9
+
+[[step]]
+ask = "Where does the light go that does not enter the glass?"
+options = ["It is lost", "It is thrown back at the same angle"]
+answer = 1
+because = "Every surface throws some light back, even clear glass. That is why you see yourself in a window at night."
+law = "OPT-1"
+holds = true
+until = 1e-8
+
+[[step]]
+say = "Now turn the laser, and watch both angles. Swap the glass for diamond, or drag in more things from below."
+law = "OPT-4"
+holds = true
+until = 1.2e-8

@@ -18,6 +18,7 @@ fs-fluids.workspace = true
 fs-heat.workspace = true
 fs-fields.workspace = true
 fs-laws.workspace = true
+fs-optics.workspace = true
 fs-particles.workspace = true
 fs-render.workspace = true
 fs-scene.workspace = true

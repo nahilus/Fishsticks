@@ -30,7 +30,9 @@ Stage 8: gases of molecules, conduction, engines, floating, pipes and flowing li
 
 Stage 9: charges, currents, metal, magnets, induction and a 3D camera, with the ELE and MAG laws, 12 scenes and 12 lessons. Light on a grid came with it, because MAG-5 to MAG-7 need it. Fields delayed by light travel time for charges on known paths (level 3) are still to come.
 
-Topics and notebook: scenes and lessons are sorted into 14 named topics. The [notebook](app/notebook.md) holds 117 laws and equations. Nothing in the app needs the textbook.
+Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, with OPT-1 to OPT-12, 15 scenes and 15 lessons. Most scenes start from daily life, such as a fish in a pond, a camera or a rainbow.
+
+Topics and notebook: scenes and lessons are sorted into 15 named topics. The [notebook](app/notebook.md) holds 139 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 

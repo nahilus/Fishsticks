@@ -9,6 +9,7 @@ mod fluids;
 mod gas;
 pub mod harness;
 mod heat;
+mod optics;
 pub mod waves;
 
 pub use books::check;
@@ -18,6 +19,10 @@ pub use fields::{Probe, check_fields, check_light};
 pub use fluids::{check_flow, check_path, check_pipe, check_tank};
 pub use gas::{DILUTE, check_gas};
 pub use heat::{PlateStart, check_cylinder, check_plate};
+pub use optics::{
+    check_bench, check_film, check_flat, check_focus, check_mirror, check_round, check_row, check_slits,
+    far_behind, spot,
+};
 
 /// Where a law stands for one system, observer and interval.
 #[derive(Clone, Debug, PartialEq)]

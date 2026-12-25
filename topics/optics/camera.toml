@@ -1,0 +1,20 @@
+title = "Why photos get blurry"
+sections = "35.3 and 35.4"
+scene = "camera"
+
+[[step]]
+say = "The lens brings light from the top of the tree together at one place on the sensor, so the tree is sharp. Light from the flower would meet further back, and makes a patch instead."
+until = 4e-9
+
+[[step]]
+ask = "Which way must the sensor move to make the flower sharp?"
+options = ["Away from the lens", "Towards the lens"]
+answer = 0
+because = "The flower is closer, so p is smaller and q must be larger. When a camera focuses, a small motor changes the distance between lens and sensor."
+law = "OPT-4"
+holds = true
+until = 8e-9
+note = "Images from lenses and mirrors"
+
+[[step]]
+say = "Drag the sensor. The tree blurs as the flower gets sharp. Then make the opening narrower, and both get sharp, though a real photo would be darker."

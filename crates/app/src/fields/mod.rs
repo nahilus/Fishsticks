@@ -2,7 +2,7 @@
 //! what a hand can do. The physics is in `crates/sims/fields`.
 
 mod light;
-mod picture;
+pub mod picture;
 
 pub use light::LightLab;
 
@@ -1255,7 +1255,7 @@ impl Lab for FieldLab {
 }
 
 /// Zoom with the wheel or two fingers, which also slide the view.
-fn steer(ui: &Ui, response: &Response, rect: Rect, camera: &mut Camera3) {
+pub fn steer(ui: &Ui, response: &Response, rect: Rect, camera: &mut Camera3) {
     let Some(p) = response.hover_pos().or(response.interact_pointer_pos()) else { return };
     let (scroll, pinch, touch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta(), i.multi_touch()));
     let factor = f64::from(pinch) * Camera3::wheel(f64::from(scroll));

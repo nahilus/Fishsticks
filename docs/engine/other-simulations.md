@@ -11,7 +11,7 @@ Each is its own crate behind the shared interface in [api.md](api.md), with its 
 | [grid, heat](heat-and-fluids.md) | ∂T/∂t = α∇²T | Implicit | Energy; no new hot spots |
 | fields | Coulomb, Biot–Savart, later fields of moving charges | Direct sums, then tree sums | Gauss's law, no magnetic charge |
 | circuits | Kirchhoff's rules with L and C as stores | Network solve, trapezoid rule | Charge at each junction, energy |
-| rays | Reflection and Snell's law at each surface | Exact intersections | Frequency, energy split at surfaces |
+| [rays](light.md) | Reflection and Snell's law at each surface | Exact intersections | Frequency, energy split at surfaces |
 
 ## Fields carry momentum
 

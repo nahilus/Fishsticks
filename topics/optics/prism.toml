@@ -1,0 +1,16 @@
+title = "What white light is made of"
+sections = "34.6"
+scene = "prism"
+
+[[step]]
+ask = "White light goes into a prism. Which colour is bent the most?"
+options = ["Red", "Green", "Violet"]
+answer = 2
+because = "Glass slows violet light more than red light, so violet bends more, at both faces."
+law = "OPT-2"
+holds = true
+until = 5e-9
+note = "Colours spread out (dispersion)"
+
+[[step]]
+say = "The prism does not make the colours. They were in the white light all along. Turn the prism, and try other glass."

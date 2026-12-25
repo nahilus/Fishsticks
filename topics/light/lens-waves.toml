@@ -1,0 +1,19 @@
+title = "Are there rays of light?"
+sections = "34.2 and 37.3"
+scene = "lens-waves"
+
+[[step]]
+say = "This lens is only 6 µm high, ten wavelengths. The thin lines are rays, which meet in a point. The waves follow the laws of electricity and magnetism, and know nothing of rays."
+until = 7e-14
+
+[[step]]
+ask = "What do the waves do where the rays meet?"
+options = ["They meet in a point too", "They make a small spot", "They miss the place"]
+answer = 1
+because = "Light through an opening always spreads a little. The spot is about λq/D wide, and no lens can make it much smaller."
+law = "OPT-10"
+holds = false
+until = 1.2e-13
+
+[[step]]
+say = "Make the waves shorter, and the spot shrinks. In a lens you can hold, D is ten thousand wavelengths or more, and rays are as good as waves."

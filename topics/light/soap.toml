@@ -1,0 +1,19 @@
+title = "Why soap films have colours"
+sections = "36.5"
+scene = "soap"
+
+[[step]]
+say = "Soap and water have no colour. Light comes back from the front of the film and from its back, and the two add up or cancel. Which colours add up depends on the thickness."
+until = 600.0
+
+[[step]]
+ask = "The film is thinnest at its top. What colour is it there?"
+options = ["White", "Red", "Black"]
+answer = 2
+because = "There, light from the front and from the back go almost the same way. But the one from the front is turned over, so the two cancel for every colour."
+law = "OPT-11"
+holds = true
+until = 1200.0
+
+[[step]]
+say = "Drag the line to see which colours come back. Put glass behind the film, as with oil on a window, and the top turns bright."

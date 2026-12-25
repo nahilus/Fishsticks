@@ -7,7 +7,7 @@ use crate::app::{Fishsticks, Panel};
 use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
-use crate::{theme, waves};
+use crate::{optics, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -103,6 +103,14 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::generator),
     },
+    Entry { id: "fish", title: "Where is the fish?", topic: Topic::Optics, build: optics::fish },
+    Entry { id: "refraction", title: "Light meets glass", topic: Topic::Optics, build: optics::refraction },
+    Entry { id: "fibre", title: "Light trapped in glass", topic: Topic::Optics, build: optics::fibre },
+    Entry { id: "rainbow", title: "A rainbow from a raindrop", topic: Topic::Optics, build: optics::rainbow },
+    Entry { id: "prism", title: "Colours from a prism", topic: Topic::Optics, build: optics::prism },
+    Entry { id: "mirror", title: "Inside a torch", topic: Topic::Optics, build: optics::mirror },
+    Entry { id: "camera", title: "Focus a camera", topic: Topic::Optics, build: optics::photo },
+    Entry { id: "telescope", title: "A telescope", topic: Topic::Optics, build: optics::telescope },
     Entry {
         id: "antenna",
         title: "Find the best signal",
@@ -115,6 +123,13 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Light,
         build: || LightLab::boxed(presets::light_pushes),
     },
+    Entry { id: "one-slit", title: "Light through a gap", topic: Topic::Light, build: optics::one_slit },
+    Entry { id: "two-slits", title: "Two slits", topic: Topic::Light, build: optics::two_slits },
+    Entry { id: "lens-waves", title: "Rays or waves?", topic: Topic::Light, build: optics::lens_waves },
+    Entry { id: "headlights", title: "One light or two?", topic: Topic::Light, build: optics::headlights },
+    Entry { id: "soap", title: "Colours of a soap film", topic: Topic::Light, build: optics::soap },
+    Entry { id: "filters", title: "Polarising filters", topic: Topic::Light, build: optics::filters },
+    Entry { id: "glare", title: "Sunglasses at a lake", topic: Topic::Light, build: optics::lake },
     Entry {
         id: "fast-charge",
         title: "A charge near light speed",

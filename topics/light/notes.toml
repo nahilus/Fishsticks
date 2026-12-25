@@ -50,3 +50,133 @@ symbols = [
 holds = "Nothing comes in or out"
 laws = ["MAG-5"]
 scenes = ["light-pushes"]
+
+[[note]]
+name = "Rays stand in for waves"
+formulas = ['w ≈ 0.89 frac{λq}{D}']
+about = "A ray is a shortcut. Light is a wave, and a lens gathers it in a spot instead of a point. The spot shrinks as the waves get shorter, until rays are as good as waves."
+symbols = [
+    "w: width of the spot, where it is half as bright (m)",
+    "λ: wavelength (m)",
+    "q: distance from the lens to the spot (m)",
+    "D: width of the lens (m)",
+]
+holds = "Rays: everything much larger than a wavelength. The width of the spot: a long gap, seen end on"
+laws = ["OPT-10"]
+scenes = ["lens-waves"]
+main_in = ["lens-waves"]
+
+[[note]]
+name = "One slit"
+formulas = ["a sin θ = mλ"]
+about = "Light that squeezes through a gap spreads out behind it. This gives the dark directions, where light from one half of the gap cancels light from the other. A narrower gap spreads light more."
+symbols = [
+    "a: width of the gap (m)",
+    "θ: angle from straight ahead",
+    "m: 1, 2, 3 and so on, to both sides, but not 0",
+    "λ: wavelength (m)",
+]
+holds = "A distant screen, and a gap wider than a wave"
+laws = ["OPT-7"]
+scenes = ["one-slit"]
+
+[[note]]
+name = "Two slits"
+formulas = ["d sin θ = mλ"]
+about = "Waves from two slits add up where one has gone a whole number of wavelengths further than the other. In between they cancel, and light plus light makes dark."
+symbols = [
+    "d: distance from slit to slit (m)",
+    "θ: angle of a bright place from straight ahead",
+    "m: 0, 1, 2 and so on, to both sides",
+    "λ: wavelength (m)",
+]
+holds = "Light in step at both slits, and a distant screen"
+laws = ["OPT-6"]
+scenes = ["two-slits"]
+main_in = ["two-slits"]
+
+[[note]]
+name = "Many slits"
+formulas = ["d sin θ = mλ", "I = I_1 (frac{sin(Nφ/2)}{sin(φ/2)})^2"]
+about = "More slits at the same distance leave the bright places where they were, and make them narrower and brighter. A grating with thousands of slits sorts light by colour."
+symbols = [
+    "I: brightness (W/m²)",
+    "I_1: brightness with one slit (W/m²)",
+    "N: number of slits",
+    "φ: how far the wave from one slit lags the next, 2πd sin θ/λ",
+    "d: distance from slit to slit (m)",
+    "m: 0, 1, 2 and so on",
+]
+holds = "Light in step at all slits, and a distant screen"
+scenes = ["two-slits"]
+
+[[note]]
+name = "Finest detail (Rayleigh)"
+formulas = ['θ_{"min"} = 1.22 frac{λ}{D}']
+about = "Light spreads at the opening of an eye, a camera or a telescope, so each point becomes a small disc. Two points closer than this angle melt into one."
+symbols = [
+    'θ_{"min"}: smallest angle between two points that can be told apart (rad)',
+    "λ: wavelength (m)",
+    "D: width of the round opening (m)",
+]
+holds = "A round opening without flaws, and small angles"
+laws = ["OPT-8"]
+scenes = ["headlights"]
+main_in = ["headlights"]
+
+[[note]]
+name = "Thin films"
+formulas = ["2nt = (m + frac{1}{2})λ"]
+about = "Light comes back from the front of a film and from its back. For these colours the two add up. The half is there because one of the two is turned over as it is thrown back. A film much thinner than a wave looks black."
+symbols = [
+    "n: index of refraction of the film",
+    "t: thickness of the film (m)",
+    "m: 0, 1, 2 and so on",
+    "λ: wavelength outside the film (m)",
+]
+holds = "Light that arrives straight on. With glass behind, both are turned over, and the same formula gives the dark colours"
+laws = ["OPT-11"]
+scenes = ["soap"]
+main_in = ["soap"]
+
+[[note]]
+name = "How a film drains"
+formulas = ["t = 2 sqrt{frac{ηy}{ρgT}}"]
+about = "Gravity pulls the water in a hanging film down, and its stickiness holds it back. The film gets thinner with time, and is thinnest at the top."
+symbols = [
+    "t: thickness of the film (m)",
+    "η: viscosity of the water (Pa·s)",
+    "y: distance below the top (m)",
+    "ρ: density of the water (kg/m³)",
+    "g: free fall acceleration (m/s²)",
+    "T: time since it began to drain (s)",
+]
+holds = "Faces of the film that do not slide, once it has drained for a while"
+scenes = ["soap"]
+
+[[note]]
+name = "Polarising filters (Malus)"
+formulas = ['I = I_{"max"} cos^2θ']
+about = "The electric field of light swings across its path. A filter lets through only the part of the swing along its own direction. Light from a lamp swings every way, and half of it gets through the first filter."
+symbols = [
+    "I: brightness behind the filter (W/m²)",
+    'I_{"max"}: brightness before it (W/m²)',
+    "θ: angle between the swing of the light and the filter",
+]
+holds = "Light that swings one way, and a perfect filter"
+laws = ["OPT-9"]
+scenes = ["filters", "glare"]
+main_in = ["filters"]
+
+[[note]]
+name = "Glare (Brewster)"
+formulas = ["tan θ_B = frac{n_2}{n_1}"]
+about = "At this angle, light thrown back by water or glass swings only level with the surface. Sunglasses that stop this one way of swinging take the glare away."
+symbols = [
+    "θ_B: angle from the line square to the surface",
+    "n_1, n_2: index of refraction before and behind the surface",
+]
+holds = "Clear materials"
+laws = ["OPT-12"]
+scenes = ["glare"]
+main_in = ["glare"]
