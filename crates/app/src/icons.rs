@@ -96,6 +96,14 @@ pub enum Icon {
     Wavelength,
     Telescope,
     Angle,
+    Block,
+    Can,
+    Top,
+    Ramp,
+    Domino,
+    Resize,
+    Spin,
+    Press,
 }
 
 impl Icon {
@@ -222,6 +230,22 @@ impl Icon {
             Self::SlitGap => "M 6 5 6 19 M 18 5 18 19 M 6 12 18 12 M 9 9 6 12 9 15 M 15 9 18 12 15 15",
             Self::Wavelength => "M A 7 12 4 180 360 A 15 12 4 180 0 M 3 19 11 19",
             Self::Telescope => "M 3 14 17 6.5 19.5 11 5 18 Z M 11.5 15 8 21.5 M 11.5 15 16 21.5",
+            Self::Block => "M 3 8 12 4 21 8 12 12 F M 3 8 12 12 12 21 3 17 F M 12 12 21 8 21 17 12 21 F",
+            Self::Can => {
+                "M 5.5 6 5.5 18 8 19.8 12 20.5 16 19.8 18.5 18 18.5 6 F \
+                 M 5.5 6 8 4.2 12 3.5 16 4.2 18.5 6 16 7.8 12 8.5 8 7.8 F"
+            }
+            Self::Top => "M 4 8 20 8 12 21 F M 12 8 12 3",
+            Self::Ramp => "M 2.5 18.5 21.5 6.5 21.5 18.5 F",
+            Self::Domino => {
+                "M 7 2.5 17 2.5 17 21.5 7 21.5 Z M 7 12 17 12 D 12 7.2 1.3 D 9.8 15 1.1 D 14.2 18.5 1.1"
+            }
+            Self::Resize => "M 5 19 19 5 M 12 5 19 5 19 12 M 12 19 5 19 5 12",
+            Self::Spin => {
+                "M 12 22 12 2.5 M 8.8 5.7 12 2.5 15.2 5.7 \
+                 M 9 11 5 12.2 3 14 5 16.3 9.5 17.6 14.5 17.6 19 16.3 21 14 19 12.2 15.5 11 M 19 8.8 15.5 11 17.6 14.6"
+            }
+            Self::Press => "M 3 14 21 14 M 12 22 12 15 M 9 18 12 15 15 18 M 12 3 12 13 M 9 10 12 13 15 10",
             Self::Angle => "M 20 19 4 19 16 6 M A 4 19 9 -45 0",
         }
     }
@@ -385,6 +409,14 @@ mod tests {
             Icon::SlitGap,
             Icon::Wavelength,
             Icon::Telescope,
+            Icon::Block,
+            Icon::Can,
+            Icon::Top,
+            Icon::Ramp,
+            Icon::Domino,
+            Icon::Resize,
+            Icon::Spin,
+            Icon::Press,
             Icon::Angle,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);

@@ -22,6 +22,11 @@ The tests allow these amounts, and no more:
 - `CON-6`: the heat of settling 2 × 10⁻⁸ m onto round ground in the first step, and none afterwards.
 - `ENE-1` in heaps: 2 % of the heat at 1 ms, and at least halved from 2 ms to 0.5 ms. [engine/contact.md](../engine/contact.md) has the measured errors.
 
+In 3D, in `crates/sims/solids`:
+
+- `CON-5`: an overlap of a few hundredths of a millimetre in violent heaps, as [engine/solids.md](../engine/solids.md) lists.
+- `ENE-1` in heaps: 0.2 % at 1 ms.
+
 ## Traps to test
 
 - A bouncing ball with e < 1 bounces infinitely often in finite time. The engine must settle, not hang.

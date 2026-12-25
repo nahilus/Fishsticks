@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/optics", "crates/sims/particles", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "tools/replay"]
+members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/optics", "crates/sims/particles", "crates/sims/solids", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "tools/replay"]
 
 [workspace.package]
 version = "0.1.0"
@@ -22,6 +22,7 @@ fs-particles = { path = "crates/sims/particles" }
 fs-render = { path = "crates/render" }
 fs-scene = { path = "crates/scene" }
 fs-session = { path = "crates/session" }
+fs-solids = { path = "crates/sims/solids" }
 fs-waves = { path = "crates/sims/waves" }
 bytemuck = { version = "1", features = ["derive"] }
 eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "accesskit"] }
@@ -44,6 +45,8 @@ disallowed_methods = "deny"
 opt-level = 1
 # These take millions of small steps in one test.
 [profile.dev.package.fs-particles]
+opt-level = 3
+[profile.dev.package.fs-solids]
 opt-level = 3
 [profile.dev.package."*"]
 opt-level = 2

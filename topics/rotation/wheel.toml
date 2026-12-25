@@ -1,0 +1,25 @@
+title = "The wheel that will not fall"
+sections = "11.5"
+scene = "wheel"
+
+[[step]]
+say = "A bicycle wheel hangs from a rope at one end of its axle. Nothing holds the other end. The wheel spins fast."
+view = "Ground"
+show = ["spin"]
+
+[[step]]
+ask = "What will the wheel do?"
+options = ["Drop and hang below the rope", "Stay exactly where it is", "Go slowly round the rope"]
+answer = 2
+because = "Gravity tries to tip the wheel over. That adds a little sideways to its spin all the time, as the orange arrow shows, so the purple arrow swings round and the wheel goes with it."
+law = "ROT-7"
+holds = true
+until = 3.0
+
+[[step]]
+ask = "What happens if the wheel spins half as fast?"
+options = ["It goes round more slowly", "It goes round twice as fast", "Nothing changes"]
+answer = 1
+because = "The same push of gravity changes a small spin more. With no spin at all the wheel simply falls. Slide the spin down and try it."
+until = 5.0
+note = "Gyroscope"

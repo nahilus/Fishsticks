@@ -10,6 +10,7 @@ mod gas;
 pub mod harness;
 mod heat;
 mod optics;
+mod solids;
 pub mod waves;
 
 pub use books::check;
@@ -23,6 +24,7 @@ pub use optics::{
     check_bench, check_film, check_flat, check_focus, check_mirror, check_round, check_row, check_slits,
     far_behind, spot,
 };
+pub use solids::{Top, check_solids, check_touch, top};
 
 /// Where a law stands for one system, observer and interval.
 #[derive(Clone, Debug, PartialEq)]

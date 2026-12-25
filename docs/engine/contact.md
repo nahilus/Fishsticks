@@ -2,6 +2,8 @@
 
 Book sections 5.8, 8.3, 9.4 and 9.5.
 
+Solids in 3D have their own page, [solids.md](solids.md). This one is about flat scenes, and the ideas are the same.
+
 Contact is where most engines trade physics for stability. Ours keeps three methods and says which is active. The first two are built. The elastic one is not yet.
 
 | Method | Used for | What it computes |

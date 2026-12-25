@@ -17,7 +17,9 @@ const WAVES: u32 = 3;
 /// Gas, liquid and heat.
 const MATTER: u32 = 4;
 const LIGHT: u32 = 3;
-pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT;
+/// In three dimensions.
+const SOLID: u32 = 5;
+pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -26,7 +28,11 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
-    let before = BODIES + FIELDS + WAVES + MATTER;
+    let before = BODIES + FIELDS + WAVES + MATTER + LIGHT;
+    if scene >= before {
+        return solids(scene - before);
+    }
+    let before = before - LIGHT;
     if scene >= before {
         return match scene - before {
             0 => rays(),
@@ -98,6 +104,32 @@ fn engine() -> u64 {
     let mut c = Cylinder::new(8.314, 20.0, cycle, 1e-3);
     c.run(20_000);
     mix([c.temperature(), c.work(), c.heat()[0], c.made()])
+}
+
+/// A ball flung at cans, dominoes pulled over, a tumble, a gyroscope and toys.
+fn solids(scene: u32) -> u64 {
+    use fs_solids::{Change, World, presets};
+    let mut w = match scene {
+        0 => presets::cans(),
+        1 => presets::dominoes(),
+        2 => presets::phones(),
+        3 => presets::wheel(),
+        _ => presets::toys(),
+    }
+    .world;
+    if scene == 0 {
+        let ball = w.find("Ball").unwrap();
+        w.change(ball, Change::Velocity { velocity: v3(5.0, 1.2, 0.1), by: World::START });
+    }
+    if scene == 1 {
+        let first = w.find("Domino 1").unwrap();
+        for _ in 0..250 {
+            w.pull(first, v3(0.0, 0.04, 0.0), V3::X * 0.12, 0.02);
+            w.step();
+        }
+    }
+    w.run(1000);
+    w.digest()
 }
 
 /// White light through a prism, a lens and a mirror.

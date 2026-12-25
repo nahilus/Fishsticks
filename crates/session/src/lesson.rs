@@ -63,6 +63,8 @@ const FILES: &[(&str, &str)] = lessons![
     "rotation/race",
     "rotation/skaters",
     "rotation/beams",
+    "rotation/phones",
+    "rotation/wheel",
     "gravity/orbit",
     "fluids/floating",
     "fluids/channel",

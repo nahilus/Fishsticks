@@ -24,6 +24,7 @@ mod optics;
 mod panels;
 mod plots;
 mod sight;
+mod solids;
 mod theme;
 mod timeline;
 mod waves;

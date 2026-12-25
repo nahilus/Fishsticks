@@ -7,6 +7,7 @@ use crate::app::{Fishsticks, Panel};
 use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
+use crate::solids::SolidLab;
 use crate::{optics, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
@@ -26,6 +27,36 @@ pub struct Entry {
 
 /// In book order.
 pub const LABS: &[Entry] = &[
+    Entry {
+        id: "cans",
+        title: "Knock down the cans",
+        topic: Topic::Momentum,
+        build: || SolidLab::boxed(fs_solids::presets::cans),
+    },
+    Entry {
+        id: "dominoes",
+        title: "Topple the dominoes",
+        topic: Topic::Energy,
+        build: || SolidLab::boxed(fs_solids::presets::dominoes),
+    },
+    Entry {
+        id: "phones",
+        title: "Flip your phone",
+        topic: Topic::Rotation,
+        build: || SolidLab::boxed(fs_solids::presets::phones),
+    },
+    Entry {
+        id: "wheel",
+        title: "A wheel that will not fall",
+        topic: Topic::Rotation,
+        build: || SolidLab::boxed(fs_solids::presets::wheel),
+    },
+    Entry {
+        id: "toys",
+        title: "A box of toys",
+        topic: Topic::Rotation,
+        build: || SolidLab::boxed(fs_solids::presets::toys),
+    },
     Entry {
         id: "floating",
         title: "Why does iron float?",

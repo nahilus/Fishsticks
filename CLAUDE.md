@@ -27,6 +27,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Time stepping | [engine/integration.md](docs/engine/integration.md) |
 | Collisions, friction, stacking | [engine/contact.md](docs/engine/contact.md) |
 | Rotation and shapes, 2D and 3D | [engine/rigid-bodies.md](docs/engine/rigid-bodies.md) |
+| Solids in 3D: spin, contact, limits | [engine/solids.md](docs/engine/solids.md) |
 | Oscillators, strings, sound | [engine/waves.md](docs/engine/waves.md) |
 | Gases, waves, fields, circuits, rays, quantum | [engine/other-simulations.md](docs/engine/other-simulations.md) |
 | Gases made of molecules, on both processors | [engine/gas.md](docs/engine/gas.md) |
