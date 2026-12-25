@@ -1,0 +1,17 @@
+scene "A stack of boxes" -chapter 5 -step 1 ms
+about "Each box is held up by the one below, so the pushes grow towards the ground. Then a ball arrives."
+
+create earth
+create box Bottom at (0, 0.5) m @ Ground -m 3 kg -width 1 m -height 1 m
+create box Middle at (0, 1.5) m @ Ground -m 2 kg -width 1 m -height 1 m
+create box Top at (0, 2.5) m @ Ground -m 1 kg -width 1 m -height 1 m
+create ball Ball at (-14, 0.3) m @ Ground -v (6.6, 10.8) m/s @ Ground -m 1 kg -r 0.3 m
+gravity
+contact -bounce 0.1 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.1 -stick 0.6 -slide 0.5
+settle
+
+view Ground -centre (-3.5, 2.6) m -height 9 m
+observers Bottom, Middle, Top, Ball, Ground
+trace Ball
+system Earth, Bottom, Middle, Top, Ball

@@ -22,7 +22,7 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 ## Built so far
 
-Stages 1 to 4 and stage 6. Stage 5 (contact) is being built on its own branch.
+Stages 1 to 6, except in stage 5: heaps of tumbling shapes, the heat of a resting stack, and the rotation laws ROT-4, 5, 6 and 8.
 
 ## Open questions
 

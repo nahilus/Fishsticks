@@ -16,6 +16,10 @@ A new scene starts near Earth, with a real Earth under it. Changing environment 
 
 Tick objects in the Laws or Energy panel to make a system. Energy, momentum and law readouts are for that system. Adding Earth to the system around a falling ball turns "momentum changes" into "momentum is conserved".
 
+## Surfaces
+
+With nothing selected, the Object panel lists the bounce and friction of everything that can touch. A scene without contact offers to make its objects solid.
+
 ## Edits
 
 Every change is an edit that knows its inverse. Edits during a run are stamped with the step number and entered in the ledger as an outside action.

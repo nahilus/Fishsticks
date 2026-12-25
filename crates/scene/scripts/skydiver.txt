@@ -5,6 +5,8 @@ about "Drag grows with speed until it matches the weight. Mechanical energy is n
 create earth
 create ball Skydiver at (0, 1.5) km @ Ground -v (40, 0) m/s @ Ground -m 80 kg -r 0.8 m
 gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.5 -stick 0.6 -slide 0.5
 drag on Skydiver in Ground -k 0.27 kg/m
 settle
 

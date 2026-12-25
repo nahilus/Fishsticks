@@ -33,7 +33,12 @@ const SCRIPTS: &[(&str, &str)] = scripts![
     "bouncing",
     "disc-and-hoop",
     "skaters",
-    "beams"
+    "beams",
+    "slope",
+    "stack",
+    "belt",
+    "bump",
+    "race"
 ];
 
 fn assert_same_scene(name: &str, a: &Scene, b: &Scene) {
@@ -339,6 +344,7 @@ fn every_listed_command_is_understood() {
         "field @ Start -E (5, 0) V/m -B (0, 0, 2) T",
         "collisions -bounce 0.8",
         "wall on Ground -normal (0, 1) -half 5 m -bounce 1",
+        "remove force 3",
         "contact -bounce 0.2 -stick 0.5 -slide 0.4",
         "contact ball2 to ball3 -bounce 0.2 -stick 0.5 -slide 0.4",
         "floor on Ground -normal (0, 1) -bounce 0 -stick 0.5 -slide 0.4",
@@ -386,7 +392,7 @@ fn a_refused_command_explains_itself_and_changes_nothing() {
         ("anchor Truck to Ball", "depend on itself"),
         ("anchor Ground to Ball", "another anchor"),
         ("remove Start", "stays"),
-        ("remove force 2", "1 forces"),
+        ("remove force 5", "4 forces"),
         ("gravity", "twice"),
         ("spring Earth to Ground -k 1 N/m", "same body"),
         ("spring Truck to Start -k 1 N/m", "Neither end"),
