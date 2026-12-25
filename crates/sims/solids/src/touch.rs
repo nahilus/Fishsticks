@@ -19,6 +19,8 @@ pub(crate) struct Touch {
     pub normal: V3,
     pub gap: f64,
     pub kind: Kind,
+    /// Still open, but about to close slowly in this flight.
+    pub lands: bool,
 }
 
 /// What touches what, so that the gap can be followed as both move. Places are
@@ -69,7 +71,7 @@ impl Kind {
                 r.cross(l.turn * along).length() - skin - radius
             }
             Kind::Cross { on, along, sign } => {
-                let n = (a.turn * along[0]).cross(b.turn * along[1]).normalize() * sign;
+                let n = (a.turn * along[0]).cross(b.turn * along[1]).normalize_or_zero() * sign;
                 (b.world(on[1]) - a.world(on[0])).dot(n)
             }
             Kind::Nearest(way) => near_from(a, b, way).gap,
@@ -116,6 +118,9 @@ impl Kind {
 fn crossing(p: V3, d: V3, q: V3, g: V3) -> V3 {
     let (n, r) = (d.cross(g), q - p);
     let size = n.length_squared();
+    if size < 1e-20 {
+        return (p + q) / 2.0;
+    }
     (p + d * (r.cross(g).dot(n) / size) + q + g * (r.cross(d).dot(n) / size)) / 2.0
 }
 
@@ -313,7 +318,7 @@ pub(crate) fn on_floor(b: usize, s: &Placed, out: &mut Vec<Touch>) {
     }
     let mut touch = |at: V3, gap: f64, kind: Kind| {
         if gap <= limit {
-            out.push(Touch { a: None, b, at, normal: n, gap, kind });
+            out.push(Touch { a: None, b, at, normal: n, gap, kind, lands: false });
         }
     };
     let point = |point: V3, skin: f64| Kind::Point { face: Side::A, on: V3::ZERO, normal: n, point, skin };
@@ -365,7 +370,7 @@ pub(crate) fn between(ia: usize, a: &Placed, ib: usize, b: &Placed, way: V3, out
     let mut touch = |at: V3, gap: f64, kind: Kind| {
         let double = out[start..].iter().any(|t| (t.at - at).length() < 1e-6 * reach);
         if gap <= limit && !double {
-            out.push(Touch { a: Some(ia), b: ib, at, normal: n, gap, kind });
+            out.push(Touch { a: Some(ia), b: ib, at, normal: n, gap, kind, lands: false });
         }
     };
     let middle = (found.points[0] + found.points[1]) / 2.0;
@@ -483,6 +488,7 @@ fn finish(out: &mut Vec<Touch>, start: usize, a: usize, b: usize, found: &Near) 
             normal: found.normal,
             gap: found.gap,
             kind: Kind::Nearest(found.normal),
+            lands: false,
         });
     }
 }

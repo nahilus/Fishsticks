@@ -5,16 +5,21 @@
 //! slide. Given that, the impulses follow from a set of linear equations. The two
 //! take turns, because a stack would need thousands of rounds of the first.
 
-use fs_core::V3;
+use fs_core::{V3, v3};
 use glam::DMat3;
 
 /// Solved until surfaces move by less than this fraction of the speeds at play.
 const TIGHT: f64 = 1e-13;
 /// Good enough when rounding allows no better.
 const LOOSE: f64 = 1e-11;
+/// Good enough when going on does not help: dry friction between rigid solids
+/// does not always have an exact answer.
+const FAIR: f64 = 1e-5;
 const ROUNDS: usize = 6;
-const ENOUGH: usize = 60;
-const MOST: usize = 200;
+const PASSES: usize = 6;
+const LONGEST: usize = 4000;
+/// Rounds without getting twice as close before the best so far has to do.
+const IDLE: usize = 12;
 
 /// How something moves, and how easily it is moved.
 #[derive(Clone, Copy, Debug)]
@@ -126,7 +131,53 @@ pub(crate) struct Outcome {
 }
 
 /// Change `j` of every row, and the motion with it, until all are content.
+/// Solids that nothing connects, other than the ground, are solved apart.
 pub(crate) fn solve(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
+    let mut group: Vec<usize> = (0..all.len()).collect();
+    fn root(group: &mut [usize], mut i: usize) -> usize {
+        while group[i] != i {
+            group[i] = group[group[i]];
+            i = group[i];
+        }
+        i
+    }
+    let moves = |all: &[Motion], i: Option<usize>| i.filter(|&i| all[i].light > 0.0);
+    for r in rows.iter() {
+        if let (Some(a), Some(b)) = (moves(all, r.a), moves(all, r.b)) {
+            let (a, b) = (root(&mut group, a), root(&mut group, b));
+            group[a.max(b)] = a.min(b);
+        }
+    }
+    let of: Vec<usize> = rows
+        .iter()
+        .map(|r| moves(all, r.b).or(moves(all, r.a)).map_or(usize::MAX, |i| root(&mut group, i)))
+        .collect();
+    let mut groups = of.clone();
+    groups.sort_unstable();
+    groups.dedup();
+    let mut solved = true;
+    for g in groups {
+        // Numbered anew, so that the rest costs nothing.
+        let which: Vec<usize> = (0..rows.len()).filter(|&k| of[k] == g).collect();
+        let mut members: Vec<usize> = which.iter().flat_map(|&k| [rows[k].a, rows[k].b]).flatten().collect();
+        members.sort_unstable();
+        members.dedup();
+        let place = |i: Option<usize>| i.map(|i| members.binary_search(&i).expect("it is a member"));
+        let mut own: Vec<Motion> = members.iter().map(|&i| all[i]).collect();
+        let mut part: Vec<Row> = which
+            .iter()
+            .map(|&k| Row { a: place(rows[k].a), b: place(rows[k].b), ..rows[k].clone() })
+            .collect();
+        solved &= group_solve(&mut own, &mut part).solved;
+        members.iter().zip(own).for_each(|(&i, m)| all[i] = m);
+        for (&k, r) in which.iter().zip(part) {
+            (rows[k].j, rows[k].grips) = (r.j, r.grips);
+        }
+    }
+    Outcome { solved }
+}
+
+fn group_solve(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
     let start = all.to_vec();
     if attempt(all, rows).solved {
         return Outcome { solved: true };
@@ -166,16 +217,17 @@ fn attempt(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
         m.max(speed(r.a, r.arm_a)).max(speed(r.b, r.arm_b)).max(r.target.length())
     });
     let (tight, loose) = (TIGHT * fastest + 1e-18, LOOSE * fastest + 1e-15);
+    let fair = FAIR * fastest + 1e-12;
     for r in rows.iter() {
         r.push(all, r.j);
     }
     let mut solved = false;
     // Each time around, contacts that turn out to slide lose their firmer grip.
     for _ in 0..=rows.len() {
-        solved = false;
-        let mut best = f64::INFINITY;
-        for round in 0..MOST {
-            for _ in 0..ROUNDS {
+        let mut best = (f64::INFINITY, all.to_vec(), rows.iter().map(|r| r.j).collect::<Vec<V3>>());
+        let (mut idle, mut rounds) = (0, ROUNDS);
+        loop {
+            for _ in 0..rounds {
                 for (r, e) in rows.iter_mut().zip(&ease) {
                     relax(all, r, e);
                 }
@@ -184,24 +236,30 @@ fn attempt(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
             if off > tight {
                 let before: Vec<V3> = rows.iter().map(|r| r.j).collect();
                 let motion = all.to_vec();
-                direct(all, rows, &ease);
+                direct(all, rows, &ease, tight);
                 let then = worst(all, rows, &ease);
                 if then < off {
                     off = then;
                 } else {
                     all.copy_from_slice(&motion);
                     rows.iter_mut().zip(before).for_each(|(r, j)| r.j = j);
+                    // What presses and slides is not clear yet.
+                    rounds = (rounds * 2).min(LONGEST);
                 }
             }
             // Points of one solid can ask for speeds that disagree, by as much as
             // their places are known. Then going on does not help.
-            let stuck = off > 0.5 * best;
-            best = best.min(off);
-            if off <= tight || (stuck && off <= loose) || (round >= ENOUGH && off <= 1e5 * loose) {
-                solved = true;
+            idle = if off <= 0.5 * best.0 && off.is_finite() { 0 } else { idle + 1 };
+            if off < best.0 {
+                best = (off, all.to_vec(), rows.iter().map(|r| r.j).collect());
+            }
+            if off <= tight || idle > 0 && best.0 <= loose || idle > 2 && best.0 <= fair || idle > IDLE {
                 break;
             }
         }
+        all.copy_from_slice(&best.1);
+        rows.iter_mut().zip(&best.2).for_each(|(r, j)| r.j = *j);
+        solved = best.0 <= fair;
         let mut again = false;
         for r in rows.iter_mut().filter(|r| !r.is_pin() && r.grips && r.slide < r.stick) {
             let press = r.j.dot(r.normal);
@@ -211,7 +269,7 @@ fn attempt(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
                 again = true;
             }
         }
-        if !again {
+        if !again || !solved {
             break;
         }
     }
@@ -283,53 +341,166 @@ fn relax(all: &mut [Motion], r: &mut Row, e: &Ease) {
     r.j = j;
 }
 
-/// Solve for all contacts at once, taking for granted which press and slide.
-fn direct(all: &mut [Motion], rows: &mut [Row], ease: &[Ease]) {
-    let states: Vec<State> = rows.iter().zip(ease).map(|(r, e)| wish(all, r, e).1).collect();
-    // Each unknown: whose it is, the push of one unit, and the direction in
-    // which the speed is asked for.
-    let mut unknown: Vec<(usize, V3, V3)> = vec![];
-    for (i, (r, s)) in rows.iter_mut().zip(&states).enumerate() {
-        let j = match *s {
-            State::Open => V3::ZERO,
-            State::Stuck => {
-                unknown.extend(V3::AXES.map(|x| (i, x, x)));
-                r.j
+/// Solve for all contacts at once, taking for granted which press and slide. Of
+/// the many points where flat sides meet some then pull or rub too hard. Those
+/// are let go or left to slide, and the rest is solved again.
+fn direct(all: &mut [Motion], rows: &mut [Row], ease: &[Ease], tight: f64) {
+    let mut states: Vec<State> = rows.iter().zip(ease).map(|(r, e)| wish(all, r, e).1).collect();
+    for _ in 0..PASSES {
+        let turned = newton(all, rows, ease, &states);
+        let mut amiss = false;
+        for (r, s) in rows.iter().zip(&mut states).filter(|(r, s)| !r.is_pin() && **s != State::Open) {
+            let press = r.j.dot(r.normal);
+            let rub = r.j - r.normal * press;
+            if press < 0.0 {
+                (*s, amiss) = (State::Open, true);
+            } else if *s == State::Stuck && rub.length() > r.limit() * press * (1.0 + 1e-9) {
+                (*s, amiss) = (State::Slides(rub.normalize()), true);
             }
-            State::Slides(way) => {
-                let one = r.normal + way * r.limit();
-                unknown.push((i, one, r.normal));
-                one * r.j.dot(r.normal).max(0.0)
-            }
-        };
-        r.push(all, j - r.j);
-        r.j = j;
-    }
-    let n = unknown.len();
-    if n == 0 {
-        return;
-    }
-    let mut m = vec![0.0; n * n];
-    let mut most = 0.0_f64;
-    for (k, &(i, _, ask)) in unknown.iter().enumerate() {
-        for (l, &(j, push, _)) in unknown.iter().enumerate() {
-            m[k * n + l] = ask.dot(rows[i].answer(all, &rows[j], push));
         }
-        most = most.max(m[k * n + k].abs());
+        if !amiss && turned <= tight {
+            break;
+        }
+    }
+}
+
+/// What a contact asks for, near how it is now: `by_u` times the change of
+/// its motion and `by_j` times the change of its impulse are to undo `off`.
+struct Ask {
+    row: usize,
+    by_u: DMat3,
+    by_j: DMat3,
+    off: V3,
+    /// The inverse of `by_j`, times what was added to its diagonal.
+    back: DMat3,
+}
+
+fn ask(all: &[Motion], row: usize, r: &Row, e: &Ease, state: State, little: f64) -> Ask {
+    let u = r.motion(all) - r.target;
+    let n = r.normal;
+    let outer = |a: V3, b: V3| DMat3::from_cols(a * b.x, a * b.y, a * b.z);
+    let (mut by_u, mut by_j, mut off) = (DMat3::IDENTITY, DMat3::ZERO, u);
+    if let State::Slides(_) = state {
+        // The friction is the limit times the direction in which it would have
+        // to push. Both change with everything else.
+        let limit = r.limit();
+        let press = (r.j.dot(n) - u.dot(n) / e.along).max(0.0);
+        let rub = r.j - n * r.j.dot(n);
+        let wish = rub - (u - n * u.dot(n)) / e.across;
+        let size = wish.length();
+        let way = if size > 0.0 { wish / size } else { V3::ZERO };
+        let turns = if size > 0.0 { (limit * press / size).min(1.0) } else { 0.0 };
+        let flat = DMat3::IDENTITY - outer(n, n);
+        let side = (flat - outer(way, way)) * turns;
+        by_u = outer(n, n) + outer(way, n) * (e.across * limit / e.along) + side;
+        by_j = (flat - outer(way, n) * limit - side) * e.across;
+        off = n * u.dot(n) + (rub - way * (limit * press)) * e.across;
     }
     // More points of contact than a solid has ways to move leave the split
-    // between them open. This picks the smallest change.
-    (0..n).for_each(|k| m[k * n + k] += 1e-12 * most);
-    let Some(order) = factor(&mut m, n) else { return };
-    for _ in 0..4 {
-        let need: Vec<f64> =
-            unknown.iter().map(|&(i, _, ask)| ask.dot(rows[i].target - rows[i].motion(all))).collect();
-        let x = back(&m, n, &order, need);
-        for (&(i, push, _), x) in unknown.iter().zip(x) {
-            rows[i].push(all, push * x);
-            rows[i].j += push * x;
+    // between them open. A little on the diagonal picks the smallest change.
+    let back = (by_j + DMat3::IDENTITY * little).inverse() * little;
+    Ask { row, by_u, by_j, off, back }
+}
+
+/// One step of Newton's method for all contacts together, with one equation for
+/// each way in which a solid can move. With G the arms of the contacts, W how
+/// easily things move, and U and D what is asked of motions and impulses, the
+/// change x of the impulses follows from (D + U G W Gᵀ) x = −off by way of
+/// y = Gᵀ x. Gives how far friction was from its direction before.
+fn newton(all: &mut [Motion], rows: &mut [Row], ease: &[Ease], states: &[State]) -> f64 {
+    for (r, _) in rows.iter_mut().zip(states).filter(|(_, s)| **s == State::Open) {
+        r.push(all, -r.j);
+        r.j = V3::ZERO;
+    }
+    let most = ease.iter().fold(0.0_f64, |m, e| m.max(e.along + e.across));
+    let little = 1e-8 * most;
+    let asks: Vec<Ask> = rows
+        .iter()
+        .zip(ease)
+        .zip(states)
+        .enumerate()
+        .filter(|(_, (_, s))| **s != State::Open)
+        .map(|(i, ((r, e), s))| ask(all, i, r, e, *s, little))
+        .collect();
+    // Solids that can move, by number.
+    let mut place = vec![usize::MAX; all.len()];
+    let mut size = 0;
+    for k in asks.iter().flat_map(|a| [rows[a.row].a, rows[a.row].b]).flatten() {
+        if place[k] == usize::MAX && all[k].light > 0.0 {
+            place[k] = size;
+            size += 6;
         }
     }
+    if size == 0 {
+        return 0.0;
+    }
+    let sides = |r: &Row| {
+        [(r.a, r.arm_a, -1.0), (r.b, r.arm_b, 1.0)]
+            .map(|(k, arm, sign)| k.filter(|&k| place[k] != usize::MAX).map(|k| (k, arm, sign)))
+    };
+    let mut m = vec![0.0; size * size];
+    for a in &asks {
+        let give = a.back * a.by_u;
+        for (l, lever, push) in sides(&rows[a.row]).into_iter().flatten() {
+            for (x, unit) in V3::AXES.into_iter().enumerate() {
+                // What a unit of momentum, or of spin, of solid `l` does here.
+                for (c, u) in [(x, unit * all[l].light), (x + 3, (all[l].ease * unit).cross(lever))] {
+                    let j = give * (u * push);
+                    for (k, arm, sign) in sides(&rows[a.row]).into_iter().flatten() {
+                        let (p, s) = (j * sign, arm.cross(j * sign));
+                        for (d, v) in [p.x, p.y, p.z, s.x, s.y, s.z].into_iter().enumerate() {
+                            m[(place[k] + d) * size + place[l] + c] += v;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    (0..size).for_each(|k| m[k * size + k] += little);
+    let Some(order) = factor(&mut m, size) else { return f64::INFINITY };
+    let first: Vec<(V3, V3)> = asks.iter().map(|a| (rows[a.row].motion(all), rows[a.row].j)).collect();
+    // Going over it again removes the error of the little on the diagonal.
+    for _ in 0..4 {
+        let need: Vec<V3> = asks
+            .iter()
+            .zip(&first)
+            .map(|(a, (u, j))| {
+                let r = &rows[a.row];
+                -(a.off + a.by_u * (r.motion(all) - *u) + a.by_j * (r.j - *j))
+            })
+            .collect();
+        let mut sum = vec![0.0; size];
+        for (a, need) in asks.iter().zip(&need) {
+            let j = a.back * *need;
+            for (k, arm, sign) in sides(&rows[a.row]).into_iter().flatten() {
+                let (p, s) = (j * sign, arm.cross(j * sign));
+                for (d, v) in [p.x, p.y, p.z, s.x, s.y, s.z].into_iter().enumerate() {
+                    sum[place[k] + d] += v;
+                }
+            }
+        }
+        let y = back(&m, size, &order, sum);
+        // Each solid as it would move with these pushes alone.
+        let mut moved = all.to_vec();
+        for (k, m) in moved.iter_mut().enumerate().filter(|(k, _)| place[*k] != usize::MAX) {
+            let y = &y[place[k]..place[k] + 6];
+            (m.v, m.w) = (v3(y[0], y[1], y[2]) * m.light, m.ease * v3(y[3], y[4], y[5]));
+        }
+        for (a, need) in asks.iter().zip(&need) {
+            let r = &mut rows[a.row];
+            let mut u = V3::ZERO;
+            for (k, arm, sign) in [(r.a, r.arm_a, -1.0), (r.b, r.arm_b, 1.0)] {
+                if let Some(k) = k.filter(|&k| place[k] != usize::MAX) {
+                    u += moved[k].at(arm) * sign;
+                }
+            }
+            let x = a.back * (*need - a.by_u * u) / little;
+            r.push(all, x);
+            r.j += x;
+        }
+    }
+    let slides = asks.iter().filter(|a| matches!(states[a.row], State::Slides(_)));
+    slides.fold(0.0, |m, a| m.max(a.off.length()))
 }
 
 /// Gauss's method, with the largest pivot of each column.

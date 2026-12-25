@@ -4,6 +4,7 @@
 
 mod books;
 mod near;
+pub mod presets;
 mod shape;
 mod solver;
 mod spin;

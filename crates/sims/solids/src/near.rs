@@ -19,6 +19,8 @@ pub(crate) struct Placed<'a> {
     pub turn: DMat3,
 }
 
+/// Other directions to start from when solids are found to overlap.
+const STARTS: usize = 6;
 /// Solids count as touching within this fraction of their size.
 pub(crate) const TOUCH: f64 = 1e-9;
 
@@ -132,13 +134,8 @@ pub(crate) fn near_from(a: &Placed, b: &Placed, way: V3) -> Near {
     }
     // Touching or overlapping. Start from the best simple direction, and move
     // the second solid away along it before looking.
-    let mut best = (f64::NEG_INFINITY, V3::Y);
-    let mut offer = |n: V3| {
-        let far = along(a, b, n) + skin;
-        if far > best.0 {
-            best = (far, n);
-        }
-    };
+    let mut starts: Vec<(f64, V3)> = vec![];
+    let mut offer = |n: V3| starts.push((along(a, b, n) + skin, n));
     if way != V3::ZERO {
         offer(way);
     }
@@ -159,7 +156,39 @@ pub(crate) fn near_from(a: &Placed, b: &Placed, way: V3) -> Near {
             }
         }
     }
-    let (_, mut n) = best;
+    // With nothing to go by, overlapping edges need a look of their own.
+    if way == V3::ZERO
+        && let (Surface::Flat { edges: e, .. }, Surface::Flat { edges: f, .. }) =
+            (&a.form.surface, &b.form.surface)
+    {
+        for e in e {
+            let d = a.turn * (e[1] - e[0]);
+            for f in f {
+                if let Some(n) = d.cross(b.turn * (f[1] - f[0])).try_normalize() {
+                    offer(n);
+                    offer(-n);
+                }
+            }
+        }
+    }
+    starts.sort_by(|x, y| y.0.total_cmp(&x.0));
+    let mut best = search(a, b, starts[0].1, size);
+    // Solids that overlap have several ways out, and the search ends at the one
+    // that is nearest to its start.
+    if way == V3::ZERO && best.gap + skin < -1e-7 * size {
+        for start in starts.iter().skip(1).take(STARTS) {
+            let other = search(a, b, start.1, size);
+            if other.gap > best.gap {
+                best = other;
+            }
+        }
+    }
+    best
+}
+
+/// Turn a direction until the gap along it grows no more.
+fn search(a: &Placed, b: &Placed, mut n: V3, size: f64) -> Near {
+    let skin = a.skin() + b.skin();
     let mut points = [a.at, b.at];
     for _ in 0..8 {
         let mut last = along(a, b, n);

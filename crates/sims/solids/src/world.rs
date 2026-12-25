@@ -643,6 +643,16 @@ impl World {
         None
     }
 
+    /// Lower a body onto the ground, or lift it there, whatever else is in the
+    /// way.
+    pub fn rest(&mut self, id: Id) {
+        if self.floor {
+            let gap = self.clearance(id);
+            self.things[id.0 as usize].at.y -= gap;
+            self.begin();
+        }
+    }
+
     /// Move a body that was just added to the nearest free place. If there is
     /// none it is taken out again.
     pub fn fit(&mut self, id: Id) -> bool {

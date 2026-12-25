@@ -27,6 +27,8 @@ const MANY: usize = 256;
 const PARTS: usize = 400;
 /// Parts of one step in which impacts are found exactly.
 const FINE: usize = 60;
+/// Times that a flight is repeated for what lands slowly in it.
+const LOOKS: usize = 10;
 /// Angle that something may turn in one flight while it touches something, rad.
 const SWING: f64 = 0.01;
 /// Angle by which a point of contact may run round a rim in one flight, rad.
@@ -125,6 +127,8 @@ pub(crate) struct Did {
     pins: Vec<V3>,
     /// What was held in the last flight.
     held: Vec<Touch>,
+    /// What will land slowly in this flight, as it is when the flight begins.
+    landing: Vec<Touch>,
     /// Pairs that bounced since the last flight.
     bounced: Vec<(Option<usize>, usize)>,
 }
@@ -160,12 +164,21 @@ impl World {
             if left - span < 0.1 * span {
                 span = left;
             }
+            self.did.landing.clear();
             self.go(span);
+            let mut looks = 0;
             while parts < PARTS {
+                looks += 1;
+                let (lands, late) = self.landings(&saved, span);
+                if looks <= LOOKS && lands {
+                    self.back(&saved);
+                    self.go(span);
+                    continue;
+                }
                 // Something can rattle ever faster. From some point on it is
                 // followed in parts of a hundredth of a step.
-                let least = if parts < FINE { 1e-6 * span } else { 0.01 * self.h };
-                let Some(sooner) = self.crossing(&saved, span, least) else { break };
+                let least = if parts < FINE { (1e-6 * span).max(1e-9 * self.h) } else { 0.01 * self.h };
+                let Some(sooner) = self.crossing(&saved, span, least, looks <= LOOKS && !late) else { break };
                 parts += 1;
                 span = sooner;
                 self.back(&saved);
@@ -554,7 +567,8 @@ impl World {
         // What has just bounced or moves apart fast flies. If it comes back, that
         // is another impact.
         let (now, place) = (self.motions(), self.places());
-        start.retain(|c| !self.did.bounced.contains(&(c.a, c.b)) && !self.fast(c, &now, &place, self.h, 1.0));
+        start.retain(|c| !self.did.bounced.contains(&(c.a, c.b)) && !self.fast(c, &now, &place, t, 1.0));
+        start.extend(self.did.landing.iter().cloned());
         self.did.held.clone_from(&start);
         let (before, at) = (self.motions(), self.places());
         let weights = self.weights(&at, t);
@@ -567,7 +581,7 @@ impl World {
         }
         let mut after = pulled;
         rows.iter().for_each(|r| r.push(&mut after, r.j));
-        let rubbed = self.rub(&start, &rows, &after);
+        let rubbed = self.rub(&start, &rows, &after, [&before, &after]);
         self.give(When::Before, at, before, &rows, weights, rubbed);
 
         // Free flight.
@@ -591,8 +605,10 @@ impl World {
 
         let end = self.touches();
         let (before, at) = (self.motions(), self.places());
+        let lands = |e: &Touch| start.iter().any(|s| s.lands && self.goes_on(s, e));
         let end: Vec<Touch> = end
             .into_iter()
+            .map(|e| Touch { lands: lands(&e), ..e })
             .filter(|e| start.iter().any(|s| self.goes_on(s, e)) && !self.fast(e, &before, &at, t, -1.0))
             .collect();
         let weights = self.weights(&at, t);
@@ -605,7 +621,7 @@ impl World {
         let mut after = self.pulled(before.clone(), &weights);
         self.did.unsolved |= !solve(&mut after, &mut rows).solved;
         // Heat is force times slip, and the slip was that of the flight.
-        let rubbed = self.rub(&end, &rows, &before);
+        let rubbed = self.rub(&end, &rows, &before, [&before, &after]);
         self.remember(&end, &rows, &after, t);
         self.give(When::After, at, before, &rows, weights, rubbed);
     }
@@ -655,15 +671,18 @@ impl World {
     }
 
     /// Friction heat of each contact: force times the slip during the flight.
+    /// What lands also gives up its speed towards the other side.
     fn rub(
         &self,
         touches: &[Touch],
         rows: &[Row],
         flight: &[Motion],
+        [before, after]: [&[Motion]; 2],
     ) -> Vec<(Option<usize>, Option<usize>, f64)> {
         let heat = |(t, r): (&Touch, &Row)| {
-            let rub = r.j - t.normal * r.j.dot(t.normal);
-            (t.a, Some(t.b), -rub.dot(r.motion(flight)))
+            let press = t.normal * r.j.dot(t.normal);
+            let mean = if t.lands { (r.motion(before) + r.motion(after)) / 2.0 } else { V3::ZERO };
+            (t.a, Some(t.b), -(r.j - press).dot(r.motion(flight)) - press.dot(mean))
         };
         touches.iter().zip(rows).map(heat).collect()
     }
@@ -678,7 +697,10 @@ impl World {
         let part = (0.2 * t / self.h).min(1.0);
         let want: Vec<V3> = touches
             .iter()
-            .map(|c| c.normal * ((-c.gap).clamp(0.0, 1e-3 * self.size(c)) * part))
+            .map(|c| match c.lands {
+                true => c.normal * -c.gap,
+                false => c.normal * ((-c.gap).clamp(0.0, 1e-3 * self.size(c)) * part),
+            })
             .chain(self.pins.iter().map(|p| {
                 (self.pin_place(p.to, p.there) - self.pin_place(p.body, p.at)) * (t / self.h).min(1.0)
             }))
@@ -765,6 +787,10 @@ impl World {
                     }
                 };
                 let target = (want[k] - bend) / t;
+                // Edges that turn out parallel no longer cross at a place.
+                if !target.is_finite() {
+                    continue;
+                }
                 // What is far from touching at the end asks for nothing.
                 let counts =
                     touches.get(k).is_none() || r.j != V3::ZERO || u.dot(r.normal) < target.dot(r.normal);
@@ -784,7 +810,7 @@ impl World {
 
     /// The time at which something is first hit, if that is before `span`. It is
     /// now, with the step already taken.
-    fn crossing(&mut self, saved: &Saved, span: f64, least: f64) -> Option<f64> {
+    fn crossing(&mut self, saved: &Saved, span: f64, least: f64, soft: bool) -> Option<f64> {
         if span <= least {
             return None;
         }
@@ -797,7 +823,7 @@ impl World {
         // From the far side: go back by as long as it took to get this deep, and
         // in longer strides where the depth grew ever faster.
         for _ in 0..40 {
-            let Some((gap, speed, size)) = self.newest(&start, time) else { break };
+            let Some((gap, speed, size)) = self.newest(&start, time, soft) else { break };
             let deep = if time == span { -PASS * size } else { -TOUCH * size };
             if gap >= deep {
                 break;
@@ -818,23 +844,73 @@ impl World {
     }
 
     /// The deepest of what was not touching when the step began: its gap, how
-    /// fast it closes, and its size.
-    fn newest(&mut self, start: &[Touch], span: f64) -> Option<(f64, f64, f64)> {
+    /// fast it closes, and its size. With `soft`, what lands slowly is left out.
+    fn newest(&mut self, start: &[Touch], span: f64, soft: bool) -> Option<(f64, f64, f64)> {
+        let new = self.arrived(start, span);
+        let of = new.iter().filter(|(_, speed, slow)| !(soft && *slow && *speed > 0.0));
+        let (t, speed, _) = of.min_by(|a, b| a.0.gap.total_cmp(&b.0.gap))?;
+        Some((t.gap, *speed, self.size(t)))
+    }
+
+    /// What was not touching when the step began, how fast it closes, and whether
+    /// that is too slow for a bounce that could be followed.
+    fn arrived(&mut self, start: &[Touch], span: f64) -> Vec<(Touch, f64, bool)> {
         let touches = self.touches();
-        let (flight, at) = (&self.did.moments.last()?.before, self.places());
-        let new = touches
-            .iter()
-            .filter(|t| !start.iter().any(|s| self.goes_on(s, t)) || self.fast(t, flight, &at, span, -1.0));
+        let n = self.did.moments.len();
+        if n < 2 {
+            return vec![];
+        }
+        let (first, flight) = (&self.did.moments[n - 2].before, &self.did.moments[n - 1].before);
+        let at = self.places();
+        // A later end would also have a stronger first kick, so that the end
+        // moves as fast as if all of the push had been given. With less than
+        // that the search would stop short of touching, time and again.
+        let full = |(f, b): (&Motion, &Motion)| Motion { v: f.v * 2.0 - b.v, w: f.w * 2.0 - b.w, ..*f };
+        let end: Vec<Motion> = flight.iter().zip(first).map(full).collect();
         // An overlap that was there already is let out gently instead.
-        let known = |t: &&Touch| {
+        let known = |t: &Touch| {
             start
                 .iter()
                 .any(|s| (s.a, s.b) == (t.a, t.b) && s.gap < -TOUCH * self.size(s) && s.gap <= 0.5 * t.gap)
         };
-        let new = new.filter(|t| !known(t));
-        let deepest = new.min_by(|a, b| a.gap.total_cmp(&b.gap))?;
-        let speed = -self.row(deepest, &self.places(), V3::ZERO).motion(flight).dot(deepest.normal);
-        Some((deepest.gap, speed, self.size(deepest)))
+        let mut out = vec![];
+        for t in touches {
+            let fast = self.fast(&t, flight, &at, span, -1.0);
+            if (start.iter().any(|s| self.goes_on(s, &t)) && !fast) || known(&t) {
+                continue;
+            }
+            let speed = -self.row(&t, &at, V3::ZERO).motion(&end).dot(t.normal);
+            let low = self.surface_between(&t).bounce * speed < 2.0 * self.gravity * self.h;
+            out.push((t, speed, low && !fast));
+        }
+        out
+    }
+
+    /// Whether something else lands slowly in the flight that was just made. It is
+    /// noted as it was when the flight began, for another try that holds it. Also
+    /// whether something overlapped too much by then to be held that way.
+    fn landings(&mut self, saved: &Saved, span: f64) -> (bool, bool) {
+        let start = self.did.held.clone();
+        let (mut found, mut late) = (vec![], false);
+        for (t, speed, slow) in self.arrived(&start, span) {
+            if !slow || speed <= 0.0 || t.gap >= -TOUCH * self.size(&t) {
+                continue;
+            }
+            let was = |i: usize| saved.things[i].placed().unwrap();
+            let now = |i: usize| self.things[i].placed().unwrap();
+            let ground = Placed { form: now(t.b).form, at: V3::ZERO, turn: DMat3::IDENTITY };
+            let a = t.a.map_or(ground, was);
+            let gap = t.kind.gap(&a, &was(t.b));
+            if gap.is_nan() || gap < -TOUCH * self.size(&t) {
+                late = true;
+                continue;
+            }
+            let at = t.kind.place(&a, &was(t.b)).unwrap_or_else(|| was(t.b).world(now(t.b).local(t.at)));
+            let normal = t.a.map_or(t.normal, |i| was(i).turn * (now(i).turn.transpose() * t.normal));
+            found.push(Touch { at, normal, gap, lands: true, ..t.clone() });
+        }
+        self.did.landing.extend(found.iter().cloned());
+        (!found.is_empty(), late)
     }
 
     /// The size of the smaller of two things that touch.
