@@ -24,6 +24,7 @@ impl Books {
 
         for push in &world.record.pushes {
             let Some(on) = self.slot(world, End::Body(push.on)) else { continue };
+            self.momentum_rounding += 2.0 * f64::EPSILON * push.impulse.length();
             let (omega, angle) = if push.at_end { (w1, a1) } else { (w0, a0) };
             let at = self.place_of(push, on, &now, v1) + push.arm;
             // Work done on the axes themselves is not work on what they carry.
@@ -82,7 +83,8 @@ impl Books {
             let about = |l: &Last, u, w: f64| cross_z(l.r, u) * m + l.spin - i * w;
             self.angular.add(about(b, u1, w1) - about(a, u0, w0));
             self.internal.add(b.heat - a.heat);
-            self.momentum_rounding += 4.0 * f64::EPSILON * (a.p.length() + b.p.length());
+            let carried = m * (v0.length() + v1.length());
+            self.momentum_rounding += 4.0 * f64::EPSILON * (a.p.length() + b.p.length() + carried);
             self.angular_rounding +=
                 4.0 * f64::EPSILON * (a.r.length() * q0.length() + b.r.length() * q1.length());
         }

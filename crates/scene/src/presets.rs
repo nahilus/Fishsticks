@@ -18,19 +18,27 @@ pub fn preset(id: &str) -> Option<&'static Preset> {
 }
 
 pub static PRESETS: &[Preset] = &[
+    Preset { id: "ship", title: "A gull, a ship and a lighthouse", chapter: 2, build: ship },
+    Preset { id: "two-balls", title: "One ball dropped, one thrown up", chapter: 3, build: two_balls },
     Preset { id: "truck", title: "Ball in a moving truck", chapter: 4, build: truck },
-    Preset { id: "drop", title: "A ball falls, and Earth rises", chapter: 9, build: drop },
-    Preset { id: "skydiver", title: "Falling through air", chapter: 6, build: skydiver },
     Preset { id: "boat", title: "Boat on a river", chapter: 4, build: boat },
+    Preset { id: "astronauts", title: "Two astronauts and an elastic cord", chapter: 5, build: astronauts },
+    Preset { id: "skydiver", title: "Falling through air", chapter: 6, build: skydiver },
+    Preset { id: "platform", title: "Ball over a turning platform", chapter: 6, build: platform },
+    Preset { id: "towed", title: "Work depends on who measures it", chapter: 7, build: towed },
+    Preset { id: "bouncing", title: "A weight bouncing in air", chapter: 8, build: bouncing },
+    Preset { id: "drop", title: "A ball falls, and Earth rises", chapter: 9, build: drop },
+    Preset { id: "disc-and-hoop", title: "A disc and a hoop, swinging", chapter: 10, build: disc_and_hoop },
+    Preset { id: "skaters", title: "Skaters pulling together", chapter: 11, build: skaters },
+    Preset { id: "beams", title: "Which beam stays level?", chapter: 12, build: beams },
+    Preset { id: "orbit", title: "Two stars and a planet", chapter: 13, build: orbit },
     Preset { id: "spring", title: "Two masses and a spring", chapter: 15, build: spring },
     Preset { id: "pendulum", title: "Pendulums, wide and narrow", chapter: 15, build: pendulum },
-    Preset { id: "orbit", title: "Two stars and a planet", chapter: 13, build: orbit },
-    Preset { id: "platform", title: "Ball over a turning platform", chapter: 6, build: platform },
+    Preset { id: "field", title: "Charge in a magnetic field", chapter: 28, build: field },
     Preset { id: "light-clock", title: "A clock made of light", chapter: 38, build: light_clock },
     Preset { id: "twins", title: "The twins", chapter: 38, build: twins },
     Preset { id: "lightning", title: "Two flashes, one moment?", chapter: 38, build: lightning },
     Preset { id: "crash", title: "Collision near light speed", chapter: 38, build: crash },
-    Preset { id: "field", title: "Charge in a magnetic field", chapter: 28, build: field },
 ];
 
 fn ball(name: &str, mass: f64, radius: f64) -> NewBody {
@@ -384,6 +392,210 @@ fn field() -> Scene {
     s.observers = vec![World::START, rider, charge];
     s.height = 5.0;
     s.traced = vec![charge];
+    s
+}
+
+fn ship() -> Scene {
+    // Seen from above.
+    let mut w = World::new(Spacetime::Galilean, 5e-3);
+    let light = w.add_free("Lighthouse", World::START, V3::ZERO, V3::ZERO);
+    let ship = w.add(ball("Ship", 5e4, 1.6), light, v3(-12.0, -6.0, 0.0), v3(3.0, 1.0, 0.0));
+    let gull = w.add(ball("Gull", 1.0, 0.4), ship, v3(0.0, 4.0, 0.0), v3(-1.0, 1.0, 0.0));
+    let mut s = Scene::new(
+        "A gull, a ship and a lighthouse",
+        2,
+        "Seen from above. Where the gull is from the lighthouse is where the ship is from the lighthouse, \
+         plus where the gull is from the ship.",
+        w,
+    );
+    s.decorate(light, V3::ZERO, DecorKind::Post { height: 1.5 });
+    s.view = light.into();
+    s.observers = vec![light, ship, gull];
+    s.height = 26.0;
+    s.traced = vec![ship, gull];
+    s
+}
+
+fn two_balls() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let dropped = w.add(ball("Dropped", 1.0, 0.4), ground, v3(-1.5, 30.0, 0.0), V3::ZERO);
+    let thrown = w.add(ball("Thrown", 1.0, 0.4), ground, v3(1.5, 0.5, 0.0), v3(0.0, 15.0, 0.0));
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "One ball dropped, one thrown up",
+        3,
+        "Both balls accelerate downward at the same rate the whole time, even the one on its way up. So one \
+         sees the other move at a steady speed.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = ground.into();
+    s.observers = vec![ground, dropped, thrown];
+    s.centre = v3(0.0, 15.0, 0.0);
+    s.height = 38.0;
+    s.traced = vec![dropped, thrown];
+    s.system = System::new([dropped, thrown, earth]);
+    s.speed = 0.5;
+    s
+}
+
+fn astronauts() -> Scene {
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let a = w.add(ball("Light astronaut", 60.0, 0.4), World::START, v3(-4.0, 0.0, 0.0), v3(0.0, 0.4, 0.0));
+    let b = w.add(ball("Heavy astronaut", 120.0, 0.5), World::START, v3(2.0, 0.0, 0.0), v3(0.0, -0.2, 0.0));
+    w.add_force(Force::Spring { a, b, k: 40.0, rest: 1.0 });
+    let mut s = Scene::new(
+        "Two astronauts and an elastic cord",
+        5,
+        "The cord pulls both equally hard. The lighter astronaut accelerates twice as much.",
+        w,
+    );
+    s.observers = vec![World::START, a, b];
+    s.height = 7.0;
+    s.traced = vec![a, b];
+    s
+}
+
+fn towed() -> Scene {
+    // Seen from above, on ice, so nothing else pushes.
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let ice = w.add_free("Ice", World::START, V3::ZERO, V3::ZERO);
+    let truck = w.add_free("Truck", ice, V3::ZERO, v3(3.0, 0.0, 0.0));
+    let sled = w.add(ball("Sled", 10.0, 0.4), ice, v3(-3.0, 0.0, 0.0), V3::ZERO);
+    w.add_force(Force::Spring { a: sled, b: truck, k: 40.0, rest: 3.0 });
+    let mut s = Scene::new(
+        "Work depends on who measures it",
+        7,
+        "Seen from above, on ice. A truck tows a sled with a spring. From the ice, the truck does work on the \
+         spring and sled. From the truck, its hook never moves, so it does none.",
+        w,
+    );
+    for i in -4..=12 {
+        s.decorate(ice, v3(3.0 * f64::from(i), -1.5, 0.0), DecorKind::Post { height: 0.0 });
+    }
+    s.view = ice.into();
+    s.observers = vec![ice, truck, sled];
+    s.centre = v3(3.0, 0.0, 0.0);
+    s.height = 9.0;
+    s.traced = vec![sled];
+    s
+}
+
+fn bouncing() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let hook = w.add_marker("Hook", earth, v3(0.0, EARTH_RADIUS + 5.0, 0.0));
+    let weight = w.add(ball("Weight", 2.0, 0.25), hook, v3(0.0, -1.2, 0.0), V3::ZERO);
+    w.set_parent(weight, ground);
+    w.add_force(Force::Gravity);
+    w.add_force(Force::Spring { a: weight, b: hook, k: 40.0, rest: 1.2 });
+    let medium = Medium { anchor: ground };
+    w.add_force(Force::Drag { on: weight, medium, law: Drag::Linear { b: 0.4 } });
+    w.settle();
+    let mut s = Scene::new(
+        "A weight bouncing in air",
+        8,
+        "Energy moves between motion, height and the spring, and the air slowly turns it into heat. The total \
+         never changes.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = ground.into();
+    s.observers = vec![ground, hook, weight];
+    s.centre = v3(0.0, 3.2, 0.0);
+    s.height = 6.0;
+    s.system = System::new([weight, earth]);
+    s
+}
+
+fn disc_and_hoop() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let mut round = vec![];
+    for (name, x, solid) in
+        [("Disc", -1.8, Solid::Disk { radius: 0.8 }), ("Hoop", 1.8, Solid::Hoop { radius: 0.8 })]
+    {
+        let hook = w.add_marker(&format!("{name} hook"), earth, v3(x, EARTH_RADIUS + 3.5, 0.0));
+        let angle = 0.35;
+        let rim = v3(0.0, 0.8, 0.0);
+        let body = w.add(NewBody::new(name, 1.0, solid).angle(angle), hook, -turn(rim, angle), V3::ZERO);
+        w.set_parent(body, ground);
+        let rim = w.add_marker(&format!("{name} rim"), body, rim);
+        w.add_force(Force::Pivot { a: rim, b: hook });
+        round.push(body);
+    }
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "A disc and a hoop, swinging",
+        10,
+        "Same mass, same size, hung by the rim. The hoop has its mass farther from the middle, so it is \
+         harder to turn and swings more slowly.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = ground.into();
+    s.observers = vec![ground, round[0], round[1]];
+    s.centre = v3(0.0, 2.6, 0.0);
+    s.height = 5.0;
+    s.traced = round.clone();
+    s.system = System::new([round[0], round[1], earth]);
+    s
+}
+
+fn skaters() -> Scene {
+    // Seen from above, on ice.
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let a = w.add(ball("Red skater", 50.0, 0.3), World::START, v3(-2.5, 0.0, 0.0), v3(0.0, -1.0, 0.0));
+    let b = w.add(ball("Blue skater", 50.0, 0.3), World::START, v3(2.5, 0.0, 0.0), v3(0.0, 1.0, 0.0));
+    w.add_force(Force::Spring { a, b, k: 60.0, rest: 1.5 });
+    let mut s = Scene::new(
+        "Skaters pulling together",
+        11,
+        "Seen from above, on ice. As the cord pulls the skaters in, they go round faster. Their angular \
+         momentum stays the same.",
+        w,
+    );
+    s.observers = vec![World::START, a, b];
+    s.height = 7.0;
+    s.traced = vec![a, b];
+    s
+}
+
+fn beams() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let mut parts = vec![earth];
+    for (name, x, left, right) in [("Beam A", -3.0, 4.0, 2.0), ("Beam B", 3.0, 3.0, 2.5)] {
+        let hook = w.add_marker(&format!("{name} hook"), earth, v3(x, EARTH_RADIUS + 4.0, 0.0));
+        let beam = w.add(NewBody::new(name, 2.0, Solid::rectangle(4.4, 0.16)), hook, V3::ZERO, V3::ZERO);
+        w.set_parent(beam, ground);
+        let middle = w.add_marker(&format!("{name} middle"), beam, V3::ZERO);
+        w.add_force(Force::Pivot { a: middle, b: hook });
+        parts.push(beam);
+        for (side, arm, mass) in [("left", -1.0, left), ("right", 2.0, right)] {
+            let end = w.add_marker(&format!("{name} {side} end"), beam, v3(arm, 0.0, 0.0));
+            let radius = 0.18 * fs_core::math::cbrt(mass);
+            let weight =
+                w.add(ball(&format!("{mass} kg {side} {name}"), mass, radius), end, -V3::Y, V3::ZERO);
+            w.set_parent(weight, ground);
+            w.add_force(Force::Rod { a: weight, b: end, length: 1.0 });
+            parts.push(weight);
+        }
+    }
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "Which beam stays level?",
+        12,
+        "Each beam turns freely about its middle. It stays level when mass times distance is the same on both \
+         sides.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = ground.into();
+    s.observers = vec![ground];
+    s.centre = v3(0.0, 3.2, 0.0);
+    s.height = 6.5;
+    s.system = System::new(parts);
     s
 }
 

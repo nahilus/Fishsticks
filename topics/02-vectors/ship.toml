@@ -1,0 +1,24 @@
+title = "Where is the gull?"
+chapter = 2
+sections = "2.2 and 2.4"
+scene = "ship"
+
+[[step]]
+say = "Seen from above, a ship passes a lighthouse with a gull above its deck. Every position is measured from somewhere."
+view = "Lighthouse"
+show = ["velocity"]
+
+[[step]]
+ask = "From the lighthouse, the ship moves 3 m/s right and 1 m/s up the screen. From the ship, the gull moves 1 m/s left and 1 m/s up. What does the lighthouse see the gull do?"
+options = ["Move left and up", "Move 2 m/s right and 2 m/s up", "Move 4 m/s right and 2 m/s up"]
+answer = 1
+because = "Velocities add as arrows: 3 − 1 to the right, and 1 + 1 up. Positions add the same way."
+law = "MOT-1"
+system = ["Gull"]
+holds = true
+until = 4.0
+
+[[step]]
+say = "Now you stand on the ship. The gull drifts back and to the side, and the lighthouse slides away."
+view = "Ship"
+until = 6.0
