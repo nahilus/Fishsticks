@@ -54,6 +54,7 @@ const PAGES: &[(Topic, &str)] = pages![
     Heat "heat",
     Electricity "electricity",
     Magnetism "magnetism",
+    Optics "optics",
     Light "light",
     Relativity "relativity",
 ];

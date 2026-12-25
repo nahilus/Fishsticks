@@ -46,7 +46,9 @@ pub fn time(t: f64) -> String {
         _ if a >= 7200.0 => quantity(t / 3600.0, "h"),
         _ if a >= 1e-3 || a == 0.0 => format!("{t:.3} s").replace('-', "−"),
         _ if a >= 1e-6 => quantity(t * 1e6, "µs"),
-        _ => quantity(t * 1e9, "ns"),
+        _ if a >= 1e-10 => quantity(t * 1e9, "ns"),
+        _ if a >= 1e-12 => quantity(t * 1e12, "ps"),
+        _ => quantity(t * 1e15, "fs"),
     }
 }
 

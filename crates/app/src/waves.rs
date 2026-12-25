@@ -41,12 +41,12 @@ pub fn speakers() -> Box<dyn Lab> {
 }
 
 /// An icon that is on or off.
-fn toggle(ui: &mut Ui, icon: Icon, hint: &str, on: bool) -> bool {
+pub fn toggle(ui: &mut Ui, icon: Icon, hint: &str, on: bool) -> bool {
     button_in(ui, icon, hint, if on { theme::GREEN } else { theme::INK }, true).clicked()
 }
 
 /// An icon with a slider. A drag along it is one edit.
-fn slide(
+pub fn slide(
     ui: &mut Ui,
     icon: Icon,
     hint: &str,

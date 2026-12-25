@@ -1,0 +1,16 @@
+title = "Images in a hollow mirror"
+sections = "35.2"
+scene = "mirror"
+
+[[step]]
+say = "The mirror is a piece of a ball with a radius of 50 cm. F marks its focus, 25 cm in front. Light from the lamp comes back, and meets at the image."
+until = 4e-9
+
+[[step]]
+ask = "What happens when the lamp is closer to the mirror than F?"
+options = ["The image moves behind the mirror", "The image lands on the lamp", "Nothing changes"]
+answer = 0
+because = "The mirror can no longer bring the light together. It still spreads, and seems to come from behind the mirror, larger than the lamp. A shaving mirror works like this."
+
+[[step]]
+say = "Drag the lamp and try it. The rays are followed exactly, and the formula is only for light near the middle. The readings show both answers."

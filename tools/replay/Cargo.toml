@@ -16,6 +16,7 @@ fs-fluids.workspace = true
 fs-heat.workspace = true
 fs-particles.workspace = true
 fs-fields.workspace = true
+fs-optics.workspace = true
 
 [lints]
 workspace = true

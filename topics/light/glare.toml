@@ -1,0 +1,22 @@
+title = "How sunglasses stop glare"
+sections = "37.6"
+scene = "glare"
+
+[[step]]
+say = "Light glances off water at 53° from upright. It comes from a lamp, so half of it swings level, and half swings up and down."
+show = ["mixed"]
+until = 3e-9
+
+[[step]]
+ask = "Now the lamp sends only the light that swings up and down. How bright is the glare?"
+options = ["Just as bright", "Half as bright", "Gone"]
+answer = 2
+because = "At this one angle, the water throws back none of the light that swings up and down. All of the glare from a lake swings level."
+show = ["along"]
+law = "OPT-12"
+holds = true
+until = 7e-9
+
+[[step]]
+say = "The glasses have filters with upright lines, so they stop light that swings level. Turn the laser, and find where the glare comes back."
+show = ["across"]

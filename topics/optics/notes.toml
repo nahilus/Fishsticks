@@ -1,0 +1,142 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Reflection"
+formulas = ["θ_1′ = θ_1"]
+about = "Light leaves a mirror at the same angle at which it came. Angles are measured from the line that stands square on the surface."
+symbols = [
+    "θ_1: angle at which light arrives",
+    "θ_1′: angle at which it is thrown back",
+]
+holds = "A smooth surface that does not move for the observer"
+laws = ["OPT-1"]
+scenes = ["refraction", "mirror", "fibre", "glare"]
+
+[[note]]
+name = "Speed of light in a material"
+formulas = ["n = frac{c}{v}", "λ_n = frac{λ}{n}"]
+about = "Light goes slower in glass or water than in empty space. The index of refraction says how many times slower. The waves get shorter, but their frequency and colour stay the same."
+symbols = [
+    "n: index of refraction. Air 1.0003, water 1.33, glass 1.52, diamond 2.42",
+    "c: speed of light in empty space (m/s)",
+    "v: speed of light in the material (m/s)",
+    "λ: wavelength in empty space (m)",
+    "λ_n: wavelength in the material (m)",
+]
+holds = "Clear materials"
+scenes = ["refraction", "prism", "lens-waves"]
+
+[[note]]
+name = "Refraction (Snell)"
+formulas = ["n_1 sin θ_1 = n_2 sin θ_2"]
+about = "Light bends where its speed changes. Going into glass, it slows and bends towards the line that stands square on the surface."
+symbols = [
+    "n_1, n_2: index of refraction before and behind the surface",
+    "θ_1, θ_2: angles from the line square to the surface",
+]
+holds = "Things at rest, and much larger than a wavelength"
+laws = ["OPT-2"]
+scenes = ["refraction", "prism", "glare", "fibre"]
+main_in = ["refraction"]
+
+[[note]]
+name = "Colours spread out (dispersion)"
+formulas = ['n = n(λ)', 'n_{"violet"} > n_{"red"}']
+about = "Glass slows each colour by a different amount, so each bends by a different angle. A prism spreads white light into its colours, and drops of rain make a rainbow the same way."
+symbols = [
+    "n: index of refraction",
+    "λ: wavelength in empty space (m)",
+]
+holds = "Clear materials and visible light"
+scenes = ["prism"]
+main_in = ["prism"]
+
+[[note]]
+name = "Total reflection"
+formulas = ["sin θ_c = frac{n_2}{n_1}"]
+about = "Light that leaves glass too flatly cannot get out at all. Every bit of it is thrown back. This keeps light inside glass fibres, and makes diamonds sparkle."
+symbols = [
+    "θ_c: beyond this angle nothing gets out",
+    "n_1: index of refraction where the light is",
+    "n_2: index of refraction outside, which is lower",
+]
+holds = "From a higher index to a lower one"
+laws = ["OPT-3"]
+scenes = ["fibre", "refraction"]
+main_in = ["fibre"]
+
+[[note]]
+name = "Light splits at a surface"
+formulas = ['P_{"arrives"} = P_{"back"} + P_{"on"} + P_{"warms"}', "R = (frac{n_1 − n_2}{n_1 + n_2})^2"]
+about = "At each surface some light goes back and some goes on. No energy is lost: the parts add up to what arrived. A window seen straight on throws back about 4% at each side."
+symbols = [
+    "P: power of the light (W)",
+    "R: part thrown back when light arrives straight on",
+    "n_1, n_2: index of refraction before and behind the surface",
+]
+holds = "The sum always. R for clear materials, straight on"
+laws = ["OPT-4"]
+scenes = ["refraction", "mirror", "lens", "glare", "prism"]
+
+[[note]]
+name = "Images from lenses and mirrors"
+formulas = ["frac{1}{p} + frac{1}{q} = frac{1}{f}"]
+about = "Light that spreads from one place is gathered at another: the image. When q is below zero, no light meets there, but it seems to come from there. That is what you see in a flat mirror or a magnifying glass."
+symbols = [
+    "p: distance from the thing to the lens or mirror (m)",
+    "q: distance from the lens or mirror to the image (m)",
+    "f: focal length, below zero if it spreads light (m)",
+]
+holds = "A thin lens, and light close to its middle line. The scene shows by how much real rays miss"
+laws = ["OPT-5"]
+scenes = ["lens", "mirror", "telescope"]
+main_in = ["lens"]
+
+[[note]]
+name = "Focal length of a lens"
+formulas = ["frac{1}{f} = (n − 1)(frac{1}{R_1} + frac{1}{R_2})"]
+about = "Rounder faces and denser glass bend light more, so the focus is closer. A face that is hollow counts below zero."
+symbols = [
+    "f: focal length (m)",
+    "n: index of refraction of the glass",
+    "R_1, R_2: radii of its two faces, above zero when they bulge out (m)",
+]
+holds = "A thin lens in air"
+scenes = ["lens", "telescope"]
+
+[[note]]
+name = "Focal length of a mirror"
+formulas = ["f = frac{R}{2}"]
+about = "A hollow mirror gathers light from far away half a radius in front of it. A bulging mirror spreads light, and f is below zero."
+symbols = [
+    "f: focal length (m)",
+    "R: radius of the ball that the mirror is a piece of (m)",
+]
+holds = "Light close to the middle line"
+scenes = ["mirror"]
+main_in = ["mirror"]
+
+[[note]]
+name = "Size of an image"
+formulas = ["M = frac{h′}{h} = −frac{q}{p}"]
+about = "The image is as many times larger as it is further away. Below zero means upside down."
+symbols = [
+    "M: magnification",
+    "h, h′: heights of the thing and of its image (m)",
+    "p, q: distances of the thing and of its image (m)",
+]
+holds = "Light close to the middle line"
+scenes = ["lens", "mirror"]
+
+[[note]]
+name = "Telescope"
+formulas = ['m = −frac{f_{"front"}}{f_{"eye"}}']
+about = "The front lens makes a small image, and the second one is a magnifying glass to look at it. The angle at which you see a planet grows m times."
+symbols = [
+    "m: how many times larger the angle is. Below zero means upside down",
+    'f_{"front"}: focal length of the front lens (m)',
+    'f_{"eye"}: focal length of the lens at the eye (m)',
+]
+holds = "Things far away, and the lenses f + f apart"
+scenes = ["telescope"]
+main_in = ["telescope"]

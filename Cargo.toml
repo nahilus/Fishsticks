@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/particles", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "tools/replay"]
+members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/optics", "crates/sims/particles", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "tools/replay"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,6 +17,7 @@ fs-fluids = { path = "crates/sims/fluids" }
 fs-fields = { path = "crates/sims/fields" }
 fs-expr = { path = "crates/expr" }
 fs-laws = { path = "crates/laws" }
+fs-optics = { path = "crates/sims/optics" }
 fs-particles = { path = "crates/sims/particles" }
 fs-render = { path = "crates/render" }
 fs-scene = { path = "crates/scene" }

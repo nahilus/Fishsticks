@@ -1,0 +1,19 @@
+title = "One star or two?"
+sections = "37.3"
+scene = "stars"
+
+[[step]]
+say = "Two stars are one second of arc apart. That is the width of a coin seen from 5 km away. Their light arrives in tiny portions, and each leaves a dot."
+until = 4.0
+
+[[step]]
+ask = "Your telescope is 10 cm wide. How can you see that there are two stars?"
+options = ["Magnify the picture", "Use a wider telescope", "Wait longer"]
+answer = 1
+because = "Light spreads at the opening, by 1.22 λ/D. Magnifying a blurred picture only makes the blur larger. A wider opening makes each disc smaller."
+law = "OPT-8"
+holds = true
+until = 8.0
+
+[[step]]
+say = "Make the opening wider, and watch the two come apart. Blue light works better than red."

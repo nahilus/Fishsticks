@@ -1,0 +1,17 @@
+title = "How a lens makes an image"
+sections = "35.3 and 35.4"
+scene = "lens"
+
+[[step]]
+say = "Light spreads from the lamp every way. The lens bends all of the rays that reach it, so that they meet again. F marks the focus on each side."
+until = 4e-9
+
+[[step]]
+ask = "You move the lamp closer to the lens. Where does the image go?"
+options = ["Closer to the lens too", "Further away", "It stays"]
+answer = 1
+because = "The sum of 1/p and 1/q stays the same. When p gets smaller, 1/p grows, so 1/q must shrink and the image goes further away."
+note = "Images from lenses and mirrors"
+
+[[step]]
+say = "Drag the lamp and see. Rays through the rim of the lens meet a little closer than those near its middle, so the image is not quite a point. That is why good cameras need many lenses."
