@@ -34,7 +34,7 @@ A wave of wave number k has sin(ωh/2) = (vh/Δx) sin(kΔx/2) along a row, so sh
 
     cargo run --release -p fs-compute --example speed
 
-This steps grids of up to 4096² and says whether the desktop target, 60 steps a second at 4096², is met. **It is met.** On a desktop with an NVIDIA GeForce RTX 4070 (Vulkan), 2026-12-25:
+This steps grids of up to 4096² and says whether the desktop target, 60 steps a second at 4096², is met. **It is met.** On a desktop with an NVIDIA GeForce RTX 4070 (Vulkan), 2026-12-26:
 
 | Grid | Steps a second |
 | --- | --- |
