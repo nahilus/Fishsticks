@@ -3,6 +3,7 @@
 use crate::app::Shown;
 use crate::camera::Camera;
 use crate::console::Arrow;
+use crate::make::is_part;
 use crate::sight::Eye;
 use crate::{format, theme};
 use fs_bodies::{Force, Solid, World};
@@ -30,13 +31,13 @@ pub struct Picture {
 
 /// Pixels per unit for each kind of arrow, kept steady between frames.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct ArrowScale(f64);
+pub struct ArrowScale(pub f64);
 
 impl ArrowScale {
     /// Aim for the longest arrow to be 90 points, but only change when it has
     /// become very long or very short.
     fn fit(&mut self, longest: f64) -> f64 {
-        if longest > 0.0 && !(22.0..170.0).contains(&(longest * self.0)) {
+        if longest > 0.0 && !(22.0..240.0).contains(&(longest * self.0)) {
             self.0 = 90.0 / longest;
         }
         self.0
@@ -161,6 +162,7 @@ pub fn draw(
             continue;
         }
         let name = world.name(id);
+        let part = is_part(world, id);
         let light = world.mass(id) == 0.0;
         let (fill, edge) = if light {
             (Colour::rgb(0xFFC928), Colour::rgb(0xB07A00))
@@ -213,8 +215,16 @@ pub fn draw(
         }
         if !huge {
             b.out.targets.push((id, camera.to_screen(r), (reach * camera.scale).max(9.0)));
-            if shown.names {
-                let up = (reach * camera.scale).max(3.5) + 12.0;
+            // The bar below names a selected object, and its handles need the room.
+            if shown.names && !(part || selected.contains(&id) && !session.playing) {
+                let high = match solid {
+                    Solid::Plate { corners } => {
+                        let angle = world.angle(id).by(by.clone()).value;
+                        corners.iter().map(|&c| turn(c, angle).y).fold(0.0, f64::max)
+                    }
+                    _ => reach,
+                };
+                let up = (high * camera.scale).max(3.5) + 12.0;
                 b.label(r, up, name.to_owned(), theme::OUTLINE, false);
             }
             if shown.clocks
@@ -399,7 +409,7 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         .iter()
         .map(|&(_, id)| id)
         .filter(|&id| world.solid(id).reach() * b.camera.scale < 4000.0)
-        .filter(|id| selected.is_empty() || selected.contains(id))
+        .filter(|id| selected.contains(id) || selected.is_empty() && !is_part(world, *id))
         .collect();
     let eye = Eye { session, camera: b.camera };
     let place = |id: Id| eye.place(id);
@@ -427,7 +437,9 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
             _ => v.length() * pace * session.speed > 0.02,
         };
         let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).filter(seen).collect();
-        let scale = shown.scales[k].fit(all.iter().map(|v| v.1.length()).fold(0.0, f64::max));
+        let longest = all.iter().map(|v| v.1.length()).fold(0.0, f64::max);
+        // It keeps still while someone pulls at the tip.
+        let scale = if shown.hold { shown.scales[k].0 } else { shown.scales[k].fit(longest) };
         for (id, v) in all {
             if let Some(tip) = arrow(b, place(id), v * scale, colour, false) {
                 b.tip(place(id), tip, name.into(), colour);

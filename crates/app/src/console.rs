@@ -74,8 +74,9 @@ impl Fishsticks {
         s.world = self.session.world().clone();
         s.system = self.session.books().system().clone();
         s.view = self.camera.observer.clone();
-        s.centre = self.camera.centre;
-        s.height = self.camera.size[1] / self.camera.scale;
+        let (high, off) = self.free();
+        s.centre = self.camera.centre - fs_core::V3::Y * (off / self.camera.scale);
+        s.height = high / self.camera.scale;
         s.speed = self.session.speed;
         s
     }
@@ -200,15 +201,19 @@ impl Fishsticks {
         }
     }
 
-    /// Entries at the top of the scene menu.
-    pub fn file_menu(&mut self, ui: &mut Ui) {
-        let mut done = false;
+    /// Places to build in, at the top of the scene menu.
+    pub fn new_menu(&mut self, ui: &mut Ui) {
         for (name, script) in EMPTY {
             if ui.button(name).clicked() {
                 self.open_script(script);
-                done = true;
+                ui.close();
             }
         }
+    }
+
+    /// Entries at the end of the scene menu.
+    pub fn file_menu(&mut self, ui: &mut Ui) {
+        let mut done = false;
         if ui.button("Open a file").clicked() {
             self.files.open(ui.ctx());
             done = true;

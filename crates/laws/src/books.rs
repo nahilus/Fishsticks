@@ -95,12 +95,18 @@ pub fn check(books: &Books, accuracy: f64) -> Vec<Verdict> {
             unit: "kg·m²/s",
         });
     };
-    angular("ROT-1", Scope::Applies, change - twist, 0.0);
+    let across = books.angular_across.get();
+    let late = "Something with a size was hit near light speed, and for this observer the push did not reach both at \
+                one moment";
+    angular("ROT-1", scope(across.abs() <= tolerance, late), change - twist, across);
     angular(
         "ROT-2",
-        scope(twist.abs() <= tolerance, "There is a torque from outside about this anchor"),
+        scope(
+            (twist + across).abs() <= tolerance,
+            if across.abs() > tolerance { late } else { "There is a torque from outside about this anchor" },
+        ),
         change,
-        twist,
+        twist + across,
     );
     out
 }

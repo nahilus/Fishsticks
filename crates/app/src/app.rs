@@ -4,8 +4,9 @@ use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
 use crate::console::{Arrow, CommandLine};
 use crate::files::{self, Files};
+use crate::handles::{self, Gesture, Kind};
 use crate::learn::Running;
-use crate::make::{Grip, Tool, covers, rubber};
+use crate::make::{Grip, Join, Tool, covers, rubber};
 use crate::sight::Eye;
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
@@ -29,6 +30,8 @@ pub struct Shown {
     pub fictitious: bool,
     pub clocks: bool,
     pub scales: [ArrowScale; 5],
+    /// Keep the scales as they are, while an arrow is being pulled.
+    pub hold: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,8 +67,20 @@ pub struct Fishsticks {
     pub open_law: Option<&'static str>,
     /// The camera still has to be fitted to the scene, once the size is known.
     fit: Option<(V3, f64)>,
-    /// A body being dragged, and where on it the pointer holds.
-    held: Option<(Id, V3)>,
+    /// The first frame is still to come.
+    fresh: bool,
+    pub gesture: Option<Gesture>,
+    /// A join being pulled from one end to the other.
+    joining: bool,
+    /// What is on its way from the hotbar to the scene.
+    pub drag: Option<Tool>,
+    /// Where the scene is drawn, and the bars over its lower edge.
+    pub canvas: Rect,
+    pub bar: Rect,
+    /// Where each body is on screen and how large.
+    targets: Vec<(Id, [f64; 2], f64)>,
+    /// The description of the scene is open.
+    pub about: bool,
     last_frame: Option<Instant>,
 }
 
@@ -100,6 +115,7 @@ impl Fishsticks {
                 fictitious: true,
                 clocks: true,
                 scales: Default::default(),
+                hold: false,
             },
             selected: vec![],
             tool: Tool::Select,
@@ -115,7 +131,14 @@ impl Fishsticks {
             pointer: None,
             open_law: None,
             fit: None,
-            held: None,
+            fresh: true,
+            gesture: None,
+            joining: false,
+            drag: None,
+            canvas: Rect::NOTHING,
+            bar: Rect::NOTHING,
+            targets: vec![],
+            about: false,
             last_frame: None,
         };
         app.open((first.build)());
@@ -141,6 +164,24 @@ impl Fishsticks {
         }
     }
 
+    pub fn narrow(&self) -> bool {
+        self.camera.size[0] < 620.0
+    }
+
+    /// In a narrow window an open panel takes the hotbar's place.
+    pub fn shows_hotbar(&self) -> bool {
+        !(self.narrow() && self.panel.is_some())
+    }
+
+    /// The height that controls leave free, and how far the middle of the view
+    /// is above the middle of that. Both in points.
+    pub fn free(&self) -> (f64, f64) {
+        let top = if self.narrow() { 115.0 } else { 0.0 };
+        let bottom = if self.shows_hotbar() { 100.0 } else { 10.0 };
+        let high = self.camera.size[1];
+        ((high - top - bottom).max(0.4 * high), (top - bottom) / 2.0)
+    }
+
     pub fn frame(&mut self, centre: V3, height: f64) {
         self.fit = Some((centre, height));
     }
@@ -151,6 +192,7 @@ impl Fishsticks {
         self.selected.clear();
         self.arrows.clear();
         (self.tool, self.grip) = (Tool::Select, None);
+        self.let_go();
         self.shown.scales = Default::default();
         self.session = Session::new(scene);
     }
@@ -204,8 +246,12 @@ impl Fishsticks {
         if ctx.egui_wants_keyboard_input() {
             return;
         }
+        crate::hotbar::keys(self, ctx);
         let pressed = |k| ctx.input(|i| i.key_pressed(k));
-        let (command, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
+        let shift = ctx.input(|i| i.modifiers.shift);
+        // These carry their own modifiers, which may be up again by now.
+        let chord = |with, key| ctx.input_mut(|i| i.consume_key(with, key));
+        let command = egui::Modifiers::COMMAND;
         if pressed(Key::Space) {
             self.session.playing = !self.session.playing;
         }
@@ -223,13 +269,16 @@ impl Fishsticks {
             self.session.playing = false;
             self.session.seek(self.session.step_number().saturating_sub(jump));
         }
-        if command && pressed(Key::Z) {
-            if shift {
-                self.session.redo()
-            } else {
-                self.session.undo()
-            }
+        if chord(command | egui::Modifiers::SHIFT, Key::Z) || chord(command, Key::Y) {
+            self.session.redo();
             self.forget_missing();
+        }
+        if chord(command, Key::Z) {
+            self.session.undo();
+            self.forget_missing();
+        }
+        if chord(command, Key::D) {
+            self.duplicate();
         }
         if pressed(Key::Delete) || pressed(Key::Backspace) {
             self.delete_selected();
@@ -252,24 +301,33 @@ impl Fishsticks {
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.camera.size = [f64::from(rect.width()).max(1.0), f64::from(rect.height()).max(1.0)];
         if let Some((centre, height)) = self.fit.take() {
-            self.camera.centre = centre;
-            // Leave room for the controls, and fit narrow screens too.
-            self.camera.scale = (self.camera.size[1] / height).min(self.camera.size[0] / (height * WIDE));
+            let (high, off) = self.free();
+            self.camera.scale = (high / height).min(self.camera.size[0] / (height * WIDE));
+            self.camera.centre = centre + V3::Y * (off / self.camera.scale);
         }
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let picture =
             draw(&self.session, &self.camera, &mut self.shown, &mut self.arrows, &self.selected, ppp);
-        self.pointer(ui, rect, &response, &picture.targets);
+        (self.targets, self.canvas) = (picture.targets, rect);
+        self.pointer(ui, rect, &response);
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(rect, Shapes(picture.frame)));
+        let painter = ui.painter_at(rect);
         for l in &picture.labels {
-            text(ui.painter(), rect, l);
+            text(&painter, rect, l);
         }
-        rubber(self, ui.painter(), rect, response.hover_pos());
+        rubber(self, &painter, rect, response.hover_pos().or(response.interact_pointer_pos()));
+        handles::paint(self, &painter, rect);
+        // A mouse shows beforehand what a click will add. A finger covers it.
+        if let (Tool::Add(shape), Some(p), false) =
+            (self.tool, response.hover_pos(), ui.input(|i| i.any_touches()))
+        {
+            crate::hotbar::ghost(self, &painter, shape, p);
+        }
         rect
     }
 
     /// The topmost body at a point on screen.
-    fn under(&self, targets: &[(Id, [f64; 2], f64)], q: [f64; 2]) -> Option<Id> {
+    pub fn under(&self, q: [f64; 2]) -> Option<Id> {
         let away = |c: [f64; 2]| ((c[0] - q[0]) * (c[0] - q[0]) + (c[1] - q[1]) * (c[1] - q[1])).sqrt();
         // Small things are hard to hit, so a near miss counts for them.
         let hit = |t: &&(Id, [f64; 2], f64)| {
@@ -277,16 +335,10 @@ impl Fishsticks {
             away(t.1) <= t.2 + 3.0 && (t.2 < 12.0 || exact())
         };
         // The last one drawn is on top.
-        targets.iter().rev().find(hit).map(|t| t.0)
+        self.targets.iter().rev().find(hit).map(|t| t.0)
     }
 
-    fn pointer(
-        &mut self,
-        ui: &egui::Ui,
-        rect: Rect,
-        response: &egui::Response,
-        targets: &[(Id, [f64; 2], f64)],
-    ) {
+    fn pointer(&mut self, ui: &egui::Ui, rect: Rect, response: &egui::Response) {
         let local = |p: Pos2| [f64::from(p.x - rect.left()), f64::from(p.y - rect.top())];
         if let Some(p) = response.hover_pos() {
             self.pointer = Some(self.camera.world_at(local(p)));
@@ -295,24 +347,23 @@ impl Fishsticks {
             if factor != 1.0 {
                 self.camera.zoom(factor, local(p));
             }
-        }
-        if response.drag_started_by(PointerButton::Primary) && self.tool == Tool::Select {
-            let start = ui.input(|i| i.pointer.press_origin());
-            if let Some((id, p)) = start.and_then(|p| Some((self.under(targets, local(p))?, p)))
-                && !self.session.playing
-            {
-                let r = Eye { session: &self.session, camera: &self.camera }.place(id);
-                self.held = Some((id, r - self.camera.world_at(local(p))));
-                self.selected = vec![id];
-                self.session.keep_for_undo();
+            if self.gesture.is_none() && self.tool == Tool::Select {
+                if let Some(kind) = self.handle_at(local(p)) {
+                    ui.set_cursor_icon(handles::cursor(kind));
+                } else if self.under(local(p)).is_some() {
+                    ui.set_cursor_icon(egui::CursorIcon::Grab);
+                }
             }
         }
+        if response.drag_started_by(PointerButton::Primary)
+            && let Some(p) = ui.input(|i| i.pointer.press_origin())
+        {
+            self.press(local(p));
+        }
         if response.dragged() {
-            match (self.held, response.interact_pointer_pos()) {
-                (Some((id, grip)), Some(p)) => {
-                    let to = self.camera.world_at(local(p)) + grip;
-                    self.move_to(id, to);
-                }
+            match (&self.gesture, response.interact_pointer_pos()) {
+                (Some(_), Some(p)) => self.pull(self.camera.world_at(local(p))),
+                _ if self.joining => {}
                 _ => {
                     let d = response.drag_delta();
                     self.camera.pan(f64::from(d.x), f64::from(d.y));
@@ -320,15 +371,21 @@ impl Fishsticks {
             }
         }
         if response.drag_stopped() {
-            self.held = None;
+            self.let_go();
+            if std::mem::take(&mut self.joining)
+                && let Some(p) = response.interact_pointer_pos()
+            {
+                self.use_tool(self.camera.world_at(local(p)), self.under(local(p)));
+            }
         }
         let Some(p) = response.interact_pointer_pos() else { return };
-        if response.double_clicked() {
-            if let Some(id) = self.under(targets, local(p)) {
+        let on = self.under(local(p));
+        if response.double_clicked() && self.tool == Tool::Select {
+            if let Some(id) = on {
                 self.look_from(id.into());
             }
         } else if response.clicked() {
-            match (self.tool, self.under(targets, local(p))) {
+            match (self.tool, on) {
                 (Tool::Select, Some(id)) => {
                     let add = ui.input(|i| i.modifiers.shift);
                     if !add {
@@ -345,18 +402,29 @@ impl Fishsticks {
             }
         }
         if response.secondary_clicked()
-            && let Some(id) = self.under(targets, local(p))
+            && let Some(id) = on
         {
             self.selected = vec![id];
             self.panel = Some(Panel::Object);
         }
     }
 
-    fn move_to(&mut self, id: Id, r: V3) {
-        let (anchor, origin) = self.edit_anchor();
-        let turned = self.session.world().axes_angle(&self.camera.observer);
-        if anchor != id {
-            self.session.adjust(|w| w.place(id, anchor, fs_core::math::turn(r - origin, turned)));
+    /// A drag begins here: on a handle, an object, or the empty scene.
+    fn press(&mut self, q: [f64; 2]) {
+        let r = self.camera.world_at(q);
+        match self.tool {
+            Tool::Select => {
+                if let (Some(kind), &[id]) = (self.handle_at(q), self.selected.as_slice()) {
+                    self.grab(id, kind, r);
+                } else if let Some(id) = self.under(q) {
+                    self.grab(id, Kind::Move, r);
+                }
+            }
+            Tool::Join(Join::Spring | Join::Rod) if self.grip.is_none() => {
+                self.use_tool(r, self.under(q));
+                self.joining = true;
+            }
+            _ => {}
         }
     }
 }
@@ -366,6 +434,10 @@ impl eframe::App for Fishsticks {
         let ctx = ui.ctx().clone();
         let now = Instant::now();
         let passed = self.last_frame.replace(now).map_or(0.0, |t| (now - t).as_secs_f64().min(0.1));
+        // A narrow window needs its room for the scene.
+        if std::mem::take(&mut self.fresh) && ui.available_width() < 700.0 {
+            self.panel = None;
+        }
         self.keys(&ctx);
         match self.files.arrived() {
             Some(Ok(script)) => self.open_script(&script),
@@ -378,6 +450,7 @@ impl eframe::App for Fishsticks {
         let canvas =
             egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.canvas(ui)).inner;
         panels::floating(self, &ctx, canvas);
+        crate::hotbar::show(self, &ctx, canvas);
         if self.session.playing {
             ctx.request_repaint();
         } else {

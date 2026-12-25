@@ -73,6 +73,24 @@ impl World {
         })
     }
 
+    /// Give a body a velocity relative to `anchor` by hand. What it is joined to
+    /// moves off with it, or lets it move only as the joint allows.
+    pub fn throw(&mut self, id: Id, anchor: Id, velocity: V3) {
+        let (all, fixed) = self.joined(id);
+        if fixed {
+            self.set_velocity(id, anchor, velocity);
+            self.settle_joints();
+            // The hand gave this, so it is not entered as work of the joints.
+            self.record = Default::default();
+            return;
+        }
+        let gain = velocity - self.velocity(id).by(anchor).value;
+        let new: Vec<V3> = all.iter().map(|&i| self.velocity(i).by(anchor).value + gain).collect();
+        for (&i, v) in all.iter().zip(new) {
+            self.set_velocity(i, anchor, if i == id { velocity } else { v });
+        }
+    }
+
     /// Turn a body by hand, with everything that is joined to it.
     pub fn twist(&mut self, id: Id, by: f64) -> bool {
         self.attempt(|w| {
@@ -329,6 +347,21 @@ mod tests {
         let raised = w.separation(end, hook);
         assert!((raised - v3(0.0, 2.0, 0.0)).length() < 1e-9, "{raised}");
         assert!((w.separation(load, end).length() - 1.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_throw_goes_only_where_joints_allow() {
+        let (mut w, ground) = ground();
+        let hook = w.add_free("hook", ground, v3(0.0, 5.0, 0.0), V3::ZERO);
+        let bob = block(&mut w, "bob", ground, 0.0, 3.0);
+        w.add_force(Force::Rod { a: bob, b: hook, length: 2.0 });
+        w.throw(bob, ground, v3(3.0, 2.0, 0.0));
+        assert!((w.velocity(bob).by(ground).value - v3(3.0, 0.0, 0.0)).length() < 1e-9);
+        let a = block(&mut w, "a", ground, 5.0, 6.0);
+        let b = block(&mut w, "b", ground, 7.0, 6.0);
+        w.add_force(Force::Rod { a, b, length: 2.0 });
+        w.throw(a, ground, v3(3.0, 2.0, 0.0));
+        assert!((w.velocity(b).by(ground).value - v3(3.0, 2.0, 0.0)).length() < 1e-9);
     }
 
     #[test]

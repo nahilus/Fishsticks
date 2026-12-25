@@ -22,6 +22,9 @@ const BODIES: [u32; 7] = [0xE2574C, 0x3C7DD9, 0xF0B429, 0x2F9E78, 0x9B5DE5, 0xE8
 
 pub fn body(name: &str, index: usize) -> Colour {
     match name {
+        "Truck" => Colour::rgb(0x6F8C84),
+        "Truck cab" => Colour::rgb(0x8FB3A8),
+        _ if name.starts_with("Truck") => Colour::rgb(0x4A5954),
         "Platform" => Colour::rgb(0xDDE3DA),
         "Gold" => Colour::rgb(0xF0B429),
         "Red" => Colour::rgb(0xE2574C),
@@ -36,6 +39,8 @@ pub const GREEN: Color32 = Color32::from_rgb(0x2F, 0x9E, 0x5B);
 pub const YELLOW: Color32 = Color32::from_rgb(0xF2, 0xC2, 0x3A);
 pub const RED: Color32 = Color32::from_rgb(0xC4, 0x2B, 0x45);
 pub const DARK: Color32 = Color32::from_rgb(0x22, 0x2B, 0x28);
+pub const EDGE: Color32 = Color32::from_rgb(0xDD, 0xE2, 0xDC);
+pub const PICKED: Color32 = Color32::from_rgb(0xDF, 0xF1, 0xE5);
 pub const CARD: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFD);
 
 pub fn ink(c: Colour) -> Color32 {

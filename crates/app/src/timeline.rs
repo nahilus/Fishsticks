@@ -3,6 +3,7 @@
 //! See docs/app/timeline.md.
 
 use crate::app::Fishsticks;
+use crate::icons::{self, Icon};
 use crate::{format, theme};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, RichText, Sense, Stroke, Ui, Vec2};
 
@@ -20,7 +21,9 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     let frame = egui::Frame::NONE.fill(theme::DARK).inner_margin(egui::Margin::symmetric(12, 8));
     egui::Panel::bottom("timeline").frame(frame).show_separator_line(false).show(ui, |ui| {
         ui.visuals_mut().override_text_color = Some(Color32::from_rgb(0xE8, 0xEE, 0xEA));
+        let usual = std::mem::replace(&mut ui.spacing_mut().interact_size.y, 40.0);
         ui.horizontal(|ui| {
+            ui.spacing_mut().interact_size.y = usual;
             controls(app, ui);
             bar(app, ui);
         });
@@ -28,35 +31,44 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
 }
 
 fn controls(app: &mut Fishsticks, ui: &mut Ui) {
+    let ink = Color32::from_rgb(0xE8, 0xEE, 0xEA);
+    ui.spacing_mut().item_spacing.x = 3.0;
     let s = &mut app.session;
-    let (label, hint) = if s.playing { ("Pause", "Space") } else { ("Play", "Space") };
-    let play = egui::Button::new(RichText::new(label).color(Color32::WHITE).strong())
-        .fill(theme::GREEN)
-        .min_size(Vec2::new(62.0, 28.0));
-    if ui.add(play).on_hover_text(hint).clicked() {
-        s.playing = !s.playing;
+    if icons::button_in(ui, Icon::Restart, "Back to the start", ink, s.step_number() > s.first()).clicked() {
+        s.playing = false;
+        s.seek(s.first());
     }
-    let dark = |t: &str| {
-        egui::Button::new(RichText::new(t).color(Color32::from_rgb(0xE8, 0xEE, 0xEA)))
-            .fill(Color32::from_rgb(0x38, 0x45, 0x40))
-            .min_size(Vec2::new(28.0, 28.0))
-    };
-    if ui.add(dark("<")).on_hover_text("One step back (left arrow)").clicked() {
+    if icons::button_in(ui, Icon::Back, "One step back (left arrow)", ink, true).clicked() {
         s.playing = false;
         s.step_back();
     }
-    if ui.add(dark(">")).on_hover_text("One step forward (right arrow)").clicked() {
+    let (icon, hint) = if s.playing { (Icon::Pause, "Pause (Space)") } else { (Icon::Play, "Play (Space)") };
+    let (rect, play) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::click());
+    play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    ui.painter().circle_filled(rect.center(), if play.hovered() { 20.0 } else { 19.0 }, theme::GREEN);
+    icon.paint(ui.painter(), rect.shrink(9.0), Color32::WHITE, Color32::WHITE);
+    if play.on_hover_text(hint).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        s.playing = !s.playing;
+    }
+    if icons::button_in(ui, Icon::Forward, "One step forward (right arrow)", ink, true).clicked() {
         s.playing = false;
         s.step();
     }
-    if ui.available_width() > 520.0 {
-        if ui.add(dark("Slower")).clicked() {
-            s.speed /= 2.0;
+    let name = |speed: f64| format!("{}×", format::number(speed));
+    let speed = egui::Button::new(RichText::new(name(s.speed)).size(12.5).color(ink))
+        .fill(Color32::from_rgb(0x38, 0x45, 0x40))
+        .min_size(Vec2::new(38.0, 26.0));
+    let speed = ui.add(speed).on_hover_text("Speed, compared with real time");
+    let usual = s.scene().speed;
+    egui::Popup::menu(&speed).show(|ui| {
+        ui.visuals_mut().override_text_color = Some(theme::INK);
+        for by in [0.1, 0.25, 0.5, 1.0, 2.0, 4.0] {
+            if ui.selectable_label(s.speed == usual * by, name(usual * by)).clicked() {
+                s.speed = usual * by;
+            }
         }
-        if ui.add(dark("Faster")).clicked() {
-            s.speed *= 2.0;
-        }
-    }
+    });
+    ui.add_space(6.0);
 }
 
 fn bar(app: &mut Fishsticks, ui: &mut Ui) {
@@ -116,16 +128,11 @@ fn bar(app: &mut Fishsticks, ui: &mut Ui) {
         FontId::proportional(13.0),
         Color32::WHITE,
     );
-    let speed =
-        if s.speed == 1.0 { "real time".into() } else { format!("{}× real time", format::number(s.speed)) };
-    let speed = if s.behind { format!("{speed}, running late") } else { speed };
-    paint.text(
-        Pos2::new(rect.right() - 4.0, rect.bottom() - 5.0),
-        Align2::RIGHT_CENTER,
-        speed,
-        FontId::proportional(10.5),
-        Color32::from_rgb(0x93, 0xA3, 0x9B),
-    );
+    if s.behind {
+        let at = Pos2::new(rect.right() - 4.0, rect.bottom() - 5.0);
+        let faint = Color32::from_rgb(0x93, 0xA3, 0x9B);
+        paint.text(at, Align2::RIGHT_CENTER, "running late", small, faint);
+    }
 
     if response.drag_started() || response.clicked() {
         s.playing = false;

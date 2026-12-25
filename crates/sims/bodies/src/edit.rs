@@ -13,6 +13,15 @@ impl World {
         self.node_mut(id).offset = offset;
     }
 
+    /// Find how things press and pull on each other in a world just built or
+    /// changed, which is otherwise known only once a step has been made. The
+    /// state stays as it is.
+    pub fn feel(&mut self) {
+        let mut next = self.clone();
+        next.step();
+        self.record = next.record;
+    }
+
     /// Give a body a velocity relative to `anchor`.
     pub fn set_velocity(&mut self, id: Id, anchor: Id, velocity: V3) {
         let u = self.combine(self.node_velocity(anchor), velocity);

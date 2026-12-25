@@ -1,0 +1,192 @@
+//! Icons, painted as lines so that they are sharp at any size and need no
+//! picture files.
+
+use crate::theme;
+use eframe::egui::{self, Color32, CursorIcon, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Icon {
+    Menu,
+    Eye,
+    Undo,
+    Redo,
+    Arrows,
+    Info,
+    Close,
+    Play,
+    Pause,
+    Back,
+    Forward,
+    Restart,
+    Turn,
+    Learn,
+    Laws,
+    Energy,
+    Plots,
+    Details,
+    Copy,
+    Bin,
+    Ball,
+    Box,
+    Beam,
+    Disc,
+    Hoop,
+    Triangle,
+    Hexagon,
+    Spring,
+    Rod,
+    Pin,
+}
+
+impl Icon {
+    /// Strokes in a square of 24 by 24, y downwards. `M` starts a line and more
+    /// pairs continue it. `Z` closes it, and `F` closes and fills it. After `O`
+    /// comes a circle, x y r, and `D` is a filled one. `A` adds an arc to the
+    /// line: x y r, from and to in degrees, clockwise from the right.
+    fn drawing(self) -> &'static str {
+        match self {
+            Self::Menu => "M 4 7 20 7 M 4 12 20 12 M 4 17 20 17",
+            Self::Eye => "M A 12 19 11.4 -142 -38 M A 12 5 11.4 142 38 O 12 12 3.2",
+            Self::Undo => "M 8.5 4.5 4 9 8.5 13.5 M 4 9 14 9 A 14 14 5 -90 90 M 14 19 9 19",
+            Self::Redo => "M 15.5 4.5 20 9 15.5 13.5 M 20 9 10 9 A 10 14 5 -90 -270 M 10 19 15 19",
+            Self::Arrows => "M 5 19 19 5 M 11 5 19 5 19 13 D 5 19 1.4",
+            Self::Info => "O 12 12 8.5 M 12 11.2 12 16.5 M 12 7.2 12 8.2",
+            Self::Close => "M 6 6 18 18 M 18 6 6 18",
+            Self::Play => "M 8 5 19 12 8 19 F",
+            Self::Pause => "M 7 5.5 10 5.5 10 18.5 7 18.5 F M 14 5.5 17 5.5 17 18.5 14 18.5 F",
+            Self::Back => "M 7 6 7 18 M 17 6 10 12 17 18 F",
+            Self::Forward => "M 17 6 17 18 M 7 6 14 12 7 18 F",
+            Self::Restart => "M A 12 12.5 7.5 -60 220 M 11 2.5 15.7 6 11.5 10",
+            Self::Turn => "M A 12 13 8.5 -160 60 M 1 6.5 4 11 9.5 9",
+            Self::Learn => "M 2 9.5 12 5 22 9.5 12 14 Z M 6 11.5 6 16.5 A 12 11 8.2 138 42 M 18 16.5 18 11.5",
+            Self::Laws => {
+                "M 12 4 12 20 M 8 20 16 20 M 5 7 19 7 M 5 7 2.2 14 7.8 14 Z M 19 7 16.2 14 21.8 14 Z"
+            }
+            Self::Energy => "M 13.5 3 6 13.5 11.5 13.5 10.5 21 18 10.5 12.5 10.5 Z",
+            Self::Plots => "M 4 4 4 20 20 20 M 7 16 11 10.5 14.5 13 20 5.5",
+            Self::Details => {
+                "M 3 7.5 12 7.5 O 15 7.5 2.8 M 18 7.5 21 7.5 M 3 16.5 6 16.5 O 9 16.5 2.8 M 12 16.5 21 16.5"
+            }
+            Self::Copy => "M 9 9 20 9 20 20 9 20 Z M 6 15 4 15 4 4 15 4 15 6",
+            Self::Bin => {
+                "M 4 7 20 7 M 9 7 9 4 15 4 15 7 M 6 7 7 20 17 20 18 7 M 10 11 10 16.5 M 14 11 14 16.5"
+            }
+            Self::Ball => "D 12 12 8.5 M A 12 12 5.4 190 255",
+            Self::Box => "M 4.5 4.5 19.5 4.5 19.5 19.5 4.5 19.5 F",
+            Self::Beam => "M 1.5 9.5 22.5 9.5 22.5 14.5 1.5 14.5 F",
+            Self::Disc => "D 12 12 8.5 M 12 12 12 5.5",
+            Self::Hoop => "O 12 12 8.5 O 12 12 6",
+            Self::Triangle => "M 12 3.5 21.5 19.5 2.5 19.5 F",
+            Self::Hexagon => "M 12 3 19.8 7.5 19.8 16.5 12 21 4.2 16.5 4.2 7.5 F",
+            Self::Spring => "M 2 12 5 12 6.5 6 9.5 18 12.5 6 15.5 18 17.5 12 22 12",
+            Self::Rod => "M 6.6 17.4 17.4 6.6 O 5 19 2.4 O 19 5 2.4",
+            Self::Pin => "O 12 9 5 M 12 14 12 21 D 12 9 1.8",
+        }
+    }
+
+    /// Paint into the middle of `rect`. `fill` is for solid parts.
+    pub fn paint(self, painter: &egui::Painter, rect: Rect, ink: Color32, fill: Color32) {
+        let side = rect.width().min(rect.height());
+        let from = rect.center() - Vec2::splat(side / 2.0);
+        let at = |x: f32, y: f32| from + Vec2::new(x, y) * (side / 24.0);
+        let stroke = Stroke::new((side / 13.0).max(1.4), ink);
+        let mut line: Vec<Pos2> = vec![];
+        let finish = |line: &mut Vec<Pos2>| {
+            if line.len() > 1 {
+                painter.add(Shape::line(std::mem::take(line), stroke));
+            }
+            line.clear();
+        };
+        let mut words = self.drawing().split_whitespace().peekable();
+        while let Some(word) = words.next() {
+            let mut next = || words.next().and_then(|w| w.parse::<f32>().ok()).expect("a number");
+            match word {
+                "M" => finish(&mut line),
+                "Z" => {
+                    painter.add(Shape::closed_line(std::mem::take(&mut line), stroke));
+                }
+                "F" => {
+                    painter.add(Shape::convex_polygon(std::mem::take(&mut line), fill, stroke));
+                }
+                "O" | "D" => {
+                    let (c, r) = (at(next(), next()), next() * side / 24.0);
+                    painter.circle(c, r, if word == "D" { fill } else { Color32::TRANSPARENT }, stroke);
+                }
+                "A" => {
+                    let (x, y, r, from, to) = (next(), next(), next(), next(), next());
+                    for i in 0..=14u8 {
+                        let a = (from + (to - from) * f32::from(i) / 14.0).to_radians();
+                        let way = egui::emath::Rot2::from_angle(a) * Vec2::X;
+                        line.push(at(x + way.x * r, y + way.y * r));
+                    }
+                }
+                x => line.push(at(x.parse().expect("a number"), next())),
+            }
+        }
+        finish(&mut line);
+    }
+}
+
+/// A flat button with only an icon. `hint` says what it does.
+pub fn button(ui: &mut Ui, icon: Icon, hint: &str) -> Response {
+    button_in(ui, icon, hint, theme::INK, true)
+}
+
+pub fn button_in(ui: &mut Ui, icon: Icon, hint: &str, ink: Color32, enabled: bool) -> Response {
+    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(32.0), sense);
+    let named = || egui::WidgetInfo::labeled(egui::Role::Button, enabled, hint);
+    response.widget_info(named);
+    if enabled && (response.hovered() || response.has_focus()) {
+        ui.painter().rect_filled(rect, 8.0, ink.gamma_multiply(0.1));
+    }
+    let ink = if enabled { ink } else { ink.gamma_multiply(0.3) };
+    icon.paint(ui.painter(), rect.shrink(6.5), ink, ink);
+    let response = if enabled { response.on_hover_cursor(CursorIcon::PointingHand) } else { response };
+    response.on_hover_text(hint)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_drawing_can_be_read() {
+        let ctx = egui::Context::default();
+        let painter = ctx.debug_painter();
+        for icon in [
+            Icon::Menu,
+            Icon::Eye,
+            Icon::Undo,
+            Icon::Redo,
+            Icon::Arrows,
+            Icon::Info,
+            Icon::Close,
+            Icon::Play,
+            Icon::Pause,
+            Icon::Back,
+            Icon::Forward,
+            Icon::Restart,
+            Icon::Turn,
+            Icon::Learn,
+            Icon::Laws,
+            Icon::Energy,
+            Icon::Plots,
+            Icon::Details,
+            Icon::Copy,
+            Icon::Bin,
+            Icon::Ball,
+            Icon::Box,
+            Icon::Beam,
+            Icon::Disc,
+            Icon::Hoop,
+            Icon::Triangle,
+            Icon::Hexagon,
+            Icon::Spring,
+            Icon::Rod,
+            Icon::Pin,
+        ] {
+            icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
+        }
+    }
+}

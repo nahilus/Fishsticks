@@ -28,7 +28,14 @@ fn list(app: &mut Fishsticks, ui: &mut Ui) {
             ui.add_space(8.0);
             ui.label(RichText::new(format!("Chapter {chapter}")).small().strong().color(theme::SOFT_INK));
         }
-        if ui.add(egui::Button::new(&l.title).min_size(Vec2::new(ui.available_width(), 30.0))).clicked() {
+        if ui
+            .add(
+                egui::Button::new(&l.title)
+                    .fill(theme::PICKED.gamma_multiply(0.6))
+                    .min_size(Vec2::new(ui.available_width(), 30.0)),
+            )
+            .clicked()
+        {
             start(app, l);
             return;
         }

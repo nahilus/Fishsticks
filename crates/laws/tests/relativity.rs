@@ -386,3 +386,42 @@ fn light_clock_ticks_slowly_for_whoever_it_passes() {
     }
     assert!(ticks.len() > 40);
 }
+
+#[test]
+fn rot_1_fast_balls_that_meet_off_centre() {
+    let mut met = 0;
+    for seed in 0..30 {
+        let mut r = Random::new(seed);
+        let mut w = World::new(FAST, 1e-11);
+        let mut add = |w: &mut World, name: &str, x: f64, u: f64| {
+            let ball = NewBody::new(name, r.range(0.5, 4.0), Solid::Sphere { radius: r.range(0.2, 0.5) });
+            let at = v3(x, r.range(-0.2, 0.2), 0.0);
+            w.add(ball, World::START, at, v3(u, r.range(-0.1, 0.1), 0.0) * C)
+        };
+        add(&mut w, "a", -2.0, 0.8);
+        add(&mut w, "b", 0.0, 0.0);
+        add(&mut w, "c", 2.0, -0.6);
+        if seed % 3 == 0 {
+            let light = NewBody::point("light", 0.0);
+            w.add(light, World::START, v3(-4.0, 0.05, 0.0), v3(1.0, 0.0, 0.0) * C);
+        }
+        let passing = w.add_free("passing", World::START, v3(0.0, 5.0, 0.0), v3(0.3, 0.4, 0.0) * C);
+        w.add_force(Force::Collisions { bounce: [1.0, 0.4][(seed % 2) as usize] });
+        for by in [World::START, passing] {
+            let mut w = w.clone();
+            let view = [(w.everything(), Observer::at(by))];
+            let books = &keep_books(&mut w, 2500, &view)[0];
+            for v in fs_laws::check(books, 1e-3) {
+                assert_ne!(v.state(), fs_laws::State::Broken, "{seed} from {by:?}: {v:?}");
+            }
+            if by == World::START {
+                holds(books, "ROT-2", 0.0);
+            } else {
+                met += u32::from(books.angular_across.get().abs() > 1e-3 * C);
+            }
+        }
+    }
+    // Balls have a size, and a push that crosses it at one moment does so for
+    // one observer only.
+    assert!(met > 20, "{met}");
+}

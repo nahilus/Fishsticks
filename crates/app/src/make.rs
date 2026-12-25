@@ -1,7 +1,7 @@
 //! Adding things by hand: bodies, and springs, rods and pins between them.
 //! See docs/app/scene-editing.md.
 
-use crate::app::{Fishsticks, Panel};
+use crate::app::Fishsticks;
 use crate::sight::Eye;
 use eframe::egui::{self, Ui};
 use fs_bodies::{Force, NewBody, Solid, Surface, World};
@@ -33,13 +33,13 @@ pub enum Join {
     Pin,
 }
 
-const SHAPES: [Shape; 7] =
-    [Shape::Ball, Shape::Box, Shape::Beam, Shape::Disc, Shape::Hoop, Shape::Triangle, Shape::Hexagon];
-const JOINS: [Join; 3] = [Join::Spring, Join::Rod, Join::Pin];
-
 impl Shape {
-    /// `size` is about half the width, in metres.
-    fn solid(self, size: f64) -> Solid {
+    /// About half the width in metres, so that it looks the same at any zoom.
+    pub fn size(self, scale: f64) -> f64 {
+        round(22.0 / scale)
+    }
+
+    pub fn solid(self, size: f64) -> Solid {
         match self {
             Self::Ball => Solid::Sphere { radius: size },
             Self::Box => Solid::rectangle(2.0 * size, 2.0 * size),
@@ -65,10 +65,10 @@ impl Tool {
     pub fn hint(self, started: bool) -> Option<&'static str> {
         match self {
             Self::Select => None,
-            Self::Add(_) => Some("Click where it should go. It starts at rest for the current observer."),
-            Self::Join(Join::Pin) => Some("Click a point on an object. It can turn about the pin."),
-            Self::Join(_) if started => Some("Now click the other end."),
-            Self::Join(_) => Some("Click the first end: an object, or an empty place to hang from."),
+            Self::Add(_) => Some("Tap where it should go"),
+            Self::Join(Join::Pin) => Some("Tap a point on an object. It can turn about the pin"),
+            Self::Join(_) if started => Some("Now tap the other end"),
+            Self::Join(_) => Some("Drag from one object to another, or from an empty place to hang it"),
         }
     }
 }
@@ -78,36 +78,6 @@ impl Tool {
 pub struct Grip {
     on: Id,
     local: V3,
-}
-
-pub fn menu(app: &mut Fishsticks, ui: &mut Ui) {
-    let limited = app.session.world().spacetime() != Spacetime::Galilean;
-    let mut pick = None;
-    ui.menu_button("Add", |ui| {
-        for s in SHAPES {
-            if ui.button(format!("{s:?}")).clicked() {
-                pick = Some(Tool::Add(s));
-            }
-        }
-    });
-    // Springs, rods and pins act at once over a distance, which a speed limit rules out.
-    ui.add_enabled_ui(!limited, |ui| {
-        ui.menu_button("Join", |ui| {
-            for j in JOINS {
-                if ui.button(format!("{j:?}")).clicked() {
-                    pick = Some(Tool::Join(j));
-                }
-            }
-        })
-        .response
-        .on_disabled_hover_text(
-            "Springs, rods and pins act instantly, so they cannot exist near light speed.",
-        );
-    });
-    if let Some(tool) = pick {
-        (app.tool, app.grip) = (tool, None);
-        ui.close();
-    }
 }
 
 /// Where a click at `r` lands on a body, for the camera's observer.
@@ -205,7 +175,6 @@ impl Fishsticks {
         });
         self.selected = [a.on, b.on].into_iter().filter(|&i| self.small_body(i)).take(1).collect();
         self.tool = Tool::Select;
-        self.panel = Some(Panel::Object);
     }
 
     fn small_body(&self, id: Id) -> bool {
@@ -226,14 +195,44 @@ impl Fishsticks {
 
     /// A new body starts at rest for the camera's observer.
     fn add_body(&mut self, shape: Shape, r: V3) {
-        let size = round(20.0 / self.camera.scale);
+        let solid = shape.solid(shape.size(self.camera.scale));
         let (anchor, origin) = self.edit_anchor();
         let turned = self.session.world().axes_angle(&self.camera.observer);
+        let name = free_name(self.session.world(), &format!("{shape:?}"));
+        let body = NewBody::new(&name, 1.0, solid).angle(turned);
+        self.put(body, anchor, turn(r - origin, turned), V3::ZERO);
+    }
+
+    /// Another of the selected body, beside it and moving with it.
+    pub fn duplicate(&mut self) {
+        let &[id] = self.selected.as_slice() else { return };
+        let w = self.session.world();
+        if !self.small_body(id) || w.mass(id) == 0.0 {
+            return;
+        }
+        let (anchor, _) = self.edit_anchor();
+        let anchor = if anchor == id { World::START } else { anchor };
+        let kind = w.name(id).trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
+        let solid = w.solid(id).clone();
+        let aside = V3::X * (2.05 * solid.reach());
+        let start = Observer::at(World::START);
+        let body =
+            NewBody::new(&free_name(w, if kind.is_empty() { "Copy" } else { kind }), w.mass(id), solid)
+                .charge(w.charge(id))
+                .angle(w.angle(id).by(start.clone()).value)
+                .omega(w.angular_velocity(id).by(start).value);
+        let r = w.position(id).by(anchor).value + aside;
+        let v = w.velocity(id).by(anchor).value;
+        self.put(body, anchor, r, v);
+    }
+
+    fn put(&mut self, body: NewBody, anchor: Id, r: V3, v: V3) {
         let mut new = None;
         self.session.edit(|w| {
-            let body =
-                NewBody::new(&free_name(w, &format!("{shape:?}")), 1.0, shape.solid(size)).angle(turned);
-            new = Some(w.add(body, anchor, turn(r - origin, turned), V3::ZERO));
+            let id = w.add(body, anchor, r, v);
+            make_solid(w);
+            w.make_room(id);
+            new = Some(id);
         });
         let id = new.unwrap();
         let system = System::new(self.session.books().system().ids().iter().copied().chain([id]));
@@ -241,8 +240,53 @@ impl Fishsticks {
         self.session.restyle(|s| s.traced.push(id));
         self.selected = vec![id];
         self.tool = Tool::Select;
-        self.panel = Some(Panel::Object);
     }
+
+    /// Nothing is here but the ground.
+    pub fn nothing_yet(&self) -> bool {
+        !self.session.world().body_ids().any(|i| self.small(i))
+    }
+
+    /// Something was dragged from the hotbar and let go here.
+    pub fn drop_tool(&mut self, tool: Tool, at: egui::Pos2) {
+        let q = [f64::from(at.x - self.canvas.left()), f64::from(at.y - self.canvas.top())];
+        self.tool = tool;
+        let under = self.under(q);
+        self.use_tool(self.camera.world_at(q), under);
+    }
+}
+
+/// What someone adds should not pass through what is there, unless the scene
+/// already has things inside each other.
+fn make_solid(w: &mut World) {
+    let solid = |f: &Force| matches!(f, Force::Contact { between: None, .. } | Force::Collisions { .. });
+    if w.forces().iter().any(solid) {
+        return;
+    }
+    let mut trial = w.clone();
+    if w.spacetime() != Spacetime::Galilean {
+        trial.add_force(Force::Collisions { bounce: 1.0 });
+        if !trial.overlaps() {
+            *w = trial;
+        }
+        return;
+    }
+    let surface = Surface { bounce: 0.3, stick: 0.6, slide: 0.5 };
+    trial.add_force(Force::Contact { between: None, surface });
+    let floor = trial.forces().iter().any(|f| matches!(f, Force::Floor { .. }));
+    if let Some(anchor) = trial.find("Ground").filter(|_| !floor) {
+        trial.add_force(Force::Floor { anchor, normal: V3::Y, surface });
+    }
+    if !trial.overlaps() {
+        *w = trial;
+    }
+}
+
+/// Whether a body is a part of another, such as the wheel of a truck.
+pub fn is_part(w: &World, id: Id) -> bool {
+    let name = w.name(id);
+    let (all, _) = w.joined(id);
+    all.iter().any(|&i| i != id && name.strip_prefix(w.name(i)).is_some_and(|rest| rest.starts_with(' ')))
 }
 
 fn hold(w: &mut World, g: Grip) -> Id {
@@ -365,29 +409,20 @@ pub fn spin(app: &mut Fishsticks, ui: &mut Ui, id: Id) {
             app.session.edit(|w| w.set_angle(id, angle, omega));
         }
     });
-    let mass = app.session.world().mass(id);
     let mut reach = solid.reach();
     let step = reach * 0.01;
     ui.horizontal(|ui| {
         ui.label("Size");
         let drag = egui::DragValue::new(&mut reach).speed(step).range(1e-12..=1e12);
         if ui.add(drag.suffix(" m")).on_hover_text("From the centre to the farthest point").changed() {
-            let bigger = scaled(&solid, reach / solid.reach());
-            app.session.edit(|w| w.reshape(id, mass, bigger));
+            let by = reach / solid.reach();
+            let by = v3(by, by, 1.0);
+            let bigger = crate::handles::stretched(&solid, by);
+            app.session.edit(|w| {
+                w.resize(id, bigger, by, V3::ZERO);
+            });
         }
     });
-}
-
-fn scaled(solid: &Solid, by: f64) -> Solid {
-    match solid {
-        Solid::Point => Solid::Point,
-        Solid::Sphere { radius } => Solid::Sphere { radius: radius * by },
-        Solid::Disk { radius } => Solid::Disk { radius: radius * by },
-        Solid::Hoop { radius } => Solid::Hoop { radius: radius * by },
-        Solid::Plate { corners } => {
-            Solid::Plate { corners: corners.iter().map(|c| v3(c.x, c.y, c.z) * by).collect() }
-        }
-    }
 }
 
 /// Bounce and friction of everything that can touch.

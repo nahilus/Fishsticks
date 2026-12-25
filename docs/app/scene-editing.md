@@ -1,12 +1,32 @@
 # Building a scene
 
-- **Add** puts a ball, box, beam, disc, hoop, triangle or hexagon where you click, at rest for the current observer.
-- **Join** connects two points with a spring or rod, or pins one point. An end on an empty place moves with the camera's anchor. Joins act instantly, so they are not offered near light speed.
-- Drag to move while paused. Click for properties, with units on every field.
+The hotbar is the row of icons at the bottom: seven shapes, then a spring, a rod and a pin.
+
+- **Drag** one onto the scene, or tap it (keys 1 to 0) and tap a place. A new object starts at rest for the current observer, and moves to the nearest free place if something is in the way.
+- **Join** by dragging from one end to the other, or tapping each. An end on an empty place moves with the camera's anchor. A pin holds the point it is put on.
+- What a scene cannot have is grey, and tapping it says why. Joins act instantly and nothing is rigid near light speed, so only balls are offered there.
+- In a narrow window an open panel takes the hotbar's place.
+
+## Handles
+
+Selecting an object while paused shows its handles. Drag the object itself to move it.
+
+| Handle | Does |
+| --- | --- |
+| Corner | Resizes evenly. The opposite corner stays |
+| Side | Changes one dimension. The opposite side stays |
+| Round arrow | Turns it. Catches at every 15° |
+| Straight arrow | Throws it: the arrow is its velocity, as this observer measures it |
+
+- The number that changes is shown while dragging, in steps that suit the zoom. Mass stays the same.
+- One gesture is one undo. Dragging back to the start changes nothing.
+- An edit is made completely or not at all. It never leaves two solid objects overlapping or a rod stretched: what is joined comes along, and a pendulum swings on its rod. The rules are in `crates/sims/bodies/src/arrange.rs`.
+- Dragging an object while the scene plays pauses it.
+
+The bar above the hotbar names the selection: mass, all its values, see everything relative to it, make another, remove.
+
 - Position and velocity fields say what they are relative to. Typing "3 m/s" for a ball means 3 m/s relative to the observer named beside the field.
-- Planned: handles to resize, and a hotbar that changes with the environment.
-- Planned: dropping an object on another makes that one its anchor. This is bookkeeping only and never glues them together.
-- Planned: snapping is to the current observer's grid.
+- Planned: a hotbar that changes with the environment, and dropping an object on another to make that one its anchor.
 
 ## Choosing an environment
 
@@ -18,7 +38,7 @@ Tick objects in the Laws or Energy panel to make a system. Energy, momentum and 
 
 ## Surfaces
 
-With nothing selected, the Object panel lists the bounce and friction of everything that can touch. A scene without contact offers to make its objects solid.
+An object's values end with the bounce and friction of everything that can touch. Objects in a new scene are solid. Adding something to a scene without contact makes it solid, unless things there already overlap.
 
 ## Edits
 

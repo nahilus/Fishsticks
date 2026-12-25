@@ -143,7 +143,8 @@ impl World {
         }
     }
 
-    /// Worked out where the pair's total momentum is zero, then taken back.
+    /// Worked out where the pair's total momentum along the line between them is
+    /// zero, then taken back.
     fn collide_pair(&mut self, cause: usize, a: usize, b: usize, bounce: f64) {
         let n = self.separation(self.bodies[a].id, self.bodies[b].id).normalize_or_zero();
         let st = self.spacetime;
@@ -169,7 +170,10 @@ impl World {
             return;
         };
         let (ea, eb) = (st.energy(pa, ma), st.energy(pb, mb));
-        let v = (pa + pb) * (c * c / (ea + eb));
+        // Moving along the line between them as fast as the pair does. There the
+        // push is along that line, and so it is for the solver, which makes it
+        // turn nothing.
+        let v = n * ((pa + pb).dot(n) * (c * c / (ea + eb)));
         for (i, p, m, e) in [(a, pa, ma, ea), (b, pb, mb, eb)] {
             let seen = st.relative_momentum(p, m, v);
             let turned = seen - n * ((1.0 + bounce) * seen.dot(n));

@@ -56,7 +56,8 @@ pub struct Session {
 
 impl Session {
     pub fn new(scene: Scene) -> Self {
-        let world = scene.world.clone();
+        let mut world = scene.world.clone();
+        world.feel();
         let scene_start = world.step_number();
         let books = Books::open(&world, scene.system.clone(), scene.view.clone());
         let speed = scene.speed;
@@ -294,6 +295,7 @@ impl State {
     fn alter(&mut self, change: impl FnOnce(&mut World)) {
         let step = self.world.step_number();
         change(&mut self.world);
+        self.world.feel();
         let still = |id: &fs_core::Id| self.world.is_body(*id);
         let system = System::new(self.books.system().ids().iter().copied().filter(still));
         self.books = Books::open(&self.world, system, self.books.observer().clone());
@@ -334,6 +336,15 @@ mod tests {
         s.seek(137);
         assert_eq!(s.world().digest(), middle);
         assert_eq!(s.head(), 1000);
+    }
+
+    #[test]
+    fn what_rests_is_held_before_the_first_step() {
+        let s = session("truck");
+        let w = s.world();
+        let (truck, ground) = (w.find("Truck").unwrap(), w.find("Ground").unwrap());
+        assert!(w.acceleration(truck).by(ground).value.length() < 1e-2);
+        assert!(!w.contacts().is_empty());
     }
 
     #[test]

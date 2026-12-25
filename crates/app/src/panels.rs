@@ -2,8 +2,8 @@
 //! energy and object details on the right. See docs/app/measuring.md.
 
 use crate::app::{Fishsticks, Panel};
-use crate::make::{self, Tool};
-use crate::{format, theme};
+use crate::icons::{self, Icon};
+use crate::{format, make, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
 use fs_bodies::Sight;
 use fs_core::{Anchor, Axes, Id, Observer, Spacetime, System};
@@ -13,11 +13,11 @@ use fs_scene::PRESETS;
 /// Laws that hold only as well as the time step allows must be this close.
 pub const ACCURACY: f64 = 1e-3;
 
-fn card() -> egui::Frame {
+pub fn card() -> egui::Frame {
     egui::Frame::new()
         .fill(theme::CARD.gamma_multiply(0.96))
         .corner_radius(12)
-        .stroke(Stroke::new(1.0, Color32::from_rgb(0xDD, 0xE2, 0xDC)))
+        .stroke(Stroke::new(1.0, theme::EDGE))
         .inner_margin(egui::Margin::symmetric(12, 9))
 }
 
@@ -34,84 +34,75 @@ pub fn observer_name(app: &Fishsticks, o: &Observer) -> String {
     if o.axes == Axes::Turning { format!("{name}, turning with it") } else { name }
 }
 
-/// Floating controls over the canvas.
+/// Floating controls over the canvas: the scene and the observer on the left,
+/// and what to look into on the right.
 pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
-    let inside = canvas.shrink(12.0);
+    let inside = canvas.shrink(10.0);
     let area = |id: &'static str, at: Align2| {
         egui::Area::new(egui::Id::unique(id)).pivot(at).fixed_pos(at.pos_in_rect(&inside))
     };
-    let narrow = canvas.width() < 620.0;
+    let widest = (canvas.width() - 88.0).min(330.0);
     area("camera", Align2::LEFT_TOP).show(ctx, |ui| {
-        card().show(ui, |ui| {
-            ui.set_max_width(if narrow { 230.0 } else { 300.0 });
-            scene_menu(app, ui);
-            if let Some(notice) = app.notice.clone() {
-                ui.label(RichText::new(notice).small());
-                if ui.small_button("Close").clicked() {
-                    app.notice = None;
-                }
-            }
-            camera_menu(app, ui);
-            sight_picker(app, ui);
-            // During a lesson this would give the answer away.
-            if !narrow && app.lesson.is_none() {
-                ui.add(egui::Label::new(
-                    RichText::new(&app.session.scene().about).small().color(theme::SOFT_INK),
-                ));
-            }
-        });
-    });
-    area("tools", Align2::CENTER_BOTTOM).show(ctx, |ui| {
-        if app.line.open {
-            card().show(ui, |ui| {
-                ui.set_width((canvas.width() - 60.0).min(620.0));
-                crate::console::show(app, ui);
-            });
-            ui.add_space(6.0);
-        }
-        card().show(ui, |ui| {
-            if let Some(hint) = app.tool.hint(app.grip.is_some()) {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(app.tool.name()).strong());
-                    ui.label(RichText::new(hint).small());
-                    if ui.small_button("Cancel").clicked() {
-                        (app.tool, app.grip) = (Tool::Select, None);
-                    }
-                });
-            }
+        card().inner_margin(egui::Margin::symmetric(6, 4)).show(ui, |ui| {
+            ui.set_max_width(widest);
+            ui.spacing_mut().item_spacing = [2.0, 2.0].into();
             ui.horizontal(|ui| {
-                make::menu(app, ui);
-                ui.separator();
-                ui.menu_button("Show", |ui| shown_menu(app, ui));
-                if ui.add_enabled(app.session.can_undo(), egui::Button::new("Undo")).clicked() {
+                let menu = icons::button(ui, Icon::Menu, "Scenes, and saving");
+                let title = RichText::new(&app.session.scene().title).strong();
+                ui.add(egui::Label::new(title).truncate());
+                egui::Popup::menu(&menu).show(|ui| scene_menu(app, ui));
+            });
+            ui.horizontal(|ui| {
+                camera_menu(app, ui);
+            });
+            ui.horizontal(|ui| {
+                let (undo, redo) = (app.session.can_undo(), app.session.can_redo());
+                if icons::button_in(ui, Icon::Undo, "Undo (Ctrl Z)", theme::INK, undo).clicked() {
                     app.session.undo();
                     app.forget_missing();
                 }
-                if ui.add_enabled(app.session.can_redo(), egui::Button::new("Redo")).clicked() {
+                if icons::button_in(ui, Icon::Redo, "Redo (Ctrl Shift Z)", theme::INK, redo).clicked() {
                     app.session.redo();
                     app.forget_missing();
                 }
+                let show = icons::button(ui, Icon::Arrows, "Arrows, paths and names");
+                egui::Popup::menu(&show)
+                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                    .show(|ui| shown_menu(app, ui));
+                // During a lesson this would give the answer away.
+                if app.lesson.is_none() && !app.session.scene().about.is_empty() {
+                    let ink = if app.about { theme::GREEN } else { theme::INK };
+                    if icons::button_in(ui, Icon::Info, "About this scene", ink, true).clicked() {
+                        app.about = !app.about;
+                    }
+                }
             });
+            if app.about && app.lesson.is_none() && !app.session.scene().about.is_empty() {
+                let about = RichText::new(&app.session.scene().about).small().color(theme::SOFT_INK);
+                ui.add(egui::Label::new(about).wrap());
+            }
+            sight_picker(app, ui);
         });
     });
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
-        for (panel, name, colour) in [
-            (Panel::Learn, "Learn", theme::YELLOW),
-            (Panel::Laws, "Laws", theme::GREEN),
-            (Panel::Energy, "Energy", theme::YELLOW),
-            (Panel::Plots, "Plots", theme::GREEN),
-            (Panel::Object, "Object", theme::YELLOW),
+        ui.spacing_mut().item_spacing.y = 5.0;
+        for (panel, name, icon, colour) in [
+            (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
+            (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
+            (Panel::Energy, "Energy", Icon::Energy, theme::YELLOW),
+            (Panel::Plots, "Plots", Icon::Plots, theme::GREEN),
         ] {
             let open = app.panel == Some(panel);
-            if round_button(ui, name, colour, open).clicked() {
+            if round_button(ui, name, icon, colour, open).clicked() {
                 app.panel = if open { None } else { Some(panel) };
             }
         }
     });
 }
 
-fn round_button(ui: &mut Ui, name: &str, colour: Color32, open: bool) -> egui::Response {
+fn round_button(ui: &mut Ui, name: &str, icon: Icon, colour: Color32, open: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(54.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let paint = ui.painter();
     let radius = if response.hovered() { 26.0 } else { 25.0 };
     let (fill, ink) = if open {
@@ -120,61 +111,66 @@ fn round_button(ui: &mut Ui, name: &str, colour: Color32, open: bool) -> egui::R
         (theme::CARD, theme::INK)
     };
     paint.circle(rect.center(), radius, fill, Stroke::new(2.5, colour));
-    paint.text(rect.center(), Align2::CENTER_CENTER, name, egui::FontId::proportional(12.0), ink);
+    let picture = egui::Rect::from_center_size(rect.center() - Vec2::new(0.0, 5.0), Vec2::splat(22.0));
+    icon.paint(paint, picture, ink, fill);
+    let at = rect.center() + Vec2::new(0.0, 13.0);
+    paint.text(at, Align2::CENTER_CENTER, name, egui::FontId::proportional(10.0), ink);
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 fn scene_menu(app: &mut Fishsticks, ui: &mut Ui) {
-    let title = app.session.scene().title.clone();
-    ui.menu_button(RichText::new(title).strong(), |ui| {
-        app.file_menu(ui);
-        ui.separator();
-        let tallest = (ui.ctx().content_rect().height() - 300.0).max(150.0);
-        ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
-            for p in PRESETS {
-                if ui.button(format!("{}  ·  chapter {}", p.title, p.chapter)).clicked() {
-                    app.lesson = None;
-                    app.open((p.build)());
-                    ui.close();
-                }
+    app.new_menu(ui);
+    ui.separator();
+    let tallest = (ui.ctx().content_rect().height() - 300.0).max(150.0);
+    ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
+        for p in PRESETS {
+            if ui.button(format!("{}  ·  chapter {}", p.title, p.chapter)).clicked() {
+                app.lesson = None;
+                app.open((p.build)());
+                ui.close();
             }
-        });
+        }
     });
+    ui.separator();
+    ui.menu_button("Save, open and share", |ui| app.file_menu(ui));
 }
 
 fn camera_menu(app: &mut Fishsticks, ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new("Relative to").color(theme::SOFT_INK));
-        let name = observer_name(app, &app.camera.observer);
-        ui.menu_button(name, |ui| {
-            let first = app.session.scene().observers.clone();
-            let w = app.session.world();
-            let rest: Vec<Id> = w.anchors().filter(|i| !first.contains(i)).collect();
-            let mut pick = None;
+    let open = icons::button(ui, Icon::Eye, "Whose view this is");
+    let name = observer_name(app, &app.camera.observer);
+    ui.label(RichText::new("Relative to").color(theme::SOFT_INK));
+    let name = ui.add(egui::Button::new(RichText::new(name).strong()).truncate().fill(theme::PICKED));
+    egui::Popup::menu(&name).open_memory(open.clicked().then_some(egui::SetOpenCommand::Toggle)).show(|ui| {
+        let first = app.session.scene().observers.clone();
+        let w = app.session.world();
+        let rest: Vec<Id> = w.anchors().filter(|i| !first.contains(i)).collect();
+        let mut pick = None;
+        let tallest = (ui.ctx().content_rect().height() - 260.0).max(150.0);
+        ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
             for id in first.into_iter().chain(rest) {
                 if ui.button(app.session.world().name(id)).clicked() {
                     pick = Some(Observer::at(id));
                 }
             }
-            ui.separator();
-            let limited = app.session.world().spacetime() != Spacetime::Galilean;
-            if !limited && ui.button("Centre of mass of everything").clicked() {
-                pick = Some(Observer::centre_of_mass(app.session.world().everything()));
-            }
-            if let Anchor::At(id) = app.camera.observer.anchor
-                && !limited
-                && app.session.world().owner(id).is_some()
-            {
-                let mut turning = app.camera.observer.axes == Axes::Turning;
-                if ui.checkbox(&mut turning, "Turn with it").changed() {
-                    pick = Some(if turning { Observer::turning_with(id) } else { Observer::at(id) });
-                }
-            }
-            if let Some(o) = pick {
-                app.look_from(o);
-                ui.close();
-            }
         });
+        ui.separator();
+        let limited = app.session.world().spacetime() != Spacetime::Galilean;
+        if !limited && ui.button("Centre of mass of everything").clicked() {
+            pick = Some(Observer::centre_of_mass(app.session.world().everything()));
+        }
+        if let Anchor::At(id) = app.camera.observer.anchor
+            && !limited
+            && app.session.world().owner(id).is_some()
+        {
+            let mut turning = app.camera.observer.axes == Axes::Turning;
+            if ui.checkbox(&mut turning, "Turn with it").changed() {
+                pick = Some(if turning { Observer::turning_with(id) } else { Observer::at(id) });
+            }
+        }
+        if let Some(o) = pick {
+            app.look_from(o);
+            ui.close();
+        }
     });
 }
 
@@ -425,7 +421,7 @@ fn energy(app: &mut Fishsticks, ui: &mut Ui) {
 fn object(app: &mut Fishsticks, ui: &mut Ui) {
     let &[id] = app.selected.as_slice() else {
         ui.heading("Object");
-        ui.label("Click an object to see its details. Double-click one to anchor the camera to it.");
+        ui.label("Tap an object to see its values. Double-tap one to see everything relative to it.");
         crate::make::surfaces(app, ui);
         return;
     };
@@ -516,7 +512,7 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
         }
         let step = (u.length() * 0.01).max(0.01);
         if row(ui, "Velocity", &mut speed, "m/s", step) {
-            app.session.edit(|w| w.set_velocity(id, anchor.unwrap(), speed));
+            app.session.edit(|w| w.throw(id, anchor.unwrap(), speed));
         }
     });
     ui.separator();
@@ -536,14 +532,5 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
         ui.label(RichText::new(format!("{name}: {}", format::quantity(size, "N"))).small());
     }
     make::joins(app, ui, id);
-    ui.separator();
-    ui.horizontal(|ui| {
-        if ui.button("View from here").clicked() {
-            app.look_from(id.into());
-        }
-        if ui.button("Remove").clicked() {
-            app.selected = vec![id];
-            app.delete_selected();
-        }
-    });
+    make::surfaces(app, ui);
 }

@@ -77,7 +77,7 @@ fn every_shape_hits_every_shape() {
                 let speed = if seed % 3 == 0 { 200.0 } else { r.range(0.5, 8.0) };
                 let (a, b) = (shape(i, r.range(0.1, 0.5)), shape(j, r.range(0.1, 0.5)));
                 let apart = a.reach() + b.reach() + 0.02;
-                let way = r.range(0.0, 6.28);
+                let way = r.range(0.0, fs_core::math::TAU);
                 let n = v3(cos(way), sin(way), 0.0);
                 let spin = |r: &mut Random| r.range(-4.0, 4.0);
                 let one =

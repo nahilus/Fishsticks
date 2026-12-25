@@ -43,7 +43,9 @@ A bounce too low to last two steps is not followed. The surfaces then land witho
 
 ## Lasting contact
 
-The solver finds impulses so that surfaces do not pass through each other, contact only pushes, and friction stays within its limit. Rounds over all contacts alternate with a direct solution for the ones that push. It goes on until nothing changes by more than rounding, not for a fixed number of rounds, and starts from the impulses of the last step. If it cannot converge, `contact_solved()` is false.
+The solver finds impulses so that surfaces do not pass through each other, contact only pushes, and friction stays within its limit. Rounds over all contacts alternate with a direct solution for the ones that push. It goes on until nothing changes by more than rounding, not for a fixed number of rounds, and starts from the impulses of the last step. Rods and pins are part of the same solution, so a beam can be hit on its pin. If it cannot converge, `contact_solved()` is false.
+
+A plate that spins fast sweeps far in one step, so the step is divided until it turns less than 0.05 rad in each part. A `Floor` on a body stands for that body's whole surface.
 
 A block with more points of contact than it has ways to move can be asked for speeds that disagree, by as much as places are known or as round ground bends under it. After 120 rounds an answer that agrees to that amount is accepted.
 
@@ -71,8 +73,8 @@ A plate over 100 000 times smaller than the round body it rests on, such as a bl
 
 ## High speeds
 
-In Minkowski scenes, particles collide at a point. The outcome is computed in the frame where total momentum is zero and transformed back. Applying the everyday bounce rule to a collision at 0.8c and −0.5c predicts a rebound faster than light; see [experiments.md](experiments.md), test 9.
+In Minkowski scenes only balls collide, because nothing else can be rigid. The outcome is computed in the frame where the pair has no momentum along the line between them, and transformed back. The push is then along that line for the solver too, which keeps angular momentum when they meet off centre. Applying the everyday bounce rule to a collision at 0.8c and −0.5c predicts a rebound faster than light; see [experiments.md](experiments.md), test 9.
 
 ## Tests
 
-`CON-1` to `CON-6` in [laws/contact.md](../laws/contact.md). A stack at rest must stay at rest, a block must slip at tan θ = μ_s, and heat must match the loss of mechanical energy without being derived from it.
+`CON-1` to `CON-6` in [laws/contact.md](../laws/contact.md). A stack at rest must stay at rest, a block must slip at tan θ = μ_s, and heat must match the loss of mechanical energy without being derived from it. `crates/laws/tests/collisions.rs` throws every shape in the hotbar at every other, at the ground, and at things on springs, rods and pins, and allows no overlap above a millionth of a metre.

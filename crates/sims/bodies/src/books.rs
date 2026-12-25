@@ -62,6 +62,11 @@ pub struct Books {
     pub angular: Sum,
     /// Angular impulse from outside about the observer's anchor.
     pub angular_impulse: Sum,
+    /// The same from pushes inside the system. Forces along the line between
+    /// two bodies give none, except in Minkowski spacetime for someone who
+    /// passes by: when the push crosses from one centre to the other at one
+    /// moment for the solver, it does not for them. See docs/laws/rotation.md.
+    pub angular_across: Sum,
     /// Work by every force on every body in the system.
     pub all_work: Sum,
 
@@ -83,6 +88,15 @@ pub struct Books {
     pub energy_scale: f64,
 }
 
+/// The way between two places at one moment for the solver, as someone moving at
+/// `v` measures it. For them the two moments differ, which does not matter to
+/// angular momentum: something free moves along its own momentum.
+fn stretch(st: Spacetime, r: V3, v: V3) -> V3 {
+    let Spacetime::Minkowski { c } = st else { return r };
+    let g = fs_core::spacetime::gamma_of_speed(v, c);
+    r + v * (r.dot(v) * g * g / (c * c * (g + 1.0)))
+}
+
 impl Books {
     pub fn open(world: &World, system: System, observer: impl Into<Observer>) -> Self {
         let observer = observer.into();
@@ -101,6 +115,7 @@ impl Books {
             momentum: VecSum::default(),
             angular: Sum::default(),
             angular_impulse: Sum::default(),
+            angular_across: Sum::default(),
             all_work: Sum::default(),
             fictitious_impulse: VecSum::default(),
             fictitious_work: Sum::default(),
@@ -215,6 +230,11 @@ impl Books {
                 if !potential {
                     cause.inner_work.add(work);
                 }
+                if st != Spacetime::Galilean {
+                    let at = stretch(st, self.place_of(push, on, &now, v1), v) + push.arm;
+                    self.angular_across.add(cross_z(at, impulse));
+                    self.angular_rounding += f64::EPSILON * at.length() * impulse.length();
+                }
                 continue;
             }
             cause.impulse.add(impulse);
@@ -223,7 +243,7 @@ impl Books {
             } else {
                 cause.work.add(work);
             }
-            let at = self.place_of(push, on, &now, v1) + push.arm;
+            let at = stretch(st, self.place_of(push, on, &now, v1), v) + push.arm;
             self.angular_impulse.add(cross_z(at, impulse));
             self.angular_rounding += f64::EPSILON * at.length() * impulse.length();
         }
@@ -270,8 +290,10 @@ impl Books {
                 self.kinetic.add((b.spin - a.spin) * (w0 + w1) / 2.0);
             }
             let (p0, p1) = (st.relative_momentum(a.p, a.m, v0), st.relative_momentum(b.p, m, v1));
-            self.angular.add(cross_z(b.r - a.r, (p0 + p1) / 2.0));
-            self.angular.add(cross_z((a.r + b.r) / 2.0, dp_seen - dv * m));
+            let moved = stretch(st, b.r - a.r, v);
+            self.angular.add(cross_z(moved, (p0 + p1) / 2.0));
+            let middle = stretch(st, (a.r + b.r) / 2.0, v);
+            self.angular.add(cross_z(middle, dp_seen - dv * m));
             self.angular.add(b.spin - a.spin);
             self.internal.add(b.heat - a.heat);
             // An observer's velocity carries rounding too, and a heavy body makes it large.
