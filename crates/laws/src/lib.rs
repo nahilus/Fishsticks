@@ -3,6 +3,7 @@
 
 mod books;
 mod catalogue;
+mod circuits;
 mod contact;
 mod fields;
 mod fluids;
@@ -13,6 +14,7 @@ pub mod waves;
 
 pub use books::check;
 pub use catalogue::{CATALOGUE, Law, Tolerance, law};
+pub use circuits::{CircuitStart, check_circuit, check_one_plate, check_twin};
 pub use contact::check_contact;
 pub use fields::{Probe, check_fields, check_light};
 pub use fluids::{check_flow, check_path, check_pipe, check_tank};

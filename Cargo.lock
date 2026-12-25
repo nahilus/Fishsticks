@@ -1135,6 +1135,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-circuits"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+]
+
+[[package]]
 name = "fs-compute"
 version = "0.1.0"
 dependencies = [
@@ -1191,6 +1198,7 @@ name = "fs-laws"
 version = "0.1.0"
 dependencies = [
  "fs-bodies",
+ "fs-circuits",
  "fs-core",
  "fs-fields",
  "fs-fluids",
