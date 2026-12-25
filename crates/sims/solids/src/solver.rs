@@ -10,14 +10,18 @@ use glam::DMat3;
 
 /// Solved until surfaces move by less than this fraction of the speeds at play.
 const TIGHT: f64 = 1e-13;
-/// Good enough when rounding allows no better.
-const LOOSE: f64 = 1e-11;
 /// Good enough when going on does not help: dry friction between rigid solids
 /// does not always have an exact answer.
-const FAIR: f64 = 1e-5;
+pub(crate) const FAIR: f64 = 1e-5;
+/// The same in m/s, for what hardly moves: a hair's width in a minute.
+pub(crate) const CREEP: f64 = 1e-6;
 const ROUNDS: usize = 6;
 const PASSES: usize = 6;
+/// How much of a step is tried when all of it is too much.
+const PARTLY: [f64; 5] = [0.5, 0.25, 0.1, 0.03, 0.01];
 const LONGEST: usize = 4000;
+/// The same, once the answer is fair.
+const NEARLY: usize = 48;
 /// Rounds without getting twice as close before the best so far has to do.
 const IDLE: usize = 12;
 
@@ -216,8 +220,8 @@ fn attempt(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
         };
         m.max(speed(r.a, r.arm_a)).max(speed(r.b, r.arm_b)).max(r.target.length())
     });
-    let (tight, loose) = (TIGHT * fastest + 1e-18, LOOSE * fastest + 1e-15);
-    let fair = FAIR * fastest + 1e-12;
+    let tight = TIGHT * fastest + 1e-15;
+    let fair = FAIR * fastest + CREEP;
     for r in rows.iter() {
         r.push(all, r.j);
     }
@@ -241,10 +245,30 @@ fn attempt(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
                 if then < off {
                     off = then;
                 } else {
-                    all.copy_from_slice(&motion);
-                    rows.iter_mut().zip(before).for_each(|(r, j)| r.j = j);
+                    // Too far, but perhaps the right way: part of it may help.
+                    let there: Vec<(V3, V3)> = all.iter().map(|m| (m.v, m.w)).collect();
+                    let aim: Vec<V3> = rows.iter().map(|r| r.j).collect();
+                    let take = |t: f64, all: &mut [Motion], rows: &mut [Row]| {
+                        for ((m, a), b) in all.iter_mut().zip(&motion).zip(&there) {
+                            (m.v, m.w) = (a.v + (b.0 - a.v) * t, a.w + (b.1 - a.w) * t);
+                        }
+                        rows.iter_mut()
+                            .zip(before.iter().zip(&aim))
+                            .for_each(|(r, (a, b))| r.j = *a + (*b - *a) * t);
+                    };
+                    let mut part = (off, 0.0);
+                    for t in PARTLY {
+                        take(t, all, rows);
+                        let then = worst(all, rows, &ease);
+                        if then < part.0 {
+                            part = (then, t);
+                        }
+                    }
+                    take(part.1, all, rows);
+                    off = part.0;
                     // What presses and slides is not clear yet.
-                    rounds = (rounds * 2).min(LONGEST);
+                    let most = if best.0 <= fair { NEARLY } else { LONGEST };
+                    rounds = (rounds * 2).min(most);
                 }
             }
             // Points of one solid can ask for speeds that disagree, by as much as
@@ -253,7 +277,7 @@ fn attempt(all: &mut [Motion], rows: &mut [Row]) -> Outcome {
             if off < best.0 {
                 best = (off, all.to_vec(), rows.iter().map(|r| r.j).collect());
             }
-            if off <= tight || idle > 0 && best.0 <= loose || idle > 2 && best.0 <= fair || idle > IDLE {
+            if off <= tight || idle > 0 && best.0 <= fair || idle > IDLE {
                 break;
             }
         }

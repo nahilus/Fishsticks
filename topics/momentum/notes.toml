@@ -34,8 +34,8 @@ symbols = [
 ]
 holds = "No net force from outside"
 laws = ["MOM-2"]
-scenes = ["drop", "bump", "spring", "astronauts"]
-main_in = ["bump", "drop"]
+scenes = ["drop", "bump", "spring", "astronauts", "cans"]
+main_in = ["bump", "drop", "cans"]
 
 [[note]]
 name = "Centre of mass"
@@ -59,7 +59,7 @@ symbols = [
 ]
 holds = "One impact at a time"
 laws = ["CON-1"]
-scenes = ["bump"]
+scenes = ["bump", "cans"]
 
 [[note]]
 name = "Heat from an impact"
@@ -72,7 +72,7 @@ symbols = [
 ]
 holds = "No friction. Off centre, μ is smaller"
 laws = ["CON-2"]
-scenes = ["bump"]
+scenes = ["bump", "cans"]
 
 [[note]]
 name = "Elastic impact"

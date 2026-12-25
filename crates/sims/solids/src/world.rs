@@ -579,6 +579,53 @@ impl World {
         trial.settle(&[id]).is_some_and(|()| self.accept(trial))
     }
 
+    /// Pull at a place on a body, in its own axes, as a hand does: the place is to
+    /// move at `velocity`, seen from the start mark. The hand is no stronger
+    /// than `most`, an impulse. A body that hangs from a fixed pin swings.
+    pub fn pull(&mut self, id: Id, place: V3, velocity: V3, most: f64) {
+        let pin = self.pins.iter().find(|p| p.body == id && p.to == Self::START).map(|p| p.at);
+        let motion = self.thing(id).motion();
+        let turn = self.attitude(id);
+        let Some(b) = self.things[id.0 as usize].loose_mut() else { return };
+        let arm = turn * place;
+        let cross = |r: V3| DMat3::from_cols(V3::X.cross(-r), V3::Y.cross(-r), V3::Z.cross(-r));
+        // About the pin, if there is one, and otherwise about the centre.
+        let (light, ease, from) = match pin {
+            Some(at) => {
+                let r = turn * at;
+                let whole = motion.ease.inverse() - cross(r) * cross(r) * b.mass;
+                (0.0, whole.inverse(), arm - r)
+            }
+            None => (motion.light, motion.ease, arm),
+        };
+        let give = DMat3::IDENTITY * light - cross(from) * ease * cross(from);
+        // Nothing pulls a pinned body away from its pin.
+        let least = 1e-6 * (give.x_axis.x + give.y_axis.y + give.z_axis.z);
+        let need = velocity - motion.at(arm);
+        let j = (give + DMat3::IDENTITY * least).inverse() * need;
+        let j = j.clamp_length_max(most);
+        match pin {
+            Some(at) => {
+                let turned = ease * from.cross(j);
+                b.p += turned.cross(-(turn * at)) * b.mass;
+                b.s += motion.ease.inverse() * turned;
+            }
+            None => {
+                b.p += j;
+                b.s += arm.cross(j);
+            }
+        }
+        self.begin();
+    }
+
+    /// A plane that has all of `a` on one side and all of `b` on the other: a
+    /// point on it, from the start mark, and its direction towards `b`.
+    pub fn between(&self, a: Id, b: Id) -> (V3, V3) {
+        let (a, b) = (self.thing(a).placed().unwrap(), self.thing(b).placed().unwrap());
+        let n = crate::near::near(&a, &b);
+        ((n.points[0] + n.points[1]) / 2.0, n.normal)
+    }
+
     fn accept(&mut self, trial: Self) -> bool {
         *self = trial;
         self.begin();

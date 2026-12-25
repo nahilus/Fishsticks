@@ -245,6 +245,10 @@ impl World {
                 + t.sizes[i].1
                 + body.s.length()
                 + a.s.length();
+            // Holding something still is solved to a small part of what it would
+            // gain by falling for one step.
+            let falls = self.gravity * self.h;
+            b.energy_size += 1e-9 * m * falls * falls;
             b.energy_size += m * (u0.length_squared() + u1.length_squared()) / 2.0
                 + z.w.dot(body.s) / 2.0
                 + a.turning

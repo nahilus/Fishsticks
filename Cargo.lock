@@ -1051,6 +1051,7 @@ dependencies = [
  "fs-render",
  "fs-scene",
  "fs-session",
+ "fs-solids",
  "fs-waves",
  "miniz_oxide 0.9.1",
  "pollster 0.4.0",
@@ -2667,6 +2668,7 @@ dependencies = [
  "fs-heat",
  "fs-optics",
  "fs-particles",
+ "fs-solids",
  "fs-waves",
 ]
 

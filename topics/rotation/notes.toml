@@ -36,7 +36,7 @@ symbols = [
     'M, R: mass and radius of the body',
 ]
 holds = "The last three are about the middle, for even material"
-scenes = ["race", "disc-and-hoop"]
+scenes = ["race", "disc-and-hoop", "phones"]
 
 [[note]]
 name = "Parallel axis"
@@ -139,5 +139,37 @@ symbols = [
 ]
 holds = "At rest, for an observer who does not accelerate"
 laws = ["ROT-8"]
-scenes = ["beams", "stack"]
+scenes = ["beams", "stack", "toys", "dominoes"]
 main_in = ["beams"]
+
+[[note]]
+name = "Free spin"
+formulas = ['Δvec{S} = 0', 'vec{S} = I_1ω_1hat{e}_1 + I_2ω_2hat{e}_2 + I_3ω_3hat{e}_3']
+about = "With nothing to twist it, a thrown object keeps its spin, however wildly it tumbles. Spun about its easiest or its hardest axis it stays steady. Spun about the middle one it keeps turning over, as a phone does."
+symbols = [
+    'vec{S}: angular momentum about the centre of mass (kg·m²/s)',
+    'I_1, I_2, I_3: moments of inertia about its three own axes (kg·m²)',
+    'ω_1, ω_2, ω_3: turning rate about each of them (rad/s)',
+    'hat{e}_1, hat{e}_2, hat{e}_3: directions of those axes, which turn with it',
+]
+holds = "No torque about the centre of mass"
+laws = ["ROT-3"]
+scenes = ["phones", "toys"]
+main_in = ["phones", "toys"]
+
+[[note]]
+name = "Gyroscope"
+formulas = ['ω_p = frac{MgR}{Iω}']
+about = "Gravity tries to tip a spinning wheel over, and turns the direction of its spin sideways instead. The faster it spins, the more slowly it goes round. That is what steadies a spinning top."
+symbols = [
+    'ω_p: how fast the axle goes round (rad/s)',
+    'M: mass (kg)',
+    'g: strength of gravity (m/s²)',
+    'R: distance from the support to the centre of mass (m)',
+    'I: moment of inertia about the axle (kg·m²)',
+    'ω: turning rate about the axle (rad/s)',
+]
+holds = "It spins much faster than it goes round. A slow one also nods up and down"
+laws = ["ROT-7"]
+scenes = ["wheel", "toys"]
+main_in = ["wheel"]

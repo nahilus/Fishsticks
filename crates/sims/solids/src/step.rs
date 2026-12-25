@@ -9,7 +9,7 @@
 
 use crate::near::{Placed, TOUCH, along, near};
 use crate::shape::{Form, Surface as Shell};
-use crate::solver::{Motion, Outcome, Row, solve};
+use crate::solver::{CREEP, FAIR, Motion, Outcome, Row, solve};
 use crate::spin::{rate, turned};
 use crate::touch::{Kind, Side, Touch, between, on_floor};
 use crate::world::{Part, Surface, World};
@@ -33,6 +33,8 @@ const LOOKS: usize = 10;
 const SWING: f64 = 0.01;
 /// Angle by which a point of contact may run round a rim in one flight, rad.
 const RUN: f64 = 0.1;
+/// Below this tilt, in rad, it may run further.
+const LOW: f64 = 0.01;
 
 /// A push on one side of a contact, a pin or gravity.
 #[derive(Clone, Copy, Debug)]
@@ -254,7 +256,11 @@ impl World {
                 }
                 let other = if t.b == i { t.a } else { Some(t.b) };
                 let past = w - other.map_or(V3::ZERO, |k| self.things[k].motion().w);
-                (across, past.cross(axis).length() / axis.cross(t.normal).length().max(1e-6))
+                let tilt = axis.cross(t.normal).length().max(1e-6);
+                // Running round by an angle a misplaces the rim by its tilt times
+                // a²/2, so one that is almost flat may run further.
+                let further = (LOW / tilt).sqrt().clamp(1.0, 10.0);
+                (across, past.cross(axis).length() / (tilt * further))
             }
             Shell::Flat { .. } => (w.length(), 0.0),
         }
@@ -374,6 +380,8 @@ impl World {
             let touches = self.touches();
             self.hit(&touches, 0.0, all, at);
         }
+        // What is left of an impact is no new one, as pushes are found this closely.
+        let mut rest = REST;
         for _ in 0..4 * MANY {
             let touches = self.touches();
             if touches.is_empty() {
@@ -381,7 +389,7 @@ impl World {
             }
             let (all, at) = (self.motions(), self.places());
             let speed = |t: &Touch| -self.row(t, &at, V3::ZERO).motion(&all).dot(t.normal);
-            let first = touches.iter().map(|t| (speed(t), t)).filter(|t| t.0 > REST);
+            let first = touches.iter().map(|t| (speed(t), t)).filter(|t| t.0 > rest);
             let Some((fast, hit)) = first.max_by(|a, b| a.0.total_cmp(&b.0)) else { return };
             *hits += 1;
             let e = self.surface_between(hit).bounce;
@@ -391,6 +399,10 @@ impl World {
             // What lands is solved with everything it lands on.
             let which: Vec<Touch> =
                 touches.iter().filter(|t| used == 0.0 || (t.a, t.b) == pair).cloned().collect();
+            if used == 0.0 {
+                let fastest = all.iter().fold(0.0_f64, |m, x| m.max(x.v.length()));
+                rest = rest.max(2.0 * (CREEP + FAIR * fastest));
+            }
             self.hit(&which, used, all, at);
         }
         self.did.unsolved = true;
@@ -712,6 +724,7 @@ impl World {
         let bends = t > 1e-3 * self.h;
         let forms: Vec<Option<&Form>> = self.things.iter().map(|t| t.body().map(|b| &*b.form)).collect();
         let mut solved = true;
+        let mut best: (f64, Vec<V3>) = (f64::INFINITY, vec![]);
         for _ in 0..if bends { 8 } else { 1 } {
             let mut all = pulled.to_vec();
             solved = solve(&mut all, rows).solved;
@@ -799,7 +812,13 @@ impl World {
                 }
                 r.target = target;
             }
-            if worst <= 1e-13 {
+            // It can also lead away from the answer, so the closest one counts.
+            let slow = worst > 0.7 * best.0;
+            if worst < best.0 {
+                best = (worst, rows.iter().map(|r| r.j).collect());
+            }
+            if worst <= 1e-13 || slow {
+                rows.iter_mut().zip(&best.1).for_each(|(r, j)| r.j = *j);
                 break;
             }
         }

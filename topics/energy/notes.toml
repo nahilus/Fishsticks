@@ -49,7 +49,8 @@ symbols = [
     'y: height (m)',
 ]
 holds = "Near the ground"
-scenes = ["bouncing", "race"]
+scenes = ["bouncing", "race", "dominoes"]
+main_in = ["dominoes"]
 
 [[note]]
 name = "Spring energy"
@@ -88,7 +89,7 @@ symbols = [
 ]
 holds = "Nothing crosses the boundary of the system"
 laws = ["ENE-2"]
-scenes = ["skydiver", "bouncing", "bump"]
+scenes = ["skydiver", "bouncing", "bump", "dominoes", "cans"]
 
 [[note]]
 name = "Mechanical energy is conserved"

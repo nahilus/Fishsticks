@@ -5,6 +5,7 @@
                     repeatable random numbers
       sims/
         bodies/     bodies, forces, joints, impacts, books, worldlines (2D)
+        solids/     solids in 3D: spin, contact, pins
         waves/      driven masses, strings, air columns, sound in a room
         fluids/     floating, pipes, flowing liquid
         heat/       conduction, engines
