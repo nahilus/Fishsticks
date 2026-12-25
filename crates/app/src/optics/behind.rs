@@ -471,6 +471,9 @@ impl Lab for Behold {
                 Behind::Slits(s) => {
                     let widest = if s.count > 1 { (0.8 * s.apart / UM).min(4.0) } else { 6.0 };
                     um(ui, Icon::SlitWidth, "Width of each slit", &mut s.width, 0.4, widest);
+                    if ui.ctx().content_rect().width() < 500.0 {
+                        ui.end_row();
+                    }
                     if s.count > 1 {
                         let most = 8.0 / s.count as f64;
                         um(ui, Icon::SlitGap, "From slit to slit", &mut s.apart, 1.0, most);

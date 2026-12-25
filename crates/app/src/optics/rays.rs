@@ -452,9 +452,9 @@ impl RayLab {
         }
         let turned = if same_way { 1.0 } else { -1.0 };
         for (x, size, turned, text) in
-            [(-0.3, 1.0, 1.0, "To your eye"), (0.1, times.min(8.0), turned, "Through the telescope")]
+            [(-0.3, 1.0, 1.0, "Your eye"), (0.1, times.min(8.0), turned, "Telescope")]
         {
-            let (at, r) = (p.at(v3(x, -0.29, 0.0)), 9.0 * size as f32);
+            let (at, r) = (p.at(v3(x, -0.29, 0.0)), ((0.012 * p.camera.scale).min(9.0) * size) as f32);
             painter.circle_filled(at, r, Color32::from_rgb(0xE9, 0xE6, 0xD8));
             for (dx, dy, wide) in
                 [(-0.35, -0.4, 0.3), (0.3, -0.15, 0.18), (-0.15, 0.2, 0.14), (0.1, -0.6, 0.12)]
