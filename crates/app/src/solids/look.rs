@@ -245,9 +245,13 @@ mod tests {
             for v in &mesh.vertices {
                 assert!(ring.iter().any(|p| p.distance(v.pos) < 5.0), "{:?}", v.pos);
             }
-            // The soft edge lies outside.
-            assert!(mesh.vertices.iter().any(|v| v.color == Color32::TRANSPARENT && v.pos.y < -0.5));
         }
+        // On a square the soft edge lies outside, all the way round.
+        let square = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]].map(|[x, y]| Pos2::new(x, y));
+        let Some(egui::Shape::Mesh(mesh)) = fill(&square, Color32::RED) else { panic!("nothing drawn") };
+        let outside = egui::Rect::from_min_max(square[0], square[2]).expand(0.5);
+        let soft: Vec<_> = mesh.vertices.iter().filter(|v| v.color == Color32::TRANSPARENT).collect();
+        assert!(soft.len() == 4 && soft.iter().all(|v| !outside.contains(v.pos)));
         assert!(fill(&[Pos2::ZERO; 4], Color32::RED).is_none());
     }
 
