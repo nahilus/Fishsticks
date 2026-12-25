@@ -1,0 +1,40 @@
+# Fishsticks
+
+An interactive physics lab in Rust, wgpu, WGSL and WebAssembly, for desktop and browser. Topics follow Serway, Jewett and Peroomian, *Physics for Scientists and Engineers*, 11th edition.
+
+Nothing is built yet. These documents are the plan.
+
+## Read only what the task needs
+
+Start here, open the one or two files that match the task, and stop. Each file is short and stands alone.
+
+| Working on | Read |
+| --- | --- |
+| Anything in the engine, first time | [engine/principles.md](docs/engine/principles.md) |
+| Units, constants, what a body stores | [engine/state.md](docs/engine/state.md) |
+| Anchors, observers, relative vectors | [engine/frames.md](docs/engine/frames.md) |
+| Galilean, special and general relativity | [engine/spacetime.md](docs/engine/spacetime.md) |
+| Energy and momentum accounting, systems | [engine/ledger.md](docs/engine/ledger.md) |
+| Forces, fields, approximations | [engine/interactions.md](docs/engine/interactions.md) |
+| Time stepping | [engine/integration.md](docs/engine/integration.md) |
+| Collisions, friction, stacking | [engine/contact.md](docs/engine/contact.md) |
+| Rotation and shapes, 2D and 3D | [engine/rigid-bodies.md](docs/engine/rigid-bodies.md) |
+| Gases, waves, fields, circuits, rays, quantum | [engine/other-simulations.md](docs/engine/other-simulations.md) |
+| Saving, rewinding, replaying | [engine/time-and-replay.md](docs/engine/time-and-replay.md) |
+| Rust types and traits | [engine/api.md](docs/engine/api.md) |
+| Writing or running law tests | [engine/testing.md](docs/engine/testing.md) |
+| Which laws apply where | [laws/README.md](docs/laws/README.md), then one law file |
+| Choosing or adding an environment | [environments.md](docs/environments.md) |
+| Crates and folders | [structure.md](docs/structure.md) |
+| What to build next | [roadmap.md](docs/roadmap.md) |
+| The interface | [app/README.md](docs/app/README.md), then one app file |
+| Numbers behind the engine choices | [engine/experiments.md](docs/engine/experiments.md) |
+
+## Rules that always hold
+
+1. **Laws are the tests.** Physics code is finished when the laws in scope for it pass and the laws out of scope fail by the predicted amount.
+2. **No vector without an observer.** Position, velocity, momentum, energy and camera are always relative to a named anchor.
+3. **Use the actual equation.** An approximation is allowed only as a named model with a stated limit and a live error estimate.
+4. **Never balance the books by construction.** Heat, work and error are each computed from their own cause, never as whatever is left over.
+5. **Same input, same result** on the processor, on every machine.
+6. **The textbook is copyrighted.** Cite sections by number. Never commit its text, pages or figures.
