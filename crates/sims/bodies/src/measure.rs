@@ -149,8 +149,9 @@ impl World {
         (self.separation(a, b), u)
     }
 
-    /// Every force on a body right now. Rods, pivots and contact report the
-    /// average over the last step, since only the motion determines them.
+    /// Every force on a body right now. Rods, pivots and lasting contact report
+    /// the average over the last step, since only the motion determines them.
+    /// Impacts are not included; see `World::impacts`.
     pub fn forces_on(&self, body: Id) -> Vec<ForceOn> {
         let Some(i) = self.body_index(body) else { return vec![] };
         let id = |i: usize| self.bodies[i].id;
@@ -175,7 +176,9 @@ impl World {
                 }
             }
         }
-        for push in self.record.pushes.iter().filter(|p| p.on == i && self.found_from_motion(p.cause)) {
+        for push in
+            self.record.pushes.iter().filter(|p| p.on == i && !p.brief && self.found_from_motion(p.cause))
+        {
             let by = if let End::Body(b) = push.by { Some(id(b)) } else { None };
             let force = push.impulse / self.h;
             let name = self.cause_name(push.cause);

@@ -10,11 +10,11 @@ use fs_core::math::{cross_z, turn};
 use fs_core::{Id, V3};
 
 /// Joints are met to this fraction of their size, near the limit of rounding.
-const TIGHT: f64 = 1e-14;
+pub(crate) const TIGHT: f64 = 1e-14;
 const MOST_ROUNDS: usize = 2000;
 
 #[derive(Clone, Copy)]
-struct Joint {
+pub(crate) struct Joint {
     cause: usize,
     a: End,
     b: End,
@@ -30,7 +30,7 @@ impl World {
         self.forces.iter().any(|f| matches!(f, Force::Rod { .. } | Force::Pivot { .. }))
     }
 
-    fn joints(&self) -> Vec<Joint> {
+    pub(crate) fn joints(&self) -> Vec<Joint> {
         let make = |cause, a: Id, b: Id, length| Joint {
             cause,
             a: end(self, a),
@@ -85,92 +85,107 @@ impl World {
                 }
                 let new = self.record.pushes.len();
                 // Rounds of the solver add up to one push per joint and end.
-                let same = self.record.pushes.iter().rposition(|p| {
+                let from = self.record.from;
+                let same = self.record.pushes[from..].iter().rposition(|p| {
                     p.cause == j.cause && p.on == i && p.by == by && p.at_end == at_end && p.arm == arm
                 });
                 self.push(j.cause, i, by, impulse, arm, at_end);
                 if let Some(k) = same {
                     self.record.pushes.truncate(new);
-                    self.record.pushes[k].impulse += impulse;
+                    self.record.pushes[from + k].impulse += impulse;
                 }
             }
         }
     }
 
-    /// Choose impulses now so that every joint fits after the coming drift.
-    pub(crate) fn hold_positions(&mut self) {
+    /// Choose impulses now so that every joint fits after a drift of length `h`.
+    pub(crate) fn hold_positions(&mut self, h: f64) {
         let joints = self.joints();
-        let h = self.h;
         for _ in 0..MOST_ROUNDS {
-            let mut worst = 0.0f64;
-            for j in &joints {
-                let moved = self.reach(j.a, j.arm_a, h) - self.reach(j.b, j.arm_b, h);
-                match j.length {
-                    Some(length) => {
-                        let next = j.sep + moved;
-                        // |next|² − L², halved.
-                        let miss = 0.5 * (next.length_squared() - length * length);
-                        let ease =
-                            self.ease(j.a, j.arm_a, j.sep / length) + self.ease(j.b, j.arm_b, j.sep / length);
-                        worst = worst.max(miss.abs() / (length * length));
-                        self.pull(j, -j.sep * (miss / (h * ease * next.dot(j.sep))), false);
-                    }
-                    None => {
-                        let next = j.sep + moved;
-                        let size = j.arm_a.length() + j.arm_b.length() + moved.length() + 1e-3;
-                        worst = worst.max(next.length() / size);
-                        let impulse = self.stop(j, next / h);
-                        self.pull(j, impulse, false);
-                    }
-                }
-            }
-            if worst <= TIGHT {
+            if self.place_round(&joints, h) <= TIGHT {
                 break;
             }
         }
+    }
+
+    /// One pass over the joints. Returns the worst miss before it, as a fraction.
+    pub(crate) fn place_round(&mut self, joints: &[Joint], h: f64) -> f64 {
+        let mut worst = 0.0f64;
+        for j in joints {
+            let moved = self.reach(j.a, j.arm_a, h) - self.reach(j.b, j.arm_b, h);
+            let next = j.sep + moved;
+            match j.length {
+                Some(length) => {
+                    // |next|² − L², halved.
+                    let miss = 0.5 * (next.length_squared() - length * length);
+                    let n = j.sep / length;
+                    let ease = self.ease(j.a, j.arm_a, n) + self.ease(j.b, j.arm_b, n);
+                    worst = worst.max(miss.abs() / (length * length));
+                    self.pull(j, -j.sep * (miss / (h * ease * next.dot(j.sep))), false);
+                }
+                None => {
+                    let size = j.arm_a.length() + j.arm_b.length() + moved.length() + 1e-3;
+                    worst = worst.max(next.length() / size);
+                    let impulse = self.stop(j, next / h);
+                    self.pull(j, impulse, false);
+                }
+            }
+        }
+        worst
     }
 
     /// Remove any velocity that would break a joint.
     pub(crate) fn hold_velocities(&mut self) {
+        self.settle_joints();
+        self.end_joint_work();
+    }
+
+    pub(crate) fn settle_joints(&mut self) {
         let joints = self.joints();
         for _ in 0..MOST_ROUNDS {
-            let mut worst = 0.0f64;
-            for j in &joints {
-                let (ua, ub) = (self.end_velocity(j.a, j.arm_a), self.end_velocity(j.b, j.arm_b));
-                let u = ua - ub;
-                let size = ua.length() + ub.length();
-                if size == 0.0 {
-                    continue;
-                }
-                match j.length {
-                    Some(_) => {
-                        let n = j.sep.normalize();
-                        let ease = self.ease(j.a, j.arm_a, n) + self.ease(j.b, j.arm_b, n);
-                        worst = worst.max(u.dot(n).abs() / size);
-                        self.pull(j, -n * (u.dot(n) / ease), true);
-                    }
-                    None => {
-                        worst = worst.max(u.length() / size);
-                        let impulse = self.stop(j, u);
-                        self.pull(j, impulse, true);
-                    }
-                }
-            }
-            if worst <= TIGHT {
+            if self.pace_round(&joints) <= TIGHT {
                 break;
             }
         }
+    }
+
+    pub(crate) fn pace_round(&mut self, joints: &[Joint]) -> f64 {
+        let mut worst = 0.0f64;
+        for j in joints {
+            let (ua, ub) = (self.end_velocity(j.a, j.arm_a), self.end_velocity(j.b, j.arm_b));
+            let u = ua - ub;
+            let size = ua.length() + ub.length();
+            if size == 0.0 {
+                continue;
+            }
+            match j.length {
+                Some(_) => {
+                    let n = j.sep.normalize();
+                    let ease = self.ease(j.a, j.arm_a, n) + self.ease(j.b, j.arm_b, n);
+                    worst = worst.max(u.dot(n).abs() / size);
+                    self.pull(j, -n * (u.dot(n) / ease), true);
+                }
+                None => {
+                    worst = worst.max(u.length() / size);
+                    let impulse = self.stop(j, u);
+                    self.pull(j, impulse, true);
+                }
+            }
+        }
+        worst
+    }
+
+    /// Work of the pushes just given by `settle_joints`.
+    pub(crate) fn end_joint_work(&mut self) {
         // These act at the end, over half a step, like the start ones.
-        let h = self.h;
-        for k in 0..self.record.pushes.len() {
+        let h = self.record.span;
+        for k in self.record.from..self.record.pushes.len() {
             let p = self.record.pushes[k];
             if !p.at_end || !self.is_joint(p.cause) {
                 continue;
             }
             // The movement over this step, as already entered for the start push.
-            let start = self
-                .record
-                .pushes
+            let start = self.record.pushes[self.record.from..]
                 .iter()
                 .find(|q| q.cause == p.cause && q.on == p.on && q.by == p.by && !q.at_end)
                 .map(|q| q.moved);
@@ -214,7 +229,7 @@ impl World {
             }
             End::Outside(id) => w.node_velocity(id) * moved.time,
         };
-        for k in 0..self.record.pushes.len() {
+        for k in self.record.from..self.record.pushes.len() {
             let p = self.record.pushes[k];
             if !self.is_joint(p.cause) {
                 continue;
@@ -232,10 +247,10 @@ impl World {
 
     /// Forces that are known only from the motion they allow.
     pub(crate) fn found_from_motion(&self, cause: usize) -> bool {
-        self.is_joint(cause) || cause >= self.forces.len()
+        self.is_joint(cause) || self.forces.get(cause).is_none_or(Force::is_contact)
     }
 
     pub(crate) fn cause_name(&self, cause: usize) -> &'static str {
-        self.forces.get(cause).map_or("Contact", |f| f.name())
+        self.forces.get(cause).map_or("", |f| f.name())
     }
 }

@@ -37,6 +37,18 @@ pub enum Sabotage {
     WrongFrame,
     /// The magnetic force is applied along a straight line, not a turn.
     MagneticWork,
+    /// Bounces are a tenth too slow.
+    WrongBounce,
+    /// Static friction has no limit.
+    Glue,
+    /// Static friction is as weak as kinetic.
+    WeakGrip,
+    /// Contact can pull as well as push.
+    Sticky,
+    /// Nothing holds a body that rests.
+    SoftGround,
+    /// The two sides of a contact are pushed at different points.
+    SplitPoint,
 }
 
 /// An impulse given to one body.
@@ -63,6 +75,8 @@ pub(crate) struct Push {
     /// the body moved in it.
     pub late: f64,
     pub since: V3,
+    /// An impact rather than a lasting push.
+    pub brief: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -88,6 +102,18 @@ pub(crate) struct Record {
     pub pushes: Vec<Push>,
     pub stored: Vec<Stored>,
     pub warmed: Vec<Warmed>,
+    /// Lasting contacts as solved, each with its slip speed.
+    pub contacts: Vec<(crate::contact::Held, f64)>,
+    pub impacts: Vec<crate::contact::Impact>,
+    pub unsolved: bool,
+    /// A step may be divided at impacts. The latest part starts at this push,
+    /// and lasts this long.
+    pub from: usize,
+    pub span: f64,
+    /// How everything moved in the middle of that part, and which contacts
+    /// were held through it.
+    pub drift: Vec<crate::touch::Pace>,
+    pub holding: Vec<crate::touch::Key>,
 }
 
 // A record describes the past; it is not part of the state.
@@ -106,18 +132,24 @@ pub(crate) struct Movement {
 
 impl World {
     pub fn step(&mut self) {
-        self.record = Record::default();
+        self.record = Record { span: self.h, ..Record::default() };
         self.drag(self.h / 2.0, false);
         // Joints, collisions and magnetic fields need the room leapfrog makes
         // between its kicks.
         let method = if self.needs_leapfrog() { Method::Leapfrog } else { self.method };
+        let contacts = self.has_contacts();
         match method {
+            _ if contacts => self.contact_step(),
             Method::Leapfrog => self.leapfrog(),
             Method::Euler => self.euler(),
             Method::RungeKutta => self.runge_kutta(),
         }
         self.drag(self.h / 2.0, true);
-        self.hold_velocities();
+        if contacts {
+            self.hold_at_end();
+        } else {
+            self.hold_velocities();
+        }
         #[cfg(feature = "sabotage")]
         if self.sabotage == Some(Sabotage::Nudge) {
             for b in &mut self.bodies {
@@ -139,7 +171,7 @@ impl World {
             || self.forces.iter().any(|f| matches!(f, Force::Field { .. }))
     }
 
-    fn pairs(&self) -> Vec<Pair> {
+    pub(crate) fn pairs(&self) -> Vec<Pair> {
         let mut out = vec![];
         for (cause, force) in self.forces.iter().enumerate() {
             force.evaluate(self, cause, &mut out);
@@ -154,7 +186,7 @@ impl World {
             self.kick(p, p.force * (h / 2.0), false);
         }
         self.turn_in_fields(h / 2.0, false);
-        self.hold_positions();
+        self.hold_positions(h);
         let moved = self.fly(h);
         self.joint_work(&moved);
         self.turn_in_fields(h / 2.0, true);
@@ -210,7 +242,7 @@ impl World {
     }
 
     /// Give `impulse` to a, and the reverse to b.
-    fn kick(&mut self, pair: &Pair, impulse: V3, at_end: bool) {
+    pub(crate) fn kick(&mut self, pair: &Pair, impulse: V3, at_end: bool) {
         self.push(pair.cause, pair.a, pair.b, impulse, pair.arm_a, at_end);
         if let End::Body(b) = pair.b {
             #[cfg(feature = "sabotage")]
@@ -240,6 +272,7 @@ impl World {
             moved: (V3::ZERO, V3::ZERO),
             late: 0.0,
             since: V3::ZERO,
+            brief: false,
         });
     }
 
@@ -293,7 +326,7 @@ impl World {
 
     /// Work from force and movement, and stored energy from positions. The laws
     /// compare the two, so neither may be worked out from the other.
-    fn account(&mut self, before: &[Pair], after: &[Pair], moved: &Movement) {
+    pub(crate) fn account(&mut self, before: &[Pair], after: &[Pair], moved: &Movement) {
         let mut works = Vec::with_capacity(before.len());
         for (p0, p1) in before.iter().zip(after) {
             let force = (p0.force + p1.force) / 2.0;
@@ -316,7 +349,7 @@ impl World {
         }
         // Work belongs to the whole step, so it goes on the first push of each.
         let mut next = 0;
-        for push in &mut self.record.pushes {
+        for push in &mut self.record.pushes[self.record.from..] {
             if next == works.len() {
                 break;
             }

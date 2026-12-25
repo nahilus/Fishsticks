@@ -100,6 +100,7 @@ pub struct World {
     pub(crate) nodes: Vec<Node>,
     pub(crate) bodies: Vec<Body>,
     pub(crate) forces: Vec<Force>,
+    pub(crate) grips: Vec<crate::contact::Grip>,
     /// What the last step did, kept for the books. Rebuilt by every step.
     #[serde(skip)]
     pub(crate) record: Record,
@@ -133,6 +134,7 @@ impl World {
             nodes: vec![start],
             bodies: vec![],
             forces: vec![],
+            grips: vec![],
             record: Record::default(),
             #[cfg(feature = "sabotage")]
             sabotage: None,
@@ -281,6 +283,7 @@ impl World {
             }
         }
         self.nodes[id.0 as usize] = Node::gone();
+        self.grips.clear();
         self.record = Record::default();
     }
 

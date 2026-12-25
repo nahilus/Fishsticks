@@ -29,6 +29,26 @@ pub enum Force {
     /// A flat wall or mirror through `anchor`, facing `normal`, reaching `half`
     /// to each side. If it moves, it moves along or across its own face.
     Wall { anchor: Id, normal: V3, half: f64, bounce: f64 },
+    /// Solid bodies cannot pass through each other, and rub where they touch.
+    /// Coefficients belong to a pair of surfaces, so a named pair overrides
+    /// the rule for all the others. Pairs joined by a pivot do not touch.
+    Contact { between: Option<(Id, Id)>, surface: Surface },
+    /// Solid ground without end through `anchor`, facing `normal`. On a body it
+    /// moves and turns with it. From outside it may move along itself, as a
+    /// belt does.
+    Floor { anchor: Id, normal: V3, surface: Surface },
+}
+
+/// How two surfaces behave together. These are measurements about materials,
+/// not laws of nature.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Surface {
+    /// Separation speed over approach speed.
+    pub bounce: f64,
+    /// Coefficient of static friction (Eq. 5.9).
+    pub stick: f64,
+    /// Coefficient of kinetic friction (Eq. 5.10).
+    pub slide: f64,
 }
 
 /// The air or water, carried along by `anchor`.
@@ -80,14 +100,19 @@ impl Force {
             Force::Field { .. } => "Field",
             Force::Collisions { .. } => "Collision",
             Force::Wall { .. } => "Wall",
+            Force::Contact { .. } => "Contact",
+            Force::Floor { .. } => "Floor",
         }
     }
 
     /// Whether this force depends on `id` being there.
     pub fn names(&self, id: Id) -> bool {
         match *self {
-            Force::Gravity | Force::Collisions { .. } => false,
-            Force::Field { anchor, .. } | Force::Wall { anchor, .. } => anchor == id,
+            Force::Gravity | Force::Collisions { .. } | Force::Contact { between: None, .. } => false,
+            Force::Contact { between: Some((a, b)), .. } => a == id || b == id,
+            Force::Field { anchor, .. } | Force::Wall { anchor, .. } | Force::Floor { anchor, .. } => {
+                anchor == id
+            }
             Force::UniformGravity { source, .. } => source == id,
             Force::Spring { a, b, .. } | Force::Rod { a, b, .. } | Force::Pivot { a, b } => {
                 a == id || b == id
@@ -108,7 +133,10 @@ impl Force {
 
     /// Does not single out a direction, so angular momentum is conserved.
     pub fn same_in_every_direction(&self) -> bool {
-        !matches!(self, Force::UniformGravity { .. } | Force::Field { .. } | Force::Wall { .. })
+        !matches!(
+            self,
+            Force::UniformGravity { .. } | Force::Field { .. } | Force::Wall { .. } | Force::Floor { .. }
+        )
     }
 
     pub fn allowed_in_minkowski(&self) -> bool {
@@ -262,6 +290,9 @@ impl Force {
                     w.solid(o).round().unwrap_or(fs_core::constants::EARTH_RADIUS)
                 });
                 vec![Approximation::new("Uniform gravity", "F = Gm₁m₂/r²", 2.0 * size / radius)]
+            }
+            Force::Contact { .. } if w.sagging() > 0.0 => {
+                vec![Approximation::new("Ground flat under each block", "Round ground", w.sagging())]
             }
             _ => vec![],
         }

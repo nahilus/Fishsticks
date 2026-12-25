@@ -200,6 +200,7 @@ impl Books {
             let (impulse, energy) = st.relative_push(push.impulse, push.work + push.rest, v);
             let work = energy - push.rest;
             self.all_work.add(work);
+            self.momentum_rounding += 2.0 * f64::EPSILON * push.impulse.length();
             let cause = &mut self.causes[push.cause];
             if inside {
                 if !potential {

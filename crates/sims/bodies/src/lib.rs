@@ -2,6 +2,7 @@
 //! measured by an observer. See docs/engine/ and docs/laws/.
 
 mod books;
+mod contact;
 mod drag;
 mod edit;
 mod exact;
@@ -13,11 +14,13 @@ mod joint;
 mod measure;
 mod solid;
 mod step;
+mod touch;
 mod world;
 
 pub use books::{Books, Cause};
+pub use contact::{Contact, Grip, Impact};
 pub use exact::Exact;
-pub use force::{Drag, Force, Medium};
+pub use force::{Drag, Force, Medium, Surface};
 pub use history::{Glimpse, History, Sight};
 pub use measure::{ForceOn, Path};
 pub use solid::Solid;

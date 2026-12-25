@@ -23,6 +23,7 @@ impl World {
     pub(crate) fn fly(&mut self, h: f64) -> Movement {
         let mut total = self.movement(0.0);
         total.time = h;
+        let start = self.record.pushes.len();
         let mut left = h;
         for _ in 0..MOST {
             let hit = self.next_hit(left);
@@ -44,7 +45,7 @@ impl World {
                 p.since = total.bodies[p.on];
             }
         }
-        for p in self.record.pushes.iter_mut().filter(|p| p.late > 0.0) {
+        for p in self.record.pushes[start..].iter_mut().filter(|p| p.late > 0.0) {
             p.since = total.bodies[p.on] - p.since;
         }
         total

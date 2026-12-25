@@ -60,6 +60,7 @@ impl World {
 
     pub fn remove_force(&mut self, index: usize) -> Force {
         self.record = Default::default();
+        self.grips.clear();
         self.forces.remove(index)
     }
 }

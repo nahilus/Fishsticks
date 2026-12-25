@@ -24,12 +24,20 @@ impl Books {
 
         for push in &world.record.pushes {
             let Some(on) = self.slot(world, End::Body(push.on)) else { continue };
-            let (omega, angle) = if push.at_end { (w1, a1) } else { (w0, a0) };
+            let (omega, angle) = if push.late > 0.0 {
+                let part = push.late / h;
+                (w1 - dw * part, a1 - (a1 - a0) * part)
+            } else if push.at_end {
+                (w1, a1)
+            } else {
+                (w0, a0)
+            };
             let at = self.place_of(push, on, &now, v1) + push.arm;
             // Work done on the axes themselves is not work on what they carry.
             let shift = |r| (v + spin_cross(omega, r)).dot(push.impulse);
             let work = push.work - shift(at);
             self.all_work.add(work);
+            self.momentum_rounding += 2.0 * f64::EPSILON * push.impulse.length();
             let potential = world.potential_cause(push.cause);
             let inside = self.slot(world, push.by).is_some();
             let cause = &mut self.causes[push.cause];
@@ -43,8 +51,9 @@ impl Books {
             match push.by {
                 End::Outside(id) if potential => {
                     let mut end = world.between(&Anchor::At(id), &self.observer.anchor);
-                    if !push.at_end {
-                        end -= (world.node_velocity(id) - v) * h;
+                    let ago = if push.late > 0.0 { push.late } else { h };
+                    if push.late > 0.0 || !push.at_end {
+                        end -= (world.node_velocity(id) - v) * ago;
                     }
                     cause.work.add(push.outside_work - shift(end));
                 }
