@@ -342,6 +342,11 @@ impl World {
         self.method
     }
 
+    /// How many bodies and markers were ever made, removed ones included.
+    pub fn places(&self) -> usize {
+        self.nodes.len()
+    }
+
     pub fn step_number(&self) -> u64 {
         self.step
     }

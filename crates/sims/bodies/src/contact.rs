@@ -7,12 +7,12 @@
 //! surfaces approach at the end of it, as for rods.
 
 use crate::force::{End, Force, Pair, Surface};
-use crate::joint::Joint;
-use crate::step::{Movement, Record};
-use crate::touch::{Feature, Features, Key, Pace, first_meeting, halve, swing, touching};
+use crate::solver::{Held, Stage, mean};
+use crate::step::{Movement, Record, Turn};
+use crate::touch::{Feature, Features, Key, Pace, first_meeting, swing, touching};
 use crate::world::World;
 use fs_core::math::spin_cross;
-use fs_core::{Id, V3, v3};
+use fs_core::{Anchor, Id, V3, v3};
 use serde::{Deserialize, Serialize};
 
 /// After this many impacts in one step the rest are treated as not bouncing,
@@ -20,9 +20,6 @@ use serde::{Deserialize, Serialize};
 const MANY: usize = 64;
 /// After this many, the step gives up looking for more and says so.
 const MOST: usize = 1000;
-const MOST_ROUNDS: usize = 20_000;
-/// Solved until surfaces move by less than this fraction of the speeds at play.
-const TIGHT: f64 = 1e-13;
 
 /// The force of a lasting contact at the end of the last step. The next step
 /// starts its search from here, so it is part of the state.
@@ -45,13 +42,26 @@ pub struct Contact {
     pub arm: V3,
     /// Points from b to a.
     pub normal: V3,
-    /// Average force on `a` over the step, without impacts.
+    /// Average force on `a` over the step, without impacts, and its sizes along
+    /// the normal and against slip along the surface.
     pub force: V3,
+    pub press: f64,
+    pub rub: f64,
     pub gap: f64,
     /// Speed of a's surface over b's, along the normal turned by −90°.
     pub slip: f64,
-    /// Static friction holds it.
-    pub stuck: bool,
+    pub friction: Friction,
+}
+
+/// What friction did at a contact during a step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Friction {
+    /// Static: whatever stops slip, up to its limit.
+    Holds,
+    /// Kinetic, at its full strength.
+    Slides,
+    /// It went from one to the other within the step.
+    Changes,
 }
 
 /// One point of an impact in the last step. Everything here is about the two
@@ -84,32 +94,6 @@ pub struct Impact {
     pub points: usize,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Held {
-    f: Feature,
-    n: V3,
-    t: V3,
-    arm_a: V3,
-    arm_b: V3,
-    ease_n: f64,
-    ease_t: f64,
-    jn: f64,
-    jt: f64,
-    stuck: bool,
-    /// Approach speed at which this counts as an impact.
-    limit: f64,
-    /// Speed of opening that the solver must reach.
-    target: f64,
-}
-
-#[derive(Clone, Copy)]
-enum Stage {
-    /// No gap may close during a drift of this length.
-    Place(f64),
-    /// No surfaces may approach now.
-    Pace,
-}
-
 struct Hit {
     after: f64,
     key: Key,
@@ -129,7 +113,7 @@ impl World {
         }
     }
 
-    fn pace_of(&self, end: End) -> Pace {
+    pub(crate) fn pace_of(&self, end: End) -> Pace {
         match end {
             End::Body(i) => (self.velocity_of(i), self.bodies[i].omega()),
             End::Outside(id) => (self.node_velocity(id), 0.0),
@@ -181,6 +165,7 @@ impl World {
             }
             let from = self.record.pushes.len();
             self.strike(&hit, impacts > MANY);
+            self.record.calm = self.paces();
             self.stamp(from, ends, &total);
             if left <= 0.0 {
                 break;
@@ -188,6 +173,11 @@ impl World {
         }
         for p in self.record.pushes.iter_mut().filter(|p| p.late > 0.0) {
             p.since = total.bodies[p.on] - p.since;
+        }
+        for t in &mut self.record.turns {
+            for (since, end) in t.since.iter_mut().zip(total.so_far()) {
+                *since = (end.0 - since.0, end.1 - since.1);
+            }
         }
     }
 
@@ -207,11 +197,18 @@ impl World {
     fn go(&mut self, before: &[Pair], span: f64, starts: f64, ends: f64, total: &mut Movement) {
         let from = self.record.from;
         self.stamp(from, starts, total);
-        self.record.drift = self.paces();
+        let now = self.paces();
+        let was = std::mem::replace(&mut self.record.drift, now.clone());
+        let since = total.so_far();
+        self.record.calm.clone_from(&now);
+        self.record.turns.push(Turn { late: self.h - starts, before: was, after: now, since });
         let flying = self.record.pushes.len();
         let moved = self.fly(span);
         for (sum, d) in total.bodies.iter_mut().zip(&moved.bodies) {
             *sum += *d;
+        }
+        for (sum, d) in total.turns.iter_mut().zip(&moved.turns) {
+            *sum += d;
         }
         for p in &mut self.record.pushes[flying..] {
             // Collisions of other kinds were timed within this part only.
@@ -254,32 +251,29 @@ impl World {
         if let Some(f) = striking.iter().reduce(|x, y| if approach(y) > approach(x) { y } else { x }) {
             return Some(Hit { after: 0.0, key: f.key(), rates });
         }
+        // The drift takes the mean velocity of its own length, so a part that
+        // ends at the impact has a different one from the whole.
+        let mean = |e: End, t: f64| match e {
+            End::Body(i) => (start[i].0 + rates[i].0 * (t / 2.0), start[i].1 + rates[i].1 * (t / 2.0)),
+            End::Outside(_) => self.pace_of(e),
+        };
         let mut best = None::<crate::touch::Meeting>;
         for all in self.features(span, &now) {
             let within = best.as_ref().map_or(span, |m| m.after);
             let skip = |f: &Feature| self.record.holding.contains(&f.key());
-            if let Some(m) = first_meeting(&all, |e| self.pace_in(&now, e), within, skip)
+            let leaves = |f: &Feature| self.record.leaving.contains(&f.key());
+            if let Some(m) = first_meeting(&all, mean, within, skip, leaves)
                 && best.as_ref().is_none_or(|b| m.after < b.after)
             {
                 best = Some(m);
             }
         }
-        let m = best?;
-        // The drift takes the mean velocity of its own length, so a part that
-        // ends at the impact has a different one. Find the length that fits.
-        let f = m.feature;
-        let mean = |e: End, t: f64| match e {
-            End::Body(i) => (start[i].0 + rates[i].0 * (t / 2.0), start[i].1 + rates[i].1 * (t / 2.0)),
-            End::Outside(_) => self.pace_of(e),
-        };
-        let gap = |t: f64| f.gap_at(mean(End::Body(f.a), t), mean(f.b, t), t);
-        let after = if gap(span) <= 0.0 { halve(0.0, span, |t| gap(t) > 0.0).0 } else { m.after };
-        Some(Hit { after, key: f.key(), rates })
+        best.map(|m| Hit { after: m.after, key: m.feature.key(), rates })
     }
 
     // ---- lasting contact ------------------------------------------------
 
-    fn grasp(&self, f: Feature, before: &[Pace], kicked: &[Pace], span: f64) -> Held {
+    fn grasp(&self, f: Feature, before: &[Pace], kicked: &[Pace], span: f64, held: bool) -> Held {
         let n = f.normal();
         let t = v3(n.y, -n.x, 0.0);
         let (arm_a, arm_b) = (f.arm_a(), f.arm_b());
@@ -299,7 +293,8 @@ impl World {
         let limit = 1e-9 * ((ua - ub).length() + wa.abs() * arm_a.length())
             + 1e-6 * pull
             + 64.0 * noise
-            + swings * span;
+            + 2.0 * f.slop / self.h
+            + if held { swings * span } else { 0.0 };
         let grip = self.grips.iter().find(|g| g.key == f.key());
         let (jn, jt) = grip.map_or((0.0, 0.0), |g| (g.normal * span / 2.0, g.along * span / 2.0));
         Held {
@@ -324,26 +319,37 @@ impl World {
         let span = self.record.span;
         let now = self.paces();
         // Velocities before the push that is to be resisted.
-        let before = start.map_or_else(|| self.record.drift.clone(), <[Pace]>::to_vec);
+        let before = start.map_or_else(|| self.record.calm.clone(), <[Pace]>::to_vec);
         let mut held: Vec<Held> = vec![];
         let mut striking = vec![];
-        let skip = {
-            #[cfg(feature = "sabotage")]
-            let skip = self.sabotage == Some(crate::step::Sabotage::SoftGround);
-            #[cfg(not(feature = "sabotage"))]
-            let skip = false;
-            skip
+        self.record.leaving.clear();
+        #[cfg(feature = "sabotage")]
+        let (soft, sticky) = {
+            use crate::step::Sabotage;
+            (self.sabotage == Some(Sabotage::SoftGround), self.sabotage == Some(Sabotage::Sticky))
         };
-        if !skip {
+        #[cfg(not(feature = "sabotage"))]
+        let (soft, sticky) = (false, false);
+        if !soft {
             for all in self.features(0.0, &now) {
                 for f in touching(&all, |e| self.pace_in(&before, e)) {
                     if but.is_some_and(|b| pair(b) == pair(f.key())) {
                         continue;
                     }
-                    let one = self.grasp(f, &before, &now, span);
+                    // Turning gives a contact held through a drift some speed
+                    // at the end of it. Any other approach is an impact.
+                    let still = matches!(stage, Stage::Pace) && self.record.holding.contains(&f.key());
+                    let one = self.grasp(f, &before, &now, span, still);
                     let opening = f.opening(before[f.a], self.pace_in(&before, f.b), 0.0);
+                    let kicked = f.opening(now[f.a], self.pace_in(&now, f.b), 0.0);
+                    // As for impacts: a flight of less than two steps is none.
+                    let bends = f.bends(before[f.a], self.pace_in(&before, f.b), self.h);
+                    let flies = opening > (opening - kicked) * (2.0 * self.h / span) + bends * self.h;
                     if -opening > one.limit {
                         striking.push(f);
+                    } else if start.is_some() && opening > one.limit && flies && !sticky {
+                        // Leaving. If it turns back, that is a new impact.
+                        self.record.leaving.push(f.key());
                     } else {
                         held.push(one);
                     }
@@ -355,7 +361,8 @@ impl World {
         if let Stage::Place(t) = stage {
             for k in &mut held {
                 let kick = self.point_speed(k, &now) - self.point_speed(k, &before);
-                k.target = ((k.f.gap + 0.1 * kick.length() * t).min(0.0) - k.f.gap) / t;
+                k.target =
+                    if k.f.gap > 0.0 { -k.f.gap / self.h } else { (-k.f.gap / t).min(0.1 * kick.length()) };
             }
         }
         let joints = self.joints();
@@ -367,8 +374,8 @@ impl World {
             self.record.holding = held.iter().map(|k| k.f.key()).collect();
         }
         let drift = match stage {
-            Stage::Place(_) => self.paces(),
-            Stage::Pace => self.record.drift.clone(),
+            Stage::Place(_) => self.paces_after(&held),
+            Stage::Pace => self.record.calm.clone(),
         };
         let back = matches!(stage, Stage::Pace);
         self.grips.clear();
@@ -393,14 +400,13 @@ impl World {
     /// Hold at the end of the whole step, once drag is done.
     pub(crate) fn hold_at_end(&mut self) {
         self.hold(Stage::Pace, None, None);
+        let after = self.paces();
+        let before = std::mem::take(&mut self.record.drift);
+        let since = vec![(V3::ZERO, 0.0); after.len()];
+        self.record.turns.push(Turn { late: 0.0, before, after, since });
     }
 
-    fn point_now(&self, k: &Held) -> V3 {
-        let ((ua, wa), (ub, wb)) = (self.pace_of(End::Body(k.f.a)), self.pace_of(k.f.b));
-        (ua + spin_cross(wa, k.arm_a)) - (ub + spin_cross(wb, k.arm_b))
-    }
-
-    fn point_speed(&self, k: &Held, paces: &[Pace]) -> V3 {
+    pub(crate) fn point_speed(&self, k: &Held, paces: &[Pace]) -> V3 {
         let ((ua, wa), (ub, wb)) = (self.pace_in(paces, End::Body(k.f.a)), self.pace_in(paces, k.f.b));
         (ua + spin_cross(wa, k.arm_a)) - (ub + spin_cross(wb, k.arm_b))
     }
@@ -440,201 +446,73 @@ impl World {
         }
     }
 
-    // ---- the solver -----------------------------------------------------
-
-    fn nudge(&mut self, k: &Held, j: V3) {
-        for (end, arm, j) in [(End::Body(k.f.a), k.arm_a, j), (k.f.b, k.arm_b, -j)] {
-            if let End::Body(i) = end {
-                let b = &mut self.bodies[i];
-                b.p += j;
-                if b.inertia > 0.0 {
-                    b.spin += fs_core::math::cross_z(arm, j);
-                }
-            }
-        }
-    }
-
-    /// Find impulses so that surfaces do not pass through each other, contact
-    /// only pushes, and friction stays within its limit. Goes over the contacts
-    /// again and again until nothing changes. Leaves momenta as they were: the
-    /// totals are in `held`, and are applied when they are recorded.
-    fn solve(&mut self, held: &mut [Held], stage: Stage, joints: &[Joint], rough: f64) {
-        if held.is_empty() {
-            match stage {
-                Stage::Place(h) => self.hold_positions(h),
-                Stage::Pace => self.settle_joints(),
-            }
-            return;
-        }
-        let saved: Vec<(V3, f64)> = self.bodies.iter().map(|b| (b.p, b.spin)).collect();
-        let now = self.paces();
-        let mut scale = 0.0f64;
-        let mut fastest = 0.0f64;
-        for k in held.iter() {
-            let warm = k.jn.abs() * k.ease_n;
-            scale = scale.max(self.point_speed(k, &now).length() + k.target.abs() + warm);
-            fastest = fastest.max(self.pace_of(End::Body(k.f.a)).0.length() + self.pace_of(k.f.b).0.length());
-        }
-        // Nothing can be told apart below rounding.
-        let least = TIGHT * scale + 8.0 * f64::EPSILON * fastest;
-        let (slide_only, glue, pull) = self.solver_bugs();
-        for k in held.iter() {
-            self.nudge(k, k.n * k.jn + k.t * k.jt);
-        }
-        let mut rounds = 0;
-        loop {
-            // First to a rest, then see which grips were too weak.
-            loop {
-                rounds += 1;
-                let mut worst = match stage {
-                    Stage::Place(h) => self.place_round(joints, h),
-                    Stage::Pace => self.pace_round(joints),
-                } / (10.0 * crate::joint::TIGHT);
-                for k in held.iter_mut() {
-                    let (a, b) = (self.pace_of(End::Body(k.f.a)), self.pace_of(k.f.b));
-                    let opening = match stage {
-                        Stage::Place(h) => k.f.gap_change(a, b, h) / h,
-                        Stage::Pace => self.point_now(k).dot(k.n),
-                    };
-                    let mut jn = k.jn - (opening - k.target) / k.ease_n;
-                    if !pull {
-                        jn = jn.max(0.0);
-                    }
-                    let dn = jn - k.jn;
-                    self.nudge(k, k.n * dn);
-                    k.jn = jn;
-                    worst = worst.max(dn.abs() * k.ease_n / least);
-
-                    let s = k.f.surface;
-                    let most = if glue {
-                        f64::INFINITY
-                    } else {
-                        rough * if k.stuck && !slide_only { s.stick } else { s.slide } * k.jn.max(0.0)
-                    };
-                    if most == 0.0 && k.jt == 0.0 {
-                        continue;
-                    }
-                    let (a, b) = (self.pace_of(End::Body(k.f.a)), self.pace_of(k.f.b));
-                    let slip = match stage {
-                        Stage::Place(h) => {
-                            mean(a, k.arm_a, k.f.rolls_a(), h, false)
-                                - mean(b, k.arm_b, k.f.rolls_b(), h, false)
-                        }
-                        Stage::Pace => self.point_now(k),
-                    }
-                    .dot(k.t);
-                    let jt = (k.jt - slip / k.ease_t).clamp(-most, most);
-                    let dt = jt - k.jt;
-                    self.nudge(k, k.t * dt);
-                    k.jt = jt;
-                    worst = worst.max(dt.abs() * k.ease_t / least);
-                }
-                // Also false for a number that is not one.
-                if worst <= 1.0 {
-                    break;
-                }
-                if rounds >= MOST_ROUNDS {
-                    self.record.unsolved = true;
-                    break;
-                }
-            }
-            let mut slipped = false;
-            for k in held.iter_mut().filter(|k| k.stuck && !glue) {
-                let most = rough * k.f.surface.stick * k.jn;
-                if k.jt.abs() >= most * (1.0 - 1e-9) && (k.jn > 0.0 || k.jt != 0.0) {
-                    let slides = match stage {
-                        Stage::Place(h) => {
-                            let (a, b) = (self.pace_of(End::Body(k.f.a)), self.pace_of(k.f.b));
-                            mean(a, k.arm_a, k.f.rolls_a(), h, false)
-                                - mean(b, k.arm_b, k.f.rolls_b(), h, false)
-                        }
-                        Stage::Pace => self.point_now(k),
-                    }
-                    .dot(k.t);
-                    if slides.abs() > 1e-9 * scale + 100.0 * least {
-                        k.stuck = false;
-                        slipped = true;
-                    }
-                }
-            }
-            if !slipped || rounds >= MOST_ROUNDS {
-                break;
-            }
-        }
-        if joints.is_empty() {
-            for (b, (p, spin)) in self.bodies.iter_mut().zip(saved) {
-                (b.p, b.spin) = (p, spin);
-            }
-        } else {
-            // Joints have entered their own pushes. Take back only contact's.
-            for k in held.iter() {
-                self.nudge(k, -(k.n * k.jn + k.t * k.jt));
-            }
-        }
-    }
-
-    /// Whether friction is always kinetic, has no limit, or contact can pull.
-    fn solver_bugs(&self) -> (bool, bool, bool) {
-        #[cfg(feature = "sabotage")]
-        {
-            use crate::step::Sabotage;
-            let is = |s| self.sabotage == Some(s);
-            (is(Sabotage::WeakGrip), is(Sabotage::Glue), is(Sabotage::Sticky))
-        }
-        #[cfg(not(feature = "sabotage"))]
-        (false, false, false)
-    }
-
     // ---- impact ---------------------------------------------------------
 
-    /// One pair collides, or everything that touches does if `together`.
-    fn strike(&mut self, hit: &Hit, together: bool) {
-        self.record.from = self.record.pushes.len();
-        let now = self.paces();
+    /// The contacts of the pair that was hit, or of everything that touches.
+    fn struck(&self, hit: &Hit, together: bool, now: &[Pace]) -> Vec<Held> {
         let mut held: Vec<Held> = vec![];
-        for all in self.features(0.0, &now) {
-            let Some(first) = all.first() else { continue };
-            if !together && pair(first.key()) != pair(hit.key) {
+        for all in self.features(0.0, now) {
+            let this = all.first().is_some_and(|f| pair(f.key()) == pair(hit.key));
+            if !together && !this {
                 continue;
             }
-            let mut found = touching(&all, |e| self.pace_in(&now, e));
-            // The one that was aimed for may still be a hair apart.
+            let mut found = touching(&all, |e| self.pace_in(now, e));
+            // The one that was aimed for may still be a hair apart. At a corner
+            // two faces can meet the same point, and each needs its own push.
             if let Some(f) = all.iter().find(|f| f.key() == hit.key)
-                && !found.iter().any(|g| g.key() == hit.key)
                 && !found.iter().any(|g| {
                     let place = if g.a == f.a { g.arm_a() } else { g.arm_b() };
-                    (place - f.arm_a()).length() < 100.0 * f.slop
+                    let facing = if g.a == f.a { 1.0 } else { -1.0 };
+                    let same_way = facing * g.normal().dot(f.normal()) > 1.0 - 1e-9;
+                    g.key() == hit.key || (same_way && (place - f.arm_a()).length() < 100.0 * f.slop)
                 })
             {
                 found.push(*f);
             }
             for f in found {
-                let mut k = self.grasp(f, &now, &now, 0.0);
-                (k.jn, k.jt) = (0.0, 0.0);
-                if self.point_speed(&k, &now).dot(k.n) <= k.limit {
+                let k = Held { jn: 0.0, jt: 0.0, ..self.grasp(f, now, now, 0.0, false) };
+                if together || self.point_speed(&k, now).dot(k.n) <= k.limit {
                     held.push(k);
                 }
             }
         }
+        held
+    }
+
+    /// Whether what holds two surfaces together now would end the next flight,
+    /// which lasts 2 e v / a, in less than two steps.
+    fn soft(&self, hit: &Hit, k: &Held, now: &[Pace]) -> bool {
+        let rate = |e: End| if let End::Body(i) = e { hit.rates[i] } else { (V3::ZERO, 0.0) };
+        let ((ga, aa), (gb, ab)) = (rate(End::Body(k.f.a)), rate(k.f.b));
+        let closing = -((ga + spin_cross(aa, k.arm_a)) - (gb + spin_cross(ab, k.arm_b))).dot(k.n);
+        let closing = closing + k.f.bends(now[k.f.a], self.pace_in(now, k.f.b), self.h);
+        k.f.surface.bounce * -self.point_speed(k, now).dot(k.n) <= closing * self.h
+    }
+
+    /// One pair collides. A soft landing is solved together with everything
+    /// that touches, because it is the start of lasting contact. After too many
+    /// impacts nothing bounces any more.
+    fn strike(&mut self, hit: &Hit, tired: bool) {
+        self.record.from = self.record.pushes.len();
+        let now = self.paces();
+        let mut held = self.struck(hit, tired, &now);
+        let gentle = tired || held.iter().any(|k| self.soft(hit, k, &now));
+        if gentle && !tired {
+            held = self.struck(hit, true, &now);
+        }
         if held.is_empty() {
             return;
         }
-        let zero = (V3::ZERO, 0.0);
-        let rate = |e: End| if let End::Body(i) = e { hit.rates[i] } else { zero };
-        let mut soft = together;
-        for k in &held {
-            let approach = -self.point_speed(k, &now).dot(k.n);
-            let ((ga, aa), (gb, ab)) = (rate(End::Body(k.f.a)), rate(k.f.b));
-            let closing = -((ga + spin_cross(aa, k.arm_a)) - (gb + spin_cross(ab, k.arm_b))).dot(k.n);
-            // The next flight would last 2 e v / a: less than two steps.
-            soft |= k.f.surface.bounce * approach <= closing * self.h;
-        }
-        for k in &mut held {
-            let bounce = if soft { 0.0 } else { k.f.surface.bounce };
+        let used = |w: &World, k: &Held| {
+            let own = pair(k.f.key()) == pair(hit.key);
+            if tired || (gentle && own) || w.soft(hit, k, &now) { 0.0 } else { k.f.surface.bounce }
+        };
+        for i in 0..held.len() {
+            let bounce = used(self, &held[i]);
             #[cfg(feature = "sabotage")]
             let bounce =
                 if self.sabotage == Some(crate::step::Sabotage::WrongBounce) { 0.9 * bounce } else { bounce };
-            k.target = bounce * (-self.point_speed(k, &now).dot(k.n)).max(0.0);
+            held[i].target = bounce * (-self.point_speed(&held[i], &now).dot(held[i].n)).max(0.0);
         }
         let joints = self.joints();
         let fresh = held.clone();
@@ -646,13 +524,7 @@ impl World {
         let mut rough = 1.0;
         let after = loop {
             self.solve(&mut held, Stage::Pace, &joints, rough);
-            for k in &held {
-                self.nudge(k, k.n * k.jn + k.t * k.jt);
-            }
-            let after = self.paces();
-            for k in &held {
-                self.nudge(k, -(k.n * k.jn + k.t * k.jt));
-            }
+            let after = self.paces_after(&held);
             let heat = |k: &Held| {
                 let u = (self.point_speed(k, &now) + self.point_speed(k, &after)) / 2.0;
                 -(k.n * k.jn + k.t * k.jt).dot(u)
@@ -708,7 +580,7 @@ impl World {
                 heat,
                 friction_heat,
                 bounce: k.f.surface.bounce,
-                used: if soft { 0.0 } else { k.f.surface.bounce },
+                used: used(self, k),
                 points,
             });
         }
@@ -735,14 +607,25 @@ impl World {
                 arm: k.arm_a,
                 normal: k.n,
                 force,
+                press: k.jn / self.h,
+                rub: k.jt / self.h,
                 gap: k.f.gap,
                 slip: *slip,
-                stuck: k.stuck,
+                friction: if k.stuck {
+                    Friction::Holds
+                } else if k.jt.abs() >= k.f.surface.slide * k.jn * (1.0 - 1e-9) {
+                    Friction::Slides
+                } else {
+                    Friction::Changes
+                },
             };
             match out.iter_mut().find(|(key, _)| *key == k.f.key()) {
                 Some((_, old)) => {
                     let force = old.force + new.force;
-                    *old = Contact { force, stuck: old.stuck && new.stuck, ..new };
+                    let friction =
+                        if old.friction == new.friction { new.friction } else { Friction::Changes };
+                    let (press, rub) = (old.press + new.press, old.rub + new.rub);
+                    *old = Contact { force, press, rub, friction, ..new };
                 }
                 None => out.push((k.f.key(), new)),
             }
@@ -797,14 +680,42 @@ fn pair(k: Key) -> (usize, Option<usize>, Option<usize>) {
     (k.0, Some(k.1).min(k.2), Some(k.1).max(k.2))
 }
 
-/// Mean velocity of a point of a body over a drift. On something round the
-/// point that touches is a new one at every moment.
-fn mean(pace: Pace, arm: V3, rolls: bool, span: f64, back: bool) -> V3 {
-    if rolls || span == 0.0 || pace.1 == 0.0 {
-        return pace.0 + spin_cross(pace.1, arm);
+impl Movement {
+    fn so_far(&self) -> Vec<(V3, f64)> {
+        self.bodies.iter().copied().zip(self.turns.iter().copied()).collect()
     }
-    let turned = if back { -swing(arm, -pace.1 * span) } else { swing(arm, pace.1 * span) };
-    pace.0 + turned / span
+}
+
+impl World {
+    /// How far an anchor moves from a moment in the last step to its end, and
+    /// how its velocity changes at that moment.
+    pub(crate) fn anchor_turn(&self, anchor: &Anchor, turn_: &Turn) -> (V3, V3) {
+        let one = |id: Id| {
+            let Some(i) = self.owner_index(id) else {
+                return (self.node_velocity(id) * turn_.late, V3::ZERO);
+            };
+            let (moved, turned) = turn_.since[i];
+            let (a, b) = (turn_.before[i], turn_.after[i]);
+            if self.is_body(id) {
+                return (moved, b.0 - a.0);
+            }
+            let arm = crate::force::arm(self, id);
+            let back = swing(arm, -turned);
+            (moved - back, b.0 - a.0 + spin_cross(b.1 - a.1, arm + back))
+        };
+        match anchor {
+            Anchor::At(id) => one(*id),
+            Anchor::CentreOfMass(system) => {
+                let (mut total, mut sum) = (0.0, (V3::ZERO, V3::ZERO));
+                for &id in system.ids() {
+                    let (m, x) = (self.mass(id), one(id));
+                    total += m;
+                    sum = (sum.0 + x.0 * m, sum.1 + x.1 * m);
+                }
+                (sum.0 / total, sum.1 / total)
+            }
+        }
+    }
 }
 
 impl Record {

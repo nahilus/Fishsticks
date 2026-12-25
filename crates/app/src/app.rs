@@ -60,6 +60,10 @@ pub struct Fishsticks {
     last_frame: Option<Instant>,
 }
 
+/// A scene is this many times wider than it is high. A narrow window zooms out
+/// until all of it fits.
+const WIDE: f64 = 1.7;
+
 impl Fishsticks {
     pub fn new(cc: &eframe::CreationContext<'_>, scene: Option<&str>) -> Self {
         theme::apply(&cc.egui_ctx);
@@ -202,7 +206,7 @@ impl Fishsticks {
         if let Some((centre, height)) = self.fit.take() {
             self.camera.centre = centre;
             // Leave room for the controls, and fit narrow screens too.
-            self.camera.scale = (self.camera.size[1] / height).min(self.camera.size[0] / height * 1.1);
+            self.camera.scale = (self.camera.size[1] / height).min(self.camera.size[0] / (height * WIDE));
         }
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let picture = draw(&self.session, &self.camera, &mut self.shown, &self.selected, ppp);

@@ -50,7 +50,7 @@ pub(crate) struct Feature {
     against: Against,
     pub gap: f64,
     pub slop: f64,
-    /// Which face of which body this is, for pairs of plates.
+    /// Which face of which body this is. A floor has only one.
     side: Option<(bool, u32)>,
 }
 
@@ -143,6 +143,13 @@ impl Feature {
         }
     }
 
+    /// How fast the opening speed falls because the bodies turn, with no force
+    /// at work, over about a time `h`.
+    pub fn bends(&self, a: Pace, b: Pace, h: f64) -> f64 {
+        let t = h / 16.0;
+        (self.opening(a, b, 0.0) - self.opening(a, b, t)) / t
+    }
+
     /// Where along the face the tip is, and the face's length.
     fn along(&self, a: Pace, b: Pace, t: f64) -> Option<(f64, f64)> {
         let Against::Face { normal, length } = self.against else { return None };
@@ -150,48 +157,10 @@ impl Feature {
         Some(((self.e + self.shift(a, b, t)).dot(v3(-n.y, n.x, 0.0)), length))
     }
 
-    /// The first moment within `time` when the gap closes.
-    fn closes(&self, a: Pace, b: Pace, time: f64) -> Option<f64> {
-        if let (Against::Round { radius }, 0.0, 0.0) = (self.against, self.c.length(), self.q.length()) {
-            // |s + w t| = reach
-            let (s, w) = (self.base + self.e, a.0 - b.0);
-            let closing = -s.dot(w);
-            if closing <= 0.0 {
-                return None;
-            }
-            let short = self.gap * (s.length() + radius + self.r);
-            let under = closing * closing - w.length_squared() * short;
-            if under < 0.0 {
-                return None;
-            }
-            let t = short / (closing + under.sqrt());
-            return (t <= time).then_some(t);
-        }
+    /// Whether the gap can close within `time`: a quick look before the exact one.
+    fn closes(&self, a: Pace, b: Pace, time: f64) -> bool {
         let far = self.c.length() + self.q.length() + self.e.length();
-        let fastest = (a.0 - b.0).length() + (a.1.abs() + b.1.abs()) * far;
-        if self.gap > fastest * time {
-            return None;
-        }
-        let pieces = 1 + ((a.1.abs() + b.1.abs()) * time / 0.25) as u32;
-        let mut t0 = 0.0;
-        for k in 1..=pieces {
-            let t1 = time * f64::from(k) / f64::from(pieces);
-            let mut below = t1;
-            if self.gap_at(a, b, t1) > 0.0 {
-                // It may dip below and come back within the piece.
-                if self.opening(a, b, t0) >= 0.0 || self.opening(a, b, t1) <= 0.0 {
-                    t0 = t1;
-                    continue;
-                }
-                below = halve(t0, t1, |t| self.opening(a, b, t) < 0.0).1;
-                if self.gap_at(a, b, below) > 0.0 {
-                    t0 = t1;
-                    continue;
-                }
-            }
-            return Some(halve(t0, below, |t| self.gap_at(a, b, t) > 0.0).0);
-        }
-        None
+        self.gap <= ((a.0 - b.0).length() + (a.1.abs() + b.1.abs()) * far) * time
     }
 }
 
@@ -217,7 +186,7 @@ pub(crate) type Features = Vec<Feature>;
 /// a corner passing the line of a face somewhere beyond its end.
 fn real(all: &[Feature], f: &Feature, a: Pace, b: Pace, t: f64) -> bool {
     let Some((x, length)) = f.along(a, b, t) else { return true };
-    let Some(side) = f.side else { return length == f64::INFINITY || (x >= 0.0 && x <= length) };
+    let Some(side) = f.side else { return true };
     if x < -f.slop || x > length + f.slop {
         return false;
     }
@@ -248,21 +217,16 @@ fn real(all: &[Feature], f: &Feature, a: Pace, b: Pace, t: f64) -> bool {
 
 /// How far apart two bodies are now, or minus how deep they overlap.
 pub(crate) fn apart(all: &[Feature]) -> f64 {
+    let round = |f: &&Feature| matches!(f.against, Against::Round { .. });
     let least = |gaps: &mut dyn Iterator<Item = f64>| gaps.fold(f64::MAX, f64::min);
     let still = (V3::ZERO, 0.0);
-    let faces = all.iter().filter(|f| f.along(still, still, 0.0).is_some_and(|x| x.1 < f64::INFINITY));
-    let deepest = faces.map(|f| {
-        let depth = match f.side {
-            Some(s) => least(&mut all.iter().filter(|g| g.side == Some(s)).map(|g| g.gap)),
-            None => f.gap,
-        };
-        (depth, f)
-    });
+    let deepest = all
+        .iter()
+        .filter(|f| f.side.is_some())
+        .map(|f| (least(&mut all.iter().filter(|g| g.side == f.side).map(|g| g.gap)), f));
     match deepest.reduce(|x, y| if y.0 > x.0 { y } else { x }) {
-        Some((depth, f)) if f.side.is_some() || real(all, f, still, still, 0.0) => depth,
-        Some(_) => {
-            least(&mut all.iter().filter(|f| matches!(f.against, Against::Round { .. })).map(|f| f.gap))
-        }
+        Some((depth, f)) if !all.iter().any(|f| round(&f)) || real(all, f, still, still, 0.0) => depth,
+        Some(_) => least(&mut all.iter().filter(round).map(|f| f.gap)),
         None => least(&mut all.iter().map(|f| f.gap)),
     }
 }
@@ -276,25 +240,63 @@ pub(crate) struct Meeting {
 /// already looked after.
 pub(crate) fn first_meeting(
     all: &[Feature],
-    pace: impl Fn(End) -> Pace,
+    pace: impl Fn(End, f64) -> Pace,
     time: f64,
     skip: impl Fn(&Feature) -> bool,
+    leaves: impl Fn(&Feature) -> bool,
 ) -> Option<Meeting> {
     let mut best: Option<Meeting> = None;
     for f in all {
-        if f.gap <= f.slop || skip(f) {
+        if skip(f) || (f.gap <= f.slop && !leaves(f)) {
             continue;
         }
-        let (a, b) = (pace(End::Body(f.a)), pace(f.b));
-        let within = best.as_ref().map_or(time, |m| m.after);
-        if let Some(after) = f.closes(a, b, within)
+        // One that leaves meets again when it is back where it started.
+        let g = Feature { gap: f.gap.max(0.0), ..*f };
+        let (a, b) = (End::Body(f.a), f.b);
+        let whole = (pace(a, time), pace(b, time));
+        if !g.closes(pace(a, 0.0), pace(b, 0.0), time) && !g.closes(whole.0, whole.1, time) {
+            continue;
+        }
+        // Touches that last are held at the end of the whole, not halfway. So
+        // which faces are nearest is also looked up along the whole's motion.
+        let steady = || {
+            first_zero(|t| g.gap_at(whole.0, whole.1, t), time, f.slop)
+                .is_some_and(|t| real(all, f, whole.0, whole.1, t))
+        };
+        if let Some(after) = first_zero(|t| g.gap_at(pace(a, t), pace(b, t), t), time, f.slop)
             && best.as_ref().is_none_or(|m| after < m.after)
-            && real(all, f, a, b, after)
+            && (real(all, f, pace(a, after), pace(b, after), after) || steady())
         {
             best = Some(Meeting { feature: *f, after });
         }
     }
     best
+}
+
+/// The first moment when a gap is gone. A dip between two looks counts when it
+/// is deeper than `slop`.
+fn first_zero(gap: impl Fn(f64) -> f64, time: f64, slop: f64) -> Option<f64> {
+    const LOOKS: u32 = 16;
+    let at = |k: u32| time * f64::from(k) / f64::from(LOOKS);
+    let (mut older, mut old) = (f64::MAX, gap(0.0));
+    for k in 1..=LOOKS {
+        let new = gap(at(k));
+        if new > 0.0 && new > old && older >= old {
+            let (mut t0, mut t1) = (at(k.saturating_sub(2)), at(k));
+            for _ in 0..40 {
+                let third = (t1 - t0) / 3.0;
+                if gap(t0 + third) < gap(t1 - third) { t1 -= third } else { t0 += third }
+            }
+            if gap(t0) < -slop {
+                return Some(halve(at(k.saturating_sub(2)), t0, |t| gap(t) > 0.0).0);
+            }
+        }
+        if new <= 0.0 {
+            return Some(halve(at(k - 1), at(k), |t| gap(t) > 0.0).0);
+        }
+        (older, old) = (old, new);
+    }
+    None
 }
 
 /// The features at which two bodies touch now.
@@ -540,14 +542,18 @@ impl World {
                     out.push(template(a, b, c, 0.0, V3::ZERO, base, d + c, against));
                 }
                 if rb < FLAT * ra {
-                    for (q, face) in faces(pa) {
-                        out.push(template(b, a, V3::ZERO, rb, q, V3::ZERO, -(base + d) - q, face));
+                    for (j, (q, face)) in faces(pa).into_iter().enumerate() {
+                        let mut f = template(b, a, V3::ZERO, rb, q, V3::ZERO, -(base + d) - q, face);
+                        f.side = Some((true, j as u32));
+                        out.push(f);
                     }
                 }
             }
             (true, false) => {
-                for (q, face) in faces(pb) {
-                    out.push(template(a, b, V3::ZERO, ra, q, V3::ZERO, d - q, face));
+                for (j, (q, face)) in faces(pb).into_iter().enumerate() {
+                    let mut f = template(a, b, V3::ZERO, ra, q, V3::ZERO, d - q, face);
+                    f.side = Some((false, j as u32));
+                    out.push(f);
                 }
                 for &q in pb {
                     let against = Against::Round { radius: 0.0 };
@@ -648,7 +654,7 @@ mod tests {
         let w = plates(v3(0.0, 0.5 + 0.7, 0.0), 0.0);
         let turning = |e| if e == End::Body(1) { (V3::ZERO, 1.0) } else { (V3::ZERO, 0.0) };
         let all = w.features(1.0, &[(V3::ZERO, 0.0), (V3::ZERO, 1.0)]);
-        let hit = first_meeting(&all[0], turning, 1.0, |_| false).unwrap();
+        let hit = first_meeting(&all[0], |e, _| turning(e), 1.0, |_| false, |_| false).unwrap();
         // Its lowest point is √½ cos(π/4 − θ) below the centre.
         let exact = fs_core::math::PI / 4.0 - fs_core::math::acos(0.7 * 2.0f64.sqrt());
         assert!((hit.after - exact).abs() < 1e-14, "{} {exact}", hit.after);
@@ -665,7 +671,7 @@ mod tests {
         let paces = [(V3::ZERO, 0.0), (v3(1e4, 0.0, 0.0), 0.0)];
         let all = w.features(1.0, &paces);
         let pace = |e| if e == End::Body(1) { paces[1] } else { paces[0] };
-        let hit = first_meeting(&all[0], pace, 1.0, |_| false).unwrap();
+        let hit = first_meeting(&all[0], |e, _| pace(e), 1.0, |_| false, |_| false).unwrap();
         assert!((hit.after * 1e4 - (50.0 - 1.5e-3)).abs() < 1e-10);
     }
 

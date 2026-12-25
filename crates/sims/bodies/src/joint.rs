@@ -25,6 +25,14 @@ pub(crate) struct Joint {
     length: Option<f64>,
 }
 
+/// Momentum and spin of every body before a solver starts its rounds, and how
+/// many pushes there were.
+pub(crate) struct Start {
+    bodies: Vec<(V3, f64)>,
+    pushes: usize,
+    at_end: bool,
+}
+
 impl World {
     pub(crate) fn has_joints(&self) -> bool {
         self.forces.iter().any(|f| matches!(f, Force::Rod { .. } | Force::Pivot { .. }))
@@ -76,7 +84,7 @@ impl World {
         1.0 / b.mass + if b.inertia > 0.0 { lever * lever / b.inertia } else { 0.0 }
     }
 
-    fn pull(&mut self, j: &Joint, impulse: V3, at_end: bool) {
+    fn pull(&mut self, j: &Joint, impulse: V3, start: &Start) {
         for (on, by, arm, impulse) in [(j.a, j.b, j.arm_a, impulse), (j.b, j.a, j.arm_b, -impulse)] {
             if let End::Body(i) = on {
                 #[cfg(feature = "sabotage")]
@@ -85,15 +93,35 @@ impl World {
                 }
                 let new = self.record.pushes.len();
                 // Rounds of the solver add up to one push per joint and end.
-                let from = self.record.from;
-                let same = self.record.pushes[from..].iter().rposition(|p| {
-                    p.cause == j.cause && p.on == i && p.by == by && p.at_end == at_end && p.arm == arm
-                });
-                self.push(j.cause, i, by, impulse, arm, at_end);
+                let same = self.record.pushes[start.pushes..]
+                    .iter()
+                    .rposition(|p| p.cause == j.cause && p.on == i && p.by == by && p.arm == arm)
+                    .map(|k| k + start.pushes);
+                self.push(j.cause, i, by, impulse, arm, start.at_end);
                 if let Some(k) = same {
                     self.record.pushes.truncate(new);
-                    self.record.pushes[from + k].impulse += impulse;
+                    self.record.pushes[k].impulse += impulse;
                 }
+            }
+        }
+    }
+
+    pub(crate) fn start_joints(&self, at_end: bool) -> Start {
+        let bodies = self.bodies.iter().map(|b| (b.p, b.spin)).collect();
+        Start { bodies, pushes: self.record.pushes.len(), at_end }
+    }
+
+    /// Give each joint's total impulse once, from where the bodies started.
+    /// Hundreds of small rounds would each leave their own rounding.
+    pub(crate) fn finish_joints(&mut self, start: &Start) {
+        for (body, &(p, spin)) in self.bodies.iter_mut().zip(&start.bodies) {
+            (body.p, body.spin) = (p, spin);
+        }
+        for push in &self.record.pushes[start.pushes..] {
+            let body = &mut self.bodies[push.on];
+            body.p += push.impulse;
+            if body.inertia > 0.0 {
+                body.spin += cross_z(push.arm, push.impulse);
             }
         }
     }
@@ -101,15 +129,17 @@ impl World {
     /// Choose impulses now so that every joint fits after a drift of length `h`.
     pub(crate) fn hold_positions(&mut self, h: f64) {
         let joints = self.joints();
+        let start = self.start_joints(false);
         for _ in 0..MOST_ROUNDS {
-            if self.place_round(&joints, h) <= TIGHT {
+            if self.place_round(&joints, h, &start) <= TIGHT {
                 break;
             }
         }
+        self.finish_joints(&start);
     }
 
     /// One pass over the joints. Returns the worst miss before it, as a fraction.
-    pub(crate) fn place_round(&mut self, joints: &[Joint], h: f64) -> f64 {
+    pub(crate) fn place_round(&mut self, joints: &[Joint], h: f64, start: &Start) -> f64 {
         let mut worst = 0.0f64;
         for j in joints {
             let moved = self.reach(j.a, j.arm_a, h) - self.reach(j.b, j.arm_b, h);
@@ -121,13 +151,13 @@ impl World {
                     let n = j.sep / length;
                     let ease = self.ease(j.a, j.arm_a, n) + self.ease(j.b, j.arm_b, n);
                     worst = worst.max(miss.abs() / (length * length));
-                    self.pull(j, -j.sep * (miss / (h * ease * next.dot(j.sep))), false);
+                    self.pull(j, -j.sep * (miss / (h * ease * next.dot(j.sep))), start);
                 }
                 None => {
                     let size = j.arm_a.length() + j.arm_b.length() + moved.length() + 1e-3;
                     worst = worst.max(next.length() / size);
                     let impulse = self.stop(j, next / h);
-                    self.pull(j, impulse, false);
+                    self.pull(j, impulse, start);
                 }
             }
         }
@@ -142,14 +172,16 @@ impl World {
 
     pub(crate) fn settle_joints(&mut self) {
         let joints = self.joints();
+        let start = self.start_joints(true);
         for _ in 0..MOST_ROUNDS {
-            if self.pace_round(&joints) <= TIGHT {
+            if self.pace_round(&joints, &start) <= TIGHT {
                 break;
             }
         }
+        self.finish_joints(&start);
     }
 
-    pub(crate) fn pace_round(&mut self, joints: &[Joint]) -> f64 {
+    pub(crate) fn pace_round(&mut self, joints: &[Joint], start: &Start) -> f64 {
         let mut worst = 0.0f64;
         for j in joints {
             let (ua, ub) = (self.end_velocity(j.a, j.arm_a), self.end_velocity(j.b, j.arm_b));
@@ -163,12 +195,12 @@ impl World {
                     let n = j.sep.normalize();
                     let ease = self.ease(j.a, j.arm_a, n) + self.ease(j.b, j.arm_b, n);
                     worst = worst.max(u.dot(n).abs() / size);
-                    self.pull(j, -n * (u.dot(n) / ease), true);
+                    self.pull(j, -n * (u.dot(n) / ease), start);
                 }
                 None => {
                     worst = worst.max(u.length() / size);
                     let impulse = self.stop(j, u);
-                    self.pull(j, impulse, true);
+                    self.pull(j, impulse, start);
                 }
             }
         }

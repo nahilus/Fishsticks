@@ -45,6 +45,9 @@ pub struct Books {
     /// Books are kept only for inertial observers in Minkowski spacetime.
     readable: bool,
     last: Vec<Last>,
+    /// Moments of the last step when velocities changed: the time left, and how
+    /// the observer moved in it and jumped at the start of it.
+    turns: Vec<(f64, V3, V3)>,
     pub causes: Vec<Cause>,
 
     /// Change in kinetic energy.
@@ -90,6 +93,7 @@ impl Books {
             axes: turning::axes(world, &observer),
             readable: true,
             last: vec![],
+            turns: vec![],
             causes: causes.collect(),
             kinetic: Sum::default(),
             internal: Sum::default(),
@@ -179,6 +183,11 @@ impl Books {
 
     /// Enter what the last step did. Call after every step.
     pub fn enter(&mut self, world: &World) {
+        let turns = world.record.turns.iter().map(|t| {
+            let (moved, jump) = world.anchor_turn(&self.observer.anchor, t);
+            (t.late, moved, jump)
+        });
+        self.turns = turns.collect();
         let axes = turning::axes(world, &self.observer);
         if self.axes.0 != 0.0 || axes.0 != 0.0 || self.axes.1 != 0.0 {
             self.enter_turning(world, axes);
@@ -194,13 +203,13 @@ impl Books {
 
         for push in &world.record.pushes {
             let Some(on) = self.slot(world, End::Body(push.on)) else { continue };
+            self.momentum_rounding += 2.0 * f64::EPSILON * push.impulse.length();
             let inside = self.slot(world, push.by).is_some();
             let held = matches!(push.by, End::Outside(_));
             let potential = world.potential_cause(push.cause);
             let (impulse, energy) = st.relative_push(push.impulse, push.work + push.rest, v);
             let work = energy - push.rest;
             self.all_work.add(work);
-            self.momentum_rounding += 2.0 * f64::EPSILON * push.impulse.length();
             let cause = &mut self.causes[push.cause];
             if inside {
                 if !potential {
@@ -246,7 +255,15 @@ impl Books {
                 self.fictitious_impulse.add(-dv * m);
                 self.kinetic.add(-m * dv.dot(mean));
                 self.fictitious_work.add(-m * dv.dot(mean));
-                self.fictitious_angular.add(-m * cross_z((a.r + b.r) / 2.0, dv));
+                // The observer's velocity can jump within the step. What is
+                // left changes evenly.
+                let mut even = dv;
+                for (t, &(_, moved, jump)) in world.record.turns.iter().zip(&self.turns) {
+                    let r = b.r - (t.since[world.body_index(*id).unwrap()].0 - moved);
+                    self.fictitious_angular.add(-m * cross_z(r, jump));
+                    even -= jump;
+                }
+                self.fictitious_angular.add(-m * cross_z((a.r + b.r) / 2.0, even));
             }
             if body.inertia > 0.0 {
                 let (w0, w1) = (a.spin / body.inertia, b.spin / body.inertia);
@@ -257,17 +274,24 @@ impl Books {
             self.angular.add(cross_z((a.r + b.r) / 2.0, dp_seen - dv * m));
             self.angular.add(b.spin - a.spin);
             self.internal.add(b.heat - a.heat);
-            self.momentum_rounding += 2.0 * f64::EPSILON * (a.p.length() + b.p.length());
+            // An observer's velocity carries rounding too, and a heavy body makes it large.
+            let carried = m * (v0.length() + v1.length());
+            self.momentum_rounding += 2.0 * f64::EPSILON * (a.p.length() + b.p.length() + carried);
             self.angular_rounding += 4.0
                 * f64::EPSILON
-                * ((a.r.length() + b.r.length()) * (p0.length() + p1.length()) + a.spin.abs() + b.spin.abs());
+                * ((a.r.length() + b.r.length()) * (p0.length() + p1.length() + carried)
+                    + a.spin.abs()
+                    + b.spin.abs());
         }
         self.close(v1, now);
     }
 
     /// Where a body was, from the observer, when it was pushed.
     fn place_of(&self, push: &Push, on: usize, now: &[Last], velocity: V3) -> V3 {
-        if push.late > 0.0 {
+        if push.late > 0.0 && self.turns.iter().any(|t| t.0 == push.late) {
+            let moved = self.turns.iter().find(|t| t.0 == push.late).unwrap().1;
+            now[on].r - (push.since - moved)
+        } else if push.late > 0.0 {
             now[on].r - (push.since - velocity * push.late)
         } else if push.at_end {
             now[on].r

@@ -13,12 +13,13 @@ mod impact;
 mod joint;
 mod measure;
 mod solid;
+mod solver;
 mod step;
 mod touch;
 mod world;
 
 pub use books::{Books, Cause};
-pub use contact::{Contact, Grip, Impact};
+pub use contact::{Contact, Friction, Grip, Impact};
 pub use exact::Exact;
 pub use force::{Drag, Force, Medium, Surface};
 pub use history::{Glimpse, History, Sight};

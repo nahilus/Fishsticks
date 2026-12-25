@@ -103,7 +103,7 @@ pub(crate) struct Record {
     pub stored: Vec<Stored>,
     pub warmed: Vec<Warmed>,
     /// Lasting contacts as solved, each with its slip speed.
-    pub contacts: Vec<(crate::contact::Held, f64)>,
+    pub contacts: Vec<(crate::solver::Held, f64)>,
     pub impacts: Vec<crate::contact::Impact>,
     pub unsolved: bool,
     /// A step may be divided at impacts. The latest part starts at this push,
@@ -114,6 +114,22 @@ pub(crate) struct Record {
     /// were held through it.
     pub drift: Vec<crate::touch::Pace>,
     pub holding: Vec<crate::touch::Key>,
+    pub leaving: Vec<crate::touch::Key>,
+    /// Velocities since the last impact or drift, before any force acts again.
+    pub calm: Vec<crate::touch::Pace>,
+    /// Every moment at which velocities changed.
+    pub turns: Vec<Turn>,
+}
+
+/// A moment in a step when velocities change. Between them all move freely.
+#[derive(Clone, Debug)]
+pub(crate) struct Turn {
+    /// Time left until the end of the step.
+    pub late: f64,
+    pub before: Vec<crate::touch::Pace>,
+    pub after: Vec<crate::touch::Pace>,
+    /// How far each body moves and turns in the time left.
+    pub since: Vec<(V3, f64)>,
 }
 
 // A record describes the past; it is not part of the state.
@@ -133,11 +149,14 @@ pub(crate) struct Movement {
 impl World {
     pub fn step(&mut self) {
         self.record = Record { span: self.h, ..Record::default() };
+        let contacts = self.has_contacts();
+        if contacts {
+            self.record.drift = self.paces();
+        }
         self.drag(self.h / 2.0, false);
         // Joints, collisions and magnetic fields need the room leapfrog makes
         // between its kicks.
         let method = if self.needs_leapfrog() { Method::Leapfrog } else { self.method };
-        let contacts = self.has_contacts();
         match method {
             _ if contacts => self.contact_step(),
             Method::Leapfrog => self.leapfrog(),

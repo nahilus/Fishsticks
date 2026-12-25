@@ -1,0 +1,16 @@
+title = "Balance the beam"
+chapter = 12
+sections = "12.1 and 12.2"
+scene = "beams"
+
+[[step]]
+say = "Beam A carries 4 kg one metre to the left and 2 kg two metres to the right. Beam B carries 3 kg and 2.5 kg at the same distances."
+view = "Ground"
+show = ["velocity"]
+
+[[step]]
+ask = "Which beam stays level?"
+options = ["Beam A", "Beam B", "Both", "Neither"]
+answer = 0
+because = "Turning effect is force times distance. For A, 4 × 1 equals 2 × 2. For B, 3 × 1 is less than 2.5 × 2, so the right side sinks."
+until = 0.8
