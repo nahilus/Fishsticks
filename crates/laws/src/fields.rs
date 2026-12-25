@@ -3,6 +3,7 @@
 
 use crate::{Scope, Verdict, law};
 use fs_core::{Id, V3};
+use fs_fields::maxwell::{Edge, Grid, Region};
 use fs_fields::{Kind, Lab, Loop, Rule, Total};
 
 /// A sphere to test Gauss's law on. Its equator tests the laws about loops.
@@ -203,4 +204,55 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
             "J",
         );
     }
+}
+
+/// Check the laws of Maxwell's equations on a whole grid.
+pub fn check_light(grid: &Grid) -> Vec<Verdict> {
+    let mut out = Bench(vec![]);
+    let nature = grid.nature();
+    let n = grid.cells();
+    // An eighth of the box in from each side.
+    let inner = Region { low: n.map(|n| n / 8), high: n.map(|n| n - n / 8) };
+    let (flux, size) = grid.magnetic_flux(&inner);
+    if size > 0.0 {
+        // Rounding adds up as the steps do.
+        let near = 1e-15 * (100.0 + (grid.step_number() as f64).sqrt()) * size;
+        let left = grid.magnetic_leak();
+        out.enter("MAG-2", None, flux.abs().max(left.0), 0.0, near.max(1e-11 * left.1), "Wb");
+    }
+    // How coarse the grid is against the smallest thing on it.
+    let smooth = |w: f64| {
+        let x = grid.side() / w;
+        x * x
+    };
+    let widths = grid.clouds().iter().map(|q| q.width).chain(grid.antennas().iter().map(|a| a.width));
+    let rough = widths.map(smooth).fold(0.0, f64::max);
+    let (error, size) = grid.energy_error();
+    if size > 0.0 {
+        let limit = (0.1 * rough).max(0.02 * smooth(grid.finest()));
+        out.enter("MAG-6", None, error, 0.0, limit * size, "J");
+    }
+    let isolated = grid.edge() == Edge::Repeats && grid.antennas().is_empty();
+    if isolated && !grid.clouds().is_empty() {
+        let (all, clouds) = grid.momentum_change();
+        let whole = grid.field_momentum().length() + clouds.length();
+        let near = 0.1 * rough * whole;
+        out.enter("MAG-5", None, all.length(), 0.0, near, "kg·m/s");
+        let why =
+            (clouds.length() > near).then_some("Light carries momentum, and gave some of it to the charges");
+        let from = if why.is_some() { grid.field_momentum_lost().length() } else { 0.0 };
+        out.enter("MOM-2", why, clouds.length(), from, near, "kg·m/s");
+    }
+    if isolated && grid.clouds().is_empty() && size > 0.0 {
+        // A flat pulse in empty space: E = cB all along it.
+        let (mut e, mut b) = (0.0, 0.0);
+        for x in 0..n[0] {
+            let f = grid.field([x, 0, 0]);
+            (e, b) = (e + f.e.length_squared(), b + f.b.length_squared());
+        }
+        let (e, b) = (e.sqrt(), nature.c * b.sqrt());
+        // E sits half a cell from B, and is averaged to meet it.
+        out.enter("MAG-7", None, e - b, 0.0, 0.2 * smooth(grid.finest()) * e, "V/m");
+    }
+    out.0
 }

@@ -7,6 +7,7 @@ mod elliptic;
 mod eye;
 mod lab;
 mod lines;
+pub mod maxwell;
 mod mesh;
 pub mod quadrature;
 mod shape;
