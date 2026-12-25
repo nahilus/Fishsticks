@@ -1,0 +1,24 @@
+title = "Does a charge ride a field line?"
+chapter = 22
+sections = "22.4 to 22.6"
+scene = "charges"
+
+[[step]]
+say = "The lines show which way a small positive charge is pushed. They leave positive charge and end on negative charge. Drag the background to look around."
+show = ["electric"]
+
+[[step]]
+ask = "The loose ball is let go from rest. What path does it take?"
+options = ["It rides along the line it starts on", "It leaves the line where the line bends", "It goes straight to the blue ball"]
+answer = 1
+because = "The line gives the push, and so the acceleration, not the velocity. Once the ball is moving it cannot follow every bend."
+until = 0.8
+
+[[step]]
+ask = "The ball speeds up. Who pays for its kinetic energy?"
+options = ["Nobody, energy grows", "The electric field"]
+answer = 1
+because = "The two fixed balls do not move, so no work is done on them. Potential energy falls by just as much as kinetic energy grows."
+law = "ENE-2"
+holds = true
+until = 0.8

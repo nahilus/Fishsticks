@@ -1042,6 +1042,7 @@ dependencies = [
  "fs-bodies",
  "fs-compute",
  "fs-core",
+ "fs-fields",
  "fs-laws",
  "fs-render",
  "fs-scene",
@@ -1158,11 +1159,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-fields"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+ "glam",
+ "postcard",
+ "serde",
+]
+
+[[package]]
 name = "fs-laws"
 version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fields",
  "fs-waves",
 ]
 
@@ -2603,6 +2615,7 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fields",
  "fs-waves",
 ]
 

@@ -4,12 +4,14 @@
 mod books;
 mod catalogue;
 mod contact;
+mod fields;
 pub mod harness;
 pub mod waves;
 
 pub use books::check;
 pub use catalogue::{CATALOGUE, Law, Tolerance, law};
 pub use contact::check_contact;
+pub use fields::{Probe, check_fields, check_light};
 
 /// Where a law stands for one system, observer and interval.
 #[derive(Clone, Debug, PartialEq)]

@@ -3,9 +3,12 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_fields::presets;
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
-pub const SCENES: u32 = 9;
+const BODIES: u32 = 6;
+const FIELDS: u32 = presets::SETTINGS.len() as u32 + 2;
+pub const SCENES: u32 = BODIES + FIELDS + 3;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -14,19 +17,44 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
+    if scene >= BODIES + FIELDS {
+        return waves(scene - BODIES - FIELDS);
+    }
+    if scene >= BODIES {
+        return fields(scene - BODIES);
+    }
     let mut w = match scene {
         0 => springs(Spacetime::Galilean),
         1 => orbits(),
         2 => near_earth(),
         3 => heap(),
         4 => stack(),
-        5 => slope(),
-        6 => return oscillator(),
-        7 => return string(),
-        _ => return room(),
+        _ => slope(),
     };
     w.run(if scene < 3 { 20_000 } else { 3_000 });
     w.digest()
+}
+
+/// The field scenes of the app, then its two boxes of light.
+fn fields(scene: u32) -> u64 {
+    let boxes = FIELDS - 2;
+    if scene >= boxes {
+        let mut grid = if scene == boxes { presets::antenna() } else { presets::light_pushes() }.grid;
+        grid.run(100);
+        return grid.digest();
+    }
+    let s = (presets::SETTINGS[scene as usize].1)();
+    let mut lab = s.lab;
+    lab.run(300);
+    // What is worked out for the eye too, such as field lines.
+    let eye = lab.eye(fs_fields::Lab::START);
+    let lines = [fs_fields::Line::Electric, fs_fields::Line::Magnetic]
+        .into_iter()
+        .flat_map(|l| eye.lines(l, 6, s.centre, 2.0 * s.reach));
+    lines
+        .flatten()
+        .flat_map(|r| r.to_array())
+        .fold(lab.digest(), |h, x| (h ^ x.to_bits()).wrapping_mul(0x0100_0000_01b3))
 }
 
 fn springs(spacetime: Spacetime) -> World {
@@ -120,6 +148,14 @@ fn slope() -> World {
     w.add_force(Force::Floor { anchor: foot, normal, surface: Surface::rough(0.0, 0.3) });
     w.settle();
     w
+}
+
+fn waves(scene: u32) -> u64 {
+    match scene {
+        0 => oscillator(),
+        1 => string(),
+        _ => room(),
+    }
 }
 
 fn oscillator() -> u64 {

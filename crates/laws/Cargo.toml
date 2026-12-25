@@ -8,10 +8,12 @@ publish.workspace = true
 [dependencies]
 fs-bodies.workspace = true
 fs-core.workspace = true
+fs-fields.workspace = true
 fs-waves.workspace = true
 
 [dev-dependencies]
 fs-bodies = { workspace = true, features = ["sabotage"] }
+fs-fields = { workspace = true, features = ["sabotage"] }
 fs-waves = { workspace = true, features = ["sabotage"] }
 
 [lints]

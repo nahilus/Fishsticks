@@ -14,6 +14,6 @@ One folder per chapter, each with lessons as `.toml` files. A lesson belongs to 
 
 `tests/lessons.rs` in `crates/session` plays every lesson and checks each `law`. A lesson cannot teach something the engine contradicts. Add new lessons to the list in `crates/session/src/lesson.rs`.
 
-A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `view` and `system`. `show` is passed to the lab. Those lessons are played by the tests of `crates/app`.
+A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. Those lessons are played by the tests of `crates/app`.
 
 Text is our own. Cite the book by section number only.

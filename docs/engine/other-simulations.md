@@ -31,7 +31,7 @@ So a field value, like a position, always names its observer. E·B and E² − c
 3. Charges on known paths: field delayed by light travel time.
 4. Everything together: Maxwell's equations on a grid.
 
-A scene names its level, and the app shows it.
+A scene names its level, and the app shows it. Levels 1, 2 and 4 are built: see [fields.md](fields.md). Level 3 is not.
 
 ## Links between simulations
 
