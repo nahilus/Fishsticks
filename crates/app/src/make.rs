@@ -347,8 +347,20 @@ pub fn spin(app: &mut Fishsticks, ui: &mut Ui, id: Id) {
     }
     ui.horizontal(|ui| {
         ui.label("Turned");
-        let a = ui.add(egui::DragValue::new(&mut angle).speed(0.01).suffix(" rad").max_decimals(3));
-        let b = ui.add(egui::DragValue::new(&mut omega).speed(0.01).suffix(" rad/s").max_decimals(3));
+        let a = ui.add(
+            egui::DragValue::new(&mut angle)
+                .speed(0.01)
+                .suffix(" rad")
+                .max_decimals(3)
+                .custom_formatter(crate::format::field),
+        );
+        let b = ui.add(
+            egui::DragValue::new(&mut omega)
+                .speed(0.01)
+                .suffix(" rad/s")
+                .max_decimals(3)
+                .custom_formatter(crate::format::field),
+        );
         if a.changed() || b.changed() {
             app.session.edit(|w| w.set_angle(id, angle, omega));
         }
@@ -402,7 +414,12 @@ pub fn surfaces(app: &mut Fishsticks, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let mut changed = false;
             let mut field = |ui: &mut Ui, name: &str, v: &mut f64, most: f64, hint: &str| {
-                let drag = egui::DragValue::new(v).speed(0.01).range(0.0..=most).prefix(name).max_decimals(3);
+                let drag = egui::DragValue::new(v)
+                    .speed(0.01)
+                    .range(0.0..=most)
+                    .prefix(name)
+                    .max_decimals(3)
+                    .custom_formatter(crate::format::field);
                 changed |= ui.add(drag).on_hover_text(hint).changed();
             };
             let Surface { bounce, stick, slide } = &mut surface;

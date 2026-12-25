@@ -492,9 +492,20 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 ui.label(name);
                 let unit = format!(" {unit}");
-                let a =
-                    ui.add(egui::DragValue::new(&mut v.x).speed(step).suffix(unit.clone()).max_decimals(3));
-                let b = ui.add(egui::DragValue::new(&mut v.y).speed(step).suffix(unit).max_decimals(3));
+                let a = ui.add(
+                    egui::DragValue::new(&mut v.x)
+                        .speed(step)
+                        .suffix(unit.clone())
+                        .max_decimals(3)
+                        .custom_formatter(crate::format::field),
+                );
+                let b = ui.add(
+                    egui::DragValue::new(&mut v.y)
+                        .speed(step)
+                        .suffix(unit)
+                        .max_decimals(3)
+                        .custom_formatter(crate::format::field),
+                );
                 a.changed() || b.changed()
             })
             .inner
