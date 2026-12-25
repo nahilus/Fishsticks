@@ -1,0 +1,67 @@
+//! Physical laws as objects: an equation, a scope, and a measured residual.
+//! The same checks run in the tests and live in the app. See docs/laws/.
+
+mod books;
+mod catalogue;
+pub mod harness;
+
+pub use books::check;
+pub use catalogue::{CATALOGUE, Law, Tolerance, law};
+
+/// Where a law stands for one system, observer and interval.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Scope {
+    Applies,
+    /// Something it needs is missing. It must then fail, by the amount in
+    /// `Verdict::expected`.
+    DoesNotApply {
+        reason: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum State {
+    Holds,
+    /// Out of scope, and off by the predicted amount.
+    FailsAsPredicted,
+    /// The engine and the law disagree. This is a bug.
+    Broken,
+}
+
+/// The law says some quantity is zero. This is what was found.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Verdict {
+    pub law: &'static Law,
+    pub scope: Scope,
+    /// What the law says is zero.
+    pub measured: Vec<f64>,
+    /// Zero in scope. Out of scope, the failure that theory predicts.
+    pub expected: Vec<f64>,
+    pub tolerance: f64,
+    pub unit: &'static str,
+}
+
+impl Verdict {
+    /// How far the measurement is from what it should be.
+    pub fn residual(&self) -> f64 {
+        length(self.measured.iter().zip(&self.expected).map(|(m, e)| m - e))
+    }
+
+    pub fn failure(&self) -> f64 {
+        length(self.measured.iter().copied())
+    }
+
+    pub fn state(&self) -> State {
+        // Written so that a residual that is not a number counts as broken.
+        let agrees = self.residual() <= self.tolerance;
+        match (&self.scope, agrees) {
+            (_, false) => State::Broken,
+            (Scope::Applies, true) => State::Holds,
+            (Scope::DoesNotApply { .. }, true) => State::FailsAsPredicted,
+        }
+    }
+}
+
+fn length(parts: impl Iterator<Item = f64>) -> f64 {
+    parts.map(|x| x * x).sum::<f64>().sqrt()
+}

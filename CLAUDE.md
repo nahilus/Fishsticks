@@ -2,7 +2,14 @@
 
 An interactive physics lab in Rust, wgpu, WGSL and WebAssembly, for desktop and browser. Topics follow Serway, Jewett and Peroomian, *Physics for Scientists and Engineers*, 11th edition.
 
-Nothing is built yet. These documents are the plan.
+These documents are the plan. [roadmap.md](docs/roadmap.md) says how much of it is built.
+
+## Commands
+
+    cargo test --workspace              every law
+    cargo test -p fs-laws --test NAME   one group of laws
+    cargo clippy --workspace --all-targets -- -D warnings
+    tools/replay/compare.sh             same bits on desktop and in WebAssembly
 
 ## Read only what the task needs
 

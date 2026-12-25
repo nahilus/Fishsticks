@@ -18,7 +18,7 @@
       render/       wgpu, shaders, 2D and 3D cameras
       app/          desktop, browser, headless; panels and views
     topics/         one folder per textbook chapter: scenes and lessons
-    tools/          equation images
+    tools/          replay (desktop and WebAssembly give the same bits), equation images
     benches/        speed targets
 
 ## Who may depend on whom

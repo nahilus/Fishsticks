@@ -20,6 +20,10 @@ The engine comes first. A stage is finished when its laws pass on desktop and in
 
 Relativity is stage 4 rather than last on purpose. Building contact, plots and lessons on top of observers is easy; adding observers underneath them later is not.
 
+## Built so far
+
+Stage 1.
+
 ## Open questions
 
 - Does the interface use egui? Assumed yes, not confirmed.
