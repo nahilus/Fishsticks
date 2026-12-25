@@ -11,18 +11,31 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Shape {
     /// Charge spread evenly through a ball.
-    Ball { radius: f64 },
+    Ball {
+        radius: f64,
+    },
     /// Charge spread evenly over a sphere.
-    Shell { radius: f64 },
-    Ring { radius: f64 },
-    Rod { half: f64 },
+    Shell {
+        radius: f64,
+    },
+    Ring {
+        radius: f64,
+    },
+    Rod {
+        half: f64,
+    },
     /// Straight and without end: charge or current per length.
     Line,
     /// A straight wire that ends on two points, which its current charges.
-    Gap { half: f64 },
+    Gap {
+        half: f64,
+    },
     /// Current that circles a cylinder in a thin even layer. A bar magnet that
     /// is magnetised evenly makes the same field (section 29.6).
-    Coil { radius: f64, half: f64 },
+    Coil {
+        radius: f64,
+        half: f64,
+    },
 }
 
 /// What a shape does at one point, per unit of charge and of current.
@@ -116,16 +129,24 @@ impl Shape {
             Self::Coil { radius, half } => {
                 let round = 4 * n;
                 let mut all = Vec::with_capacity(round * n);
-                for (x, w) in gauss(n.div_ceil(2)) {
-                    for i in 0..round {
-                        let at = around(radius, i, round);
-                        let run = V3::Z.cross(at) * (TAU / round as f64 * w / 2.0);
-                        all.push(Piece { at: at + V3::Z * (x * half), charge: 0.0, run });
-                    }
+                for (x, w) in gauss(along(radius, half, n)) {
+                    all.extend(
+                        (0..round).map(|i| wound(around(radius, i, round), x * half, w / round as f64)),
+                    );
                 }
                 all
             }
         }
+    }
+
+    /// One piece for each height of a coil, standing for the whole way round. This
+    /// is enough where everything is the same all around the axis.
+    pub fn heights(&self, n: usize) -> Vec<Piece> {
+        let Self::Coil { radius, half } = *self else { return vec![] };
+        gauss(2 * along(radius, half, n))
+            .into_iter()
+            .map(|(x, w)| wound(V3::X * radius, x * half, w))
+            .collect()
     }
 
     /// Distance from the middle that holds all of it, or 0 for one without end.
@@ -137,6 +158,16 @@ impl Shape {
             Self::Coil { radius, half } => (radius * radius + half * half).sqrt(),
         }
     }
+}
+
+/// How many heights a coil is cut into. A long one needs more.
+fn along(radius: f64, half: f64, n: usize) -> usize {
+    ((n as f64 * (0.25 + 0.5 * half / radius)).ceil() as usize).clamp(2, 4 * n)
+}
+
+/// The part `w` of 2 of the winding, at `side` from the axis and this height.
+fn wound(side: V3, height: f64, w: f64) -> Piece {
+    Piece { at: side + V3::Z * height, charge: 0.0, run: V3::Z.cross(side) * (TAU * w / 2.0) }
 }
 
 fn around(radius: f64, i: usize, n: usize) -> V3 {
@@ -343,7 +374,12 @@ mod tests {
             let flux = |n: usize| -> f64 {
                 gauss(n).iter().map(|&(x, w)| w / 2.0 * TAU * a * s.unit(v3(a, 0.0, x * half)).a.y).sum()
             };
-            assert!((flux(200) / inductance(a, half) - 1.0).abs() < 1e-5, "{} {}", flux(200), inductance(a, half));
+            assert!(
+                (flux(200) / inductance(a, half) - 1.0).abs() < 1e-5,
+                "{} {}",
+                flux(200),
+                inductance(a, half)
+            );
         }
     }
 }
