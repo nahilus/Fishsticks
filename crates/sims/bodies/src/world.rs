@@ -198,6 +198,16 @@ impl World {
         })
     }
 
+    /// Add Earth as a real body, not spinning, and a marker on its surface.
+    pub fn add_earth(&mut self) -> (Id, Id) {
+        use fs_core::constants::{EARTH_MASS, EARTH_RADIUS};
+        let solid = Solid::Sphere { radius: EARTH_RADIUS };
+        let earth = NewBody::new("Earth", EARTH_MASS, solid);
+        let earth = self.add(earth, Self::START, V3::new(0.0, -EARTH_RADIUS, 0.0), V3::ZERO);
+        let ground = self.add_marker("Ground", earth, V3::new(0.0, EARTH_RADIUS, 0.0));
+        (earth, ground)
+    }
+
     pub fn add_force(&mut self, force: Force) -> usize {
         if let Spacetime::Minkowski { .. } = self.spacetime {
             assert!(

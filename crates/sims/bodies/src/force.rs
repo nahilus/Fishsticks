@@ -16,6 +16,10 @@ pub enum Force {
     Spring { a: Id, b: Id, k: f64, rest: f64 },
     /// Resistance to motion relative to a medium (Eq. 6.2 and 6.7).
     Drag { on: Id, medium: Medium, law: Drag },
+    /// Massless rod: whatever force keeps the distance between two anchors.
+    Rod { a: Id, b: Id, length: f64 },
+    /// Whatever force keeps two anchors at the same place, free to turn.
+    Pivot { a: Id, b: Id },
 }
 
 /// The air or water, carried along by `anchor`.
@@ -62,11 +66,13 @@ impl Force {
             Force::UniformGravity { .. } => "Uniform gravity",
             Force::Spring { .. } => "Spring",
             Force::Drag { .. } => "Drag",
+            Force::Rod { .. } => "Rod",
+            Force::Pivot { .. } => "Pivot",
         }
     }
 
     pub fn has_potential(&self) -> bool {
-        !matches!(self, Force::Drag { .. })
+        matches!(self, Force::Gravity | Force::UniformGravity { .. } | Force::Spring { .. })
     }
 
     /// Does not single out a direction, so angular momentum is conserved.
@@ -126,8 +132,9 @@ impl Force {
                     (None, None) => {}
                 }
             }
-            // Solved exactly over each half step; see step.rs.
-            Force::Drag { .. } => {}
+            // Drag is solved exactly over each half step, see drag.rs. Rods and
+            // pivots are found from the motion they allow, see joint.rs.
+            Force::Drag { .. } | Force::Rod { .. } | Force::Pivot { .. } => {}
         }
     }
 
@@ -157,7 +164,7 @@ impl Force {
             }
             Force::UniformGravity { g, .. } => -w.bodies[pair.a].mass * g.dot(d),
             Force::Spring { k, rest, .. } => 0.5 * k * dr * (r0 + r1 - 2.0 * rest),
-            Force::Drag { .. } => 0.0,
+            _ => 0.0,
         }
     }
 
@@ -180,7 +187,7 @@ impl Force {
                 }
                 Force::UniformGravity { g, .. } => -w.bodies[p.a].mass * g.dot(p.sep),
                 Force::Spring { k, rest, .. } => 0.5 * k * square(p.sep.length() - rest),
-                Force::Drag { .. } => 0.0,
+                _ => 0.0,
             })
             .sum()
     }
@@ -216,7 +223,7 @@ impl Force {
     }
 }
 
-fn end(w: &World, anchor: Id) -> End {
+pub(crate) fn end(w: &World, anchor: Id) -> End {
     w.owner_index(anchor).map_or(End::Outside(anchor), End::Body)
 }
 

@@ -104,6 +104,17 @@ impl Spacetime {
         }
     }
 
+    /// Acceleration caused by a force: a = (F − u(u·F)/c²)/(γm).
+    pub fn acceleration(&self, p: V3, m: f64, force: V3) -> V3 {
+        match *self {
+            Self::Galilean => force / m,
+            Self::Minkowski { c } => {
+                let u = self.velocity(p, m);
+                (force - u * (u.dot(force) / (c * c))) / (self.gamma(p, m) * m)
+            }
+        }
+    }
+
     /// The velocity of something moving at `u`, as measured by an observer
     /// moving at `v`. Eq. 4.30, or Eq. 38.16 and 38.17.
     pub fn relative_velocity(&self, u: V3, v: V3) -> V3 {

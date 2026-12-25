@@ -1,10 +1,10 @@
 //! Runs a few scenes and reports a digest of every bit of the result, so that
 //! desktop and browser builds can be compared. Run `tools/replay/compare.sh`.
 
-use fs_bodies::{Force, NewBody, World};
+use fs_bodies::{Drag, Force, Medium, NewBody, World};
 use fs_core::{Random, Spacetime, V3};
 
-pub const SCENES: u32 = 2;
+pub const SCENES: u32 = 3;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -15,7 +15,8 @@ pub extern "C" fn scenes() -> u32 {
 pub extern "C" fn digest(scene: u32) -> u64 {
     let mut w = match scene {
         0 => springs(Spacetime::Galilean),
-        _ => orbits(),
+        1 => orbits(),
+        _ => near_earth(),
     };
     w.run(20_000);
     w.digest()
@@ -43,5 +44,23 @@ fn orbits() -> World {
     }
     w.add_force(Force::Gravity);
     w.settle();
+    w
+}
+
+/// Real gravity, drag, and a chain of rods.
+fn near_earth() -> World {
+    let mut r = Random::new(3);
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let (_, ground) = w.add_earth();
+    let hook = w.add_free("hook", ground, V3::Y * 20.0, V3::ZERO);
+    let mut last = hook;
+    for i in 0..4 {
+        let next = w.add(NewBody::point(&format!("p{i}"), r.range(0.5, 2.0)), last, V3::X, V3::ZERO);
+        w.add_force(Force::Rod { a: next, b: last, length: 1.0 });
+        last = next;
+    }
+    w.add_force(Force::Gravity);
+    let law = Drag::Linear { b: 0.05 };
+    w.add_force(Force::Drag { on: last, medium: Medium { anchor: ground }, law });
     w
 }

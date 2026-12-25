@@ -3,10 +3,10 @@
 //! Every push is written to the record in the same call that applies it, so a
 //! force that is not recorded cannot act.
 
-use crate::force::{Drag, End, Force, Pair};
+use crate::force::{End, Pair};
 use crate::world::{NodeKind, World};
 use fs_core::V3;
-use fs_core::math::{cross_z, exp, spin_cross};
+use fs_core::math::cross_z;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,6 +53,8 @@ pub(crate) struct Push {
     /// Force times movement of the other end, if that end is held from outside.
     /// This is the work the outside agent does on a spring it holds.
     pub outside_work: f64,
+    /// For joints: how far each end moved.
+    pub moved: (V3, V3),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -88,22 +90,25 @@ impl PartialEq for Record {
 }
 
 /// How far everything moves in one drift.
-struct Movement {
-    bodies: Vec<V3>,
-    turns: Vec<f64>,
-    time: f64,
+pub(crate) struct Movement {
+    pub bodies: Vec<V3>,
+    pub turns: Vec<f64>,
+    pub time: f64,
 }
 
 impl World {
     pub fn step(&mut self) {
         self.record = Record::default();
         self.drag(self.h / 2.0, false);
-        match self.method {
+        // Rods and pivots need the position solve that leapfrog makes room for.
+        let method = if self.has_joints() { Method::Leapfrog } else { self.method };
+        match method {
             Method::Leapfrog => self.leapfrog(),
             Method::Euler => self.euler(),
             Method::RungeKutta => self.runge_kutta(),
         }
         self.drag(self.h / 2.0, true);
+        self.hold_velocities();
         #[cfg(feature = "sabotage")]
         if self.sabotage == Some(Sabotage::Nudge) {
             for b in &mut self.bodies {
@@ -133,8 +138,10 @@ impl World {
         for p in &before {
             self.kick(p, p.force * (h / 2.0), false);
         }
+        self.hold_positions();
         let moved = self.movement(h);
         self.drift(&moved);
+        self.joint_work(&moved);
         let after = self.pairs();
         for p in &after {
             self.kick(p, p.force * (h / 2.0), true);
@@ -204,7 +211,17 @@ impl World {
         if body.inertia > 0.0 {
             body.spin += cross_z(arm, impulse);
         }
-        self.record.pushes.push(Push { cause, on, by, impulse, arm, at_end, work: 0.0, outside_work: 0.0 });
+        self.record.pushes.push(Push {
+            cause,
+            on,
+            by,
+            impulse,
+            arm,
+            at_end,
+            work: 0.0,
+            outside_work: 0.0,
+            moved: (V3::ZERO, V3::ZERO),
+        });
     }
 
     fn movement(&self, time: f64) -> Movement {
@@ -289,78 +306,6 @@ impl World {
                 push.work = work;
                 push.outside_work = outside;
                 next += 1;
-            }
-        }
-    }
-
-    /// Drag alone, solved exactly over `time` for the relative velocity, so it
-    /// can never reverse the motion.
-    fn drag(&mut self, time: f64, at_end: bool) {
-        for cause in 0..self.forces.len() {
-            let Force::Drag { on, medium, law } = self.forces[cause] else { continue };
-            let Some(a) = self.body_index(on) else { continue };
-            let owner = self.owner_index(medium.anchor);
-            // The medium moves with its anchor's body, turning included.
-            let arm_b = match owner {
-                Some(b) => self.separation(on, self.bodies[b].id),
-                None => V3::ZERO,
-            };
-            let mut flow = match owner {
-                Some(b) => self.velocity_of(b) + spin_cross(self.bodies[b].omega(), arm_b),
-                None => self.node_velocity(medium.anchor),
-            };
-            #[cfg(feature = "sabotage")]
-            if self.sabotage == Some(Sabotage::WrongFrame) {
-                flow = V3::ZERO;
-            }
-            let u = self.velocity_of(a);
-            let slip = u - flow;
-            let speed = slip.length();
-            if speed == 0.0 {
-                continue;
-            }
-            let along = slip / speed;
-            let mut ease = 1.0 / self.bodies[a].mass;
-            if let Some(b) = owner {
-                let other = &self.bodies[b];
-                ease += 1.0 / other.mass;
-                if other.inertia > 0.0 {
-                    let lever = cross_z(arm_b, along);
-                    ease += lever * lever / other.inertia;
-                }
-            }
-            let speed_at = |t: f64| match law {
-                Drag::Linear { b } => speed * exp(-b * ease * t),
-                Drag::Quadratic { k } => speed / (1.0 + k * ease * speed * t),
-            };
-            let force_at = |v: f64| match law {
-                Drag::Linear { b } => b * v,
-                Drag::Quadratic { k } => k * v * v,
-            };
-            let impulse = |v: f64| -along * ((speed - v) / ease);
-            // Simpson's rule for force × slip and force × movement.
-            let (mut heat, mut work_a, mut work_b) = (0.0, 0.0, 0.0);
-            for (t, weight) in [(0.0, 1.0), (0.5, 4.0), (1.0, 1.0)] {
-                let v = speed_at(t * time);
-                let force = -along * force_at(v);
-                let w = weight * time / 6.0;
-                heat += w * force_at(v) * v;
-                work_a += w * force.dot(u + impulse(v) / self.bodies[a].mass);
-                // The medium's speed where the drag acts, turning included.
-                work_b -= w * force.dot(u + impulse(v) / self.bodies[a].mass - along * v);
-            }
-            let total = impulse(speed_at(time));
-            let by = owner.map_or(End::Outside(medium.anchor), End::Body);
-            self.push(cause, a, by, total, V3::ZERO, at_end);
-            self.record.pushes.last_mut().unwrap().work = work_a;
-            if let Some(b) = owner {
-                #[cfg(feature = "sabotage")]
-                if self.sabotage == Some(Sabotage::OneSided) {
-                    continue;
-                }
-                self.push(cause, b, End::Body(a), -total, arm_b, at_end);
-                self.record.pushes.last_mut().unwrap().work = work_b;
-                self.warm(cause, b, End::Body(a), heat);
             }
         }
     }
