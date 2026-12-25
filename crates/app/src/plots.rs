@@ -142,6 +142,10 @@ fn readings(app: &mut Fishsticks, ui: &mut Ui) {
     let h = bench.step_size();
     let mut jump = None;
     for (i, l) in bench.lines().iter().enumerate() {
+        // Such as a microphone that nobody has put down yet.
+        if !l.points.is_empty() && l.points.iter().all(|p| p.1.is_nan()) {
+            continue;
+        }
         ui.label(RichText::new(l.name).small().strong());
         let points: PlotPoints = l.points.iter().map(|&(s, v)| [s as f64 * h, v]).collect();
         let shown = egui_plot::Plot::new(("reading", i))

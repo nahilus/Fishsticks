@@ -2,7 +2,8 @@
 //! the dark timeline come from the first Fishsticks.
 
 use eframe::egui::{
-    Color32, Context, CornerRadius, FontFamily, FontId, Shadow, Stroke, TextStyle, Theme, Visuals,
+    Color32, Context, CornerRadius, FontDefinitions, FontFamily, FontId, Shadow, Stroke, TextStyle, Theme,
+    Visuals,
 };
 use fs_render::Colour;
 
@@ -49,6 +50,13 @@ pub fn ink(c: Colour) -> Color32 {
 }
 
 pub fn apply(ctx: &Context) {
+    // The usual font has no raised minus sign. The one for code does.
+    let mut fonts = FontDefinitions::default();
+    let code = fonts.families[&FontFamily::Monospace].clone();
+    let usual = fonts.families.get_mut(&FontFamily::Proportional).expect("egui has this family");
+    let more: Vec<_> = code.into_iter().filter(|f| !usual.contains(f)).collect();
+    usual.extend(more);
+    ctx.set_fonts(fonts);
     ctx.set_theme(Theme::Light);
     ctx.all_styles_mut(|s| {
         s.visuals = Visuals::light();
@@ -79,4 +87,38 @@ pub fn apply(ctx: &Context) {
         s.text_styles.insert(TextStyle::Small, size(11.5));
         s.text_styles.insert(TextStyle::Heading, size(18.0));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{FontId, RawInput};
+
+    #[test]
+    fn no_text_shows_empty_boxes() {
+        let ctx = Context::default();
+        apply(&ctx);
+        let mut text = "0123456789⁻⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂−·×½°′…√≤≥±∂∇∫ΔΣΦΩαγεζθμπρτφψω".to_owned();
+        for l in fs_laws::CATALOGUE {
+            text += &[l.name, l.equation, l.holds_when].concat();
+        }
+        for l in crate::lab::LABS {
+            text += l.title;
+            text += (l.build)().about();
+        }
+        for l in fs_session::lessons() {
+            text += &l.title;
+            for s in l.steps {
+                text.extend(s.say.into_iter().chain(s.ask).chain(s.because).chain(s.options));
+            }
+        }
+        let mut missing = String::new();
+        let mut out = ctx.run_ui(RawInput::default(), |ui| {
+            let font = FontId::proportional(14.0);
+            missing =
+                ui.fonts_mut(|f| text.chars().filter(|&c| c != '\n' && !f.has_glyph(&font, c)).collect());
+        });
+        out.textures_delta.clear();
+        assert_eq!(missing, "");
+    }
 }
