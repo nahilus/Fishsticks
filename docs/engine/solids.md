@@ -23,7 +23,7 @@ Everything that touches or is pinned is solved together:
 3. With that known, the pushes follow from equations with six unknowns for each solid, however many points it touches at. Friction turns with the direction of sliding, so a few Newton steps are needed.
 4. If the answer breaks a limit, more rounds follow, and the best answer is kept.
 
-An answer is accepted when going on does not help and it is right to 10⁻⁵ of the speeds plus 10⁻⁶ m/s, a hair's width in a minute. If none is found, `solved` in the books is false for that step and the laws say so.
+An answer is accepted when going on does not help and it is right to 10⁻⁵ of the speeds plus 10⁻⁶ m/s, a hair's width in a minute. If none is found, friction is left out of that group for the step, and `World::solved()` is false. The app does not show this yet.
 
 ## A step
 
