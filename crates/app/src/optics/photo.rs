@@ -6,7 +6,7 @@ use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
 use crate::theme;
 use crate::waves::slide;
-use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2};
+use eframe::egui::{Align2, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2};
 use fs_core::math::{TAU, atan2, cos, sin};
 use fs_core::{V3, v3};
 use fs_laws::{Verdict, check_bench};
@@ -189,17 +189,19 @@ impl Photo {
         // Dots of the same pattern, seen from the front.
         let n = if m.half < 0.1 { 20 } else { 40 };
         let side = 2.0 * m.half / n as f64;
+        let mut mesh = Mesh::default();
         for i in 0..n * n {
             let place = |k: usize| 2.0 * (k as f64 + 0.5) / n as f64 - 1.0;
             let (x, y) = (place(i % n), place(i / n));
             if let Some(c) = (m.paint)(x, y) {
                 let middle = v3(at + x * m.half, y * m.half, 0.0);
-                let half = v3(side, side, 0.0) * 0.53;
+                let half = v3(side, side, 0.0) * 0.5;
                 let [r, g, b] = c.map(|c| (220.0 * c.min(1.0)) as u8);
                 let r = Color32::from_rgb(r, g, b);
-                painter.rect_filled(Rect::from_two_pos(p.at(middle - half), p.at(middle + half)), 0.0, r);
+                mesh.add_colored_rect(Rect::from_two_pos(p.at(middle - half), p.at(middle + half)), r);
             }
         }
+        painter.add(Shape::mesh(mesh));
     }
 
     fn row(&mut self, ui: &mut Ui) -> Edit {

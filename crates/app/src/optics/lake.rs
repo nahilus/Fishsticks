@@ -231,7 +231,7 @@ impl Lab for Lake {
         words(&left, label, Align2::CENTER_CENTER, format!("{:.0}°", self.angle / DEGREE), CHALK);
         let sun = p.at(self.sun());
         left.circle(sun, 13.0, theme::YELLOW, Stroke::new(2.0, theme::INK));
-        words(&left, sun - Vec2::new(0.0, 17.0), Align2::CENTER_BOTTOM, "Light of the sky", CHALK);
+        words(&left, sun - Vec2::new(0.0, 17.0), Align2::CENTER_BOTTOM, "Sky", CHALK);
         eye(&left, p.at(eye_at), p.at(MEET) - p.at(eye_at));
         if self.glasses.is_some() {
             let way = (MEET - eye_at).normalize();

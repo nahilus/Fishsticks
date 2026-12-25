@@ -58,6 +58,7 @@ pub fn slide(
     icon.paint(ui.painter(), rect.shrink(2.5), theme::INK, theme::YELLOW);
     response.on_hover_text(hint);
     ui.spacing_mut().slider_width = ui.spacing().slider_width.min(90.0);
+    let before = *value;
     let slider = egui::Slider::new(value, range).suffix(format!(" {unit}")).max_decimals(2);
     let moved = ui.add(slider);
     // The first change of a drag may come after its first moment.
@@ -65,7 +66,8 @@ pub fn slide(
     if moved.drag_started() || !moved.dragged() {
         ui.data_mut(|d| d.insert_temp(begun, true));
     }
-    if !moved.changed() {
+    // The slider also rounds what it shows, which is no change.
+    if !moved.changed() || (*value - before).abs() < 1e-9 * before.abs() {
         return Edit::None;
     }
     let first = ui.data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<bool>(begun)));

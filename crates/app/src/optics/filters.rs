@@ -209,7 +209,7 @@ impl Lab for Filters {
                 }
             }
             let Some(f) = self.row.filters.get_mut(self.picked) else { return };
-            let mut angle = f.angle / DEGREE;
+            let mut angle = (f.angle / DEGREE).rem_euclid(180.0);
             let slid = slide(ui, Icon::Turn, "Turn this filter", &mut angle, 0.0..=180.0, "°");
             if slid != Edit::None {
                 (f.angle, edit) = (angle.round() * DEGREE, slid);
