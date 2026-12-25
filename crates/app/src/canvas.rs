@@ -2,6 +2,7 @@
 
 use crate::app::Shown;
 use crate::camera::Camera;
+use crate::console::Arrow;
 use crate::sight::Eye;
 use crate::{format, theme};
 use fs_bodies::{Force, Solid};
@@ -9,6 +10,7 @@ use fs_core::math::{TAU, turn};
 use fs_core::{Id, V3, v3};
 use fs_render::{Colour, Frame};
 use fs_scene::DecorKind;
+use fs_scene::command::View;
 use fs_session::Session;
 
 /// Text is drawn by egui on top of the shapes.
@@ -115,7 +117,14 @@ impl Brush<'_> {
     }
 }
 
-pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[Id], ppp: f64) -> Picture {
+pub fn draw(
+    session: &Session,
+    camera: &Camera,
+    shown: &mut Shown,
+    asked: &mut [Arrow],
+    selected: &[Id],
+    ppp: f64,
+) -> Picture {
     let world = session.world();
     let scene = session.scene();
     let by = &camera.observer;
@@ -175,7 +184,18 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 b.out.frame.outline(&points, b.ppp as f32 * 1.6, edge);
             }
             _ => {
-                b.round(r, reach, fill, edge);
+                if matches!(solid, Solid::Hoop { .. }) && !huge {
+                    let ring = b.px((reach * camera.scale * 0.12).clamp(2.0, 8.0));
+                    b.out.frame.disc(
+                        b.point(r),
+                        b.px((reach * camera.scale).max(3.5)),
+                        fill.fade(0.12),
+                        ring,
+                        fill,
+                    );
+                } else {
+                    b.round(r, reach, fill, edge);
+                }
                 if reach * camera.scale > 6.0 && !huge {
                     // A spoke, so that turning can be seen.
                     let angle = world.angle(id).by(by.clone()).value;
@@ -186,7 +206,7 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 }
             }
         }
-        if selected.contains(&id) && !huge {
+        if selected.contains(&id) && !huge && solid.round().is_some() {
             let (at, ring) = (b.point(r), b.px((reach * camera.scale).max(3.5) + 5.0));
             b.out.frame.disc(at, ring, Colour::NONE, b.ppp as f32 * 2.0, Colour::rgb(0x2F9E5B));
         }
@@ -213,6 +233,10 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 let (p, q) = (b.point(place(a)), b.point(place(end)));
                 b.out.frame.line(p, q, b.ppp as f32 * 3.0, Colour::rgb(0x55706A));
                 b.out.frame.disc(q, b.ppp as f32 * 4.0, theme::PAPER, b.ppp as f32 * 1.6, theme::OUTLINE);
+            }
+            Force::Pivot { a, .. } => {
+                let at = b.point(place(a));
+                b.out.frame.disc(at, b.px(4.0), theme::PAPER, b.px(1.6), theme::OUTLINE);
             }
             Force::Wall { anchor, normal, half, .. } => {
                 let side = v3(-normal.y, normal.x, 0.0) * half.min(1e3 / camera.scale);
@@ -267,6 +291,15 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
     }
 
     arrows(&mut b, session, shown, selected, &bodies);
+    for a in asked {
+        let view = View { world, system: session.books().system(), observer: by, selected: Some(a.on) };
+        let Some(v) = a.formula.value(&view).ok().and_then(|v| v.as_vector()) else { continue };
+        let (from, colour) = (place(a.on), Colour::rgb(0xB03A78));
+        let scale = a.scale.fit(v.length());
+        if let Some(tip) = arrow(&mut b, from, v * scale, colour, false) {
+            b.tip(from, tip, a.text.clone(), colour);
+        }
+    }
     b.out
 }
 
@@ -355,8 +388,11 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
     if shown.fictitious {
         let all: Vec<_> = chosen.iter().map(|&id| (id, world.fictitious(id, by))).collect();
         let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.1.length()).fold(0.0, f64::max);
-        // What Earth's recoil adds is far too small to draw.
-        let scale = if longest > 1e-9 { shown.scales[4].fit(longest) } else { 0.0 };
+        let real = |id: Id| world.acceleration(id).by(by.clone()).value.length();
+        let largest = chosen.iter().map(|&id| real(id)).fold(0.0, f64::max);
+        // Such as Earth's recoil from a ball: far too small to draw.
+        let scale =
+            if longest > 1e-9 && longest > 1e-3 * largest { shown.scales[4].fit(longest) } else { 0.0 };
         for (id, terms) in all {
             for (name, a) in terms {
                 if let Some(tip) = arrow(b, place(id), a * scale, theme::ACCELERATION, true) {

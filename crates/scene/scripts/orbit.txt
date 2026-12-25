@@ -1,0 +1,20 @@
+scene "Two stars and a planet" -chapter 13 -step 2000 s
+about "Nothing here is fixed. The stars circle a point between them, and the planet circles both. \
+    Anchor the camera to a star to see how it looks from there."
+
+let m1 = 1.6e30 kg
+let m2 = 1.0e30 kg
+let apart = 5e10 m
+let far = 2.4e11 m
+
+create ball Gold at (0, 0) m @ Start -m m1 -r 1.4e9 m
+create ball Red at (apart, 0) @ Gold -v (0, sqrt(G*(m1 + m2)/apart)*0.9) @ Gold -m m2 -r 1e9 m
+# Placed and moving relative to the point the stars circle.
+create ball Planet at (0, far) @ cm(Gold, Red) -v (-sqrt(G*(m1 + m2)/far), 0) @ cm(Gold, Red) -m 6e24 kg -r 6e8 m
+gravity
+settle
+
+view cm(Gold, Red) -height 6e11 m
+observers Gold, Red, Planet, Start
+trace Gold, Red, Planet
+speed 1.5e6

@@ -34,6 +34,8 @@ struct State {
     saves: BTreeMap<u64, Arc<Save>>,
     gap: u64,
     plots: Vec<Plot>,
+    /// Where the run begins. A saved scene may have run before.
+    first: u64,
     head: u64,
     edits: Vec<u64>,
 }
@@ -55,6 +57,7 @@ pub struct Session {
 impl Session {
     pub fn new(scene: Scene) -> Self {
         let world = scene.world.clone();
+        let scene_start = world.step_number();
         let books = Books::open(&world, scene.system.clone(), scene.view.clone());
         let speed = scene.speed;
         let ahead = (scene.lead > 0.0).then(|| world.clone());
@@ -67,7 +70,8 @@ impl Session {
             saves: BTreeMap::new(),
             gap: 16,
             plots: vec![],
-            head: 0,
+            first: scene_start,
+            head: scene_start,
             edits: vec![],
         };
         now.remember();
@@ -97,6 +101,11 @@ impl Session {
     /// The last step that has been simulated.
     pub fn head(&self) -> u64 {
         self.now.head
+    }
+
+    /// The step the run begins with.
+    pub fn first(&self) -> u64 {
+        self.now.first
     }
 
     pub fn edits(&self) -> &[u64] {
@@ -159,7 +168,7 @@ impl Session {
             return;
         }
         let here = self.step_number();
-        let start = self.now.edits.last().copied().unwrap_or(0);
+        let start = self.now.edits.last().copied().unwrap_or(self.now.first);
         let world = &self.now.saves[&start].world;
         let world = world.clone();
         self.now.books = Books::open(&world, system, observer);
@@ -201,7 +210,7 @@ impl Session {
     }
 
     pub fn add_plot(&mut self, mut plot: Plot) {
-        let start = self.now.edits.last().copied().unwrap_or(0);
+        let start = self.now.edits.last().copied().unwrap_or(self.now.first);
         let mut world = self.now.saves[&start].world.clone();
         plot.record(&world);
         while world.step_number() < self.now.head {
@@ -257,21 +266,22 @@ impl State {
             }
         }
         let step = self.world.step_number();
-        let start = self.edits.last().copied().unwrap_or(0);
+        let start = self.edits.last().copied().unwrap_or(self.first);
         if (step == start || step.is_multiple_of(self.gap)) && !self.saves.contains_key(&step) {
             let save = Save { world: self.world.clone(), books: self.books.clone() };
             self.saves.insert(step, Arc::new(save));
             if self.saves.len() > SAVES {
                 self.gap *= 2;
-                let (gap, edits) = (self.gap, &self.edits);
-                self.saves.retain(|s, _| s.is_multiple_of(gap) || edits.contains(s));
+                let (gap, first, edits) = (self.gap, self.first, &self.edits);
+                self.saves.retain(|s, _| s.is_multiple_of(gap) || *s == first || edits.contains(s));
             }
         }
     }
 
     fn seek(&mut self, step: u64) {
+        let step = step.max(self.first);
         let here = self.world.step_number();
-        let (&at, save) = self.saves.range(..=step).next_back().expect("step 0 is always saved");
+        let (&at, save) = self.saves.range(..=step).next_back().expect("the first step is always saved");
         if step < here || at > here {
             self.world = save.world.clone();
             self.books = save.books.clone();
@@ -292,7 +302,7 @@ impl State {
         for p in &mut self.plots {
             p.cut(step);
         }
-        if step == 0 {
+        if step == self.first {
             self.history = History::new(TRACE);
         }
         self.ahead = self.ahead.is_some().then(|| self.world.clone());
@@ -363,6 +373,27 @@ mod tests {
         s.watch(System::new([ball]), Observer::at(World::START));
         assert_eq!((s.step_number(), s.books().steps(), s.head()), (300, 300, 300));
         assert!(s.books().momentum.get().length() > 1.0);
+    }
+
+    #[test]
+    fn a_scene_saved_mid_run_goes_on_from_there() {
+        let mut scene = (fs_scene::preset("spring").unwrap().build)();
+        scene.world.run(777);
+        let mut s = Session::new(scene);
+        assert_eq!((s.first(), s.head(), s.step_number()), (777, 777, 777));
+        s.seek(9000);
+        s.seek(0);
+        assert_eq!((s.step_number(), s.head(), s.books().steps()), (777, 9000, 0));
+        s.seek(1200);
+        let red = s.world().find("Red").unwrap();
+        s.watch(System::new([red]), Observer::at(World::START));
+        assert_eq!((s.step_number(), s.books().steps()), (1200, 423));
+        s.seek(777);
+        s.edit(|w| w.rename(red, "Rot"));
+        s.step_back();
+        assert_eq!(s.step_number(), 777);
+        s.undo();
+        assert_eq!((s.head(), s.world().name(red)), (9000, "Red"));
     }
 
     #[test]

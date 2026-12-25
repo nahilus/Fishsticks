@@ -1,0 +1,18 @@
+scene "Ball in a moving truck" -chapter 4 -step 1 ms
+about "The passenger throws a ball straight up. Watch it from the truck, then from the ground. \
+    Both descriptions are right."
+
+create earth
+# The truck is driven, so it is held at constant velocity from outside.
+create observer Truck at (0, 1) m @ Ground -v (8, 0) m/s @ Ground
+create ball Ball at (0, 1) m @ Truck -v (0, 9) m/s @ Truck -m 0.5 kg -r 12 cm
+gravity
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+decorate truck at (0, 0) m @ Truck -length 4 m -height 1 m
+view Truck -centre (0, 2.5) m -height 9 m
+observers Truck, Ground, Ball
+trace Ball
+system Ball, Earth
+speed 0.5

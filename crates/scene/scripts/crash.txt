@@ -1,0 +1,13 @@
+scene "Collision near light speed" minkowski -chapter 38 -step 0.1 ns
+about "Energy and momentum are conserved together. The everyday bounce rule would send the light one back \
+    faster than light. Some motion turns into rest mass: compare the masses before and after."
+
+create ball Light at (-3, 0) m @ Start -v (0.8*c, 0) @ Start -m 1 kg -r 25 cm
+create ball Heavy at (3, 0) m @ Start -v (1, 0)*(-0.5*c) @ Start -m 3 kg -r 40 cm
+collisions -bounce 0.6
+
+view Start -height 7 m
+observers Start, Light, Heavy
+trace Light, Heavy
+speed 6e-9
+lead 60 ns

@@ -22,7 +22,7 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 ## Built so far
 
-Stages 1 to 4. Stage 5 (contact) and the formula and command language of stage 6 are being built on their own branches.
+Stages 1 to 4 and stage 6. Stage 5 (contact) is being built on its own branch.
 
 ## Open questions
 

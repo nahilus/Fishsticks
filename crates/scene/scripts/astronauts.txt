@@ -1,0 +1,10 @@
+scene "Two astronauts and an elastic cord" -chapter 5 -step 1 ms
+about "The cord pulls both equally hard. The lighter astronaut accelerates twice as much."
+
+create ball "Light astronaut" at (-4, 0) m @ Start -v (0, 0.4) m/s @ Start -m 60 kg -r 40 cm
+create ball "Heavy astronaut" at (2, 0) m @ Start -v (0, -0.2) m/s @ Start -m 120 kg -r 50 cm
+spring "Light astronaut" to "Heavy astronaut" -k 40 N/m -rest 1 m
+
+view Start -height 7 m
+observers Start, "Light astronaut", "Heavy astronaut"
+trace "Light astronaut", "Heavy astronaut"

@@ -1,0 +1,15 @@
+scene "One ball dropped, one thrown up" -chapter 3 -step 1 ms
+about "Both balls accelerate downward at the same rate the whole time, even the one on its way up. So one \
+    sees the other move at a steady speed."
+
+create earth
+create ball Dropped at (-1.5, 30) m @ Ground -m 1 kg -r 40 cm
+create ball Thrown at (1.5, 0.5) m @ Ground -v (0, 15) m/s @ Ground -m 1 kg -r 40 cm
+gravity
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+view Ground -centre (0, 15) m -height 38 m
+observers Ground, Dropped, Thrown
+trace Dropped, Thrown
+speed 0.5

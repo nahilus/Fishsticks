@@ -3,7 +3,7 @@
 use crate::app::Fishsticks;
 use crate::panels::observer_name;
 use crate::theme;
-use eframe::egui::{Color32, RichText, Ui};
+use eframe::egui::{self, Color32, RichText, Ui};
 use egui_plot::{Line, PlotPoints, VLine};
 use fs_core::{Id, Observer};
 use fs_session::{Measure, Plot};
@@ -74,6 +74,20 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
             });
         }
     });
+    let mut ask = false;
+    ui.horizontal(|ui| {
+        let field = egui::TextEdit::singleline(&mut app.formula)
+            .hint_text("K(system), or abs(v) @ Ground")
+            .desired_width(ui.available_width() - 60.0);
+        let entered = ui.add(field).lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        ask = ui.button("Plot").clicked() || entered;
+    });
+    if ask && !app.formula.trim().is_empty() {
+        app.formula_wrong = app.command(&format!("plot {}", app.formula)).err().map(|e| e.0);
+    }
+    if let Some(wrong) = &app.formula_wrong {
+        ui.label(RichText::new(wrong).small());
+    }
     ui.separator();
     let h = app.session.world().step_size();
     let now = app.session.step_number() as f64 * h;

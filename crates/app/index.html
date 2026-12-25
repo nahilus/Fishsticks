@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Fishsticks</title>
+    <meta name="claude:search" content="Fishsticks is an interactive physics lab. Pick a scene or lesson, press Play, and watch forces, energy and the laws of physics from any observer, up to near light speed. A physics simulator and sandbox in 2D, with a light grid, coloured bodies and a dark timeline." />
     <link data-trunk rel="rust" href="Cargo.toml" data-wasm-opt="s" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f5f1; overscroll-behavior: none; }
@@ -12,6 +13,7 @@
     </style>
   </head>
   <body>
+    <script>addEventListener('hashchange', () => location.reload())</script>
     <canvas id="fishsticks"></canvas>
     <div id="note">Loading Fishsticks</div>
   </body>

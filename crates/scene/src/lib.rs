@@ -1,6 +1,12 @@
 //! A world with everything around it: how it is shown, what it is about, and
 //! which system and observer it starts with.
 
+pub mod command;
+mod command_build;
+mod command_look;
+mod command_read;
+mod command_source;
+mod command_write;
 mod presets;
 
 pub use presets::{PRESETS, Preset, preset};

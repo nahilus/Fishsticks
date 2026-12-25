@@ -182,7 +182,9 @@ impl World {
             let by = if let End::Body(b) = push.by { Some(id(b)) } else { None };
             let force = push.impulse / self.h;
             let name = self.cause_name(push.cause);
-            match out.iter_mut().find(|f| f.name == name && f.by == by && (f.arm - push.arm).length() < 1e-3)
+            // The same point, though the body turned a little during the step.
+            let near = 1e-3 + 0.02 * push.arm.length();
+            match out.iter_mut().find(|f| f.name == name && f.by == by && (f.arm - push.arm).length() < near)
             {
                 Some(same) => same.force += force,
                 None => out.push(ForceOn { name, by, force, arm: push.arm }),
