@@ -34,4 +34,13 @@ A wave of wave number k has sin(ωh/2) = (vh/Δx) sin(kΔx/2) along a row, so sh
 
     cargo run --release -p fs-compute --example speed
 
-This steps grids of up to 4096² and says whether the desktop target is met. The build machine has no graphics card, so **the target has not been measured yet**. Its processor steps 256² about 4,500 times a second on one core, and runs the 4096² shader in software 13 times a second.
+This steps grids of up to 4096² and says whether the desktop target, 60 steps a second at 4096², is met. **It is met.** On a desktop with an NVIDIA GeForce RTX 4070 (Vulkan), 2026-12-25:
+
+| Grid | Steps a second |
+| --- | --- |
+| 256², processor, one core | 5,889 |
+| 1024² | 23,644 |
+| 2048² | 2,209 |
+| 4096² | 539 |
+
+That is almost 9 steps in each of 60 frames a second. It times the steps alone, without drawing. The browser targets have not been measured.

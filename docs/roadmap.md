@@ -24,7 +24,7 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 Stages 1 to 6. In stage 5 the elastic contact method, which gives Newton's cradle its true answer, is still to come.
 
-Stage 7: OSC-5 and WAV-1 to 7 pass, and seven scenes use them. The speed target still has to be measured on a machine with a graphics card, as [waves.md](engine/waves.md) says.
+Stage 7: OSC-5 and WAV-1 to 7 pass, and seven scenes use them. The desktop speed target is met: 539 steps a second at 4096² on an RTX 4070, as [waves.md](engine/waves.md) says.
 
 Stage 8: gases of molecules, conduction, engines, floating, pipes and flowing liquid, with the THE, KIN and FLU laws, six scenes and six lessons. The gas also runs on the graphics card, tested on a software one; its speed on a real card is not measured, and no scene uses it yet. The round pipe has laws but no scene.
 
