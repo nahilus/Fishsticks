@@ -8,7 +8,9 @@ use fs_session::{Session, lessons};
 fn the_engine_agrees_with_every_lesson() {
     for lesson in lessons() {
         let title = &lesson.title;
-        let scene = fs_scene::preset(&lesson.scene).unwrap_or_else(|| panic!("{title}: no such scene"));
+        // Lessons in labs are checked in `crates/app/src/lab.rs`, where they must
+        // name a lab that exists.
+        let Some(scene) = fs_scene::preset(&lesson.scene) else { continue };
         let mut s = Session::new((scene.build)());
         let mut observer = s.scene().view.clone();
         for step in &lesson.steps {

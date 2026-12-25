@@ -3,12 +3,13 @@
 
 use crate::app::{Fishsticks, Panel};
 use crate::icons::{self, Icon};
+use crate::lab::{Clock, Entry, LABS};
 use crate::{format, make, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
 use fs_bodies::Sight;
 use fs_core::{Anchor, Axes, Id, Observer, Spacetime, System};
 use fs_laws::{Scope, State, Tolerance};
-use fs_scene::PRESETS;
+use fs_scene::{PRESETS, Preset};
 
 /// Laws that hold only as well as the time step allows must be this close.
 pub const ACCURACY: f64 = 1e-3;
@@ -45,10 +46,14 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
     area("camera", Align2::LEFT_TOP).show(ctx, |ui| {
         card().inner_margin(egui::Margin::symmetric(6, 4)).show(ui, |ui| {
             ui.set_max_width(widest);
+            let (title, about) = match &app.lab {
+                Some(b) => (b.title.to_owned(), b.lab().about().to_owned()),
+                None => (app.session.scene().title.clone(), app.session.scene().about.clone()),
+            };
             ui.spacing_mut().item_spacing = [2.0, 2.0].into();
             ui.horizontal(|ui| {
                 let menu = icons::button(ui, Icon::Menu, "Scenes, and saving");
-                let title = RichText::new(&app.session.scene().title).strong();
+                let title = RichText::new(title).strong();
                 ui.add(egui::Label::new(title).truncate());
                 egui::Popup::menu(&menu).show(|ui| scene_menu(app, ui));
             });
@@ -56,32 +61,34 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
                 camera_menu(app, ui);
             });
             ui.horizontal(|ui| {
-                let (undo, redo) = (app.session.can_undo(), app.session.can_redo());
+                let (undo, redo) = (app.clock().can_undo(), app.clock().can_redo());
                 if icons::button_in(ui, Icon::Undo, "Undo (Ctrl Z)", theme::INK, undo).clicked() {
-                    app.session.undo();
-                    app.forget_missing();
+                    app.undo();
                 }
                 if icons::button_in(ui, Icon::Redo, "Redo (Ctrl Shift Z)", theme::INK, redo).clicked() {
-                    app.session.redo();
-                    app.forget_missing();
+                    app.redo();
                 }
-                let show = icons::button(ui, Icon::Arrows, "Arrows, paths and names");
-                egui::Popup::menu(&show)
-                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                    .show(|ui| shown_menu(app, ui));
+                if app.lab.is_none() {
+                    let show = icons::button(ui, Icon::Arrows, "Arrows, paths and names");
+                    egui::Popup::menu(&show)
+                        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                        .show(|ui| shown_menu(app, ui));
+                }
                 // During a lesson this would give the answer away.
-                if app.lesson.is_none() && !app.session.scene().about.is_empty() {
+                if app.lesson.is_none() && !about.is_empty() {
                     let ink = if app.about { theme::GREEN } else { theme::INK };
                     if icons::button_in(ui, Icon::Info, "About this scene", ink, true).clicked() {
                         app.about = !app.about;
                     }
                 }
             });
-            if app.about && app.lesson.is_none() && !app.session.scene().about.is_empty() {
-                let about = RichText::new(&app.session.scene().about).small().color(theme::SOFT_INK);
+            if app.about && app.lesson.is_none() && !about.is_empty() {
+                let about = RichText::new(about).small().color(theme::SOFT_INK);
                 ui.add(egui::Label::new(about).wrap());
             }
-            sight_picker(app, ui);
+            if app.lab.is_none() {
+                sight_picker(app, ui);
+            }
         });
     });
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
@@ -92,6 +99,10 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             (Panel::Energy, "Energy", Icon::Energy, theme::YELLOW),
             (Panel::Plots, "Plots", Icon::Plots, theme::GREEN),
         ] {
+            // Bodies have their own energy account. A lab lists its laws and plots.
+            if app.lab.is_some() && panel == Panel::Energy {
+                continue;
+            }
             let open = app.panel == Some(panel);
             if round_button(ui, name, icon, colour, open).clicked() {
                 app.panel = if open { None } else { Some(panel) };
@@ -118,24 +129,61 @@ fn round_button(ui: &mut Ui, name: &str, icon: Icon, colour: Color32, open: bool
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+enum Pick {
+    Scene(&'static Preset),
+    Lab(&'static Entry),
+}
+
 fn scene_menu(app: &mut Fishsticks, ui: &mut Ui) {
     app.new_menu(ui);
     ui.separator();
     let tallest = (ui.ctx().content_rect().height() - 300.0).max(150.0);
     ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
-        for p in PRESETS {
-            if ui.button(format!("{}  ·  chapter {}", p.title, p.chapter)).clicked() {
+        // In book order.
+        let mut all: Vec<(u32, &str, Pick)> = vec![];
+        all.extend(PRESETS.iter().map(|p| (p.chapter, p.title, Pick::Scene(p))));
+        all.extend(LABS.iter().map(|l| (l.chapter, l.title, Pick::Lab(l))));
+        all.sort_by_key(|x| x.0);
+        for (chapter, title, pick) in all {
+            if ui.button(format!("{title}  ·  chapter {chapter}")).clicked() {
                 app.lesson = None;
-                app.open((p.build)());
+                match pick {
+                    Pick::Scene(p) => app.open((p.build)()),
+                    Pick::Lab(l) => app.open_lab(l),
+                }
                 ui.close();
             }
         }
     });
-    ui.separator();
-    ui.menu_button("Save, open and share", |ui| app.file_menu(ui));
+    // A script can hold bodies only.
+    if app.lab.is_none() {
+        ui.separator();
+        ui.menu_button("Save, open and share", |ui| app.file_menu(ui));
+    }
 }
 
 fn camera_menu(app: &mut Fishsticks, ui: &mut Ui) {
+    if let Some(bench) = &mut app.lab {
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::hover());
+        Icon::Eye.paint(ui.painter(), rect.shrink(6.5), theme::INK, theme::INK);
+        ui.label(RichText::new("Relative to").color(theme::SOFT_INK));
+        let name = RichText::new(bench.lab().observer()).strong();
+        let others = bench.lab().observers();
+        if others.is_empty() {
+            ui.label(name);
+            return;
+        }
+        let name = ui.add(egui::Button::new(name).truncate().fill(theme::PICKED));
+        egui::Popup::menu(&name).show(|ui| {
+            for (i, other) in others.iter().enumerate() {
+                if ui.button(other).clicked() {
+                    bench.lab_mut().look_from(i);
+                    ui.close();
+                }
+            }
+        });
+        return;
+    }
     let open = icons::button(ui, Icon::Eye, "Whose view this is");
     let name = observer_name(app, &app.camera.observer);
     ui.label(RichText::new("Relative to").color(theme::SOFT_INK));
@@ -262,6 +310,12 @@ fn since(app: &Fishsticks) -> String {
 
 fn laws(app: &mut Fishsticks, ui: &mut Ui) {
     ui.heading("Laws");
+    if let Some(bench) = &app.lab {
+        let untested = bench.step_number() == bench.edits().last().copied().unwrap_or(bench.first());
+        let verdicts = bench.lab().laws(ACCURACY);
+        verdict_list(app, ui, verdicts, untested);
+        return;
+    }
     ui.label(RichText::new(since(app)).small().color(theme::SOFT_INK));
     ui.add_space(4.0);
     system_picker(app, ui);
@@ -273,11 +327,26 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
         );
     }
     let untested = app.session.books().steps() == 0;
+    let mut verdicts = app.session.laws(ACCURACY);
+    verdicts.extend(contact_laws(app));
+    verdict_list(app, ui, verdicts, untested);
+    ui.separator();
+    ui.label(RichText::new("Approximations in use").strong());
+    let w = app.session.world();
+    let list = w.approximations();
+    if list.is_empty() {
+        ui.label(RichText::new("None").small());
+    }
+    for a in list {
+        let text = format!("{} instead of {}: off by about {}", a.name, a.replaces, format::number(a.error));
+        ui.label(RichText::new(text).small());
+    }
+}
+
+fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, verdicts: Vec<fs_laws::Verdict>, untested: bool) {
     if untested {
         ui.label(RichText::new("Nothing has happened yet. Press Play to test these.").color(theme::SOFT_INK));
     }
-    let mut verdicts = app.session.laws(ACCURACY);
-    verdicts.extend(contact_laws(app));
     for v in verdicts {
         if untested {
             ui.horizontal(|ui| {
@@ -332,17 +401,6 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
         ui.label(
             RichText::new("Click a law for its equation and conditions.").small().color(theme::SOFT_INK),
         );
-    }
-    ui.separator();
-    ui.label(RichText::new("Approximations in use").strong());
-    let w = app.session.world();
-    let list = w.approximations();
-    if list.is_empty() {
-        ui.label(RichText::new("None").small());
-    }
-    for a in list {
-        let text = format!("{} instead of {}: off by about {}", a.name, a.replaces, format::number(a.error));
-        ui.label(RichText::new(text).small());
     }
 }
 

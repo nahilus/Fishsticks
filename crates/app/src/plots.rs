@@ -1,6 +1,7 @@
 //! Plots of a quantity over the run. See docs/app/measuring.md.
 
 use crate::app::Fishsticks;
+use crate::lab::Clock;
 use crate::panels::observer_name;
 use crate::theme;
 use eframe::egui::{self, Color32, RichText, Ui};
@@ -46,6 +47,9 @@ fn measure(kind: usize, id: Id, by: Observer) -> Measure {
 }
 
 pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
+    if app.lab.is_some() {
+        return readings(app, ui);
+    }
     ui.heading("Plots");
     let by = app.camera.observer.clone();
     let who = observer_name(app, &by);
@@ -128,5 +132,38 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     }
     if !app.session.plots().is_empty() {
         ui.label(RichText::new("Click a plot to go to that moment.").small().color(theme::SOFT_INK));
+    }
+}
+
+/// The numbers a lab follows, over the run.
+fn readings(app: &mut Fishsticks, ui: &mut Ui) {
+    ui.heading("Plots");
+    let Some(bench) = &mut app.lab else { return };
+    let h = bench.step_size();
+    let mut jump = None;
+    for (i, l) in bench.lines().iter().enumerate() {
+        ui.label(RichText::new(l.name).small().strong());
+        let points: PlotPoints = l.points.iter().map(|&(s, v)| [s as f64 * h, v]).collect();
+        let shown = egui_plot::Plot::new(("reading", i))
+            .height(150.0)
+            .y_axis_label(l.unit)
+            .x_axis_label("s")
+            .allow_scroll(false)
+            .allow_drag(false)
+            .show(ui, |plot| {
+                plot.line(Line::new(l.name, points).color(COLOURS[i % COLOURS.len()]).width(2.0));
+                plot.vline(VLine::new("now", bench.time()).color(theme::SOFT_INK).width(1.0));
+                plot.pointer_coordinate()
+            });
+        if shown.response.clicked()
+            && let Some(at) = shown.inner
+        {
+            jump = Some((at.x / h).max(0.0) as u64);
+        }
+        ui.add_space(8.0);
+    }
+    if let Some(step) = jump {
+        bench.play(false);
+        bench.seek(step.min(bench.head()));
     }
 }
