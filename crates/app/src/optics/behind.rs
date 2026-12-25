@@ -346,6 +346,18 @@ impl Lab for Behold {
         "Wall"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let middle = self.flat.size().y / 2.0;
+        let (x, y, words) = match self.behind {
+            Behind::Lens(high) => (LENS, high, "Drag the rim. A smaller lens makes a wider spot."),
+            Behind::Slits(s) if s.count > 1 => {
+                (WALL, s.middle(s.count - 1), "Drag this slit. What do the stripes do?")
+            }
+            Behind::Slits(s) => (WALL, s.width / 2.0, "Drag this edge to make the gap narrower."),
+        };
+        Some((camera.to_screen(v3(x, middle + y, 0.0)), words))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let middle = self.flat.size().y / 2.0;
@@ -459,6 +471,9 @@ impl Lab for Behold {
                 Behind::Slits(s) => {
                     let widest = if s.count > 1 { (0.8 * s.apart / UM).min(4.0) } else { 6.0 };
                     um(ui, Icon::SlitWidth, "Width of each slit", &mut s.width, 0.4, widest);
+                    if ui.ctx().content_rect().width() < 500.0 {
+                        ui.end_row();
+                    }
                     if s.count > 1 {
                         let most = 8.0 / s.count as f64;
                         um(ui, Icon::SlitGap, "From slit to slit", &mut s.apart, 1.0, most);

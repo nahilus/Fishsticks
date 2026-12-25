@@ -46,6 +46,8 @@ pub struct RayLab {
     trace: Rc<Trace>,
     text: &'static str,
     about: About,
+    /// The thing to try first, and what to do with it.
+    first: (usize, &'static str),
     /// Show the angles where a single ray first meets something.
     angles: bool,
     step: u64,
@@ -72,6 +74,7 @@ pub fn refraction() -> Box<dyn Lab> {
         "A laser meets glass. Some light bounces off, and the rest bends as it goes in. Turn the laser \
          by its round knob, or drag it into the glass.",
         About::Surface,
+        (1, "Drag the laser about, or tap it and turn it. How far does the light bend?"),
         vec![glass, lamp(RED, Fans::One, -0.42, 0.33, -40.0)],
     ))
 }
@@ -81,6 +84,7 @@ pub fn fibre() -> Box<dyn Lab> {
     boxed(RayLab::new(
         "Light in a glass rod meets its sides so flatly that none can leave. Turn the laser, or the rod.",
         About::Surface,
+        (1, "Tap the laser and turn it. Can you make light leak out of the sides?"),
         vec![glass, lamp(RED, Fans::One, -0.68, -0.11, 40.0)],
     ))
 }
@@ -90,6 +94,7 @@ pub fn prism() -> Box<dyn Lab> {
     boxed(RayLab::new(
         "White light is a mixture. Glass slows violet more than red, and so bends it more.",
         About::Colours,
+        (0, "Tap the prism and turn it. Where do the colours go?"),
         vec![glass, lamp(Colour::White, Fans::One, -0.62, -0.2, 25.0)],
     ))
 }
@@ -100,6 +105,7 @@ pub fn mirror() -> Box<dyn Lab> {
         "A torch is a bulb in front of a hollow mirror. Drag the bulb until the light leaves in a straight \
          beam.",
         About::Image,
+        (1, "Drag the bulb. Can you make a straight beam?"),
         vec![Thing::new(mirror, 0.45, 0.0), lamp(Colour::One(580e-9), spread(0.42), 0.08, 0.0, 0.0)],
     ))
 }
@@ -111,6 +117,7 @@ pub fn telescope() -> Box<dyn Lab> {
         "Light from a star comes in from the left, all in one direction. The second lens sends it on at a \
          steeper angle, so the star looks further from the middle of the sky.",
         About::Telescope,
+        (2, "Tap the light and turn it a little, as if you look at another star."),
         vec![
             Thing::new(lens(1.62, 0.1), -0.38, 0.0),
             Thing::new(lens(6.5, 0.07), 0.38, 0.0),
@@ -145,13 +152,14 @@ fn centimetres(x: f64) -> String {
 }
 
 impl RayLab {
-    fn new(text: &'static str, about: About, things: Vec<Thing>) -> Self {
+    fn new(text: &'static str, about: About, first: (usize, &'static str), things: Vec<Thing>) -> Self {
         let bench = Bench::new(1.0, things);
         Self {
             trace: Rc::new(bench.trace()),
             bench,
             text,
             about,
+            first,
             angles: about == About::Surface,
             step: 0,
             picked: None,
@@ -444,9 +452,9 @@ impl RayLab {
         }
         let turned = if same_way { 1.0 } else { -1.0 };
         for (x, size, turned, text) in
-            [(-0.3, 1.0, 1.0, "To your eye"), (0.1, times.min(8.0), turned, "Through the telescope")]
+            [(-0.3, 1.0, 1.0, "Your eye"), (0.1, times.min(8.0), turned, "Telescope")]
         {
-            let (at, r) = (p.at(v3(x, -0.29, 0.0)), 9.0 * size as f32);
+            let (at, r) = (p.at(v3(x, -0.29, 0.0)), ((0.012 * p.camera.scale).min(9.0) * size) as f32);
             painter.circle_filled(at, r, Color32::from_rgb(0xE9, 0xE6, 0xD8));
             for (dx, dy, wide) in
                 [(-0.35, -0.4, 0.3), (0.3, -0.15, 0.18), (-0.15, 0.2, 0.14), (0.1, -0.6, 0.12)]
@@ -630,6 +638,11 @@ impl Lab for RayLab {
         "Bench"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let (i, words) = self.first;
+        Some((camera.to_screen(self.bench.things.get(i)?.at), words))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let corner = v3(ROOM[0], ROOM[1], 0.0);
@@ -794,7 +807,7 @@ mod tests {
 
     fn one() -> RayLab {
         let lens = Thing::new(Kind::Lens { bends: [3.0; 2], high: 0.1, glass: GLASSES[0] }, 0.0, 0.0);
-        RayLab::new("", About::Image, vec![lens, lamp(GREEN, spread(0.1), -0.5, 0.0, 0.0)])
+        RayLab::new("", About::Image, (0, ""), vec![lens, lamp(GREEN, spread(0.1), -0.5, 0.0, 0.0)])
     }
 
     #[test]
