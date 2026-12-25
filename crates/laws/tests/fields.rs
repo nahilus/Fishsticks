@@ -1,7 +1,7 @@
 //! Stage 9: ELE-1 to ELE-6 and MAG-1 to MAG-4, on charges, currents and metal.
 //! Maxwell's equations on a grid are tested in light.rs.
 
-use fs_core::math::{PI, TAU, cos, ln, sin};
+use fs_core::math::{PI, TAU, ln, sin};
 use fs_core::{Id, Random, V3, v3};
 use fs_fields::{Battery, Kind, Lab, Loop, Mesh, NewThing, Rule, Sabotage, Shape, quadrature};
 use fs_laws::harness::{close, converges};
@@ -596,7 +596,6 @@ fn stepping_back_from_a_copy_gives_the_same_bits() {
     lab.run(100);
     copy.run(100);
     assert_eq!(lab.digest(), copy.digest());
-    assert!(cos(0.0) == 1.0);
 }
 
 #[test]

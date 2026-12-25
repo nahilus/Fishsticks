@@ -153,7 +153,8 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
     // What a loose magnet and a loose charge do to each other is of the size
     // that this level of theory leaves out, and so are its accounts.
     if !(charged && free.iter().any(winding)) {
-        let near = (accuracy + slow) * b.energy_scale + 1e-12 * (b.kinetic_now + lab.stored_energy().abs());
+        let near = (accuracy + slow) * (b.energy_scale + b.energy_step)
+            + 1e-12 * (b.kinetic_now + lab.stored_energy().abs());
         out.enter("ENE-1", None, b.energy_error(), 0.0, near, "J");
         let crossed = b.battery + b.hand;
         let why = (crossed.abs() > near).then_some("A battery or a hand does work");

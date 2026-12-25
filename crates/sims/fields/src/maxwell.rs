@@ -141,10 +141,10 @@ fn slope(n: [usize; 3], f: &[f64], out: &mut [f64], axis: usize, forward: bool, 
 
 /// out += k curl f
 fn curl(n: [usize; 3], f: &[Vec<f64>; 3], out: &mut [Vec<f64>; 3], forward: bool, k: f64) {
-    for a in 0..3 {
+    for (a, out) in out.iter_mut().enumerate() {
         let (b, c) = ((a + 1) % 3, (a + 2) % 3);
-        slope(n, &f[c], &mut out[a], b, forward, k);
-        slope(n, &f[b], &mut out[a], c, forward, -k);
+        slope(n, &f[c], out, b, forward, k);
+        slope(n, &f[b], out, c, forward, -k);
     }
 }
 

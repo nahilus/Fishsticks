@@ -142,10 +142,13 @@ impl Eye<'_> {
             for &id in &ids {
                 let n = (count as f64 * size(id) / most).round() as usize;
                 for from in self.seeds(id, n, sign) {
-                    let path = self.trace(Line::Electric, from, with, about, limit);
+                    let mut path = self.trace(Line::Electric, from, with, about, limit);
                     let last = *path.last().unwrap();
                     let lost = (last - about).length() >= limit;
                     if with || lost {
+                        if !with {
+                            path.reverse();
+                        }
                         out.push(path);
                     }
                 }

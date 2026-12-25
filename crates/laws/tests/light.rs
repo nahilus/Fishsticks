@@ -7,7 +7,6 @@ use fs_laws::harness::{close, converges};
 use fs_laws::{State, check_light};
 
 const C: f64 = 299_792_458.0;
-const X: V3 = V3::X;
 const Z: V3 = V3::Z;
 
 #[track_caller]
@@ -187,7 +186,6 @@ fn mag_7_the_speed_of_light_comes_out() {
     seconds(&mut g, 0.5 / C);
     close((g.whereabouts(0) - from) / g.time(), 1.0 / (g.nature().mu() * g.nature().epsilon).sqrt(), 5e-3);
     is(&g, "MAG-7", State::Holds);
-    assert!(X.x == 1.0);
 }
 
 #[test]

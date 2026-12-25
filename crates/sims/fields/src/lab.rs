@@ -373,6 +373,19 @@ impl Lab {
         });
     }
 
+    /// Let go of something with this mass, or take hold of it where it is.
+    pub fn set_free(&mut self, id: Id, mass: Option<f64>) {
+        let i = id.0 as usize;
+        let u = self.velocity_of(i);
+        let t = &mut self.things[i];
+        t.mass = mass.unwrap_or(0.0);
+        t.motion = match mass {
+            Some(m) => Motion::Free { p: self.spacetime.momentum(u, m) },
+            None => Motion::Held { u: V3::ZERO, spin: V3::ZERO },
+        };
+        self.edited();
+    }
+
     pub fn set_velocity(&mut self, id: Id, velocity: V3) {
         let spacetime = self.spacetime;
         let t = &mut self.things[id.0 as usize];

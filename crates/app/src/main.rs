@@ -3,8 +3,10 @@
 
 mod app;
 mod camera;
+mod camera3;
 mod canvas;
 mod console;
+mod fields;
 mod files;
 mod format;
 mod handles;

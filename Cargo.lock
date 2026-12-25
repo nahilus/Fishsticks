@@ -1040,6 +1040,7 @@ dependencies = [
  "egui_plot",
  "fs-bodies",
  "fs-core",
+ "fs-fields",
  "fs-laws",
  "fs-render",
  "fs-scene",

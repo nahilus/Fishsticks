@@ -6,6 +6,7 @@ use crate::lab::{Kind, Lab, Motion};
 use crate::mesh::{area, middle};
 use fs_core::{Id, Sum, V3, VecSum};
 use serde::{Deserialize, Serialize};
+use std::f64::consts::PI;
 
 /// Kept as the scene runs, as its starting point measures it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -45,6 +46,10 @@ pub struct Books {
     pub impulse: V3,
     /// Size of the amounts that should cancel.
     pub energy_scale: f64,
+    /// The most that turning in the field from far away can send through the
+    /// circuits in one step. Until more than this has flowed, the size of the
+    /// accounts says little about how close they should be.
+    pub energy_step: f64,
     pub momentum_scale: f64,
     /// All sizes of momentum added up, as they are now.
     pub momentum_now: f64,
@@ -126,6 +131,17 @@ impl Lab {
         sum
     }
 
+    /// Emf²·h / (R + L/h), with the coil at its best angle.
+    fn turning_step(&self) -> f64 {
+        let own = |i: usize| {
+            let Kind::Circuit { radius, turns, ohms, .. } = self.things[i].kind else { return 0.0 };
+            let area = PI * radius * radius;
+            let emf = turns * area * self.uniform.b.length() * self.spin_of(i).length();
+            emf * emf * self.h / (ohms + self.mutual(i, i) / self.h)
+        };
+        (0..self.things.len()).map(own).sum()
+    }
+
     pub fn books(&self, by: Id) -> Books {
         let v = self.velocity_of(by.0 as usize);
         let t = &self.tally;
@@ -145,6 +161,7 @@ impl Lab {
             momentum,
             impulse,
             energy_scale: t.traffic + stored.abs() + flows + v.length() * t.moved,
+            energy_step: self.turning_step(),
             momentum_scale: t.moved,
             momentum_now: self
                 .things

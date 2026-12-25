@@ -235,10 +235,10 @@ pub struct Light {
 }
 
 pub fn antenna() -> Light {
-    let mut grid = Grid::new([44, 36, 44], 0.05, Edge::Fades(8), 0.9);
+    let mut grid = Grid::new([38, 30, 38], 0.06, Edge::Fades(7), 0.9);
     let omega = TAU * grid.nature().c / 0.6;
     let at = grid.size() / 2.0;
-    grid.add_antenna(Antenna { at, axis: Y, width: 0.08, peak: 1e-9, omega });
+    grid.add_antenna(Antenna { at, axis: Y, width: 0.09, peak: 1e-9, omega });
     Light {
         grid,
         about: "Charge swings up and down in the middle. Its field breaks loose and travels off as light.",
@@ -261,8 +261,10 @@ pub fn light_pushes() -> Light {
     }
 }
 
+type Named = (&'static str, fn() -> Setting);
+
 /// Every scene of things, with the name the app gives it.
-pub const SETTINGS: [(&str, fn() -> Setting); 10] = [
+pub const SETTINGS: [Named; 10] = [
     ("charges", charges),
     ("bubble", bubble),
     ("cage", cage),
