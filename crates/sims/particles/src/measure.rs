@@ -174,7 +174,8 @@ impl Gas {
         use fs_core::math::ln;
         let kinds = self.masses.len();
         let mut count = vec![0u32; parts * rows * kinds];
-        let index = |x: i64, size: i64, n: usize| ((x.max(0) as i128 * n as i128 / size as i128) as usize).min(n - 1);
+        let index =
+            |x: i64, size: i64, n: usize| ((x.max(0) as i128 * n as i128 / size as i128) as usize).min(n - 1);
         for i in 0..self.len() {
             let c = index(self.r[i][0], self.size[0], parts) * rows + index(self.r[i][1], self.size[1], rows);
             count[c * kinds + self.kind(i)] += 1;

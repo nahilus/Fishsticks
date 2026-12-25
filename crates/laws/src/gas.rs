@@ -48,7 +48,8 @@ pub fn check_gas(watch: &Watch, gas: &Gas, by: V3, accuracy: f64) -> Vec<Verdict
     say("THE-1", Scope::Applies, vec![now - before - heat - work_seen], vec![0.0], accuracy * scale, "J");
 
     // ---- entropy
-    let gained = gas.disorder(PARTS, ROWS) - watch.disorder - (gas.heat_over_temperature() - watch.heat_over_t) / k;
+    let gained =
+        gas.disorder(PARTS, ROWS) - watch.disorder - (gas.heat_over_temperature() - watch.heat_over_t) / k;
     let cells = (PARTS * ROWS) as f64;
     // Near its highest value, entropy scatters by about half a unit of k_B for
     // each independent number that describes the state.
@@ -115,11 +116,19 @@ pub fn check_gas(watch: &Watch, gas: &Gas, by: V3, accuracy: f64) -> Vec<Verdict
         let (found, error): (Vec<f64>, Vec<f64>) =
             watch.unequal[1..].iter().map(|m| (m.get(), m.error())).unzip();
         let error = error.iter().map(|e| e * e).sum::<f64>().sqrt();
-        say("KIN-2", Scope::Applies, found, vec![0.0; watch.unequal.len() - 1], SURE * error + accuracy * t, "K");
+        say(
+            "KIN-2",
+            Scope::Applies,
+            found,
+            vec![0.0; watch.unequal.len() - 1],
+            SURE * error + accuracy * t,
+            "K",
+        );
     }
     let (found, errors): (Vec<f64>, Vec<f64>) = watch.spread().into_iter().unzip();
     if errors.iter().all(|e| e.is_finite()) && gas.partner(0).is_none() {
-        let expected = (0..BINS).map(|b| gas.share_between(Watch::edges(b).0, Watch::edges(b).1, walls.is_empty()));
+        let expected =
+            (0..BINS).map(|b| gas.share_between(Watch::edges(b).0, Watch::edges(b).1, walls.is_empty()));
         let off: Vec<f64> = found.iter().zip(expected).map(|(f, e)| f - e).collect();
         let error = errors.iter().map(|e| e * e).sum::<f64>().sqrt();
         say("KIN-3", Scope::Applies, off, vec![0.0; BINS], SURE * error + accuracy, "");

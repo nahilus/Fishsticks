@@ -124,8 +124,7 @@ fn light_and_heavy_molecules_come_to_share_energy_alike() {
 
 #[test]
 fn spinning_and_shaking_molecules_hold_half_kt_for_each_way() {
-    let mut gas =
-        Setup::of([40.0 * NM, 25.0 * NM, 0.0], vec![Kind::new(ARGON, 150).pairs()], T).build();
+    let mut gas = Setup::of([40.0 * NM, 25.0 * NM, 0.0], vec![Kind::new(ARGON, 150).pairs()], T).build();
     gas.warm_all(Some(T));
     gas.run(60_000);
     let (mut along, mut spin, mut shake) = (Mean::default(), Mean::default(), Mean::default());

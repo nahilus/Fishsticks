@@ -49,7 +49,10 @@ impl Mean {
             ((squares / n - mean * mean).max(0.0) / (n - 1.0)).sqrt()
         };
         let known = self.levels.iter().filter(|l| l.0 >= ENOUGH);
-        known.map(of).fold(None, |most: Option<f64>, e| Some(most.map_or(e, |m| m.max(e)))).unwrap_or(f64::INFINITY)
+        known
+            .map(of)
+            .fold(None, |most: Option<f64>, e| Some(most.map_or(e, |m| m.max(e))))
+            .unwrap_or(f64::INFINITY)
     }
 }
 
@@ -193,9 +196,8 @@ impl Watch {
         if time > 0.0 {
             let room = gas.room(t);
             // The mean over all walls of force × distance to the opposite wall.
-            let each = |w: usize| {
-                (gas.impulse(w) - self.walls[w]) / time * gas.free_side(w / 2, t) / (2.0 * d)
-            };
+            let each =
+                |w: usize| (gas.impulse(w) - self.walls[w]) / time * gas.free_side(w / 2, t) / (2.0 * d);
             let pushed: f64 = (0..2 * gas.dims).map(each).sum();
             self.pressure.add(pushed / room);
             self.excess.add(pushed - n * kt);

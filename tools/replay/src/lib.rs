@@ -3,8 +3,11 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_fluids::{Flow, Pump};
+use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
+use fs_particles::{ARGON, Kind, Setup};
 
-pub const SCENES: u32 = 6;
+pub const SCENES: u32 = 10;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -13,6 +16,13 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
+    match scene {
+        6 => return gas(),
+        7 => return flow(),
+        8 => return plate(),
+        9 => return engine(),
+        _ => {}
+    }
     let mut w = match scene {
         0 => springs(Spacetime::Galilean),
         1 => orbits(),
@@ -23,6 +33,46 @@ pub extern "C" fn digest(scene: u32) -> u64 {
     };
     w.run(if scene < 3 { 20_000 } else { 3_000 });
     w.digest()
+}
+
+fn mix(values: impl IntoIterator<Item = f64>) -> u64 {
+    let eat = |d: u64, x: f64| (d ^ x.to_bits()).wrapping_mul(0x0100_0000_01b3).rotate_left(23);
+    values.into_iter().fold(0xcbf2_9ce4_8422_2325, eat)
+}
+
+/// Molecules, a piston, a warm wall, and enough of them to use threads.
+fn gas() -> u64 {
+    let kinds = vec![Kind::new(ARGON, 5000), Kind::new(ARGON / 4.0, 800).pairs()];
+    let mut gas = Setup::of([160e-9, 100e-9, 0.0], kinds, 300.0).build();
+    gas.warm(0, Some(500.0));
+    gas.move_piston(140e-9, 200.0);
+    gas.run(300);
+    gas.digest()
+}
+
+fn flow() -> u64 {
+    let mut flow = Flow::new([60, 24], 1e-3, 900.0, 0.02, 1e-3);
+    flow.set_pump(Some(Pump { from: 0, to: 8, rise: 4.0 }));
+    flow.set_solids(|x, y| u8::from((x - 0.03) * (x - 0.03) + (y - 0.01) * (y - 0.01) < 2e-5) * 2);
+    flow.run(3000);
+    flow.digest()
+}
+
+fn plate() -> u64 {
+    let mut p = Plate::new([20, 12], 2e-3, 0.005, SOLIDS[2], 293.0, 0.2);
+    (0..12).for_each(|y| p.set_material(9, y, SOLIDS[3]));
+    p.set_edge(0, Edge::Held(373.0));
+    p.pins_mut().push(Pin { cell: [15, 5], temperature: 273.0 });
+    p.run(100);
+    mix((0..20).map(|x| p.temperature(x, 4)).chain([p.heat().1]))
+}
+
+fn engine() -> u64 {
+    let cycle =
+        Cycle { engine: Engine::Carnot, hot: 600.0, cold: 300.0, least: 1e-3, ratio: 3.0, period: 5.0 };
+    let mut c = Cylinder::new(8.314, 20.0, cycle, 1e-3);
+    c.run(20_000);
+    mix([c.temperature(), c.work(), c.heat()[0], c.made()])
 }
 
 fn springs(spacetime: Spacetime) -> World {

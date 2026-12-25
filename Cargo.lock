@@ -1128,6 +1128,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-compute"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "pollster 0.4.0",
+ "wgpu",
+]
+
+[[package]]
 name = "fs-core"
 version = "0.1.0"
 dependencies = [
@@ -1144,11 +1153,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-fluids"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+]
+
+[[package]]
+name = "fs-heat"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+]
+
+[[package]]
 name = "fs-laws"
 version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fluids",
+ "fs-heat",
  "fs-particles",
 ]
 
@@ -2590,6 +2615,9 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fluids",
+ "fs-heat",
+ "fs-particles",
 ]
 
 [[package]]
