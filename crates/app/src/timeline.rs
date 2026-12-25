@@ -4,6 +4,7 @@
 
 use crate::app::Fishsticks;
 use crate::icons::{self, Icon};
+use crate::lab::Clock;
 use crate::{format, theme};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, RichText, Sense, Stroke, Ui, Vec2};
 
@@ -24,62 +25,61 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         let usual = std::mem::replace(&mut ui.spacing_mut().interact_size.y, 40.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().interact_size.y = usual;
-            controls(app, ui);
-            bar(app, ui);
+            controls(app.clock(), ui);
+            bar(app.clock(), ui);
         });
     });
 }
 
-fn controls(app: &mut Fishsticks, ui: &mut Ui) {
+fn controls(s: &mut dyn Clock, ui: &mut Ui) {
     let ink = Color32::from_rgb(0xE8, 0xEE, 0xEA);
     ui.spacing_mut().item_spacing.x = 3.0;
-    let s = &mut app.session;
     if icons::button_in(ui, Icon::Restart, "Back to the start", ink, s.step_number() > s.first()).clicked() {
-        s.playing = false;
+        s.play(false);
         s.seek(s.first());
     }
     if icons::button_in(ui, Icon::Back, "One step back (left arrow)", ink, true).clicked() {
-        s.playing = false;
-        s.step_back();
+        s.play(false);
+        s.seek(s.step_number().saturating_sub(1));
     }
-    let (icon, hint) = if s.playing { (Icon::Pause, "Pause (Space)") } else { (Icon::Play, "Play (Space)") };
+    let (icon, hint) =
+        if s.playing() { (Icon::Pause, "Pause (Space)") } else { (Icon::Play, "Play (Space)") };
     let (rect, play) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::click());
     play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     ui.painter().circle_filled(rect.center(), if play.hovered() { 20.0 } else { 19.0 }, theme::GREEN);
     icon.paint(ui.painter(), rect.shrink(9.0), Color32::WHITE, Color32::WHITE);
     if play.on_hover_text(hint).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-        s.playing = !s.playing;
+        s.play(!s.playing());
     }
     if icons::button_in(ui, Icon::Forward, "One step forward (right arrow)", ink, true).clicked() {
-        s.playing = false;
+        s.play(false);
         s.step();
     }
     let name = |speed: f64| format!("{}×", format::number(speed));
-    let speed = egui::Button::new(RichText::new(name(s.speed)).size(12.5).color(ink))
+    let speed = egui::Button::new(RichText::new(name(s.speed())).size(12.5).color(ink))
         .fill(Color32::from_rgb(0x38, 0x45, 0x40))
         .min_size(Vec2::new(38.0, 26.0));
     let speed = ui.add(speed).on_hover_text("Speed, compared with real time");
-    let usual = s.scene().speed;
+    let usual = s.usual_speed();
     egui::Popup::menu(&speed).show(|ui| {
         ui.visuals_mut().override_text_color = Some(theme::INK);
         for by in [0.1, 0.25, 0.5, 1.0, 2.0, 4.0] {
-            if ui.selectable_label(s.speed == usual * by, name(usual * by)).clicked() {
-                s.speed = usual * by;
+            if ui.selectable_label(s.speed() == usual * by, name(usual * by)).clicked() {
+                s.set_speed(usual * by);
             }
         }
     });
     ui.add_space(6.0);
 }
 
-fn bar(app: &mut Fishsticks, ui: &mut Ui) {
+fn bar(s: &mut dyn Clock, ui: &mut Ui) {
     let (rect, response) =
         ui.allocate_exact_size(Vec2::new(ui.available_width(), 40.0), Sense::click_and_drag());
     let paint = ui.painter_at(rect);
-    let s = &mut app.session;
-    let h = s.world().step_size();
+    let h = s.step_size();
     let now = s.step_number() as f64;
     // Two seconds of play take up half of each side.
-    let near = 2.0 * s.speed / h;
+    let near = 2.0 * s.speed() / h;
     let half = f64::from(rect.width()) / 2.0 - 6.0;
     let middle = rect.center();
     let line = rect.top() + 21.0;
@@ -120,7 +120,7 @@ fn bar(app: &mut Fishsticks, ui: &mut Ui) {
         paint.circle_filled(Pos2::new(x(e as f64), line), 4.0, theme::YELLOW);
     }
     paint.circle_filled(Pos2::new(middle.x, line), 6.0, Color32::WHITE);
-    let clock = format::time(s.world().clock(s.books().observer()));
+    let clock = format::time(s.time());
     paint.text(
         Pos2::new(middle.x, rect.top() + 7.0),
         Align2::CENTER_CENTER,
@@ -128,14 +128,14 @@ fn bar(app: &mut Fishsticks, ui: &mut Ui) {
         FontId::proportional(13.0),
         Color32::WHITE,
     );
-    if s.behind {
+    if s.behind() {
         let at = Pos2::new(rect.right() - 4.0, rect.bottom() - 5.0);
         let faint = Color32::from_rgb(0x93, 0xA3, 0x9B);
         paint.text(at, Align2::RIGHT_CENTER, "running late", small, faint);
     }
 
     if response.drag_started() || response.clicked() {
-        s.playing = false;
+        s.play(false);
     }
     let longest = 4000.0;
     if response.clicked()

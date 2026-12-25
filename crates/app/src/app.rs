@@ -5,6 +5,7 @@ use crate::canvas::{ArrowScale, Label, draw};
 use crate::console::{Arrow, CommandLine};
 use crate::files::{self, Files};
 use crate::handles::{self, Gesture, Kind};
+use crate::lab::Bench;
 use crate::learn::Running;
 use crate::make::{Grip, Join, Tool, covers, rubber};
 use crate::sight::Eye;
@@ -45,6 +46,12 @@ pub enum Panel {
 
 pub struct Fishsticks {
     pub session: Session,
+    /// A simulation of another kind, shown instead of the session's world.
+    pub lab: Option<Bench>,
+    /// The pointer holds something in the lab.
+    pub holding: bool,
+    /// Which of the lab's slots is on its way to the scene.
+    pub lab_drag: Option<usize>,
     pub camera: Camera,
     pub shown: Shown,
     pub selected: Vec<Id>,
@@ -97,6 +104,9 @@ impl Fishsticks {
         let first = scene.and_then(preset).or(preset("truck")).unwrap_or(&PRESETS[0]);
         let mut app = Self {
             session: Session::new((first.build)()),
+            lab: None,
+            holding: false,
+            lab_drag: None,
             camera: Camera {
                 observer: fs_bodies::World::START.into(),
                 sight: Default::default(),
@@ -142,7 +152,9 @@ impl Fishsticks {
             last_frame: None,
         };
         app.open((first.build)());
-        if let Some(name) = scene.filter(|s| preset(s).is_none() && !s.is_empty()) {
+        if let Some(entry) = scene.and_then(crate::lab::find) {
+            app.open_lab(entry);
+        } else if let Some(name) = scene.filter(|s| preset(s).is_none() && !s.is_empty()) {
             app.open_named(name);
         }
         app
@@ -187,6 +199,7 @@ impl Fishsticks {
     }
 
     pub fn open(&mut self, scene: Scene) {
+        self.lab = None;
         self.camera.observer = scene.view.clone();
         self.frame(scene.centre, scene.height);
         self.selected.clear();
@@ -246,38 +259,41 @@ impl Fishsticks {
         if ctx.egui_wants_keyboard_input() {
             return;
         }
-        crate::hotbar::keys(self, ctx);
+        if self.lab.is_none() {
+            crate::hotbar::keys(self, ctx);
+        }
         let pressed = |k| ctx.input(|i| i.key_pressed(k));
         let shift = ctx.input(|i| i.modifiers.shift);
         // These carry their own modifiers, which may be up again by now.
         let chord = |with, key| ctx.input_mut(|i| i.consume_key(with, key));
         let command = egui::Modifiers::COMMAND;
         if pressed(Key::Space) {
-            self.session.playing = !self.session.playing;
+            let on = !self.clock().playing();
+            self.clock().play(on);
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Slash)) {
+        if self.lab.is_none() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Slash)) {
             // The key that opens the line should not be typed into it.
             ctx.input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(t) if t == "/")));
             self.line.show();
         }
         let jump = if shift { 100 } else { 1 };
         if pressed(Key::ArrowRight) {
-            self.session.playing = false;
-            self.session.seek(self.session.step_number() + jump);
+            let to = self.clock().step_number() + jump;
+            self.clock().play(false);
+            self.clock().seek(to);
         }
         if pressed(Key::ArrowLeft) {
-            self.session.playing = false;
-            self.session.seek(self.session.step_number().saturating_sub(jump));
+            let to = self.clock().step_number().saturating_sub(jump);
+            self.clock().play(false);
+            self.clock().seek(to);
         }
         if chord(command | egui::Modifiers::SHIFT, Key::Z) || chord(command, Key::Y) {
-            self.session.redo();
-            self.forget_missing();
+            self.redo();
         }
         if chord(command, Key::Z) {
-            self.session.undo();
-            self.forget_missing();
+            self.undo();
         }
-        if chord(command, Key::D) {
+        if self.lab.is_none() && chord(command, Key::D) {
             self.duplicate();
         }
         if pressed(Key::Delete) || pressed(Key::Backspace) {
@@ -289,22 +305,49 @@ impl Fishsticks {
         }
     }
 
+    pub fn undo(&mut self) {
+        self.clock().undo();
+        self.forget_missing();
+    }
+
+    pub fn redo(&mut self) {
+        self.clock().redo();
+        self.forget_missing();
+    }
+
     /// After undo or redo, let go of anything that is not there any more.
     pub fn forget_missing(&mut self) {
+        if self.lab.is_some() {
+            return;
+        }
         let world = self.session.world();
         self.selected.retain(|&id| world.is_body(id));
         self.arrows.retain(|a| world.is_body(a.on));
         self.camera.observer = self.session.books().observer().clone();
     }
 
-    fn canvas(&mut self, ui: &mut egui::Ui) -> Rect {
-        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+    /// Take in the size of the view, and fit a scene that was just opened.
+    pub fn fit_view(&mut self, rect: Rect) {
         self.camera.size = [f64::from(rect.width()).max(1.0), f64::from(rect.height()).max(1.0)];
         if let Some((centre, height)) = self.fit.take() {
             let (high, off) = self.free();
             self.camera.scale = (high / height).min(self.camera.size[0] / (height * WIDE));
             self.camera.centre = centre + V3::Y * (off / self.camera.scale);
         }
+    }
+
+    /// Zoom about the pointer.
+    pub fn wheel(&mut self, ui: &egui::Ui, at: [f64; 2]) {
+        let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
+        let factor = f64::from(pinch) * fs_core::math::exp(f64::from(scroll) * 0.004);
+        if factor != 1.0 {
+            self.camera.zoom(factor, at);
+        }
+    }
+
+    fn canvas(&mut self, ui: &mut egui::Ui) {
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+        self.fit_view(rect);
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let picture =
             draw(&self.session, &self.camera, &mut self.shown, &mut self.arrows, &self.selected, ppp);
@@ -323,7 +366,6 @@ impl Fishsticks {
         {
             crate::hotbar::ghost(self, &painter, shape, p);
         }
-        rect
     }
 
     /// The topmost body at a point on screen.
@@ -342,11 +384,7 @@ impl Fishsticks {
         let local = |p: Pos2| [f64::from(p.x - rect.left()), f64::from(p.y - rect.top())];
         if let Some(p) = response.hover_pos() {
             self.pointer = Some(self.camera.world_at(local(p)));
-            let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
-            let factor = f64::from(pinch) * fs_core::math::exp(f64::from(scroll) * 0.004);
-            if factor != 1.0 {
-                self.camera.zoom(factor, local(p));
-            }
+            self.wheel(ui, local(p));
             if self.gesture.is_none() && self.tool == Tool::Select {
                 if let Some(kind) = self.handle_at(local(p)) {
                     ui.set_cursor_icon(handles::cursor(kind));
@@ -444,14 +482,21 @@ impl eframe::App for Fishsticks {
             Some(Err(e)) => self.notice = Some(e),
             None => {}
         }
-        self.session.advance(passed, || now.elapsed() > Duration::from_millis(9));
+        let enough = || now.elapsed() > Duration::from_millis(9);
+        match &mut self.lab {
+            Some(bench) => bench.advance(passed, enough),
+            None => self.session.advance(passed, enough),
+        }
         timeline::show(self, ui);
         panels::show(self, ui);
-        let canvas =
-            egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.canvas(ui)).inner;
-        panels::floating(self, &ctx, canvas);
-        crate::hotbar::show(self, &ctx, canvas);
-        if self.session.playing {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(ui, |ui| if self.lab.is_some() { self.show_lab(ui) } else { self.canvas(ui) });
+        panels::floating(self, &ctx, self.canvas);
+        if self.lab.is_none() {
+            crate::hotbar::show(self, &ctx, self.canvas);
+        }
+        if self.clock().playing() {
             ctx.request_repaint();
         } else {
             self.last_frame = None;

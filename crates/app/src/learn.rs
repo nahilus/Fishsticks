@@ -45,6 +45,8 @@ fn list(app: &mut Fishsticks, ui: &mut Ui) {
 fn start(app: &mut Fishsticks, lesson: Lesson) {
     if let Some(p) = fs_scene::preset(&lesson.scene) {
         app.open((p.build)());
+    } else if let Some(l) = crate::lab::find(&lesson.scene) {
+        app.open_lab(l);
     }
     app.lesson = Some(Running { lesson, step: 0, chosen: None });
     enter(app);
@@ -54,6 +56,13 @@ fn start(app: &mut Fishsticks, lesson: Lesson) {
 fn enter(app: &mut Fishsticks) {
     let Some(run) = &app.lesson else { return };
     let step = run.lesson.steps[run.step].clone();
+    if let Some(bench) = &mut app.lab {
+        bench.lab_mut().stage(&step);
+        if step.ask.is_none() {
+            run_on(app);
+        }
+        return;
+    }
     let world = app.session.world();
     let ids: Vec<Id> = step.system.iter().filter_map(|n| world.find(n)).collect();
     let view = step.view.as_ref().and_then(|n| world.find(n));
@@ -77,16 +86,16 @@ fn enter(app: &mut Fishsticks) {
 /// Play to the moment the step is about.
 fn run_on(app: &mut Fishsticks) {
     if let Some(to) = target(app)
-        && app.session.step_number() < to
+        && app.clock().step_number() < to
     {
-        app.session.play_until(to);
+        app.clock().play_until(to);
     }
 }
 
-fn target(app: &Fishsticks) -> Option<u64> {
+fn target(app: &mut Fishsticks) -> Option<u64> {
     let run = app.lesson.as_ref()?;
     let until = run.lesson.steps[run.step].until?;
-    Some((until / app.session.world().step_size()).round() as u64)
+    Some((until / app.clock().step_size()).round() as u64)
 }
 
 fn play(app: &mut Fishsticks, ui: &mut Ui) {
@@ -122,11 +131,11 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
             }
         }
     }
-    let there = target(app).is_none_or(|to| app.session.step_number() >= to);
+    let there = target(app).is_none_or(|to| app.clock().step_number() >= to);
     if chosen.is_some() && !there {
         ui.add_space(8.0);
         ui.label("Watch what happens.");
-        if !app.session.playing && ui.button("Continue").clicked() {
+        if !app.clock().playing() && ui.button("Continue").clicked() {
             run_on(app);
         }
     }
@@ -139,7 +148,7 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
     if (step.ask.is_none() || chosen.is_some())
         && there
         && let Some(id) = &step.law
-        && let Some(v) = app.session.laws(ACCURACY).into_iter().find(|v| v.law.id == id)
+        && let Some(v) = app.laws(ACCURACY).into_iter().find(|v| v.law.id == id)
     {
         ui.add_space(8.0);
         let found = match v.state() {

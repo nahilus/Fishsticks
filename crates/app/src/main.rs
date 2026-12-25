@@ -10,6 +10,7 @@ mod format;
 mod handles;
 mod hotbar;
 mod icons;
+mod lab;
 mod learn;
 mod make;
 mod panels;
