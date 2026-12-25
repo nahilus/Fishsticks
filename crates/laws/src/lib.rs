@@ -4,11 +4,13 @@
 mod books;
 mod catalogue;
 mod contact;
+mod gas;
 pub mod harness;
 
 pub use books::check;
 pub use catalogue::{CATALOGUE, Law, Tolerance, law};
 pub use contact::check_contact;
+pub use gas::{DILUTE, check_gas};
 
 /// Where a law stands for one system, observer and interval.
 #[derive(Clone, Debug, PartialEq)]

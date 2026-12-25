@@ -36,7 +36,7 @@ const fn entry(
     Law { id, name, equation, holds_when, section, kind }
 }
 
-use Tolerance::{Converging, Rounding};
+use Tolerance::{Converging, Limiting, Rounding, Statistical};
 
 pub static CATALOGUE: &[Law] = &[
     entry("MOT-1", "Inertia", "p is constant", "No net force, inertial observer", "5.2", Rounding),
@@ -127,6 +127,50 @@ pub static CATALOGUE: &[Law] = &[
         "u = 0",
         "Supported, and within the friction limit",
         "12.3",
+        Converging,
+    ),
+    entry("THE-1", "First law", "ΔE_int = Q + W", "Always, for a gas at rest as a whole", "19.5", Converging),
+    entry(
+        "THE-2",
+        "Second law",
+        "ΔS_total ≥ 0",
+        "Large isolated systems, on average",
+        "21.7",
+        Statistical,
+    ),
+    entry("THE-3", "Engine limit", "e ≤ 1 − T_c/T_h", "Any engine between two temperatures", "21.4", Limiting),
+    entry("THE-4", "Conduction", "P = kA ΔT/L", "Temperatures have stopped changing", "19.6", Converging),
+    entry("THE-5", "Entropy change", "ΔS = ∫dQ_r/T", "Along a reversible path", "21.6", Converging),
+    entry("KIN-1", "Ideal gas", "PV = Nk_BT", "Dilute, in equilibrium", "18.5", Statistical),
+    entry(
+        "KIN-2",
+        "Meaning of temperature",
+        "K_avg = (d/2) k_BT",
+        "Equilibrium, in the gas's own rest frame",
+        "20.1",
+        Statistical,
+    ),
+    entry("KIN-3", "Spread of speeds", "Maxwell–Boltzmann", "Equilibrium", "20.5", Statistical),
+    entry("KIN-4", "Heat capacity", "C_V = (d/2) Nk_B", "Molecules of one atom", "20.2", Statistical),
+    entry("KIN-5", "Adiabatic change", "TV^(γ−1) is constant", "No heat, slow change", "20.4", Statistical),
+    entry("FLU-1", "Pressure and depth", "P = P₀ + ρgh", "At rest, constant density", "14.2", Converging),
+    entry("FLU-2", "Buoyancy", "B = ρ_fluid V_disp g", "At rest", "14.4", Converging),
+    entry("FLU-3", "Mass flow", "A₁v₁ = A₂v₂", "Steady and incompressible", "14.5", Converging),
+    entry(
+        "FLU-4",
+        "Bernoulli",
+        "P + ½ρv² + ρgy is constant",
+        "Steady, incompressible, no viscosity",
+        "14.6",
+        Converging,
+    ),
+    entry("FLU-5", "Pipe flow", "I_V = πr⁴ΔP/(8ηL)", "Smooth, slow flow in a round pipe", "14.7", Limiting),
+    entry(
+        "FLU-6",
+        "Fluid momentum",
+        "F = rate of change of the flow's momentum",
+        "Steady flow",
+        "9.3",
         Converging,
     ),
 ];

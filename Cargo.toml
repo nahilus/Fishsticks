@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sims/bodies", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/expr", "tools/replay"]
+members = ["crates/core", "crates/sims/bodies", "crates/sims/particles", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/expr", "tools/replay"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,7 @@ fs-core = { path = "crates/core" }
 fs-bodies = { path = "crates/sims/bodies" }
 fs-expr = { path = "crates/expr" }
 fs-laws = { path = "crates/laws" }
+fs-particles = { path = "crates/sims/particles" }
 fs-render = { path = "crates/render" }
 fs-scene = { path = "crates/scene" }
 fs-session = { path = "crates/session" }
@@ -35,6 +36,9 @@ disallowed_methods = "deny"
 # Physics needs optimised arithmetic even while developing.
 [profile.dev]
 opt-level = 1
+# Molecules collide millions of times in one test.
+[profile.dev.package.fs-particles]
+opt-level = 3
 [profile.dev.package."*"]
 opt-level = 2
 [profile.release]
