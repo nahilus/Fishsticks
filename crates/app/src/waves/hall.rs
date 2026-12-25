@@ -484,7 +484,7 @@ fn arrow(painter: &Painter, middle: Pos2, tip: Pos2, speed: f64) {
     }
     let way = (tip - middle).normalized();
     painter.arrow(middle + way * 13.0, tip - middle - way * 13.0, Stroke::new(3.0, ink));
-    tag(painter, tip + Vec2::new(0.0, -14.0), &format!("{speed:.0} m/s"));
+    tag(painter, tip + Vec2::new(0.0, -22.0), &format!("{speed:.0} m/s"));
 }
 
 /// Words that stay readable on top of the sound.

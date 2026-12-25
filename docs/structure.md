@@ -5,6 +5,7 @@
                     repeatable random numbers
       sims/
         bodies/     bodies, forces, joints, impacts, books, worldlines (2D)
+        waves/      driven masses, strings, air columns, sound in a room
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas

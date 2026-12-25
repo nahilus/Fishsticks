@@ -48,6 +48,10 @@ pub enum Icon {
     FreeEnd,
     OpenEnd,
     HandEnd,
+    HeldRight,
+    FreeRight,
+    OpenRight,
+    HandRight,
     Join,
 }
 
@@ -114,6 +118,10 @@ impl Icon {
             Self::FreeEnd => "M 6 2 6 22 M 9.5 12 22 12 O 6 12 3.4",
             Self::OpenEnd => "M 22 12 3 12 M 8 7 3 12 8 17",
             Self::HandEnd => "M 6 3 6 21 M 3 6 6 3 9 6 M 3 18 6 21 9 18 M 9 12 22 12 D 6 12 2.6",
+            Self::HeldRight => "M 17 3 22 3 22 21 17 21 F M 17 12 2 12",
+            Self::FreeRight => "M 18 2 18 22 M 14.5 12 2 12 O 18 12 3.4",
+            Self::OpenRight => "M 2 12 21 12 M 16 7 21 12 16 17",
+            Self::HandRight => "M 18 3 18 21 M 15 6 18 3 21 6 M 15 18 18 21 21 18 M 15 12 2 12 D 18 12 2.6",
             Self::Join => "M 2 12 12 12 M 12 9.5 22 9.5 22 14.5 12 14.5 F",
         }
     }
@@ -231,6 +239,10 @@ mod tests {
             Icon::FreeEnd,
             Icon::OpenEnd,
             Icon::HandEnd,
+            Icon::HeldRight,
+            Icon::FreeRight,
+            Icon::OpenRight,
+            Icon::HandRight,
             Icon::Join,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);

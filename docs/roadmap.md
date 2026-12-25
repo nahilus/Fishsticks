@@ -24,6 +24,8 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 Stages 1 to 6. In stage 5 the elastic contact method, which gives Newton's cradle its true answer, is still to come.
 
+Stage 7: OSC-5 and WAV-1 to 7 pass, and seven scenes use them. The speed target still has to be measured on a machine with a graphics card, as [waves.md](engine/waves.md) says.
+
 ## Open questions
 
 - Does the interface use egui? Assumed yes, not confirmed.

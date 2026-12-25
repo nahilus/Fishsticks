@@ -143,16 +143,13 @@ impl Strung {
     }
 
     fn end_icon(&self, side: usize) -> (Icon, &'static str) {
-        match (self.line.both_ends()[side], self.is_pipe()) {
-            (End::Fixed, false) => (Icon::HeldEnd, "Held still"),
-            (End::Free, false) => (Icon::FreeEnd, "A ring on a smooth pole"),
-            (End::Moved(_), false) => (Icon::HandEnd, "Shaken by hand"),
-            (End::Open, false) => (Icon::OpenEnd, "Goes on for ever"),
-            (End::Fixed, true) => (Icon::HeldEnd, "Closed"),
-            (End::Free, true) => (Icon::FreeEnd, "Open to the room"),
-            (End::Moved(_), true) => (Icon::HandEnd, "A loudspeaker"),
-            (End::Open, true) => (Icon::OpenEnd, "Goes on for ever"),
-        }
+        let (icons, string, pipe) = match self.line.both_ends()[side] {
+            End::Fixed => ([Icon::HeldEnd, Icon::HeldRight], "held still", "closed"),
+            End::Free => ([Icon::FreeEnd, Icon::FreeRight], "a ring on a smooth pole", "open to the room"),
+            End::Moved(_) => ([Icon::HandEnd, Icon::HandRight], "shaken by hand", "a loudspeaker"),
+            End::Open => ([Icon::OpenEnd, Icon::OpenRight], "goes on for ever", "goes on for ever"),
+        };
+        (icons[side], if self.is_pipe() { pipe } else { string })
     }
 
     /// Pull one place aside and hold it there, until everything is at rest.
@@ -230,12 +227,7 @@ impl Lab for Strung {
         ui.horizontal_wrapped(|ui| {
             for (side, name) in [(0, "Left"), (1, "Right")] {
                 let (icon, what) = self.end_icon(side);
-                if toggle(
-                    ui,
-                    icon,
-                    &format!("{name} end: {}. Click to change it", what.to_lowercase()),
-                    false,
-                ) {
+                if toggle(ui, icon, &format!("{name} end: {}. Click to change it", what), false) {
                     self.turn_end(side);
                     edit = Edit::New;
                 }

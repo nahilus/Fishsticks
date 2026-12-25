@@ -16,7 +16,7 @@ use fs_waves::Driven;
 const COUNT: usize = 17;
 const APART: f64 = 0.3;
 const MASS: f64 = 1.0;
-const PUSH: f64 = 1.0;
+const PUSH: f64 = 2.5;
 const STEP: f64 = 2.5e-3;
 /// Where the springs hang from, above where the masses rest.
 const BEAM: f64 = 1.0;
@@ -117,7 +117,7 @@ impl Lab for Row {
             let line = Stroke::new(1.3, theme::SOFT_INK);
             painter.add(Shape::line((0..=24).map(turns).collect(), line));
             let ball = at(x, y);
-            let push = d.push_at(d.time()) * 0.25;
+            let push = d.push_at(d.time()) * 0.12;
             painter.arrow(ball, at(x, y + push) - ball, Stroke::new(2.0, theme::ink(theme::FORCE)));
             painter.circle(ball, 0.09 * scale, theme::YELLOW, Stroke::new(1.5, theme::INK));
             // Room for every second name.
