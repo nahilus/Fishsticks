@@ -26,6 +26,8 @@ pub struct Entry {
 
 /// In book order.
 pub const LABS: &[Entry] = &[
+    Entry { id: "floating", title: "Floating and sinking", chapter: 14, build: crate::fluids::floating },
+    Entry { id: "channel", title: "Liquid in a narrow channel", chapter: 14, build: crate::fluids::channel },
     Entry { id: "resonance", title: "Resonance", chapter: 15, build: waves::resonance },
     Entry { id: "pulse", title: "A pulse on a string", chapter: 16, build: waves::pulse },
     Entry { id: "siren", title: "A passing siren", chapter: 16, build: waves::siren },
@@ -33,6 +35,10 @@ pub const LABS: &[Entry] = &[
     Entry { id: "joined", title: "Two strings joined", chapter: 17, build: waves::joined },
     Entry { id: "harmonics", title: "Standing waves", chapter: 17, build: waves::harmonics },
     Entry { id: "pipe", title: "Sound in a pipe", chapter: 17, build: waves::pipe },
+    Entry { id: "bar", title: "Heat along a bar", chapter: 19, build: crate::heat::bar },
+    Entry { id: "gas", title: "Molecules and a piston", chapter: 20, build: crate::gas::piston },
+    Entry { id: "mixing", title: "Two gases mix", chapter: 21, build: crate::gas::mixing },
+    Entry { id: "engine", title: "A heat engine", chapter: 21, build: crate::heat::engine },
     Entry {
         id: "charges",
         title: "Lines between charges",
@@ -168,6 +174,17 @@ pub enum Edit {
     New,
     /// The latest change goes on, as while dragging.
     More,
+}
+
+/// A slider for `Lab::controls`. One undo takes back a whole drag of it.
+pub fn slide(ui: &mut Ui, value: &mut f64, range: std::ops::RangeInclusive<f64>, unit: &str) -> Edit {
+    let slider = egui::Slider::new(value, range).suffix(unit).max_decimals(1);
+    let r = ui.add(slider);
+    match (r.changed(), r.dragged() && !r.drag_started()) {
+        (false, _) => Edit::None,
+        (_, true) => Edit::More,
+        _ => Edit::New,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -637,6 +654,9 @@ impl Fishsticks {
                     });
                 }
                 ui.spacing_mut().item_spacing.x = 6.0;
+                if rect.width() < 500.0 {
+                    ui.spacing_mut().slider_width = 55.0;
+                }
                 bench.alter(busy, |l| ((), l.controls(ui)));
             });
         });

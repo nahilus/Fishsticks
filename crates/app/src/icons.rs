@@ -53,6 +53,13 @@ pub enum Icon {
     OpenRight,
     HandRight,
     Join,
+    Flame,
+    Ice,
+    Copper,
+    Glass,
+    Wood,
+    Lift,
+    Wing,
     Positive,
     Negative,
     Metal,
@@ -134,6 +141,17 @@ impl Icon {
             Self::OpenRight => "M 2 12 21 12 M 16 7 21 12 16 17",
             Self::HandRight => "M 18 3 18 21 M 15 6 18 3 21 6 M 15 18 18 21 21 18 M 15 12 2 12 D 18 12 2.6",
             Self::Join => "M 2 12 12 12 M 12 9.5 22 9.5 22 14.5 12 14.5 F",
+            Self::Flame => {
+                "M 12 2.5 15.5 7 18 11.5 18.5 15 A 12 15 6.5 0 180 M 5.5 15 6.5 11 8.5 8 9.5 10.5 12 2.5 M A 12 17 2.8 -160 160"
+            }
+            Self::Ice => {
+                "M 12 3 12 21 M 4.2 7.5 19.8 16.5 M 19.8 7.5 4.2 16.5 M 9.5 4.5 12 7 14.5 4.5 M 9.5 19.5 12 17 14.5 19.5"
+            }
+            Self::Copper => "M 3 14.5 7 7 21 7 17 14.5 F M 3 14.5 3 18 17 18 17 14.5 M 17 18 21 10.5 21 7",
+            Self::Glass => "M 5 3.5 19 3.5 19 20.5 5 20.5 Z M 8 11 13 6 M 9 15.5 16 8.5",
+            Self::Wood => "M 3.5 5 20.5 5 20.5 19 3.5 19 F M 3.5 9.5 13 9.5 M 9 14.5 20.5 14.5",
+            Self::Lift => "M 5 20.5 5 3.5 19 3.5 19 20.5 Z M 12 17 12 7.5 M 8.5 11 12 7.5 15.5 11",
+            Self::Wing => "M 2.5 8 6 6.5 21.5 15.5 4 11.5 F",
             Self::Positive => "O 12 12 8.5 M 12 7.5 12 16.5 M 7.5 12 16.5 12",
             Self::Negative => "O 12 12 8.5 M 7.5 12 16.5 12",
             Self::Metal => "O 12 12 8.5 M A 12 12 5.4 190 255 M A 12 12 5.4 10 75",
@@ -272,6 +290,13 @@ mod tests {
             Icon::OpenRight,
             Icon::HandRight,
             Icon::Join,
+            Icon::Flame,
+            Icon::Ice,
+            Icon::Copper,
+            Icon::Glass,
+            Icon::Wood,
+            Icon::Lift,
+            Icon::Wing,
             Icon::Positive,
             Icon::Negative,
             Icon::Metal,

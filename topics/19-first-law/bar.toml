@@ -1,0 +1,29 @@
+title = "Heat takes time"
+chapter = 19
+sections = "19.6"
+scene = "bar"
+
+[[step]]
+say = "One end of the bar touches boiling water, the other ice water. Heat runs in from the left."
+until = 20.0
+
+[[step]]
+ask = "Early on, does as much heat leave on the right as enters on the left?"
+options = ["Yes", "No, more enters", "No, more leaves"]
+answer = 1
+because = "Some of the heat stays on the way and warms the bar. The rule P = kA ΔT/L is not yet true."
+until = 60.0
+law = "THE-4"
+holds = false
+
+[[step]]
+ask = "And after a long time?"
+options = ["The bar is equally warm everywhere", "Temperature falls evenly from end to end"]
+answer = 1
+because = "Once nothing changes any more, the same power passes every slice, so every slice needs the same step in temperature."
+until = 3000.0
+law = "THE-4"
+holds = true
+
+[[step]]
+say = "Drop a layer of glass across it. Which part now has the steepest colours, and why?"

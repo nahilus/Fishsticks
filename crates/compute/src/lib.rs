@@ -1,11 +1,13 @@
 //! Running simulations on the graphics card: one place that sets up compute
 //! shaders, for every topic. See docs/engine/compute.md.
 
+mod gas;
 mod kernel;
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
 mod sound;
 
+pub use gas::Crowd;
 pub use kernel::{Kernel, Slot, storage, uniform};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native::Gpu;

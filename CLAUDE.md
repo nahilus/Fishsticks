@@ -29,6 +29,8 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Rotation and shapes, 2D and 3D | [engine/rigid-bodies.md](docs/engine/rigid-bodies.md) |
 | Oscillators, strings, sound | [engine/waves.md](docs/engine/waves.md) |
 | Gases, waves, fields, circuits, rays, quantum | [engine/other-simulations.md](docs/engine/other-simulations.md) |
+| Gases made of molecules, on both processors | [engine/gas.md](docs/engine/gas.md) |
+| Conduction, engines, floating, flowing liquid | [engine/heat-and-fluids.md](docs/engine/heat-and-fluids.md) |
 | Charges, currents, metal, induction, light on a grid | [engine/fields.md](docs/engine/fields.md) |
 | Saving, rewinding, replaying | [engine/time-and-replay.md](docs/engine/time-and-replay.md) |
 | Work on the graphics card | [engine/compute.md](docs/engine/compute.md) |

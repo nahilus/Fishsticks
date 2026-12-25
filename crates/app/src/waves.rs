@@ -57,7 +57,7 @@ fn slide(
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::hover());
     icon.paint(ui.painter(), rect.shrink(2.5), theme::INK, theme::YELLOW);
     response.on_hover_text(hint);
-    ui.spacing_mut().slider_width = 90.0;
+    ui.spacing_mut().slider_width = ui.spacing().slider_width.min(90.0);
     let slider = egui::Slider::new(value, range).suffix(format!(" {unit}")).max_decimals(2);
     let moved = ui.add(slider);
     // The first change of a drag may come after its first moment.

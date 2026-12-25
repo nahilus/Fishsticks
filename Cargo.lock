@@ -1043,7 +1043,10 @@ dependencies = [
  "fs-compute",
  "fs-core",
  "fs-fields",
+ "fs-fluids",
+ "fs-heat",
  "fs-laws",
+ "fs-particles",
  "fs-render",
  "fs-scene",
  "fs-session",
@@ -1137,6 +1140,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "fs-core",
+ "fs-particles",
  "fs-waves",
  "pollster 0.4.0",
  "wgpu",
@@ -1169,13 +1173,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-fluids"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+]
+
+[[package]]
+name = "fs-heat"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+]
+
+[[package]]
 name = "fs-laws"
 version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
  "fs-fields",
+ "fs-fluids",
+ "fs-heat",
+ "fs-particles",
  "fs-waves",
+]
+
+[[package]]
+name = "fs-particles"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+ "serde",
 ]
 
 [[package]]
@@ -2616,6 +2645,9 @@ dependencies = [
  "fs-bodies",
  "fs-core",
  "fs-fields",
+ "fs-fluids",
+ "fs-heat",
+ "fs-particles",
  "fs-waves",
 ]
 

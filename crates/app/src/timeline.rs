@@ -18,6 +18,16 @@ fn stretch(x: f64, near: f64) -> f64 {
     near * x / (1.0 - x.abs())
 }
 
+/// The same time without zeros at the end: 1.500 s is 1.5 s, and 100 s stays.
+fn short(time: &str) -> String {
+    match time.split_once(' ') {
+        Some((n, unit)) if n.contains('.') => {
+            format!("{} {unit}", n.trim_end_matches('0').trim_end_matches('.'))
+        }
+        _ => time.to_owned(),
+    }
+}
+
 pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     let frame = egui::Frame::NONE.fill(theme::DARK).inner_margin(egui::Margin::symmetric(12, 8));
     egui::Panel::bottom("timeline").frame(frame).show_separator_line(false).show(ui, |ui| {
@@ -112,7 +122,7 @@ fn bar(s: &mut dyn Clock, ui: &mut Ui) {
                 Stroke::new(1.0, theme::SOFT_INK),
             );
             let faint = Color32::from_rgb(0x93, 0xA3, 0x9B);
-            let text = format::time(t).replace(".000 s", " s").replace("00 s", " s");
+            let text = short(&format::time(t));
             paint.text(Pos2::new(px, rect.top() + 7.0), Align2::CENTER_CENTER, text, small.clone(), faint);
         }
     }
@@ -159,6 +169,14 @@ mod tests {
     fn squeezing_can_be_undone() {
         for d in [-5000.0, -1.0, 0.0, 30.0, 9000.0] {
             assert!((stretch(squeeze(d, 500.0), 500.0) - d).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn marks_lose_only_zeros_that_say_nothing() {
+        for (time, mark) in [("1.500 s", "1.5 s"), ("20.000 ms", "20 ms"), ("100 s", "100 s"), ("0 s", "0 s")]
+        {
+            assert_eq!(short(time), mark);
         }
     }
 }

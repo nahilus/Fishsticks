@@ -4,11 +4,11 @@ Each is its own crate behind the shared interface in [api.md](api.md), with its 
 
 | Crate | Equation solved | Method | Must keep |
 | --- | --- | --- | --- |
-| particles | Newton's second law for each molecule; hard or soft collisions | Leapfrog, sorted cells | Momentum, energy; in equilibrium, the right spread of speeds |
+| [particles](gas.md) | Newton's second law for each molecule; hard or soft collisions | Leapfrog, sorted cells | Momentum, energy; in equilibrium, the right spread of speeds |
 | [waves](waves.md) | ∂²y/∂t² = v² ∇²y | Leapfrog | Wave energy; stable only if vh ≤ Δx/√d |
 | grid, light | Maxwell's equations with sources | Staggered grid in space and time (Yee) | ∇·B = 0, charge, energy with outflow |
 | grid, quantum | iħ ∂ψ/∂t = −(ħ²/2m)∇²ψ + Uψ | Split-operator or Crank–Nicolson | Total probability; mean energy |
-| grid, heat | ∂T/∂t = α∇²T | Implicit | Energy; no new hot spots |
+| [grid, heat](heat-and-fluids.md) | ∂T/∂t = α∇²T | Implicit | Energy; no new hot spots |
 | fields | Coulomb, Biot–Savart, later fields of moving charges | Direct sums, then tree sums | Gauss's law, no magnetic charge |
 | circuits | Kirchhoff's rules with L and C as stores | Network solve, trapezoid rule | Charge at each junction, energy |
 | rays | Reflection and Snell's law at each surface | Exact intersections | Frequency, energy split at surfaces |
