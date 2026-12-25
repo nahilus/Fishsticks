@@ -117,6 +117,16 @@ impl Lab for Filters {
         "Filters"
     }
 
+    fn hint(&self, _: &Camera) -> Option<([f64; 2], &'static str)> {
+        let view = self.view.borrow();
+        let f = self.row.filters.get(self.picked)?;
+        let at = V3::X * f.at + v3(0.0, cos(f.angle), sin(f.angle)) * RADIUS;
+        Some((
+            view.camera.to_screen(at)?.0,
+            "Drag around the disc to turn it. When does no light get through?",
+        ))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, _: &Camera) {
         let mut view = self.view.borrow_mut();
         view.camera.size = [f64::from(rect.width()), f64::from(rect.height())];
