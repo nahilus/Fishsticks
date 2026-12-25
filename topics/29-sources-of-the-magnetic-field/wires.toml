@@ -1,0 +1,20 @@
+title = "What a loop counts"
+chapter = 29
+sections = "29.1 to 29.3"
+scene = "wires"
+
+[[step]]
+say = "Both currents run up. The field circles each wire, as the fingers of a right hand curl when its thumb points along the current."
+show = ["magnetic"]
+
+[[step]]
+ask = "The loop goes around the left wire only. What if the right wire's current were twice as large?"
+options = ["The sum around the loop would grow", "The sum would stay the same"]
+answer = 1
+because = "The right wire changes the field at every point of the loop, but it helps on one side as much as it hinders on the other."
+law = "MAG-3"
+holds = true
+until = 0.1
+
+[[step]]
+say = "Tap the right wire and change its current to check. Then drag the loop around both wires, or neither."

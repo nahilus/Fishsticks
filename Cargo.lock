@@ -1040,6 +1040,7 @@ dependencies = [
  "egui_plot",
  "fs-bodies",
  "fs-core",
+ "fs-fields",
  "fs-fluids",
  "fs-heat",
  "fs-laws",
@@ -1158,6 +1159,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-fields"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+ "glam",
+ "postcard",
+ "serde",
+]
+
+[[package]]
 name = "fs-fluids"
 version = "0.1.0"
 dependencies = [
@@ -1177,6 +1188,7 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fields",
  "fs-fluids",
  "fs-heat",
  "fs-particles",
@@ -2620,6 +2632,7 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-fields",
  "fs-fluids",
  "fs-heat",
  "fs-particles",

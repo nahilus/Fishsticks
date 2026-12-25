@@ -43,6 +43,17 @@ pub enum Icon {
     Wood,
     Lift,
     Wing,
+    Positive,
+    Negative,
+    Metal,
+    Magnet,
+    Coil,
+    Electromagnet,
+    Wire,
+    Bubble,
+    ElectricLines,
+    MagneticLines,
+    Map,
 }
 
 impl Icon {
@@ -99,6 +110,23 @@ impl Icon {
             Self::Wood => "M 3.5 5 20.5 5 20.5 19 3.5 19 F M 3.5 9.5 13 9.5 M 9 14.5 20.5 14.5",
             Self::Lift => "M 5 20.5 5 3.5 19 3.5 19 20.5 Z M 12 17 12 7.5 M 8.5 11 12 7.5 15.5 11",
             Self::Wing => "M 2.5 8 6 6.5 21.5 15.5 4 11.5 F",
+            Self::Positive => "O 12 12 8.5 M 12 7.5 12 16.5 M 7.5 12 16.5 12",
+            Self::Negative => "O 12 12 8.5 M 7.5 12 16.5 12",
+            Self::Metal => "O 12 12 8.5 M A 12 12 5.4 190 255 M A 12 12 5.4 10 75",
+            Self::Magnet => {
+                "M 5 4 5 12.5 A 12 12.5 7 180 0 19 4 14.5 4 14.5 12.5 A 12 12.5 2.5 0 180 9.5 4 Z M 5 8 9.5 8 M 14.5 8 19 8"
+            }
+            Self::Coil => "O 7.5 12 5 O 12 12 5 O 16.5 12 5",
+            Self::Electromagnet => "O 7.5 15 5 O 12 15 5 O 16.5 15 5 M 5 4.5 19 4.5 M 16 1.5 19 4.5 16 7.5",
+            Self::Wire => {
+                "M 12 21 12 3 M 8.5 6.5 12 3 15.5 6.5 M A 12 9 9 150 30 M 16.8 12 19.8 13.5 19.2 17"
+            }
+            Self::Bubble => {
+                "M A 12 12 8.5 0 40 M A 12 12 8.5 60 100 M A 12 12 8.5 120 160 M A 12 12 8.5 180 220 M A 12 12 8.5 240 280 M A 12 12 8.5 300 340"
+            }
+            Self::ElectricLines => "D 5 12 2.6 M 8.5 12 21 12 M 8 10 18.5 4 M 8 14 18.5 20",
+            Self::MagneticLines => "D 12 12 1.2 O 12 12 4.6 O 12 12 9",
+            Self::Map => "M 4 4 20 4 20 20 4 20 Z M 4 12 A 4 20 8 -90 0 M 4 7 A 4 20 13 -90 0",
         }
     }
 
@@ -210,6 +238,17 @@ mod tests {
             Icon::Wood,
             Icon::Lift,
             Icon::Wing,
+            Icon::Positive,
+            Icon::Negative,
+            Icon::Metal,
+            Icon::Magnet,
+            Icon::Coil,
+            Icon::Electromagnet,
+            Icon::Wire,
+            Icon::Bubble,
+            Icon::ElectricLines,
+            Icon::MagneticLines,
+            Icon::Map,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
         }

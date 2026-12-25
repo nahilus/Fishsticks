@@ -4,6 +4,7 @@
 mod books;
 mod catalogue;
 mod contact;
+mod fields;
 mod fluids;
 mod gas;
 pub mod harness;
@@ -12,6 +13,7 @@ mod heat;
 pub use books::check;
 pub use catalogue::{CATALOGUE, Law, Tolerance, law};
 pub use contact::check_contact;
+pub use fields::{Probe, check_fields, check_light};
 pub use fluids::{check_flow, check_path, check_pipe, check_tank};
 pub use gas::{DILUTE, check_gas};
 pub use heat::{PlateStart, check_cylinder, check_plate};

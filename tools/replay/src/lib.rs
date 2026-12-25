@@ -3,11 +3,16 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_fields::{Line, presets};
 use fs_fluids::{Flow, Pump};
 use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
 use fs_particles::{ARGON, Kind, Setup};
 
-pub const SCENES: u32 = 10;
+const BODIES: u32 = 6;
+const FIELDS: u32 = presets::SETTINGS.len() as u32;
+pub const SCENES: u32 = BODIES + FIELDS + 2 + MATTER;
+/// Gas, liquid and heat.
+const MATTER: u32 = 4;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -16,12 +21,14 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
-    match scene {
-        6 => return gas(),
-        7 => return flow(),
-        8 => return plate(),
-        9 => return engine(),
-        _ => {}
+    if scene >= BODIES {
+        return match (scene - BODIES).checked_sub(FIELDS + 2) {
+            None => fields(scene - BODIES),
+            Some(0) => gas(),
+            Some(1) => flow(),
+            Some(2) => plate(),
+            Some(_) => engine(),
+        };
     }
     let mut w = match scene {
         0 => springs(Spacetime::Galilean),
@@ -73,6 +80,26 @@ fn engine() -> u64 {
     let mut c = Cylinder::new(8.314, 20.0, cycle, 1e-3);
     c.run(20_000);
     mix([c.temperature(), c.work(), c.heat()[0], c.made()])
+}
+
+/// The field scenes of the app, then its two boxes of light.
+fn fields(scene: u32) -> u64 {
+    if scene >= FIELDS {
+        let mut grid = if scene == FIELDS { presets::antenna() } else { presets::light_pushes() }.grid;
+        grid.run(100);
+        return grid.digest();
+    }
+    let s = (presets::SETTINGS[scene as usize].1)();
+    let mut lab = s.lab;
+    lab.run(300);
+    // What is worked out for the eye too, such as field lines.
+    let eye = lab.eye(fs_fields::Lab::START);
+    let lines =
+        [Line::Electric, Line::Magnetic].into_iter().flat_map(|l| eye.lines(l, 6, s.centre, 2.0 * s.reach));
+    lines
+        .flatten()
+        .flat_map(|r| r.to_array())
+        .fold(lab.digest(), |h, x| (h ^ x.to_bits()).wrapping_mul(0x0100_0000_01b3))
 }
 
 fn springs(spacetime: Spacetime) -> World {

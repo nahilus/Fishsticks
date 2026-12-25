@@ -5,10 +5,12 @@
 
 use crate::app::{Fishsticks, Panel};
 use crate::camera::Camera;
+use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::theme;
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::V3;
+use fs_fields::presets;
 use fs_laws::Verdict;
 use fs_session::{Session, Step};
 use std::collections::BTreeMap;
@@ -30,6 +32,58 @@ pub const LABS: &[Entry] = &[
     Entry { id: "gas", title: "Molecules and a piston", chapter: 20, build: crate::gas::piston },
     Entry { id: "mixing", title: "Two gases mix", chapter: 21, build: crate::gas::mixing },
     Entry { id: "engine", title: "A heat engine", chapter: 21, build: crate::heat::engine },
+    Entry {
+        id: "charges",
+        title: "Lines between charges",
+        chapter: 22,
+        build: || FieldLab::boxed(presets::charges),
+    },
+    Entry {
+        id: "bubble",
+        title: "Flux through a bubble",
+        chapter: 23,
+        build: || FieldLab::boxed(presets::bubble),
+    },
+    Entry { id: "cage", title: "Inside a metal box", chapter: 24, build: || FieldLab::boxed(presets::cage) },
+    Entry {
+        id: "capacitor",
+        title: "Two charged plates",
+        chapter: 25,
+        build: || FieldLab::boxed(presets::capacitor),
+    },
+    Entry { id: "bottle", title: "Magnetic bottle", chapter: 28, build: || FieldLab::boxed(presets::bottle) },
+    Entry { id: "wires", title: "Around a wire", chapter: 29, build: || FieldLab::boxed(presets::wires) },
+    Entry {
+        id: "falling-magnet",
+        title: "Magnet falling through coils",
+        chapter: 30,
+        build: || FieldLab::boxed(presets::falling_magnet),
+    },
+    Entry {
+        id: "magnet-and-coil",
+        title: "Magnet and coil",
+        chapter: 30,
+        build: || FieldLab::boxed(presets::magnet_and_coil),
+    },
+    Entry { id: "generator", title: "Generator", chapter: 30, build: || FieldLab::boxed(presets::generator) },
+    Entry {
+        id: "antenna",
+        title: "Light from an antenna",
+        chapter: 33,
+        build: || LightLab::boxed(presets::antenna),
+    },
+    Entry {
+        id: "light-pushes",
+        title: "Light pushes charges",
+        chapter: 33,
+        build: || LightLab::boxed(presets::light_pushes),
+    },
+    Entry {
+        id: "fast-charge",
+        title: "Field of a fast charge",
+        chapter: 38,
+        build: || FieldLab::boxed(presets::fast_charge),
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {

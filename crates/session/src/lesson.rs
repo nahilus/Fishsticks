@@ -67,11 +67,23 @@ const FILES: &[(&str, &str)] = lessons![
     "20-kinetic-theory/gas",
     "21-heat-engines/mixing",
     "21-heat-engines/engine",
+    "22-electric-fields/lines",
+    "23-continuous-charge-distributions-and-gausss-law/bubble",
+    "24-electric-potential/cage",
+    "25-capacitance-and-dielectrics/plates",
     "28-magnetic-fields/field",
+    "28-magnetic-fields/bottle",
+    "29-sources-of-the-magnetic-field/wires",
+    "30-faradays-law/falling-magnet",
+    "30-faradays-law/who-moves",
+    "30-faradays-law/generator",
+    "33-electromagnetic-waves/antenna",
+    "33-electromagnetic-waves/light-pushes",
     "38-relativity/light-clock",
     "38-relativity/twins",
     "38-relativity/lightning",
     "38-relativity/crash",
+    "38-relativity/fast-charge",
 ];
 
 /// Every lesson, in book order.
