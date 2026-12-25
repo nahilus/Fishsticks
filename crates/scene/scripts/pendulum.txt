@@ -1,0 +1,30 @@
+scene "Pendulums, wide and narrow" -chapter 15 -step 1 ms
+about "The textbook period works for small swings only. The wide one falls behind. All three are \
+    fixed to a real Earth, which they push back and forth."
+
+create earth
+let top = radius(Earth) + 4 m
+let hang = (0, -1.5) m
+
+create point "Narrow hook" on Earth at (-4 m, top)
+create ball Narrow at turn(hang, 5 deg) @ "Narrow hook" -m 1 kg -r 15 cm
+anchor Narrow to Ground
+rod Narrow to "Narrow hook" -length 1.5 m
+
+create point "Middle hook" on Earth at (0, top)
+create ball Middle at turn(hang, 45 deg) @ "Middle hook" -m 1 kg -r 15 cm
+anchor Middle to Ground
+rod Middle to "Middle hook" -length 1.5 m
+
+create point "Wide hook" on Earth at (4 m, top)
+create ball Wide at turn(hang, 120 deg) @ "Wide hook" -m 1 kg -r 15 cm
+anchor Wide to Ground
+rod Wide to "Wide hook" -length 1.5 m
+
+gravity
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+view Ground -centre (0, 3.6) m -height 7.5 m
+observers Ground, Wide
+trace Narrow, Middle, Wide
