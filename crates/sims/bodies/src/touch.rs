@@ -14,7 +14,7 @@ const CLOSE: f64 = 1e-9;
 
 /// A plate this many times smaller than a round body rests on it as on a flat
 /// one. The middle of its face then dips into the ground by width² / 8R.
-const FLAT: f64 = 1e5;
+pub(crate) const FLAT: f64 = 1e5;
 
 /// How one body moves during a drift: velocity and angular velocity.
 pub(crate) type Pace = (V3, f64);
@@ -184,10 +184,11 @@ pub(crate) type Features = Vec<Feature>;
 
 /// Whether a feature really is where the two shapes touch at time `t`, and not
 /// a corner passing the line of a face somewhere beyond its end.
-fn real(all: &[Feature], f: &Feature, a: Pace, b: Pace, t: f64) -> bool {
+fn real(all: &[Feature], f: &Feature, a: Pace, b: Pace, t: f64, blur: f64) -> bool {
+    let slop = f.slop + blur;
     let Some((x, length)) = f.along(a, b, t) else { return true };
     let Some(side) = f.side else { return true };
-    if x < -f.slop || x > length + f.slop {
+    if x < -slop || x > length + slop {
         return false;
     }
     // Shapes are apart along the normal of the face that separates them most.
@@ -199,18 +200,20 @@ fn real(all: &[Feature], f: &Feature, a: Pace, b: Pace, t: f64) -> bool {
     let mine = depth(side);
     let mut sides: Vec<(bool, u32)> = all.iter().filter_map(|g| g.side).collect();
     sides.dedup();
-    if sides.iter().any(|&s| depth(s) > mine + 2.0 * f.slop) {
+    // Two faces that lie on each other overlap by nearly the same.
+    let close = 2.0 * slop + 0.25 * mine.abs();
+    if sides.iter().any(|&s| depth(s) > mine + close) {
         return false;
     }
-    if x > f.slop && x < length - f.slop {
+    if x > slop && x < length - slop {
         return true;
     }
     // At the very end of a face the next face may claim the same corner. The
     // one being approached more slowly is the one it rests or slides on.
     let twin = |g: &&Feature| g.side != f.side && g.a == f.a && (g.c - f.c).length() < f.slop;
     !all.iter().filter(twin).any(|g| {
-        let near = g.along(a, b, t).is_some_and(|(y, l)| y > -f.slop && y < l + f.slop);
-        near && depth(g.side.unwrap()) > mine - 2.0 * f.slop
+        let near = g.along(a, b, t).is_some_and(|(y, l)| y > -slop && y < l + slop);
+        near && depth(g.side.unwrap()) > mine - close
             && -g.opening(a, b, t) < -f.opening(a, b, t) - 1e-12 * (a.0 - b.0).length()
     })
 }
@@ -225,7 +228,7 @@ pub(crate) fn apart(all: &[Feature]) -> f64 {
         .filter(|f| f.side.is_some())
         .map(|f| (least(&mut all.iter().filter(|g| g.side == f.side).map(|g| g.gap)), f));
     match deepest.reduce(|x, y| if y.0 > x.0 { y } else { x }) {
-        Some((depth, f)) if !all.iter().any(|f| round(&f)) || real(all, f, still, still, 0.0) => depth,
+        Some((depth, f)) if !all.iter().any(|f| round(&f)) || real(all, f, still, still, 0.0, 0.0) => depth,
         Some(_) => least(&mut all.iter().filter(round).map(|f| f.gap)),
         None => least(&mut all.iter().map(|f| f.gap)),
     }
@@ -247,7 +250,15 @@ pub(crate) fn first_meeting(
 ) -> Option<Meeting> {
     let mut best: Option<Meeting> = None;
     for f in all {
-        if skip(f) || (f.gap <= f.slop && !leaves(f)) {
+        if skip(f) {
+            continue;
+        }
+        if f.gap <= f.slop && !leaves(f) {
+            if let Some(after) = takes_over(all, f, &pace, time)
+                && best.as_ref().is_none_or(|m| after < m.after)
+            {
+                best = Some(Meeting { feature: *f, after });
+            }
             continue;
         }
         // One that leaves meets again when it is back where it started.
@@ -258,19 +269,41 @@ pub(crate) fn first_meeting(
             continue;
         }
         // Touches that last are held at the end of the whole, not halfway. So
-        // which faces are nearest is also looked up along the whole's motion.
-        let steady = || {
-            first_zero(|t| g.gap_at(whole.0, whole.1, t), time, f.slop)
-                .is_some_and(|t| real(all, f, whole.0, whole.1, t))
+        // while one does, places are only known to within this distance. It
+        // matters when a corner slides off a face and the next one takes over.
+        let start = (pace(a, 0.0), pace(b, 0.0));
+        let blur = if all.iter().any(&skip) {
+            let bent = |x: Pace, y: Pace, arm: f64| (x.0 - y.0).length() + (x.1 - y.1).abs() * arm;
+            (bent(start.0, whole.0, f.c.length()) + bent(start.1, whole.1, f.q.length())) * time
+        } else {
+            0.0
         };
         if let Some(after) = first_zero(|t| g.gap_at(pace(a, t), pace(b, t), t), time, f.slop)
             && best.as_ref().is_none_or(|m| after < m.after)
-            && (real(all, f, pace(a, after), pace(b, after), after) || steady())
+            && real(all, f, pace(a, after), pace(b, after), after, blur)
         {
             best = Some(Meeting { feature: *f, after });
         }
     }
     best
+}
+
+/// When a tip that is already behind the line of a face starts to press on it.
+/// It does so when a wheel rolls off a corner onto the face, or when the face
+/// that keeps two plates apart changes.
+fn takes_over(all: &[Feature], f: &Feature, pace: impl Fn(End, f64) -> Pace, time: f64) -> Option<f64> {
+    const LOOKS: u32 = 16;
+    let presses = |t: f64| {
+        let (a, b) = (pace(End::Body(f.a), t), pace(f.b, t));
+        f.gap_at(a, b, t) < -f.slop && f.opening(a, b, t) < 0.0 && real(all, f, a, b, t, 0.0)
+    };
+    let (a, b) = (pace(End::Body(f.a), time), pace(f.b, time));
+    if !(Feature { gap: -f.gap, ..*f }).closes(a, b, time) || !presses(time) || presses(0.0) {
+        return None;
+    }
+    let at = |k: u32| time * f64::from(k) / f64::from(LOOKS);
+    let k = (1..=LOOKS).find(|&k| presses(at(k)))?;
+    Some(halve(at(k - 1), at(k), |t| !presses(t)).1)
 }
 
 /// The first moment when a gap is gone. A dip between two looks counts when it
@@ -303,7 +336,7 @@ fn first_zero(gap: impl Fn(f64) -> f64, time: f64, slop: f64) -> Option<f64> {
 pub(crate) fn touching(all: &[Feature], pace: impl Fn(End) -> Pace) -> Features {
     let mut out: Features = vec![];
     for f in all.iter().filter(|f| f.gap <= f.slop) {
-        if !real(all, f, pace(End::Body(f.a)), pace(f.b), 0.0) {
+        if !real(all, f, pace(End::Body(f.a)), pace(f.b), 0.0, 0.0) {
             continue;
         }
         // Two corners at the same place are one point.

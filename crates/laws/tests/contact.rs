@@ -501,37 +501,45 @@ fn sliding_converges() {
 
 #[test]
 fn con_5_nothing_sinks_or_pulls_in_a_heap() {
-    for seed in 0..6 {
-        let mut r = Random::new(seed);
-        let (mut w, earth, ground) = on_earth(2e-3);
-        let mut ids = vec![];
-        for i in 0..8 {
-            let solid = match i % 3 {
-                0 => Solid::Disk { radius: r.range(0.2, 0.4) },
-                1 => Solid::rectangle(r.range(0.4, 0.9), r.range(0.3, 0.6)),
-                _ => Solid::regular(3 + i % 4, r.range(0.3, 0.45)),
-            };
-            let body = NewBody::new(&format!("b{i}"), r.range(0.5, 3.0), solid).angle(r.range(0.0, 6.0));
-            ids.push(w.add(body, ground, v3(r.range(-0.5, 0.5), 1.0 + 1.2 * i as f64, 0.0), V3::ZERO));
-        }
-        w.add_force(everywhere(Surface { bounce: 0.3, stick: 0.6, slide: 0.4 }));
-        w.settle();
-        let mut books = Books::open(&w, w.everything(), World::START);
-        for _ in 0..200 {
-            run_checked(&mut w, 10, &mut [&mut books]);
-            for (k, &a) in ids.iter().enumerate() {
-                for &b in ids[k + 1..].iter().chain([&earth]) {
-                    if let Some(gap) = w.gap(a, b, 0.01) {
-                        assert!(gap > -1e-6, "seed {seed}: {} is {gap:e} into {}", w.name(a), w.name(b));
-                    }
+    // Energy is exact for impacts. For touches that last it is as good as the
+    // step, and heaps are the hardest case: under 2 % of the heat at 2 ms.
+    let [coarse, fine] = [2e-3, 5e-4].map(|h| (0..6).map(|seed| heap(seed, h)).sum::<f64>() / 6.0);
+    assert!(fine < coarse / 2.0, "{coarse} J, then {fine} J");
+}
+
+/// Drop eight shapes on each other, and return the energy error.
+fn heap(seed: u64, h: f64) -> f64 {
+    let mut r = Random::new(seed);
+    let (mut w, earth, ground) = on_earth(h);
+    let mut ids = vec![];
+    for i in 0..8 {
+        let solid = match i % 3 {
+            0 => Solid::Disk { radius: r.range(0.2, 0.4) },
+            1 => Solid::rectangle(r.range(0.4, 0.9), r.range(0.3, 0.6)),
+            _ => Solid::regular(3 + i % 4, r.range(0.3, 0.45)),
+        };
+        let body = NewBody::new(&format!("b{i}"), r.range(0.5, 3.0), solid).angle(r.range(0.0, 6.0));
+        ids.push(w.add(body, ground, v3(r.range(-0.5, 0.5), 1.0 + 1.2 * i as f64, 0.0), V3::ZERO));
+    }
+    w.add_force(everywhere(Surface { bounce: 0.3, stick: 0.6, slide: 0.4 }));
+    w.settle();
+    let mut books = Books::open(&w, w.everything(), World::START);
+    for _ in 0..200 {
+        run_checked(&mut w, (0.02 / h).round() as u64, &mut [&mut books]);
+        for (k, &a) in ids.iter().enumerate() {
+            for &b in ids[k + 1..].iter().chain([&earth]) {
+                if let Some(gap) = w.gap(a, b, 0.01) {
+                    assert!(gap > -1e-6, "seed {seed}: {} is {gap:e} into {}", w.name(a), w.name(b));
                 }
             }
         }
-        for id in ["MOM-2", "ROT-2"] {
-            holds(&books, id, 0.0);
-        }
-        holds(&books, "ENE-2", 1e-3);
     }
+    for id in ["MOM-2", "ROT-2"] {
+        holds(&books, id, 0.0);
+    }
+    let error = books.energy_error().abs();
+    assert!(error < 0.02 * books.heat(), "{error} J of {} J", books.heat());
+    error
 }
 
 fn stack(count: usize, shift: f64, h: f64) -> (World, Vec<Id>, Id) {
@@ -555,6 +563,8 @@ fn con_6_a_stack_at_rest_stays_at_rest() {
     let mut books: Vec<Books> =
         views.iter().map(|(s, o): &(System, Observer)| Books::open(&w, s.clone(), o.clone())).collect();
     let mut refs: Vec<&mut Books> = books.iter_mut().collect();
+    run_checked(&mut w, 1, &mut refs);
+    let first: Vec<f64> = refs.iter().map(|b| b.heat()).collect();
     run_checked(&mut w, 2000, &mut refs);
     for &id in &ids {
         let moved = w.relative(id, ground).0 - start.relative(id, ground).0;
@@ -566,7 +576,13 @@ fn con_6_a_stack_at_rest_stays_at_rest() {
     }
     for b in &books {
         holds(b, "MOM-2", 0.0);
-        assert!(b.heat().abs() < 1e-9);
+    }
+    // Settling onto the curved ground lets go of m g d with d < 3e-8 m, and
+    // after that a stack that rests makes no heat at all.
+    let weight: f64 = ids.iter().map(|&id| w.mass(id) * 9.83).sum();
+    for (b, &first) in books.iter().zip(&first) {
+        assert!((0.0..weight * 3e-8).contains(&first), "{first}");
+        assert!((b.heat() - first).abs() < 1e-12, "{}", b.heat() - first);
     }
 }
 

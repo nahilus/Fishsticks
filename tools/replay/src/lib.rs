@@ -1,10 +1,10 @@
 //! Runs a few scenes and reports a digest of every bit of the result, so that
 //! desktop and browser builds can be compared. Run `tools/replay/compare.sh`.
 
-use fs_bodies::{Drag, Force, Medium, NewBody, World};
-use fs_core::{Random, Spacetime, V3};
+use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
+use fs_core::{Random, Spacetime, V3, v3};
 
-pub const SCENES: u32 = 3;
+pub const SCENES: u32 = 6;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -16,9 +16,12 @@ pub extern "C" fn digest(scene: u32) -> u64 {
     let mut w = match scene {
         0 => springs(Spacetime::Galilean),
         1 => orbits(),
-        _ => near_earth(),
+        2 => near_earth(),
+        3 => heap(),
+        4 => stack(),
+        _ => slope(),
     };
-    w.run(20_000);
+    w.run(if scene < 3 { 20_000 } else { 3_000 });
     w.digest()
 }
 
@@ -62,5 +65,55 @@ fn near_earth() -> World {
     w.add_force(Force::Gravity);
     let law = Drag::Linear { b: 0.05 };
     w.add_force(Force::Drag { on: last, medium: Medium { anchor: ground }, law });
+    w
+}
+
+/// Every kind of touch: corners, faces and round things that hit, slide and rest.
+fn heap() -> World {
+    let mut r = Random::new(4);
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let (_, ground) = w.add_earth();
+    for i in 0..8 {
+        let solid = match i % 3 {
+            0 => Solid::Disk { radius: r.range(0.2, 0.4) },
+            1 => Solid::rectangle(r.range(0.4, 0.9), r.range(0.3, 0.6)),
+            _ => Solid::regular(3 + i % 4, r.range(0.3, 0.45)),
+        };
+        let body = NewBody::new(&format!("b{i}"), r.range(0.5, 3.0), solid).angle(r.range(0.0, 6.0));
+        w.add(body, ground, v3(r.range(-0.5, 0.5), 1.0 + 1.2 * i as f64, 0.0), V3::ZERO);
+    }
+    w.add_force(Force::Gravity);
+    w.add_force(Force::Contact { between: None, surface: Surface { bounce: 0.3, stick: 0.6, slide: 0.4 } });
+    w.settle();
+    w
+}
+
+fn stack() -> World {
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let (_, ground) = w.add_earth();
+    for i in 0..6 {
+        let block = NewBody::new(&format!("b{i}"), 1.0 + f64::from(i), Solid::rectangle(1.0, 0.5));
+        w.add(block, ground, v3(0.05 * f64::from(i), 0.25 + 0.5 * f64::from(i), 0.0), V3::ZERO);
+    }
+    w.add_force(Force::Gravity);
+    w.add_force(Force::Contact { between: None, surface: Surface::rough(0.2, 0.5) });
+    w.settle();
+    w
+}
+
+/// A wheel that rolls and a hoop that slips, on the same slope.
+fn slope() -> World {
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let foot = w.add_free("foot", World::START, V3::ZERO, V3::X);
+    let normal = v3(0.6, 0.8, 0.0);
+    for (name, solid, along) in
+        [("wheel", Solid::Sphere { radius: 0.3 }, 0.0), ("hoop", Solid::Hoop { radius: 0.5 }, 3.0)]
+    {
+        let at = normal * solid.round().unwrap() + v3(-0.8, 0.6, 0.0) * along;
+        w.add(NewBody::new(name, 2.0, solid), foot, at, V3::ZERO);
+    }
+    w.add_force(Force::UniformGravity { source: foot, g: v3(0.0, -9.8, 0.0) });
+    w.add_force(Force::Floor { anchor: foot, normal, surface: Surface::rough(0.0, 0.3) });
+    w.settle();
     w
 }

@@ -29,7 +29,9 @@ pub fn check_contact(world: &World) -> Vec<Verdict> {
     for i in world.impacts().iter().filter(|i| i.impulse > 0.0) {
         let e = surface(i.cause).bounce;
         let speed = fastest;
-        let rounding = 1e-10 * speed + 1e-14;
+        // Several points can ask for speeds that disagree by as much as round
+        // ground bends under a block, and then none gets exactly its own.
+        let rounding = if i.points > 1 { 5e-7 } else { 1e-10 } * speed + 1e-14;
         // The engine says when it gave up on a bounce, and the law then fails
         // by the whole rebound.
         let why = (i.used != e).then_some("The next bounce is shorter than two time steps");
@@ -73,8 +75,10 @@ pub fn check_contact(world: &World) -> Vec<Verdict> {
         };
         enter("CON-4", None, excess, 0.0, 1e-8 * (n.abs() + f), "N");
         enter("CON-5", None, n.min(0.0), 0.0, 0.0, "N");
+        // Places are followed in steps, so a push that changes within one
+        // leaves an overlap of the order of the square of the step.
         let size = world.solid(c.a).reach().max(1e-3);
-        enter("CON-5", None, c.gap.min(0.0), 0.0, 1e-6 * size, "m");
+        enter("CON-5", None, c.gap.min(0.0), 0.0, 1e-5 * size, "m");
     }
     out
 }

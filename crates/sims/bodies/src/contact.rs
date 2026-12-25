@@ -86,7 +86,7 @@ pub enum Friction {
     Holds,
     /// Kinetic, at its full strength.
     Slides,
-    /// It went from one to the other within the step.
+    /// It went from one to the other within the step, or slid both ways.
     Changes,
 }
 
@@ -533,12 +533,12 @@ impl World {
             let own = pair(k.f.key()) == pair(hit.key);
             if tired || (gentle && own) || w.soft(hit, k, &now) { 0.0 } else { k.f.surface.bounce }
         };
-        for i in 0..held.len() {
-            let bounce = used(self, &held[i]);
+        for k in &mut held {
+            let bounce = used(self, k);
             #[cfg(feature = "sabotage")]
             let bounce =
                 if self.sabotage == Some(crate::step::Sabotage::WrongBounce) { 0.9 * bounce } else { bounce };
-            held[i].target = bounce * (-self.point_speed(&held[i], &now).dot(held[i].n)).max(0.0);
+            k.target = bounce * (-self.point_speed(k, &now).dot(k.n)).max(0.0);
         }
         let joints = self.joints();
         let fresh = held.clone();
@@ -648,8 +648,10 @@ impl World {
             match out.iter_mut().find(|(key, _)| *key == k.f.key()) {
                 Some((_, old)) => {
                     let force = old.force + new.force;
-                    let friction =
-                        if old.friction == new.friction { new.friction } else { Friction::Changes };
+                    // It can also turn round, and slide the other way.
+                    let turned = new.friction == Friction::Slides && old.rub * new.rub < 0.0;
+                    let same = old.friction == new.friction && !turned;
+                    let friction = if same { new.friction } else { Friction::Changes };
                     let (press, rub) = (old.press + new.press, old.rub + new.rub);
                     *old = Contact { force, press, rub, friction, ..new };
                 }

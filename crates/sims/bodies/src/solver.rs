@@ -8,7 +8,7 @@
 
 use crate::force::End;
 use crate::joint::Joint;
-use crate::touch::{Feature, Pace, swing};
+use crate::touch::{FLAT, Feature, Pace, swing};
 use crate::world::World;
 use fs_core::V3;
 use fs_core::math::{cross_z, spin_cross};
@@ -20,6 +20,8 @@ const LOOSE: f64 = 1e-9;
 /// Rounds before the equations are solved, and between solutions.
 const ROUNDS: usize = 6;
 const MOST_ROUNDS: usize = 3000;
+/// After this many, an answer within the loose limit will do.
+const ENOUGH: usize = 120;
 
 /// A contact while it is being solved.
 #[derive(Clone, Copy, Debug)]
@@ -160,10 +162,29 @@ impl World {
             noise = noise.max(a.0.length() + b.0.length() + ta.length() + tb.length());
         }
         let least = TIGHT * scale + 16.0 * f64::EPSILON * noise;
+        // A shape held in more ways than it can move may ask for things that
+        // disagree by as much as places are known, or as round ground bends
+        // under a block. No push can settle that.
+        let mut slack = LOOSE * scale + 1e3 * least;
+        for k in held.iter() {
+            if let Stage::Place(h) = stage {
+                slack = slack.max(k.f.slop / h);
+            }
+            // Two faces that overlap a little are not quite parallel.
+            let tilt = 4.0 * (k.f.gap.abs() + k.f.slop) / k.arm_a.length().max(k.arm_b.length());
+            slack = slack.max(tilt * scale);
+            let bend = k.f.curve() * k.arm_a.length();
+            if bend < 1.0 / FLAT {
+                slack = slack.max(bend * scale);
+            }
+        }
         for k in held.iter() {
             self.nudge(k, k.n * k.jn + k.t * k.jt);
         }
         let mut rounds = 0;
+        // A jump can keep undoing what the rounds find when a touch is about to
+        // open or slip. Each one that gains little is followed by more rounds.
+        let (mut before, mut wait, mut waits) = (f64::INFINITY, 0u32, 0u32);
         loop {
             let mut worst = f64::INFINITY;
             for _ in 0..ROUNDS {
@@ -184,15 +205,25 @@ impl World {
                 }
                 break;
             }
-            // Also true for a number that is not one.
-            if rounds >= MOST_ROUNDS {
-                let near = worst * least <= LOOSE * scale + 1e3 * least;
-                if near && self.let_go(held, stage, rough, bugs, 1e-7 * scale) && rounds < 2 * MOST_ROUNDS {
+            if rounds >= ENOUGH && worst * least <= slack {
+                if self.let_go(held, stage, rough, bugs, 100.0 * slack) && rounds < 2 * MOST_ROUNDS {
                     continue;
                 }
-                self.record.unsolved |= !near;
                 break;
             }
+            if rounds >= MOST_ROUNDS {
+                self.record.unsolved = true;
+                break;
+            }
+            if waits > 0 {
+                waits -= 1;
+                continue;
+            }
+            if worst > 0.1 * before {
+                wait = (2 * wait + 1).min(63);
+                waits = wait;
+            }
+            before = worst;
             self.jump(held, stage, rough, bugs);
         }
         self.finish_joints(&start);
