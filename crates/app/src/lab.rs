@@ -28,96 +28,96 @@ pub struct Entry {
 pub const LABS: &[Entry] = &[
     Entry {
         id: "floating",
-        title: "Floating and sinking",
+        title: "Why does iron float?",
         topic: Topic::Fluids,
         build: crate::fluids::floating,
     },
+    Entry { id: "channel", title: "Squeeze a hose", topic: Topic::Fluids, build: crate::fluids::channel },
     Entry {
-        id: "channel",
-        title: "Liquid in a narrow channel",
-        topic: Topic::Fluids,
-        build: crate::fluids::channel,
+        id: "resonance",
+        title: "Towers in an earthquake",
+        topic: Topic::Oscillations,
+        build: waves::resonance,
     },
-    Entry { id: "resonance", title: "Resonance", topic: Topic::Oscillations, build: waves::resonance },
-    Entry { id: "pulse", title: "A pulse on a string", topic: Topic::Waves, build: waves::pulse },
-    Entry { id: "siren", title: "A passing siren", topic: Topic::Waves, build: waves::siren },
-    Entry { id: "speakers", title: "Two speakers", topic: Topic::Waves, build: waves::speakers },
-    Entry { id: "joined", title: "Two strings joined", topic: Topic::Waves, build: waves::joined },
-    Entry { id: "harmonics", title: "Standing waves", topic: Topic::Waves, build: waves::harmonics },
-    Entry { id: "pipe", title: "Sound in a pipe", topic: Topic::Waves, build: waves::pipe },
-    Entry { id: "bar", title: "Heat along a bar", topic: Topic::Heat, build: crate::heat::bar },
-    Entry { id: "gas", title: "Molecules and a piston", topic: Topic::Heat, build: crate::gas::piston },
-    Entry { id: "mixing", title: "Two gases mix", topic: Topic::Heat, build: crate::gas::mixing },
-    Entry { id: "engine", title: "A heat engine", topic: Topic::Heat, build: crate::heat::engine },
+    Entry { id: "pulse", title: "Flick a rope", topic: Topic::Waves, build: waves::pulse },
+    Entry { id: "siren", title: "An ambulance goes by", topic: Topic::Waves, build: waves::siren },
+    Entry { id: "speakers", title: "Find the quiet spot", topic: Topic::Waves, build: waves::speakers },
+    Entry { id: "joined", title: "Thin rope, thick rope", topic: Topic::Waves, build: waves::joined },
+    Entry { id: "harmonics", title: "Make a rope dance", topic: Topic::Waves, build: waves::harmonics },
+    Entry { id: "pipe", title: "Slide a trombone", topic: Topic::Waves, build: waves::pipe },
+    Entry { id: "bar", title: "Which bar melts ice first?", topic: Topic::Heat, build: crate::heat::bar },
+    Entry { id: "gas", title: "Inside a bicycle pump", topic: Topic::Heat, build: crate::gas::piston },
+    Entry { id: "mixing", title: "A smell spreads", topic: Topic::Heat, build: crate::gas::mixing },
+    Entry { id: "engine", title: "Turn heat into work", topic: Topic::Heat, build: crate::heat::engine },
     Entry {
         id: "charges",
-        title: "Lines between charges",
+        title: "Lines you cannot see",
         topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::charges),
     },
     Entry {
         id: "bubble",
-        title: "Flux through a bubble",
+        title: "Count lines with a bubble",
         topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::bubble),
     },
     Entry {
         id: "cage",
-        title: "Inside a metal box",
+        title: "A car under a storm cloud",
         topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::cage),
     },
     Entry {
         id: "capacitor",
-        title: "Two charged plates",
+        title: "Pull charged plates apart",
         topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::capacitor),
     },
     Entry {
         id: "bottle",
-        title: "Magnetic bottle",
+        title: "A trap like the Earth's",
         topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::bottle),
     },
     Entry {
         id: "wires",
-        title: "Around a wire",
+        title: "A compass near a wire",
         topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::wires),
     },
     Entry {
         id: "falling-magnet",
-        title: "Magnet falling through coils",
+        title: "A magnet that falls slowly",
         topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::falling_magnet),
     },
     Entry {
         id: "magnet-and-coil",
-        title: "Magnet and coil",
+        title: "Light a bulb with a magnet",
         topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::magnet_and_coil),
     },
     Entry {
         id: "generator",
-        title: "Generator",
+        title: "Spin a dynamo",
         topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::generator),
     },
     Entry {
         id: "antenna",
-        title: "Light from an antenna",
+        title: "Find the best signal",
         topic: Topic::Light,
         build: || LightLab::boxed(presets::antenna),
     },
     Entry {
         id: "light-pushes",
-        title: "Light pushes charges",
+        title: "Push with a flash of light",
         topic: Topic::Light,
         build: || LightLab::boxed(presets::light_pushes),
     },
     Entry {
         id: "fast-charge",
-        title: "Field of a fast charge",
+        title: "A charge near light speed",
         topic: Topic::Relativity,
         build: || FieldLab::boxed(presets::fast_charge),
     },
@@ -167,6 +167,11 @@ pub trait Lab {
     /// The picture. `camera` turns metres into points from the corner of `rect`.
     /// Something drawn on the graphics card goes in as a paint callback.
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera);
+    /// What to try first: where, in points from the corner of the view, and a few
+    /// words. It is shown until the first change by hand.
+    fn hint(&self, _camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        None
+    }
     /// A lesson reached this step, and may want something shown.
     fn stage(&mut self, _step: &Step) {}
 
@@ -185,6 +190,9 @@ pub trait Lab {
     fn controls(&mut self, _ui: &mut Ui) -> Edit {
         Edit::None
     }
+    /// Told before every frame whether time runs, for a lab in which a hand moves
+    /// things through time.
+    fn running(&mut self, _on: bool) {}
     /// Everything the pointer does, before anything else sees it: for a lab with
     /// a camera of its own. `Some` if it was used, and then nothing else happens.
     fn pointer(&mut self, _ui: &Ui, _response: &Response, _rect: Rect) -> Option<Edit> {
@@ -208,8 +216,25 @@ pub enum Edit {
 
 /// A slider for `Lab::controls`. One undo takes back a whole drag of it.
 pub fn slide(ui: &mut Ui, value: &mut f64, range: std::ops::RangeInclusive<f64>, unit: &str) -> Edit {
-    let slider = egui::Slider::new(value, range).suffix(unit).max_decimals(1);
-    let r = ui.add(slider);
+    slide_by(ui, value, range, unit, 1)
+}
+
+/// The same, with more or fewer decimals.
+pub fn slide_by(
+    ui: &mut Ui,
+    value: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    unit: &str,
+    decimals: usize,
+) -> Edit {
+    let before = *value;
+    let r = ui.add(egui::Slider::new(value, range).suffix(unit).max_decimals(decimals));
+    // The slider rounds what it is given, and calls that a change.
+    let least = 0.5 * fs_core::math::pow(10.0, -(decimals as f64));
+    if (*value - before).abs() < least {
+        *value = before;
+        return Edit::None;
+    }
     match (r.changed(), r.dragged() && !r.drag_started()) {
         (false, _) => Edit::None,
         (_, true) => Edit::More,
@@ -368,6 +393,8 @@ pub struct Bench {
     stop: Option<u64>,
     owed: f64,
     behind: bool,
+    /// Someone has changed something by hand, so they know that they can.
+    touched: bool,
 }
 
 impl Bench {
@@ -390,6 +417,7 @@ impl Bench {
             stop: None,
             owed: 0.0,
             behind: false,
+            touched: false,
         }
     }
 
@@ -414,6 +442,7 @@ impl Bench {
         if edit == Edit::None {
             return answer;
         }
+        self.touched = true;
         if edit == Edit::New
             && let Some(before) = before
         {
@@ -562,6 +591,49 @@ impl Clock for Bench {
     }
 }
 
+/// Words beside something in view, moved sideways so that none are cut off.
+pub fn kept_in(words: Rect, view: Rect, of: Pos2) -> Rect {
+    if !view.x_range().contains(of.x) || words.width() > view.width() {
+        return words;
+    }
+    let shift = (view.left() - words.left()).max(0.0) - (words.right() - view.right()).max(0.0);
+    words.translate(Vec2::new(shift, 0.0))
+}
+
+/// A ring that beats around the thing to try first, and what to do with it.
+fn point_out(painter: &Painter, rect: Rect, at: Pos2, words: &str) {
+    if !rect.contains(at) {
+        return;
+    }
+    let beat = painter.ctx().input(|i| (i.time * 0.8).fract()) as f32;
+    painter.circle_stroke(at, 14.0 + 20.0 * beat, Stroke::new(3.0, theme::GREEN.gamma_multiply(1.0 - beat)));
+    painter.circle_stroke(at, 14.0, Stroke::new(2.0, theme::GREEN));
+    let text = painter.layout(
+        words.into(),
+        egui::FontId::proportional(15.0),
+        egui::Color32::WHITE,
+        (rect.width() - 60.0).min(260.0),
+    );
+    let size = text.size() + Vec2::new(22.0, 12.0);
+    let half = size.x / 2.0 + 8.0;
+    let x = at.x.clamp(rect.left() + half, (rect.right() - half).max(rect.left() + half));
+    // Above it, unless it would go under the cards in the upper corners.
+    let top = at.y - 32.0 - size.y;
+    let names = x - half < rect.left() + 215.0 && top < rect.top() + 190.0;
+    let buttons = x + half > rect.right() - 70.0 && top < rect.top() + 245.0;
+    let above = top > rect.top() + 8.0 && !names && !buttons;
+    let y = if above { at.y - 32.0 - size.y / 2.0 } else { at.y + 32.0 + size.y / 2.0 };
+    let card = Rect::from_center_size(Pos2::new(x, y), size);
+    let (edge, way) = if above { (card.bottom(), 1.0) } else { (card.top(), -1.0) };
+    let foot = at.x.clamp(card.left() + 16.0, card.right() - 16.0);
+    let beak = [Vec2::new(-8.0, -1.0), Vec2::new(8.0, -1.0), Vec2::new(0.0, 9.0)];
+    let beak = beak.map(|v| Pos2::new(foot + v.x, edge + way * v.y)).to_vec();
+    painter.add(egui::Shape::convex_polygon(beak, theme::GREEN, Stroke::NONE));
+    painter.rect_filled(card, 10.0, theme::GREEN);
+    painter.galley(card.min + Vec2::new(11.0, 6.0), text, egui::Color32::WHITE);
+    painter.ctx().request_repaint();
+}
+
 impl Fishsticks {
     /// What runs now: a lab, or a world of bodies.
     pub fn clock(&mut self) -> &mut dyn Clock {
@@ -579,7 +651,9 @@ impl Fishsticks {
     }
 
     pub fn open_lab(&mut self, entry: &Entry) {
-        let bench = Bench::new(entry);
+        let mut bench = Bench::new(entry);
+        // It runs at once, so that whatever is touched answers.
+        bench.play(true);
         self.session.playing = false;
         self.selected.clear();
         self.let_go();
@@ -603,6 +677,8 @@ impl Fishsticks {
         let Some(mut bench) = self.lab.take() else { return };
         // A copy is made only when something may be about to change.
         let busy = ui.input(|i| i.pointer.any_down() || i.pointer.any_released() || !i.events.is_empty());
+        let playing = bench.playing;
+        bench.lab_mut().running(playing);
         let taken = bench.alter(busy, |l| {
             let answer = l.pointer(ui, &response, rect);
             (answer.is_some(), answer.unwrap_or(Edit::None))
@@ -611,6 +687,12 @@ impl Fishsticks {
             self.touch_lab(ui, rect, &response, &mut bench);
         }
         bench.lab_mut().draw(&painter, rect, &self.camera);
+        if !bench.touched
+            && self.lesson.is_none()
+            && let Some((at, words)) = bench.lab().hint(&self.camera)
+        {
+            point_out(&painter, rect, rect.min + Vec2::new(at[0] as f32, at[1] as f32), words);
+        }
         if self.shows_hotbar() {
             self.lab_bar(ui, rect, busy, &mut bench);
         }

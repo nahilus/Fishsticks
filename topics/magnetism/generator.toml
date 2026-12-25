@@ -3,7 +3,7 @@ sections = "30.5"
 scene = "generator"
 
 [[step]]
-say = "A hand turns the coil once each second. The flux through it rises and falls."
+say = "This is a bicycle dynamo. A hand turns the coil once each second between two magnets. The flux through it rises and falls."
 show = ["magnetic"]
 
 [[step]]
@@ -22,3 +22,6 @@ because = "The current makes the coil hard to turn. The work of the hand all end
 law = "ENE-2"
 holds = false
 until = 1.0
+
+[[step]]
+say = "Swipe over the coil to spin it faster. The bulb gets brighter, and the coil gets harder to turn."

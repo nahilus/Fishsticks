@@ -208,6 +208,11 @@ impl Grid {
     /// Add a flat pulse of light that travels along `way` (0, 1 or 2 for x, y or
     /// z), with E along the next axis: E = `peak` · Gaussian · cos k(s − `centre`).
     pub fn add_pulse(&mut self, way: usize, centre: f64, width: f64, k: f64, peak: f64) {
+        self.flash(way, 1.0, centre, width, k, peak);
+    }
+
+    /// The same, but it travels against the axis if `sign` is −1.
+    pub fn flash(&mut self, way: usize, sign: f64, centre: f64, width: f64, k: f64, peak: f64) {
         let c = self.nature.c;
         let shape = |s: f64| {
             let away = (s - centre) / width;
@@ -217,7 +222,7 @@ impl Grid {
         for i in 0..self.e[0].len() {
             let s = self.cell(i)[way] as f64 * self.d;
             self.e[e][i] += peak * shape(s);
-            self.b[b][i] += peak / c * shape(s + self.d / 2.0);
+            self.b[b][i] += sign * peak / c * shape(s + self.d / 2.0);
         }
         self.open_books();
     }
@@ -517,7 +522,8 @@ impl Grid {
 
     /// Momentum that has gone out of the fields since the last change by hand.
     pub fn field_momentum_lost(&self) -> V3 {
-        self.tally.momentum - self.field_momentum()
+        let clouds = self.cloud_momentum() - self.tally.impulse.get();
+        self.tally.momentum - clouds - self.field_momentum()
     }
 
     /// The length over which the fields change most quickly, about.

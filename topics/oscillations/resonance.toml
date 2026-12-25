@@ -1,18 +1,18 @@
-title = "The right push at the right time"
+title = "Which tower falls first?"
 sections = "15.6 and 15.7"
 scene = "resonance"
 
 [[step]]
-say = "Seventeen equal masses hang on equal springs. Left alone, each would swing once a second. All are pushed just as hard, from slowly on the left to quickly on the right."
+say = "Five model towers stand on a table that shakes once a second, as if in an earthquake. Under each stands how often it sways by itself."
 
 [[step]]
-ask = "Which mass will end up swinging the most?"
-options = ["The one pushed most often", "The one pushed about once a second", "The one pushed most slowly", "All the same, since the pushes are equally strong"]
+ask = "All five are shaken in the same way. Which will sway the most?"
+options = ["The tallest one", "The one that sways once a second by itself", "The lowest one", "All the same"]
 answer = 1
-because = "Only there does each push come when the mass already moves that way, so every push adds energy. Elsewhere pushes help half the time and hinder the other half."
+because = "Only there does each push come when the tower already moves that way, so every push adds energy. For the others, pushes help half the time and hinder the other half."
 law = "OSC-5"
 holds = true
-until = 25.0
+until = 32.0
 
 [[step]]
-say = "The green curve is what the equation says. Pull the drag up: the peak gets lower and wider, and moves a little to the left."
+say = "Tap another tower to shake the table in its rhythm. Real buildings are planned so that their own rhythm is not that of the ground."

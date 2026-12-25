@@ -93,7 +93,11 @@ fn round_a_loop(out: &mut Bench, lab: &Lab, by: Id, p: &Probe, slow: f64) {
     let current = nature.mu() * eye.current_through(p);
     let size = round.size.max(change.value.abs());
     if !metal && size > 0.0 && round.doubt.max(change.doubt) <= 0.01 * size {
-        let near = rough(&[round, change]) + 1e-11 * current.abs() + 1e-7 * change.value.abs();
+        // Where the field crosses the loop at right angles, only rounding is left
+        // of its part along the loop, however strong it is.
+        let on = fs_fields::quadrature::across(p.normal.normalize()).0 * p.radius;
+        let across = eye.field(p.centre + on).b.length() * p.radius * 1e-13;
+        let near = rough(&[round, change]) + across + 1e-11 * current.abs() + 1e-7 * change.value.abs();
         out.enter("MAG-3", None, round.value - current - change.value, 0.0, near, "T·m");
     }
 }

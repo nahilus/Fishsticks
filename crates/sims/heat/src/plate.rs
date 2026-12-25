@@ -26,6 +26,9 @@ pub const SOLIDS: [Material; 5] = [
     Material { name: "Wood", conductivity: 0.12, capacity: 600.0 * 1700.0 },
 ];
 
+/// Still air, as between things that do not touch.
+pub const AIR: Material = Material { name: "Air", conductivity: 0.026, capacity: 1.2 * 1005.0 };
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Edge {
     /// No heat passes.
@@ -340,27 +343,41 @@ impl Plate {
         self.power[edge]
     }
 
+    /// Power in now through one cell of an edge, counted from the left or from
+    /// the bottom.
+    pub fn power_at(&self, edge: usize, along: usize) -> f64 {
+        let Edge::Held(t) = self.edges[edge] else { return 0.0 };
+        let i = self.beside(edge)[along];
+        self.to_edge(i) * (t - self.t[i])
+    }
+
     /// Hottest and coldest cell.
     pub fn range(&self) -> (f64, f64) {
         self.t.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &t| (a.min(t), b.max(t)))
     }
 
     /// For a plate whose left and right edges are held, with nothing else
-    /// touching it and layers that run from bottom to top: the thermal
-    /// resistance between those edges, and how much of the power that enters on
-    /// the left is still warming the layers, seen at the left edge.
+    /// touching it, and either layers that run from bottom to top or bars that run
+    /// from left to right: the thermal resistance between those edges, and how
+    /// much of the power that enters on the left is still warming the plate, seen
+    /// at the left edge.
     pub fn resistance(&self) -> Option<(f64, f64)> {
         let held = |e: usize| matches!(self.edges[e], Edge::Held(_));
         let row = |x: usize| (0..self.n[1]).map(move |y| (x, y));
         let layered = (0..self.n[0]).all(|x| row(x).all(|(x, y)| self.material(x, y) == self.material(x, 0)));
-        if !(held(0) && held(1) && !held(2) && !held(3) && self.pins.is_empty() && layered) {
+        // Side by side, bars that are each of one kind all fall evenly from end to
+        // end, so nothing flows between them once they are steady.
+        let bars = (0..self.n[1]).all(|y| (0..self.n[0]).all(|x| self.material(x, y) == self.material(0, y)));
+        if !(held(0) && held(1) && !held(2) && !held(3) && self.pins.is_empty() && (layered || bars)) {
             return None;
         }
-        let rows = self.n[1] as f64;
         // Between the left edge, the middles of the layers, and the right edge.
-        let mut gaps = vec![1.0 / (rows * self.to_edge(0))];
-        gaps.extend((1..self.n[0]).map(|x| 1.0 / (rows * self.between(x - 1, x))));
-        gaps.push(1.0 / (rows * self.to_edge(self.n[0] - 1)));
+        let all = |g: &dyn Fn(usize) -> f64| 1.0 / (0..self.n[1]).map(g).sum::<f64>();
+        let mut gaps = vec![all(&|y| self.to_edge(self.index(0, y)))];
+        for x in 1..self.n[0] {
+            gaps.push(all(&|y| self.between(self.index(x - 1, y), self.index(x, y))));
+        }
+        gaps.push(all(&|y| self.to_edge(self.index(self.n[0] - 1, y))));
         let whole: f64 = gaps.iter().sum();
         let (mut after, mut storing) = (whole, 0.0);
         for (x, gap) in gaps[..self.n[0]].iter().enumerate() {

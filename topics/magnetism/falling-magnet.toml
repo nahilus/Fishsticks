@@ -3,7 +3,7 @@ sections = "30.1, 30.3 and 30.6"
 scene = "falling-magnet"
 
 [[step]]
-say = "The coils are closed, but have no battery. Nothing touches the magnet as it falls."
+say = "A magnet falls through closed coils without a battery, and a plain ball falls beside it. Nothing touches the magnet on its way."
 show = ["magnetic"]
 
 [[step]]

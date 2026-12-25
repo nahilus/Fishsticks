@@ -32,6 +32,8 @@ Stage 9: charges, currents, metal, magnets, induction and a 3D camera, with the 
 
 Topics and notebook: scenes and lessons are sorted into 14 named topics. The [notebook](app/notebook.md) holds 117 laws and equations. Nothing in the app needs the textbook.
 
+Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
+
 ## Open questions
 
 - Does the interface use egui? Assumed yes, not confirmed.

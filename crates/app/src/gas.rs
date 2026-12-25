@@ -10,12 +10,19 @@ use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeK
 use fs_core::{V3, v3};
 use fs_laws::{Verdict, check_gas};
 use fs_particles::{ARGON, Gas, Kind, Setup, Watch};
+use std::collections::VecDeque;
 
 const NM: f64 = 1e-9;
 const ROOM: f64 = 300.0;
-/// Piston speeds in units of √(kT/m).
-const SLOW: f64 = 0.08;
+/// Slowest and quickest a hand moves the piston, in units of √(kT/m), and how
+/// long the piston takes to catch up with it, in seconds.
+const SLOW: f64 = 0.04;
 const QUICK: f64 = 2.0;
+const LAG: f64 = 1.2e-11;
+/// The molecule that is followed.
+const MARKED: usize = 60;
+/// Steps between points of the path of one molecule, and how many are kept.
+const PATH: (u64, usize) = (20, 700);
 
 #[derive(Clone)]
 pub struct GasLab {
@@ -24,12 +31,15 @@ pub struct GasLab {
     watch: Watch,
     /// The divider goes at this step.
     opens: Option<u64>,
-    quick: bool,
     /// Temperature of the walls, if they are warm.
     walls: Option<f64>,
     holding: bool,
+    /// How far from the piston its handle was taken.
+    grip: f64,
     from_train: bool,
     colour_by_side: bool,
+    /// Where one molecule of the smell has been.
+    path: VecDeque<V3>,
 }
 
 fn lab(about: &'static str, gas: Gas) -> GasLab {
@@ -38,18 +48,19 @@ fn lab(about: &'static str, gas: Gas) -> GasLab {
         watch: Watch::open(&gas),
         gas,
         opens: None,
-        quick: false,
         walls: None,
         holding: false,
+        grip: 0.0,
         from_train: false,
         colour_by_side: false,
+        path: VecDeque::new(),
     }
 }
 
 pub fn piston() -> Box<dyn Lab> {
     let gas = Setup::argon([40.0 * NM, 24.0 * NM, 0.0], 260, ROOM).build();
     Box::new(lab(
-        "Argon in a box, each molecule drawn to scale. Drag the piston. Fast molecules are red, slow ones blue.",
+        "The gas in a bicycle pump with a thumb on its end, enlarged until you see the molecules. Push the handle in quickly, then slowly. Fast molecules are red and slow ones blue.",
         gas,
     ))
 }
@@ -61,10 +72,10 @@ pub fn mixing() -> Box<dyn Lab> {
     let mut gas = setup.build();
     gas.divide(Some(20.0 * NM));
     let mut lab = lab(
-        "Two gases, and a wall between them that soon goes. Tap the wall to take it away or put it back.",
+        "A smell, in purple, and the air of a room, in green. Tap the wall to let it out. The yellow one is a single molecule of the smell, with the path it took.",
         gas,
     );
-    (lab.opens, lab.colour_by_side) = (Some(4000), true);
+    lab.colour_by_side = true;
     Box::new(lab)
 }
 
@@ -136,6 +147,12 @@ impl Lab for GasLab {
         }
         self.gas.step();
         self.watch.enter(&self.gas);
+        if self.colour_by_side && self.gas.step_number().is_multiple_of(PATH.0) {
+            self.path.push_back(self.gas.place(MARKED));
+            if self.path.len() > PATH.1 {
+                self.path.pop_front();
+            }
+        }
     }
 
     fn step_size(&self) -> f64 {
@@ -164,7 +181,7 @@ impl Lab for GasLab {
     }
 
     fn view(&self) -> (V3, f64) {
-        (v3(23.0, 13.0, 0.0) * NM, 40.0 * NM)
+        (v3(22.0, 12.0, 0.0) * NM, 40.0 * NM)
     }
 
     fn speed(&self) -> f64 {
@@ -183,6 +200,23 @@ impl Lab for GasLab {
         self.from_train = index == 1;
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let (long, high) = (self.gas.side(0), self.gas.side(1));
+        if self.colour_by_side {
+            let x = self.gas.divider()?;
+            return Some((camera.to_screen(v3(x, high / 2.0, 0.0)), "Tap the wall to let the smell out."));
+        }
+        let handle = v3(long + 7.0 * NM, high / 2.0, 0.0);
+        Some((camera.to_screen(handle), "Push the handle in, quickly. Watch the temperature."))
+    }
+
+    /// A lesson about mixing is about what happens once the wall has gone.
+    fn stage(&mut self, step: &fs_session::Step) {
+        if self.colour_by_side && step.until.is_some() && self.gas.divider().is_some() {
+            self.opens = Some(self.gas.step_number() + 4000);
+        }
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let at = |r: V3| {
             let [x, y] = camera.to_screen(r);
@@ -196,11 +230,25 @@ impl Lab for GasLab {
         let unit = (gas.boltzmann() * ROOM / ARGON).sqrt();
         for i in 0..gas.len() {
             let colour = if self.colour_by_side {
-                if gas.kind(i) == 0 { theme::GREEN } else { Color32::from_rgb(0x9B, 0x5D, 0xE5) }
+                if gas.kind(i) == 0 {
+                    Color32::from_rgb(0x9B, 0x5D, 0xE5)
+                } else {
+                    theme::GREEN.gamma_multiply(0.55)
+                }
             } else {
                 heat_colour(gas.velocity(i).length() / unit / 2.6)
             };
             painter.circle_filled(at(gas.place(i)), size.max(1.5), colour);
+        }
+        if self.colour_by_side {
+            let path: Vec<Pos2> = self.path.iter().map(|&r| at(r)).collect();
+            painter.line(path, Stroke::new(1.6, theme::INK.gamma_multiply(0.6)));
+            painter.circle(
+                at(gas.place(MARKED)),
+                size.max(1.5) * 1.5,
+                theme::YELLOW,
+                Stroke::new(1.5, theme::INK),
+            );
         }
         let wall = match self.walls {
             Some(t) => heat_colour((t - 100.0) / 700.0),
@@ -223,14 +271,48 @@ impl Lab for GasLab {
             Pos2::new(head.right(), head.center().y - thick / 2.0),
             Vec2::new(4.0 * thick, thick),
         );
-        for part in [rod, head] {
+        let ink = Stroke::new(1.4, theme::INK);
+        if self.colour_by_side {
+            // The far wall of the room, and someone behind it who smells.
+            painter.rect(head, 3.0, theme::EDGE, ink, StrokeKind::Inside);
+            let near = |i: &usize| gas.kind(*i) == 0 && gas.place(*i).x > 0.85 * long;
+            let count = (0..gas.len()).filter(near).count();
+            let nose = Rect::from_center_size(
+                Pos2::new(head.right() + 3.5 * thick, head.center().y),
+                Vec2::splat(5.0 * thick),
+            );
+            Icon::Person.paint(painter, nose, theme::INK, theme::YELLOW);
+            let text = match count {
+                0..=2 => "smells nothing",
+                3..=9 => "smells something",
+                _ => "smells it well",
+            };
+            let foot = nose.center_bottom() + Vec2::new(0.0, 4.0);
+            painter.text(foot, Align2::CENTER_TOP, text, FontId::proportional(13.0), theme::INK);
+        } else {
+            let grip = Rect::from_center_size(rod.right_center(), Vec2::new(1.3 * thick, 7.0 * thick));
             let held = if self.holding { theme::YELLOW } else { theme::GREEN };
-            painter.rect(part, 3.0, held, Stroke::new(1.4, theme::INK), StrokeKind::Inside);
+            for part in [rod, head, grip] {
+                painter.rect(part, 3.0, held, ink, StrokeKind::Inside);
+            }
+            // The hose, and a thumb that closes it.
+            let end = inside.left_center();
+            let hose = Rect::from_min_max(
+                end - Vec2::new(2.2 * thick, 0.8 * thick),
+                end + Vec2::new(0.0, 0.8 * thick),
+            );
+            painter.rect(hose, 0.0, theme::CARD, Stroke::new(3.0, theme::INK), StrokeKind::Middle);
+            let thumb = Rect::from_center_size(
+                hose.left_center() - Vec2::new(1.2 * thick, 0.0),
+                Vec2::new(2.4 * thick, 3.4 * thick),
+            );
+            painter.rect(thumb, 1.2 * thick, Color32::from_rgb(0xE8, 0xB8, 0x94), ink, StrokeKind::Middle);
         }
         if let Some(x) = gas.divider() {
             painter.line_segment([at(v3(x, 0.0, 0.0)), at(v3(x, high, 0.0))], Stroke::new(4.0, theme::INK));
         }
-        let mut text = format!("{:.0} K", gas.temperature());
+        let t = gas.temperature();
+        let mut text = format!("{t:.0} K, {:.0} °C", t - 273.15).replace('-', "−");
         let pressure = &self.watch.pressure;
         if pressure.error() < 0.1 * pressure.get() {
             // Force per length of wall, in the plane.
@@ -247,14 +329,9 @@ impl Lab for GasLab {
     fn controls(&mut self, ui: &mut Ui) -> Edit {
         let mut edit = Edit::None;
         ui.horizontal(|ui| {
-            let hint = if self.quick { "Piston moves suddenly" } else { "Piston moves slowly" };
-            let ink = if self.quick { theme::RED } else { theme::INK };
-            if button_in(ui, Icon::Forward, hint, ink, true).clicked() {
-                self.quick = !self.quick;
-            }
             let on = self.walls.is_some();
             let ink = if on { theme::RED } else { theme::INK };
-            let hint = if on { "Stop heat at the walls" } else { "Let the walls give and take heat" };
+            let hint = if on { "Stop heat at the walls" } else { "Hold the walls at one temperature" };
             if button_in(ui, Icon::Flame, hint, ink, true).clicked() {
                 self.walls = if on { None } else { Some(ROOM) };
                 edit = Edit::New;
@@ -285,13 +362,18 @@ impl Lab for GasLab {
                     return Some(self.changed(Edit::New));
                 }
                 let over = touch.at.x - long;
-                self.holding = beside && over > -touch.reach && over < 7.0 * NM + touch.reach;
+                self.holding =
+                    !self.colour_by_side && beside && over > -touch.reach && over < 9.0 * NM + touch.reach;
+                self.grip = over;
                 self.holding.then_some(Edit::None)
             }
             Phase::Move if self.holding => {
                 let first = self.gas.piston_speed() == 0.0;
-                let speed = self.thermal() * if self.quick { QUICK } else { SLOW };
-                self.gas.move_piston(touch.at.x.clamp(0.0, 80.0 * NM), speed);
+                let to = (touch.at.x - self.grip).clamp(0.0, 80.0 * NM);
+                // As quick as the hand: slow and sudden pushes differ.
+                let speed = (to - self.gas.side(0)).abs() / LAG;
+                let unit = self.thermal();
+                self.gas.move_piston(to, speed.clamp(SLOW * unit, QUICK * unit));
                 Some(self.changed(if first { Edit::New } else { Edit::More }))
             }
             Phase::Move => None,

@@ -142,7 +142,7 @@ fn readings(app: &mut Fishsticks, ui: &mut Ui) {
     let h = bench.step_size();
     let mut jump = None;
     for (i, l) in bench.lines().iter().enumerate() {
-        // Such as a microphone that nobody has put down yet.
+        // Such as a listener that nobody has put down yet.
         if !l.points.is_empty() && l.points.iter().all(|p| p.1.is_nan()) {
             continue;
         }

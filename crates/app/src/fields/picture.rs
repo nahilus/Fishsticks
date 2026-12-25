@@ -2,6 +2,7 @@
 //! farthest to the nearest.
 
 use crate::camera3::Camera3;
+use crate::icons::Icon;
 use crate::theme;
 use eframe::egui::{Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke, Vec2};
 use fs_core::V3;
@@ -10,8 +11,15 @@ use fs_core::math::{TAU, cos, sin};
 enum Part {
     Path(Vec<Pos2>, Stroke),
     Face(Vec<Pos2>, Color32),
-    Ball { at: Pos2, radius: f32, fill: Color32, sign: f64 },
+    Ball {
+        at: Pos2,
+        radius: f32,
+        fill: Color32,
+        sign: f64,
+    },
     Tiles(Mesh),
+    /// A small picture, and how brightly it glows.
+    Icon(Pos2, f32, Icon, f32),
 }
 
 pub struct Picture<'a> {
@@ -132,6 +140,14 @@ impl<'a> Picture<'a> {
         }
     }
 
+    /// An icon that always faces the eye, `size` metres high. `glow` runs from 0 to 1.
+    pub fn icon(&mut self, at: V3, size: f64, icon: Icon, glow: f64) {
+        if let Some((p, depth)) = self.place(at) {
+            let size = ((size * self.camera.points(depth)) as f32).max(20.0);
+            self.parts.push((depth, Part::Icon(p, size, icon, glow as f32)));
+        }
+    }
+
     /// A clear bubble: only its outline shows, whichever way it is seen.
     pub fn bubble(&mut self, at: V3, radius: f64, colour: Color32) {
         if let Some((p, depth)) = self.place(at) {
@@ -198,6 +214,19 @@ impl<'a> Picture<'a> {
                 Part::Tiles(mesh) => {
                     painter.add(Shape::mesh(mesh));
                 }
+                Part::Icon(at, size, icon, glow) => {
+                    for i in 1..=5u8 {
+                        let r = size * (0.35 + 0.28 * f32::from(i) * glow);
+                        let light = Color32::from_rgb(0xFF, 0xC8, 0x2E).gamma_multiply(0.16 * glow);
+                        painter.circle_filled(at, r, light);
+                    }
+                    let fill = blend(theme::CARD, Color32::from_rgb(0xFF, 0xD5, 0x3D), f64::from(glow));
+                    let rect = Rect::from_center_size(at, Vec2::splat(size));
+                    if icon == Icon::Bulb {
+                        painter.circle_filled(at - Vec2::new(0.0, size * 0.1), size * 0.27, fill);
+                    }
+                    icon.paint(painter, rect, theme::INK, fill);
+                }
                 Part::Ball { at, radius, fill, sign } => {
                     let edge = blend(fill, Color32::BLACK, 0.35);
                     painter.circle(at, radius, fill, Stroke::new(1.2, edge));
@@ -216,6 +245,7 @@ impl<'a> Picture<'a> {
         for (at, text, colour) in self.words {
             let laid = painter.layout_no_wrap(text, FontId::proportional(13.0), colour);
             let spot = Align2::CENTER_CENTER.anchor_size(at, laid.size());
+            let spot = crate::lab::kept_in(spot, painter.clip_rect().shrink(10.0), at);
             painter.rect_filled(spot.expand2(Vec2::new(6.0, 2.0)), 6.0, theme::CARD.gamma_multiply(0.88));
             painter.galley(spot.min, laid, colour);
         }

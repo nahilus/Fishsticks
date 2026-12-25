@@ -106,6 +106,11 @@ pub struct Cylinder {
     stroke: usize,
     done: f64,
     from: f64,
+    /// How fast it is turned, where 1 is one turn in `cycle.period`. Below zero it
+    /// runs backwards, as a refrigerator.
+    pace: f64,
+    /// Which way it last passed the start of a turn: 1, −1, or 0 for not yet.
+    passed: i8,
     /// Since the start: heat from each body, work, ∫dQ/T of the gas, entropy
     /// made, and turns completed.
     heat: [f64; 2],
@@ -133,6 +138,8 @@ impl Cylinder {
             stroke: 0,
             done: 0.0,
             from: cycle.least,
+            pace: 1.0,
+            passed: 1,
             cycle,
             heat: [0.0; 2],
             work: 0.0,
@@ -152,7 +159,7 @@ impl Cylinder {
         let now = strokes[self.stroke];
         let whole = now.part * self.cycle.period;
         self.warm(now.touch, self.h / 2.0);
-        self.done = (self.done + self.h / whole).min(1.0);
+        self.done = (self.done + self.pace * self.h / whole).clamp(0.0, 1.0);
         // A smooth start and stop, evenly in ln V.
         let eased = self.done * self.done * (3.0 - 2.0 * self.done);
         self.press(self.from * exp(eased * ln(now.to / self.from)));
@@ -162,9 +169,29 @@ impl Cylinder {
         if self.done >= 1.0 - 1e-9 {
             (self.stroke, self.done, self.from) = ((self.stroke + 1) % 4, 0.0, now.to);
             if self.stroke == 0 {
-                self.finish_lap();
+                self.finish_lap(1);
             }
+        } else if self.pace < 0.0 && self.done <= 1e-9 {
+            if self.stroke == 0 {
+                self.finish_lap(-1);
+            }
+            let last = (self.stroke + 3) % 4;
+            (self.stroke, self.done, self.from) = (last, 1.0, strokes[(last + 3) % 4].to);
         }
+    }
+
+    pub fn set_pace(&mut self, pace: f64) {
+        self.pace = pace;
+    }
+
+    pub fn pace(&self) -> f64 {
+        self.pace
+    }
+
+    /// How much of a turn is done, from 0 to 1.
+    pub fn turned(&self) -> f64 {
+        let strokes = self.cycle.strokes(self.directions);
+        strokes[..self.stroke].iter().map(|s| s.part).sum::<f64>() + self.done * strokes[self.stroke].part
     }
 
     pub fn run(&mut self, steps: u64) {
@@ -201,17 +228,23 @@ impl Cylinder {
         self.made += made;
     }
 
-    fn finish_lap(&mut self) {
+    /// A turn counts once it comes back to its start from the other side. Rocking
+    /// to and fro over the start is no turn.
+    fn finish_lap(&mut self, way: i8) {
         let total = Lap { heat: self.heat, work: self.work, stored: 0.0, made: self.made };
         let o = self.opened;
-        self.last = Some(Lap {
+        let lap = Lap {
             heat: [total.heat[0] - o.heat[0], total.heat[1] - o.heat[1]],
             work: total.work - o.work,
             stored: self.energy() - self.energy_opened,
             made: total.made - o.made,
-        });
+        };
+        if self.passed == way {
+            self.last = Some(lap);
+            self.laps += 1;
+        }
+        self.passed = way;
         (self.opened, self.energy_opened) = (total, self.energy());
-        self.laps += 1;
     }
 
     // ---- what can be read

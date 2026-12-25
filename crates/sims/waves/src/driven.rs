@@ -15,6 +15,8 @@ pub struct Driven {
     pub push: f64,
     /// Swings of the push in a second.
     pub frequency: f64,
+    /// How far the swing of the push was turned at t = 0, in radians.
+    phase: f64,
     /// Position relative to the support, from where the spring is at rest.
     x: f64,
     /// Momentum relative to the support.
@@ -34,6 +36,7 @@ impl Driven {
             b,
             push,
             frequency,
+            phase: 0.0,
             x: 0.0,
             p: 0.0,
             h,
@@ -53,6 +56,17 @@ impl Driven {
     /// Move it by hand and let go.
     pub fn place(&mut self, x: f64) {
         (self.x, self.p) = (x, 0.0);
+    }
+
+    /// Push this hard and this often from now on, without a break in the swing.
+    pub fn tune(&mut self, frequency: f64, push: f64) {
+        self.phase = (self.phase + TAU * (self.frequency - frequency) * self.time()) % TAU;
+        (self.frequency, self.push) = (frequency, push);
+    }
+
+    /// How far the swing of the push has turned at time t, in radians.
+    pub fn turned(&self, t: f64) -> f64 {
+        TAU * self.frequency * t + self.phase
     }
 
     pub fn x(&self) -> f64 {
@@ -85,7 +99,7 @@ impl Driven {
 
     /// The push at time t. It is there from the start.
     pub fn push_at(&self, t: f64) -> f64 {
-        self.push * sin(TAU * self.frequency * t)
+        self.push * sin(self.turned(t))
     }
 
     pub fn step(&mut self) {

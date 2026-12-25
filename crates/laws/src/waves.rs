@@ -30,7 +30,7 @@ pub fn steady(d: &Driven, t: f64) -> (f64, f64) {
     let (gap, rub) = (d.k / d.mass - w * w, d.b * w / d.mass);
     let scale = d.push / d.mass / (gap * gap + rub * rub);
     let (a, b) = (scale * gap, -scale * rub);
-    let (s, c) = (sin(w * t), cos(w * t));
+    let (s, c) = (sin(d.turned(t)), cos(d.turned(t)));
     (a * s + b * c, w * (a * c - b * s))
 }
 
@@ -247,6 +247,9 @@ impl LineBooks {
         self.balance += h * (self.last.0 + now.0) / 2.0;
         self.stay += h * (self.last.1 + now.1) / 2.0;
         self.last = now;
+        if let Some([_, rest]) = &mut self.parts {
+            rest.follow(l.both_ends());
+        }
         for part in self.parts.iter_mut().flatten() {
             part.step();
         }
@@ -288,7 +291,9 @@ impl LineBooks {
         let left = if l.both_ends()[1] == End::Open { l.tally.out.get() - self.out } else { 0.0 };
         let moved = l.energy_moment() - self.moment + left * l.length();
         let v = speed(l, 0);
-        let doubt = self.doubt.max(l.energy_doubt()) * l.length();
+        // What a hand puts in at the left end lands within the first cell.
+        let hand = (l.tally.work.get() - self.work).abs() * l.dx();
+        let doubt = self.doubt.max(l.energy_doubt()) * l.length() + hand;
         let tolerance = accuracy * v * self.stay / self.balance.abs() + doubt / self.balance.abs();
         out.push(verdict(
             "WAV-1",

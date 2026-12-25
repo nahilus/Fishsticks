@@ -39,7 +39,6 @@ pub enum Icon {
     Pin,
     Wind,
     Speaker,
-    Microphone,
     Wall,
     Cold,
     Room,
@@ -72,6 +71,12 @@ pub enum Icon {
     ElectricLines,
     MagneticLines,
     Map,
+    Person,
+    Ambulance,
+    Compass,
+    Phone,
+    Bulb,
+    Boat,
 }
 
 impl Icon {
@@ -122,9 +127,6 @@ impl Icon {
             Self::Pin => "O 12 9 5 M 12 14 12 21 D 12 9 1.8",
             Self::Wind => "M 2 9 13 9 A 13 6 3 90 -120 M 2 13 18 13 A 18 16 3 -90 120 M 4 17 11 17",
             Self::Speaker => "M 3 9 7 9 12 4.5 12 19.5 7 15 3 15 F M A 12 12 4.5 -45 45 M A 12 12 8.5 -45 45",
-            Self::Microphone => {
-                "M A 12 7.5 4 180 360 16 12 A 12 12 4 0 180 8 7.5 M A 12 12 7 0 180 M 12 19 12 22 M 8.5 22 15.5 22"
-            }
             Self::Wall => "M 8 2.5 16 2.5 16 21.5 8 21.5 F M 8 9 16 9 M 8 15 16 15 M 12 9 12 15",
             Self::Cold => {
                 "M 12 2.5 12 21.5 M 3.8 7.2 20.2 16.8 M 20.2 7.2 3.8 16.8 M 9.5 4 12 6.5 14.5 4 M 9.5 20 12 17.5 14.5 20"
@@ -172,6 +174,16 @@ impl Icon {
             }
             Self::ElectricLines => "D 5 12 2.6 M 8.5 12 21 12 M 8 10 18.5 4 M 8 14 18.5 20",
             Self::MagneticLines => "D 12 12 1.2 O 12 12 4.6 O 12 12 9",
+            Self::Person => "D 12 7 4 M 4.5 21 A 12 20.5 7.5 180 360 19.5 21 F",
+            Self::Ambulance => {
+                "M 1.5 6.5 14.5 6.5 14.5 17.5 1.5 17.5 F M 14.5 9.5 19 9.5 22.5 13.5 22.5 17.5 14.5 17.5 F D 6 18 2.4 D 18 18 2.4 M 8 9 8 15 M 5 12 11 12 M 7 4 10 4"
+            }
+            Self::Compass => "O 12 12 9 M 12 5 14.5 12 9.5 12 F M 9.5 12 14.5 12 12 19 Z",
+            Self::Phone => "M 7 2.5 17 2.5 17 21.5 7 21.5 Z M 10.5 18.8 13.5 18.8 M 7 16.5 17 16.5",
+            Self::Bulb => {
+                "M A 12 9.5 6.5 120 420 M 9 15.5 9 18 15 18 15 15.5 M 10 21 14 21 M 10 10 12 12 14 10"
+            }
+            Self::Boat => "M 2 12 22 12 18 19 6 19 F M 12 12 12 3 18 9 12 9",
             Self::Map => "M 4 4 20 4 20 20 4 20 Z M 4 12 A 4 20 8 -90 0 M 4 7 A 4 20 13 -90 0",
         }
     }
@@ -279,7 +291,6 @@ mod tests {
             Icon::Pin,
             Icon::Wind,
             Icon::Speaker,
-            Icon::Microphone,
             Icon::Wall,
             Icon::Cold,
             Icon::Room,
@@ -312,6 +323,12 @@ mod tests {
             Icon::ElectricLines,
             Icon::MagneticLines,
             Icon::Map,
+            Icon::Person,
+            Icon::Ambulance,
+            Icon::Compass,
+            Icon::Phone,
+            Icon::Bulb,
+            Icon::Boat,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
         }

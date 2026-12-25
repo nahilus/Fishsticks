@@ -1,5 +1,5 @@
-//! Chapters 15 to 17 as labs: driven masses, a string, an air column, and sound
-//! in a room. See docs/app/labs.md and docs/engine/waves.md.
+//! Oscillations and waves as labs: towers on a table that shakes, a rope, a
+//! trombone, and sound in a room. See docs/app/labs.md and docs/engine/waves.md.
 
 mod fine;
 mod hall;
