@@ -1,0 +1,26 @@
+# Builds the desktop app for each system. The files are on the run's page.
+name: Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, file: fishsticks.exe }
+          - { os: macos-latest, file: fishsticks }
+          - { os: ubuntu-latest, file: fishsticks }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo build --release -p fishsticks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fishsticks-${{ matrix.os }}
+          path: target/release/${{ matrix.file }}
