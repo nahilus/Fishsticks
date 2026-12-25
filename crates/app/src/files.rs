@@ -81,8 +81,20 @@ pub fn unpack(part: &str) -> Option<String> {
     String::from_utf8(text).ok()
 }
 
+/// Whether this runs inside another page, which may block downloads and hide
+/// the address.
+pub fn framed() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return web_sys::window().is_some_and(|w| w.parent().ok().flatten().is_none_or(|p| p != w));
+    #[cfg(not(target_arch = "wasm32"))]
+    false
+}
+
 /// The address of this page, without its `#` part. A desktop window has none.
 pub fn page() -> Option<String> {
+    if framed() {
+        return None;
+    }
     #[cfg(target_arch = "wasm32")]
     return web_sys::window()?.location().href().ok()?.split('#').next().map(str::to_owned);
     #[cfg(not(target_arch = "wasm32"))]

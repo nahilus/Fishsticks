@@ -211,10 +211,20 @@ impl Fishsticks {
             self.files.open(ui.ctx());
             done = true;
         }
-        if ui.button("Save to a file").clicked() {
+        if ui.button("Copy this scene as text").clicked() {
+            self.notice = Some(match write_script(&self.scene_now()) {
+                Ok(script) => {
+                    ui.ctx().copy_text(script);
+                    "The scene is copied as commands. Put them in a file to open it again.".into()
+                }
+                Err(e) => e,
+            });
+            done = true;
+        }
+        if !files::framed() && ui.button("Save to a file").clicked() {
             match write_script(&self.scene_now()) {
                 Ok(script) => self.files.save(ui.ctx(), &self.session.scene().title, script),
-                Err(e) => self.notice = Some(e.to_string()),
+                Err(e) => self.notice = Some(e),
             }
             done = true;
         }
@@ -226,7 +236,7 @@ impl Fishsticks {
                     ui.ctx().copy_text(format!("{page}#{}", files::pack(&script)));
                     "The link is copied. It holds the whole scene as it is now.".into()
                 }
-                Err(e) => e.to_string(),
+                Err(e) => e,
             });
             done = true;
         }

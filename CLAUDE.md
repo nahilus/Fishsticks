@@ -9,6 +9,7 @@ These documents are the plan. [roadmap.md](docs/roadmap.md) says how much of it 
     cargo test --workspace              every law
     cargo test -p fs-laws --test NAME   one group of laws
     cargo clippy --workspace --all-targets -- -D warnings
+    cargo run --release -p fishsticks   the app, on desktop
     tools/replay/compare.sh             same bits on desktop and in WebAssembly
 
 ## Read only what the task needs

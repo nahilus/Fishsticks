@@ -79,7 +79,7 @@ impl Fishsticks {
         let gpu = cc.wgpu_render_state.as_ref().expect("Fishsticks draws with wgpu");
         let renderer = Renderer::new(&gpu.device, gpu.target_format, 1);
         gpu.renderer.write().callback_resources.insert(renderer);
-        let first = scene.and_then(preset).unwrap_or(&PRESETS[0]);
+        let first = scene.and_then(preset).or(preset("truck")).unwrap_or(&PRESETS[0]);
         let mut app = Self {
             session: Session::new((first.build)()),
             camera: Camera {
@@ -104,7 +104,7 @@ impl Fishsticks {
             selected: vec![],
             tool: Tool::Select,
             grip: None,
-            panel: Some(Panel::Laws),
+            panel: Some(Panel::Learn),
             lesson: None,
             line: Default::default(),
             files: Default::default(),
