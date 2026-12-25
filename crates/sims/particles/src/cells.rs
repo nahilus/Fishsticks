@@ -16,9 +16,9 @@ pub(crate) struct Cells {
 impl Cells {
     /// `reach` is the least width a cell may have.
     pub fn sort(&mut self, r: &[[i64; 3]], size: [f64; 3], dims: usize, reach: f64) {
-        // About two molecules a cell is quickest.
+        // About one molecule a cell is quickest.
         let volume: f64 = size[..dims].iter().product();
-        let each = fs_core::math::pow(2.0 * volume / r.len().max(1) as f64, 1.0 / dims as f64);
+        let each = fs_core::math::pow(volume / r.len().max(1) as f64, 1.0 / dims as f64);
         let least = reach.max(each);
         for a in 0..3 {
             self.n[a] = if a < dims { ((size[a] / least) as usize).max(1) } else { 1 };
@@ -30,7 +30,7 @@ impl Cells {
         self.cell.clear();
         for q in r {
             let [x, y, z] = self.of(q.map(|v| v as f64));
-            let c = (x * self.n[1] + y) * self.n[2] + z;
+            let c = (x * self.n[2] + z) * self.n[1] + y;
             self.cell.push(c as u32);
             self.start[c + 1] += 1;
         }
@@ -58,11 +58,12 @@ impl Cells {
     pub fn near(&self, r: [f64; 3], mut visit: impl FnMut(std::ops::Range<usize>)) {
         let c = self.of(r);
         let span = |a: usize| c[a].saturating_sub(1)..=(c[a] + 1).min(self.n[a] - 1);
+        // Cells above each other are next to each other in `at`.
+        let y = span(1);
         for x in span(0) {
-            for y in span(1) {
-                let row = (x * self.n[1] + y) * self.n[2];
-                let z = span(2);
-                visit(self.start[row + z.start()] as usize..self.start[row + z.end() + 1] as usize);
+            for z in span(2) {
+                let row = (x * self.n[2] + z) * self.n[1];
+                visit(self.start[row + y.start()] as usize..self.start[row + y.end() + 1] as usize);
             }
         }
     }

@@ -546,3 +546,62 @@ impl Lab for FlowLab {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::camera::Camera;
+    use crate::lab::{Edit, LABS, Phase, Touch};
+    use fs_core::{V3, v3};
+    use fs_laws::State;
+
+    /// Do what an impatient student does, and see that every law still agrees.
+    #[test]
+    fn rough_handling_breaks_no_law() {
+        for id in ["floating", "channel", "bar", "gas", "mixing"] {
+            let entry = LABS.iter().find(|e| e.id == id).unwrap();
+            let mut lab = (entry.build)();
+            let (centre, height) = lab.view();
+            let camera = Camera {
+                observer: fs_bodies::World::START.into(),
+                sight: Default::default(),
+                centre,
+                scale: 700.0 / height,
+                size: [1200.0, 700.0],
+            };
+            let mut r = fs_core::Random::new(7);
+            let mut somewhere = || v3(r.range(-0.6, 0.6), r.range(-0.35, 0.35), 0.0) * height;
+            for round in 0..12 {
+                let (a, b): (V3, V3) = (centre + somewhere(), centre + somewhere());
+                let slots = lab.slots().len();
+                if slots > 0 && round < 6 {
+                    lab.place(round % slots, camera.to_screen(a), &camera);
+                }
+                let reach = 14.0 / camera.scale;
+                let mut tell = |phase, at| lab.touch(Touch { phase, at, reach });
+                if tell(Phase::Down, a).is_some_and(|e| e != Edit::None) {
+                    tell(Phase::Move, b);
+                    tell(Phase::Up, b);
+                }
+                for _ in 0..60 {
+                    (0..10).for_each(|_| lab.step());
+                    for v in lab.laws(1e-3) {
+                        assert_ne!(v.state(), State::Broken, "{id}, round {round}: {v:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// The strongest pump on the thinnest oil the controls allow.
+    #[test]
+    fn the_channel_survives_its_own_controls() {
+        let mut flow = super::Flow::new(super::GRID, super::CELL, 900.0, 0.015, 1e-3);
+        flow.set_pump(Some(super::Pump { from: 0, to: 10, rise: 8.0 }));
+        flow.set_solids(|x, y| {
+            let wall = super::neck(0.011, x);
+            u8::from(y < wall || y > super::HIGH - wall)
+        });
+        flow.run(40_000);
+        assert!(flow.fastest() < 0.35 * flow.cell() / flow.step_size(), "{}", flow.fastest());
+    }
+}

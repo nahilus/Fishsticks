@@ -71,7 +71,8 @@ pub struct Flow {
     pub(crate) g: f64,
     /// Push on each solid in the last step.
     push: Vec<[f64; 2]>,
-    /// The same, by column, for all solids together.
+    /// The same by the column of the liquid that pushes, for all solids together,
+    /// less what liquid at rest and at its usual density would do.
     pub(crate) push_at: Vec<[f64; 2]>,
     steps: u64,
     #[cfg(feature = "sabotage")]
@@ -309,7 +310,7 @@ impl Flow {
                     for a in 0..2 {
                         let p = push * hop[a] as f64;
                         self.push[hit as usize][a] += p;
-                        self.push_at[x][a] += p;
+                        self.push_at[x][a] += p - 2.0 * SHARE[q] * hop[a] as f64;
                     }
                 }
                 #[cfg(feature = "sabotage")]

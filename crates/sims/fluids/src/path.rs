@@ -19,6 +19,9 @@ pub struct Path {
     pub rubbed: f64,
     /// Used to speed the liquid up: ∫ρ ∂v/∂t·dl.
     pub hurried: f64,
+    /// How much `change` moved during half of the last step. While sound runs
+    /// through, that is how blurred it is. In steady flow it is zero.
+    pub blur: f64,
     /// Largest ½ρv² on the way.
     pub scale: f64,
 }
@@ -31,9 +34,13 @@ pub struct Between {
     pub mass: [f64; 2],
     /// Mass gained between them in a second.
     pub gathered: f64,
+    /// How much the mass and momentum that cross changed during the last step
+    /// alone. While sound runs through, that is how blurred they are.
+    pub blur: [f64; 2],
     /// Heights of the sections' openings, added up.
     pub open: [f64; 2],
-    /// Force by the liquid on every solid between them.
+    /// Force by the liquid between them on every solid, beyond what liquid at
+    /// rest does.
     pub on_solids: V3,
     /// Momentum that enters by flow and pressure and stress at the sections, and
     /// by the pump and weight in between, per second.
@@ -119,9 +126,14 @@ impl Flow {
         };
         let by = by * (self.h / self.cell);
         let gravity = self.g * self.h * self.h / self.cell;
+        // Before and after the last step. Their mean belongs with `hurried`.
         let head = |p: V3| {
-            let rho = self.at(p, |i| self.rho[i]);
-            (rho - 1.0) / 3.0 + 0.5 * rho * (speed(p) - by).length_squared() + rho * gravity * p.y
+            let one = |rho: &[f64], u: &[[f64; 2]]| {
+                let rho = self.at(p, |i| rho[i]);
+                let u = v3(self.at(p, |i| u[i][0]), self.at(p, |i| u[i][1]), 0.0);
+                (rho - 1.0) / 3.0 + 0.5 * rho * (u - by).length_squared() + rho * gravity * p.y
+            };
+            [one(&self.rho_before, &self.u_before), one(&self.rho, &self.u)]
         };
         let mut p = start / self.cell;
         let mut path = Path { points: vec![start], ..Path::default() };
@@ -147,75 +159,84 @@ impl Flow {
             path.points.push(p * self.cell);
         }
         let unit = self.pascal();
-        path.change = (head(p) - first) * unit;
+        let last = head(p);
+        let [was, is] = [last[0] - first[0], last[1] - first[1]];
+        path.change = (was + is) / 2.0 * unit;
+        path.blur = (is - was).abs() / 2.0 * unit;
         (path.pumped, path.rubbed) = (pumped * unit, rubbed * unit);
         (path.hurried, path.scale) = (hurried * unit, scale * unit);
         path
     }
 
-    /// Compare what crosses two columns, `a` upstream of `b`.
+    /// Compare what crosses two sections, `a` upstream of `b`. Each lies between
+    /// its column and the next.
     pub fn between(&self, a: usize, b: usize) -> Between {
         let nu = self.thickness();
+        // Halfway through the last step, as what is gained and pushed is.
+        let rho = |k: usize| (self.rho[k] + self.rho_before[k]) / 2.0;
+        let u = |k: usize, c: usize| (self.u[k][c] + self.u_before[k][c]) / 2.0;
         let mut out = Between::default();
         let mut entering = [0.0f64; 2];
+        let mut blur = [[0.0f64; 2]; 2];
         for (side, x) in [a, b].into_iter().enumerate() {
             let sign = if side == 0 { 1.0 } else { -1.0 };
             for y in 0..self.n[1] {
-                let i = self.index(x, y);
-                if self.solid[i] != 0 {
+                let (i, j) = (self.index(x, y), self.index(self.wrap(x as i64 + 1), y));
+                if self.solid[i] != 0 || self.solid[j] != 0 {
                     continue;
                 }
-                let ([u, v], rho) = (self.u[i], self.rho[i]);
+                let mean = |f: &dyn Fn(usize) -> f64| (f(i) + f(j)) / 2.0;
+                let flow = mean(&|k| rho(k) * u(k, 0));
+                blur[0][side] +=
+                    mean(&|k| self.rho[k] * self.u[k][0] - self.rho_before[k] * self.u_before[k][0]);
+                blur[1][side] += mean(&|k| self.rho[k] - self.rho_before[k]) / 3.0;
                 out.open[side] += self.cell;
-                out.volume[side] += u;
-                out.mass[side] += rho * u;
+                out.volume[side] += mean(&|k| u(k, 0));
+                out.mass[side] += flow;
                 // Slopes of the velocity. A wall half a cell away is at rest.
-                let near = |dx: i64, dy: i64, c: usize| {
-                    let y = y as i64 + dy;
-                    if !(0..self.n[1] as i64).contains(&y) {
-                        return -self.u[i][c];
-                    }
-                    let j = self.index(self.wrap(x as i64 + dx), y as usize);
-                    if self.solid[j] != 0 { -self.u[i][c] } else { self.u[j][c] }
+                let above = |k: usize, up: bool| {
+                    let edge = if up { y + 1 == self.n[1] } else { y == 0 };
+                    let next = if edge {
+                        k
+                    } else if up {
+                        k + self.n[0]
+                    } else {
+                        k - self.n[0]
+                    };
+                    if edge || self.solid[next] != 0 { -u(k, 0) } else { u(next, 0) }
                 };
-                let slope = |dx, dy, c| (near(dx, dy, c) - near(-dx, -dy, c)) / 2.0;
-                let stretch = 2.0 * slope(1, 0, 0);
-                let shear = slope(0, 1, 0) + slope(1, 0, 1);
-                entering[0] += sign * ((rho - 1.0) / 3.0 + rho * u * u - rho * nu * stretch);
-                entering[1] += sign * (rho * u * v - rho * nu * shear);
+                let stretch = 2.0 * (u(j, 0) - u(i, 0));
+                let shear = mean(&|k| (above(k, true) - above(k, false)) / 2.0) + u(j, 1) - u(i, 1);
+                let density = mean(&|k| rho(k));
+                let carried = |c: usize| mean(&|k| rho(k) * u(k, 0) * u(k, c));
+                entering[0] += sign * ((density - 1.0) / 3.0 + carried(0) - density * nu * stretch);
+                entering[1] += sign * (carried(1) - density * nu * shear);
             }
         }
-        // Half of each end column lies between the two sections.
         let (mut gathered, mut gained, mut push) = (0.0, [0.0; 2], [0.0; 2]);
         let mut x = a;
-        loop {
-            let part = if x == a || x == b { 0.5 } else { 1.0 };
+        while x != b {
+            x = (x + 1) % self.n[0];
             let pull = self.pull(x);
             for y in 0..self.n[1] {
                 let i = self.index(x, y);
                 if self.solid[i] != 0 {
                     continue;
                 }
-                gathered += part * (self.rho[i] - self.rho_before[i]);
+                gathered += self.rho[i] - self.rho_before[i];
                 for c in 0..2 {
                     let was = self.rho_before[i] * self.u_before[i][c];
-                    gained[c] += part * (self.rho[i] * self.u[i][c] - was);
-                    entering[c] += part * self.rho[i] * pull[c];
+                    gained[c] += self.rho[i] * self.u[i][c] - was;
+                    entering[c] += self.rho[i] * pull[c];
                 }
             }
-            (0..2).for_each(|c| push[c] += part * self.push_at[x][c]);
-            if x == b {
-                break;
-            }
-            x = (x + 1) % self.n[0];
+            (0..2).for_each(|c| push[c] += self.push_at[x][c]);
         }
-        // Solids feel pressure counted from the usual one, as the sections do.
-        // On the sloping sides of solids that usual pressure cancels, except for
-        // the difference in opening between the sections.
-        push[0] -= (out.open[0] - out.open[1]) / self.cell / 3.0;
         let (speed, force) = (self.cell / self.h, self.pascal() * self.cell);
         out.volume = out.volume.map(|v| v * speed * self.cell);
         out.mass = out.mass.map(|m| m * speed * self.cell * self.density);
+        let blur = blur.map(|[a, b]| a.abs() + b.abs());
+        out.blur = [blur[0] * speed * self.cell * self.density, blur[1] * force];
         out.gathered = gathered * self.density * self.cell * self.cell / self.h;
         out.on_solids = v3(push[0], push[1], 0.0) * force;
         out.entering = v3(entering[0], entering[1], 0.0) * force;

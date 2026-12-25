@@ -2,7 +2,7 @@
 //! them, by that observer's velocity relative to the box.
 
 use crate::Gas;
-use crate::gas::{NOBODY, WALLS};
+use crate::gas::{NOBODY, SKIN, WALLS};
 use fs_core::{Sum, V3, VecSum, v3};
 
 impl Gas {
@@ -25,6 +25,16 @@ impl Gas {
 
     pub fn diameter(&self) -> f64 {
         self.diameter
+    }
+
+    /// Energy that would bring two centres together, in joules. A wall is as hard.
+    pub fn hardness(&self) -> f64 {
+        self.hardness
+    }
+
+    /// Distance at which a wall begins to push.
+    pub fn skin(&self) -> f64 {
+        SKIN * self.diameter
     }
 
     /// Length of the box along an axis. The first one ends at the piston.

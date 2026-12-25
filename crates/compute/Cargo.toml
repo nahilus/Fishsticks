@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 bytemuck.workspace = true
+fs-core.workspace = true
+fs-particles.workspace = true
 wgpu.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

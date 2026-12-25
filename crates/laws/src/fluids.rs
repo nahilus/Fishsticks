@@ -89,8 +89,10 @@ fn coarse(flow: &Flow) -> f64 {
 pub fn check_flow(flow: &Flow, a: usize, b: usize, accuracy: f64) -> Vec<Verdict> {
     let s = flow.between(a, b);
     let rough = accuracy + coarse(flow);
-    let size = (s.mass[0].abs() + s.mass[1].abs()) / 2.0 + flow.density() * flow.fastest() * s.open[0] * 0.02;
-    let tolerance = rough * size;
+    let size = (s.mass[0].abs() + s.mass[1].abs()) / 2.0
+        + flow.density() * flow.fastest() * s.open[0] * 0.02
+        + s.gathered.abs();
+    let tolerance = rough * size + s.blur[0];
     let steady = scope(s.gathered.abs() <= tolerance, "Liquid is still gathering between the two places");
     let mut out = vec![verdict(
         "FLU-3",
@@ -103,8 +105,9 @@ pub fn check_flow(flow: &Flow, a: usize, b: usize, accuracy: f64) -> Vec<Verdict
     // The largest of the terms that have to cancel.
     let speed2 = flow.fastest() * flow.fastest();
     let wall = flow.viscosity() * flow.fastest() * 8.0;
-    let size = flow.density() * speed2 * s.open[0].max(s.open[1]) + s.entering.length() + wall;
-    let tolerance = rough * size;
+    let size =
+        flow.density() * speed2 * s.open[0].max(s.open[1]) + s.entering.length() + s.gained.length() + wall;
+    let tolerance = rough * size + s.blur[1];
     let steady = scope(s.gained.length() <= tolerance, "The liquid is still speeding up or slowing down");
     let left = s.entering - s.on_solids;
     out.push(verdict(
@@ -128,7 +131,7 @@ pub fn check_path(flow: &Flow, path: &Path, by: V3, accuracy: f64) -> Option<Ver
     let passing = flow.density() * by.dot(flow.velocity_at(last) - flow.velocity_at(first));
     let expected = path.pumped + path.rubbed - path.hurried - passing;
     let size = path.scale + path.rubbed.abs() + path.pumped.abs() + path.hurried.abs() + passing.abs();
-    let tolerance = (accuracy + coarse(flow)) * size;
+    let tolerance = (accuracy + coarse(flow)) * size + path.blur;
     let most = [
         (path.pumped.abs(), "The pump does work on the way"),
         (path.rubbed.abs(), "Viscosity turns motion into heat on the way"),

@@ -190,6 +190,25 @@ fn liquid_turned_aside_pushes_what_turns_it() {
     assert!(force.x > 0.0 && force.y > 0.2 * force.x);
 }
 
+/// A post in the way, also where a cross-section cuts it, in a narrow place,
+/// and while the flow is still young.
+#[test]
+fn sections_through_a_post_keep_the_books() {
+    for at in [0.03, 0.045, 0.0452, 0.05] {
+        let mut flow = channel(1, 6.0, 0.04);
+        flow.set_solids(|x, y| {
+            let (dx, dy) = (x - at, y - 0.011);
+            if dx * dx + dy * dy < 9e-6 { 2 } else { u8::from((x - 0.045).abs() < 0.01 && y < 0.004) }
+        });
+        for _ in 0..4 {
+            settle(&mut flow, 1.0);
+            for v in check_flow(&flow, 20, 45, ACCURACY) {
+                assert_ne!(v.state(), State::Broken, "post at {at}: {v:?}");
+            }
+        }
+    }
+}
+
 #[test]
 fn finer_cells_come_closer() {
     let error = |fine: usize| {
