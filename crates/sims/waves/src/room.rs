@@ -30,8 +30,8 @@ pub struct Speaker {
     /// Relative to the air.
     pub velocity: V3,
     pub frequency: f64,
-    /// In radians.
-    pub phase: f64,
+    /// When it starts.
+    pub begin: f64,
     /// Largest volume that it gives out in a second, for each metre of height.
     pub flow: f64,
     pub radius: f64,
@@ -43,7 +43,17 @@ impl Speaker {
     }
 
     pub fn flow_at(&self, t: f64) -> f64 {
-        self.flow * swing(self.frequency, self.phase, t)
+        self.flow * swing(self.frequency, t - self.begin)
+    }
+
+    /// Another frequency from time t on, without a jump.
+    pub fn tuned(self, frequency: f64, t: f64) -> Self {
+        Self { frequency, begin: t - (t - self.begin) * self.frequency / frequency, ..self }
+    }
+
+    /// Put somewhere at time t, moving on with this velocity.
+    pub fn put(self, at: V3, velocity: V3, t: f64) -> Self {
+        Self { start: at - velocity * t, velocity, ..self }
     }
 
     /// Flow for each square metre at a distance from the middle, as a part of

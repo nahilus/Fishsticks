@@ -131,7 +131,7 @@ fn oscillator() -> u64 {
 /// Every part of a string: a hand, a joint, an open end, drag and a buzzer.
 fn string() -> u64 {
     let mut l = Line::new(4.0, 300, 0.5, |x| if x < 2.0 { 0.1 } else { 0.3 }, |_| 1.6)
-        .ends(End::Moved(Shake { amplitude: 0.05, frequency: 1.7 }), End::Open)
+        .ends(End::Moved(Shake { amplitude: 0.05, frequency: 1.7, begin: 0.0 }), End::Open)
         .drag(0.02)
         .stiffness(9.0);
     l.buzzer = Some(Buzzer { start: 1.0, velocity: 0.3, force: 0.1, frequency: 3.0, reach: 0.1 });
@@ -146,7 +146,7 @@ fn room() -> u64 {
         start: v3(-1.5, 0.2, 0.0),
         velocity: v3(40.0, 10.0, 0.0),
         frequency: 500.0,
-        phase: 0.3,
+        begin: 0.0,
         flow: 1e-3,
         radius: 0.2,
     });

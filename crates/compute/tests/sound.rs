@@ -10,7 +10,7 @@ fn room() -> Room {
         start: V3::ZERO,
         velocity: V3::ZERO,
         frequency: 500.0,
-        phase: 0.0,
+        begin: 0.0,
         flow: 1e-3,
         radius: 0.2,
     };

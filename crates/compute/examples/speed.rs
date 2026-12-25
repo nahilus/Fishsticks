@@ -15,7 +15,7 @@ fn room() -> Room {
     for y in [-3.0, 3.0] {
         let start = v3(-5.0, y, 0.0);
         let (velocity, frequency) = (V3::ZERO, 500.0);
-        room.speakers.push(Speaker { start, velocity, frequency, phase: 0.0, flow: 1e-3, radius: 0.2 });
+        room.speakers.push(Speaker { start, velocity, frequency, begin: 0.0, flow: 1e-3, radius: 0.2 });
     }
     room
 }

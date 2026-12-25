@@ -26,6 +26,8 @@ pub enum End {
 pub struct Shake {
     pub amplitude: f64,
     pub frequency: f64,
+    /// When it starts.
+    pub begin: f64,
 }
 
 /// A small source that pushes on the medium and moves through it.
@@ -143,6 +145,18 @@ impl Line {
         }
         self.hold();
         self.feel();
+    }
+
+    /// Knock it: add a velocity to what it does now.
+    pub fn knock(&mut self, u: impl Fn(f64) -> f64) {
+        for i in 0..self.y.len() {
+            self.p[i] += self.medium.mass[i] * u(self.x(i));
+        }
+        self.hold();
+    }
+
+    pub fn set_drag(&mut self, drag: f64) {
+        self.drag = drag;
     }
 
     pub fn set_ends(&mut self, ends: [End; 2]) {
@@ -357,7 +371,7 @@ impl Line {
         };
         let from = ((at - b.reach) / dx).max(0.0) as usize;
         let to = (((at + b.reach) / dx).max(0.0) as usize + 1).min(self.cells());
-        let push = b.force * swing(b.frequency, 0.0, t);
+        let push = b.force * swing(b.frequency, t);
         (from..=to).map(|i| (i, push * bump(self.x(i)) * dx)).filter(|f| f.1 != 0.0).collect()
     }
 
@@ -505,6 +519,11 @@ impl Line {
 
 impl Shake {
     pub fn at(&self, t: f64) -> f64 {
-        self.amplitude * swing(self.frequency, 0.0, t)
+        self.amplitude * swing(self.frequency, t - self.begin)
+    }
+
+    /// Another frequency from time t on, without a jump.
+    pub fn tuned(self, frequency: f64, t: f64) -> Self {
+        Self { frequency, begin: t - (t - self.begin) * self.frequency / frequency, ..self }
     }
 }

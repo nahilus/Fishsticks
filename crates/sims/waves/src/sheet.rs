@@ -79,6 +79,7 @@ impl Sheet {
     pub fn change(&mut self, change: impl FnOnce(&mut Room)) {
         let old = self.room.clone();
         change(Arc::make_mut(&mut self.room));
+        self.listen_anew();
         let room = &self.room;
         if (old.closed, &old.walls, &old.pockets) == (room.closed, &room.walls, &room.pockets) {
             return;
@@ -334,8 +335,26 @@ impl Sheet {
         self.tally.out.add(0.5 * loss * self.dx * self.dx / self.room.air.bulk);
     }
 
+    /// Place a listener, here at t = 0 and with this velocity relative to the
+    /// air.
     pub fn listen(&mut self, at: V3, velocity: V3) {
         self.ears.push(Ear::new(at, velocity));
+        self.listen_anew();
+    }
+
+    /// Forget what the ears heard. With one speaker, they wait until its sound
+    /// from now on can have reached them.
+    pub fn listen_anew(&mut self) {
+        let (t, v) = (self.time(), self.room.air.speed());
+        for e in &mut self.ears {
+            *e = Ear::new(e.start, e.velocity);
+            if let [s] = self.room.speakers.as_slice() {
+                let (gap, u) = (e.at(t) - s.at(t), e.velocity);
+                let (a, b) = (v * v - u.length_squared(), gap.dot(u));
+                let wait = (b + (b * b + a * gap.length_squared()).sqrt()) / a;
+                e.from = if a > 0.0 { t + wait } else { f64::INFINITY };
+            }
+        }
     }
 
     pub fn digest(&self) -> u64 {

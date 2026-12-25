@@ -8,6 +8,8 @@ pub struct Ear {
     pub start: V3,
     /// Relative to the medium.
     pub velocity: V3,
+    /// Crossings count from here on, when the first sound can have arrived.
+    pub from: f64,
     last: Option<(f64, f64)>,
     /// Largest value heard, and largest since the last crossing.
     loudest: f64,
@@ -27,6 +29,7 @@ impl Ear {
         Self {
             start,
             velocity,
+            from: 0.0,
             last: None,
             loudest: 0.0,
             swell: 0.0,
@@ -46,6 +49,11 @@ impl Ear {
         self.loudest
     }
 
+    /// Put somewhere at time t, moving on with this velocity. It listens anew.
+    pub fn put(at: V3, velocity: V3, t: f64) -> Self {
+        Self::new(at - velocity * t, velocity)
+    }
+
     /// What is heard now.
     pub fn now(&self) -> f64 {
         self.last.map_or(0.0, |l| l.1)
@@ -54,6 +62,7 @@ impl Ear {
     pub(crate) fn hear(&mut self, t: f64, value: f64) {
         self.loudest = self.loudest.max(value.abs());
         if let Some((t0, v0)) = self.last
+            && t0 >= self.from
             && (v0 < 0.0) != (value < 0.0)
             && self.swell > 0.1 * self.loudest
         {

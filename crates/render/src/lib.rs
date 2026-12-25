@@ -1,6 +1,10 @@
 //! Draws a list of shapes with wgpu. Knows no physics: everything arrives in
 //! pixels relative to the camera, already in 32-bit. See docs/app/rendering.md.
 
+mod field;
+
+pub use field::{Field, Look};
+
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
@@ -155,6 +159,7 @@ impl Frame {
 
 /// Owns the pipelines and the buffers of the frame being drawn.
 pub struct Renderer {
+    pub format: wgpu::TextureFormat,
     grid: wgpu::RenderPipeline,
     solid: wgpu::RenderPipeline,
     marks: wgpu::RenderPipeline,
@@ -259,6 +264,7 @@ impl Renderer {
             ],
         };
         Self {
+            format,
             grid: make("grid", &[]),
             solid: make("solid", &[Some(corner)]),
             marks: make("mark", &[Some(mark)]),

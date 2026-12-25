@@ -47,11 +47,11 @@ pub enum Sabotage {
 
 /// A wave that starts from nothing at t = 0 and has its full size after one
 /// period, without a jump in value or speed.
-pub(crate) fn swing(frequency: f64, phase: f64, t: f64) -> f64 {
+pub(crate) fn swing(frequency: f64, t: f64) -> f64 {
     if t <= 0.0 {
         return 0.0;
     }
     let cycles = t * frequency;
     let grown = if cycles < 1.0 { cycles * cycles * (3.0 - 2.0 * cycles) } else { 1.0 };
-    grown * fs_core::math::sin(fs_core::math::TAU * cycles + phase)
+    grown * fs_core::math::sin(fs_core::math::TAU * cycles)
 }

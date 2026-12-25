@@ -37,6 +37,11 @@ fn step(@builtin(global_invocation_id) id: vec3u) {
     let c = id.y * n.x + id.x;
     let here = psi[c];
     let own = unpack2x16unorm(medium[c]);
+    if own.x == 0.0 {
+        rate[c] = 0.0;
+        next[c] = 0.0;
+        return;
+    }
     var pull = 0.0;
     if id.x > 0u {
         pull += link(own.x, unpack2x16unorm(medium[c - 1u]).x) * (psi[c - 1u] - here);
@@ -51,14 +56,12 @@ fn step(@builtin(global_invocation_id) id: vec3u) {
         pull += link(own.x, unpack2x16unorm(medium[c + n.x]).x) * (psi[c + n.x] - here);
     }
     pull *= 0.5;
-    if own.x > 0.0 {
-        let first = number.x * settings.speakers;
-        for (var i = first; i < first + settings.speakers; i++) {
-            let s = speakers[i];
-            let away = vec2f(id.xy) - s.at;
-            let q = max(1.0 - dot(away, away) * s.narrow, 0.0);
-            pull -= s.push * q * q;
-        }
+    let first = number.x * settings.speakers;
+    for (var i = first; i < first + settings.speakers; i++) {
+        let s = speakers[i];
+        let away = vec2f(id.xy) - s.at;
+        let q = max(1.0 - dot(away, away) * s.narrow, 0.0);
+        pull -= s.push * q * q;
     }
     // The end of the last step, the damping of both, and the start of this one.
     let now = (rate[c] + pull) * own.y + pull;

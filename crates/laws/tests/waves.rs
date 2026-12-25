@@ -286,7 +286,7 @@ fn wav_3_drag_turns_wave_energy_into_heat() {
 
 #[test]
 fn wav_3_counts_the_work_of_the_hand_and_of_a_source() {
-    let shake = End::Moved(Shake { amplitude: 0.05, frequency: 2.0 });
+    let shake = End::Moved(Shake { amplitude: 0.05, frequency: 2.0, begin: 0.0 });
     let found = follow(&mut string(400).ends(shake, End::Open), 5.0);
     is(&found, "WAV-3", State::Holds);
     // Section 16.4: in the steady part the power is ½μω²A²v.
@@ -376,7 +376,7 @@ fn wav_5_the_ends_choose_the_frequencies() {
 #[test]
 fn wav_5_a_shaken_string_answers_most_near_those_frequencies() {
     let height = |f: f64| {
-        let hand = End::Moved(Shake { amplitude: 0.01, frequency: f });
+        let hand = End::Moved(Shake { amplitude: 0.01, frequency: f, begin: 0.0 });
         let mut l = string(200).ends(hand, End::Fixed).drag(0.02);
         go(&mut l, 60.0);
         let mut top = 0.0f64;
@@ -464,7 +464,7 @@ fn siren(velocity: V3) -> Sheet {
         start: v3(-3.0, 0.0, 0.0),
         velocity,
         frequency: 500.0,
-        phase: 0.0,
+        begin: 0.0,
         flow: 1e-3,
         radius: 0.2,
     });
@@ -557,7 +557,7 @@ fn wav_7_light_depends_only_on_relative_speed() {
 // ---- sound in a room --------------------------------------------------------------
 
 fn speaker(at: V3) -> Speaker {
-    Speaker { start: at, velocity: V3::ZERO, frequency: 500.0, phase: 0.0, flow: 1e-3, radius: 0.2 }
+    Speaker { start: at, velocity: V3::ZERO, frequency: 500.0, begin: 0.0, flow: 1e-3, radius: 0.2 }
 }
 
 fn busy() -> Room {
