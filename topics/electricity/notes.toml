@@ -86,6 +86,7 @@ symbols = [
 holds = "The charge has settled"
 laws = ["ELE-5"]
 scenes = ["cage"]
+main_in = ["cage"]
 
 [[note]]
 name = "Capacitor"

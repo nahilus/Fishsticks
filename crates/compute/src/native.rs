@@ -1,6 +1,7 @@
 //! A graphics card without a window, for tests and measurements.
 
 use bytemuck::Pod;
+use std::sync::OnceLock;
 
 pub struct Gpu {
     pub device: wgpu::Device,
@@ -30,8 +31,13 @@ impl Gpu {
 
     /// For tests: `None` where there is no graphics card, said out loud. With
     /// `FISHSTICKS_GPU` set, as on the build server, there has to be one.
-    pub fn for_test() -> Option<Self> {
-        match Self::open() {
+    ///
+    /// Tests that run side by side share it. The Vulkan loader (seen with
+    /// 1.4.341) can crash when one thread names an object, as wgpu does for
+    /// each label, while another starts or drops a device.
+    pub fn for_test() -> Option<&'static Self> {
+        static SHARED: OnceLock<Result<Gpu, String>> = OnceLock::new();
+        match SHARED.get_or_init(Self::open) {
             Ok(gpu) => Some(gpu),
             Err(why) if std::env::var_os("FISHSTICKS_GPU").is_some() => panic!("no graphics card: {why}"),
             Err(why) => {

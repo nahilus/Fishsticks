@@ -24,6 +24,9 @@ pub struct Note {
     /// IDs of scenes that show it.
     #[serde(default)]
     pub scenes: Vec<String>,
+    /// Those of `scenes` that show it before all other notes.
+    #[serde(default)]
+    pub main_in: Vec<String>,
 }
 
 #[derive(Deserialize)]

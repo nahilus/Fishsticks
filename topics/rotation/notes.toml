@@ -63,6 +63,7 @@ symbols = [
 holds = "The axis keeps its direction, and I does not change"
 laws = ["ROT-6"]
 scenes = ["disc-and-hoop"]
+main_in = ["disc-and-hoop"]
 
 [[note]]
 name = "Energy of turning"
@@ -126,10 +127,11 @@ symbols = [
 holds = "No torque from outside about this point"
 laws = ["ROT-2"]
 scenes = ["skaters", "orbit"]
+main_in = ["skaters"]
 
 [[note]]
 name = "Balance"
-formulas = ['Σvec{F} = 0', 'Στ = 0']
+formulas = ['Στ = 0', 'Σvec{F} = 0']
 about = "To stay at rest, forces must cancel and so must their turning effects, about any point you like. For a beam: mass times distance is the same on both sides."
 symbols = [
     'Σvec{F}: sum of all forces (N)',
@@ -138,3 +140,4 @@ symbols = [
 holds = "At rest, for an observer who does not accelerate"
 laws = ["ROT-8"]
 scenes = ["beams", "stack"]
+main_in = ["beams"]

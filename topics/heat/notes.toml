@@ -37,6 +37,7 @@ symbols = [
 holds = "The temperatures have stopped changing"
 laws = ["THE-4"]
 scenes = ["bar"]
+main_in = ["bar"]
 
 [[note]]
 name = "Ideal gas"
@@ -52,6 +53,7 @@ symbols = [
 holds = "A thin gas that has settled"
 laws = ["KIN-1"]
 scenes = ["gas", "engine"]
+main_in = ["gas"]
 
 [[note]]
 name = "What temperature means"
@@ -152,10 +154,11 @@ symbols = [
 holds = "Many molecules, and nothing left out"
 laws = ["THE-2"]
 scenes = ["mixing", "engine", "bar"]
+main_in = ["mixing"]
 
 [[note]]
 name = "Limit of every engine (Carnot)"
-formulas = ['e = frac{W}{Q_h}', 'e ≤ 1 − frac{T_c}{T_h}']
+formulas = ['e ≤ 1 − frac{T_c}{T_h}', 'e = frac{W}{Q_h}']
 about = "An engine turns only part of the heat into work. The rest must go into something cold. No design can beat this limit."
 symbols = [
     'e: part of the heat that becomes work',
@@ -165,3 +168,4 @@ symbols = [
 holds = "Any engine between two temperatures"
 laws = ["THE-3"]
 scenes = ["engine"]
+main_in = ["engine"]

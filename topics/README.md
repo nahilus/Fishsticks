@@ -41,6 +41,7 @@ A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name
 | `holds` | When it may be used |
 | `laws` | IDs from the catalogue. Every law has exactly one note |
 | `scenes` | IDs of scenes and labs that show it. Every scene has at least one note |
+| `main_in` | Those of `scenes` that show this formula first. Without it, the note of the scene's own topic that goes with the fewest scenes comes first |
 
 A new file of notes also needs a line in `crates/session/src/note.rs`.
 

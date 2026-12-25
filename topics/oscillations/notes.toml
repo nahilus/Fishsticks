@@ -25,6 +25,7 @@ symbols = [
 ]
 holds = "The spring obeys Hooke's law"
 scenes = ["spring", "bouncing", "resonance"]
+main_in = ["spring"]
 
 [[note]]
 name = "Pendulum"
@@ -64,3 +65,4 @@ symbols = [
 holds = "The start has died away"
 laws = ["OSC-5"]
 scenes = ["resonance"]
+main_in = ["resonance"]

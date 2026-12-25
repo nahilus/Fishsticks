@@ -14,7 +14,7 @@ The engine comes first. A stage is finished when its laws pass on desktop and in
 | **8. Heat, gases, fluids** | Particles on processor and graphics card | THE, KIN, FLU laws |
 | **9. Fields** | Charges, currents, induction, 3D camera | ELE and MAG laws |
 | **10. Objects in 3D** | 3D shapes, spin, contact, editing | ROT-3 and ROT-7; CON laws again in 3D |
-| **11. Circuits** | Network solver and builder | CIR laws |
+| **11. Circuits** (on hold, light goes first) | Network solver and builder | CIR laws |
 | **12. Light** | Rays, and Maxwell on the grid | OPT laws |
 | **13. Modern physics** | Quantum grid, decay, reactions, orbits near a black hole | QUA and NUC laws, REL-12 |
 
@@ -29,6 +29,8 @@ Stage 7: OSC-5 and WAV-1 to 7 pass, and seven scenes use them. The desktop speed
 Stage 8: gases of molecules, conduction, engines, floating, pipes and flowing liquid, with the THE, KIN and FLU laws, six scenes and six lessons. The gas also runs on the graphics card: 1,526 steps a second for a million molecules on an RTX 4070, as [gas.md](engine/gas.md) says. No scene uses that yet. The round pipe has laws but no scene.
 
 Stage 9: charges, currents, metal, magnets, induction and a 3D camera, with the ELE and MAG laws, 12 scenes and 12 lessons. Light on a grid came with it, because MAG-5 to MAG-7 need it. Fields delayed by light travel time for charges on known paths (level 3) are still to come.
+
+Topics and notebook: scenes and lessons are sorted into 14 named topics. The [notebook](app/notebook.md) holds 117 laws and equations. Nothing in the app needs the textbook.
 
 ## Open questions
 

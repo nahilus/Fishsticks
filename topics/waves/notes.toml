@@ -28,6 +28,7 @@ symbols = [
 holds = "Relative to the medium"
 laws = ["WAV-1"]
 scenes = ["pulse", "joined"]
+main_in = ["pulse"]
 
 [[note]]
 name = "Superposition"
@@ -79,6 +80,7 @@ symbols = [
 holds = "The same tension in both"
 laws = ["WAV-4"]
 scenes = ["joined", "pulse"]
+main_in = ["joined"]
 
 [[note]]
 name = "Standing waves"
