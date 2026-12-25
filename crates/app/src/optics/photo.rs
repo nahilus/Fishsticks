@@ -265,6 +265,11 @@ impl Lab for Photo {
         "Camera"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let top = v3(LENS + self.back, 2.0 * SENSOR, 0.0);
+        Some((camera.to_screen(top), "Slide the sensor. Can you make the flower sharp?"))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let corner = v3(ROOM[0], ROOM[1], 0.0);

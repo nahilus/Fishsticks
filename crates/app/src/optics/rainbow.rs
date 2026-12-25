@@ -211,6 +211,11 @@ impl Lab for Rainbow {
         "Drop"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let at = v3(SUN, DROP[1] + self.high * RADIUS, 0.0);
+        Some((camera.to_screen(at), "Drag the sunbeam up and down, and watch the dots in the sky."))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let corner = v3(ROOM[0], ROOM[1], 0.0);

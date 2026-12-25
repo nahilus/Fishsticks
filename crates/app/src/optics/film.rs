@@ -152,6 +152,10 @@ impl Lab for Soap {
         "Frame"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        Some((camera.to_screen(v3(WIDE, -self.down, 0.0)), "Drag this line. Which colours come back?"))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let room = p.night(v3(-0.022, 0.005, 0.0), v3(0.102, -0.057, 0.0));

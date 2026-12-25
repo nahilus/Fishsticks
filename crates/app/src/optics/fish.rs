@@ -1,6 +1,6 @@
 //! A fish under water, which is not where it seems to be.
 
-use super::{CHALK, Paper, boxed, dashes, eye, handle, light, words};
+use super::{CHALK, Paper, boxed, dashes, eye, light, words};
 use crate::camera::Camera;
 use crate::lab::{Edit, Lab, Phase, Touch};
 use crate::theme;
@@ -17,7 +17,7 @@ const GREEN: f64 = 550e-9;
 /// Rays this far apart, in radians, reach the two rims of a pupil.
 const PUPIL: f64 = 0.003;
 /// A spear this close to the middle of the fish hits it.
-const BODY: f64 = 0.055;
+const BODY: f64 = 0.06;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Held {
@@ -103,7 +103,7 @@ impl Fish {
     }
 
     fn draw_fish(p: &Paper, painter: &Painter, at: V3, real: bool) {
-        let size = 0.085;
+        let size = 0.115;
         let place = |x: f64, y: f64| p.at(at + v3(x, y, 0.0) * size);
         let body: Vec<Pos2> = (0..28)
             .map(|i| {
@@ -186,6 +186,10 @@ impl Lab for Fish {
         "Lake"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        Some((camera.to_screen(self.aim), "Drag this aim. Can you hit the fish?"))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let corner = v3(ROOM[0], ROOM[1], 0.0);
@@ -230,7 +234,7 @@ impl Lab for Fish {
         Self::draw_fish(&p, &inside, self.fish, true);
         if self.water {
             Self::draw_fish(&p, &inside, seems, false);
-            let at = p.at(seems + v3(0.0, 0.055, 0.0));
+            let at = p.at(seems) - Vec2::new(0.0, 20.0);
             words(&inside, at, Align2::CENTER_BOTTOM, "You see it here", Color32::WHITE);
         }
         // The spear flies straight.
@@ -241,9 +245,12 @@ impl Lab for Fish {
         dashes(&inside, p.at(self.eye), p.at(self.eye + way * far), Stroke::new(2.0, ink));
         let aim = p.at(self.aim);
         inside.circle_stroke(aim, 11.0, Stroke::new(2.0, ink));
-        handle(&inside, aim);
+        for way in [Vec2::X, Vec2::Y] {
+            inside.line_segment([aim - way * 17.0, aim - way * 6.0], Stroke::new(2.0, ink));
+            inside.line_segment([aim + way * 6.0, aim + way * 17.0], Stroke::new(2.0, ink));
+        }
         let text = if hit { "Hit!" } else { "Miss" };
-        words(&inside, aim + Vec2::new(0.0, 16.0), Align2::CENTER_TOP, text, ink);
+        words(&inside, aim + Vec2::new(0.0, 19.0), Align2::CENTER_TOP, text, ink);
         let look = p.at(self.crossing()) - p.at(self.eye);
         eye(&inside, p.at(self.eye), look);
         words(&inside, p.at(self.eye) - Vec2::new(0.0, 18.0), Align2::CENTER_BOTTOM, "You", CHALK);

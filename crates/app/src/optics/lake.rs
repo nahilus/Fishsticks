@@ -202,6 +202,10 @@ impl Lab for Lake {
         }
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        Some((camera.to_screen(SEEN), "Can you see the fish? Put on the sunglasses below."))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let p = Paper { painter, rect, camera };
         let corner = v3(ROOM[0], ROOM[1], 0.0);

@@ -16,6 +16,8 @@ const WAVE: f64 = 570e-9;
 const APART: f64 = 1.5;
 /// The car drives this fast, in metres a second.
 const FAST: f64 = 25.0;
+/// Where each new car starts.
+const AWAY: f64 = 12_000.0;
 const NEAREST: f64 = 500.0;
 const FURTHEST: f64 = 20_000.0;
 const STEP: f64 = 0.1;
@@ -49,7 +51,7 @@ impl Headlights {
     fn new() -> Self {
         Self {
             round: Round { diameter: EYE },
-            from: 12_000.0,
+            from: AWAY,
             step: 0,
             since: 0,
             picture: Slide::default(),
@@ -58,8 +60,11 @@ impl Headlights {
         }
     }
 
+    /// Once it is here, the next car comes from far away.
     fn far(&self) -> f64 {
-        (self.from - FAST * STEP * (self.step - self.since) as f64).max(NEAREST)
+        let gone = FAST * STEP * (self.step - self.since) as f64;
+        let first = self.from - NEAREST;
+        if gone <= first { self.from - gone } else { AWAY - (gone - first) % (AWAY - NEAREST) }
     }
 
     fn put(&mut self, far: f64) {
@@ -127,7 +132,7 @@ impl Headlights {
 impl Lab for Headlights {
     fn about(&self) -> &str {
         "A car comes towards you at night. Far away, its two headlights look like one, because light spreads \
-         as it enters your eye. Press play, or drag the car, and see when one light becomes two."
+         as it enters your eye. Drag the car, and see when one light becomes two."
     }
 
     fn step(&mut self) {
@@ -169,6 +174,11 @@ impl Lab for Headlights {
 
     fn observer(&self) -> &str {
         "You"
+    }
+
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let at = v3(Self::road(self.far()), ROAD[2], 0.0);
+        Some((camera.to_screen(at), "Drag me nearer. When do you see two lights?"))
     }
 
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
@@ -268,9 +278,11 @@ mod tests {
         let dip = |lab: &Headlights| lab.round.dip(APART / lab.far(), WAVE);
         lab.put(APART / lab.limit());
         assert!((dip(&lab) - 0.735).abs() < 0.01, "{}", dip(&lab));
-        // Seven minutes of driving.
-        (0..4200).for_each(|_| lab.step());
-        assert!(lab.told_apart() && lab.far() == NEAREST && dip(&lab) < 0.05);
+        // Four minutes of driving, and then the next car.
+        (0..2360).for_each(|_| lab.step());
+        assert!(lab.told_apart() && lab.far() < 600.0 && dip(&lab) < 0.05, "{}", lab.far());
+        (0..100).for_each(|_| lab.step());
+        assert!(lab.far() > 11_000.0);
         lab.put(15_000.0);
         assert!(!lab.told_apart());
         lab.round.diameter = BINOCULARS;
