@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sims/bodies", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/expr", "tools/replay"]
+members = ["crates/core", "crates/sims/bodies", "crates/sims/fields", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/expr", "tools/replay"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 fs-core = { path = "crates/core" }
 fs-bodies = { path = "crates/sims/bodies" }
+fs-fields = { path = "crates/sims/fields" }
 fs-expr = { path = "crates/expr" }
 fs-laws = { path = "crates/laws" }
 fs-render = { path = "crates/render" }
