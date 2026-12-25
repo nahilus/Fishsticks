@@ -1,4 +1,5 @@
-scene "A disc and a hoop, swinging" -chapter 10 -step 1 ms
+scene "A disc and a hoop, swinging" -step 1 ms
+topic rotation
 about "Same mass, same size, hung by the rim. The hoop has its mass farther from the middle, so it is \
     harder to turn and swings more slowly."
 

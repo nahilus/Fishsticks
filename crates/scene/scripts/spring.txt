@@ -1,4 +1,5 @@
-scene "Two masses and a spring" -chapter 15 -step 1 ms
+scene "Two masses and a spring" -step 1 ms
+topic oscillations
 about "Each mass moves in a complicated way, but their centre of mass drifts in a straight line. \
     Anchor the camera to it."
 

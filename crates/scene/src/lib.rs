@@ -12,13 +12,12 @@ mod presets;
 pub use presets::{PRESETS, Preset, preset};
 
 use fs_bodies::World;
-use fs_core::{Id, Observer, System, V3};
+use fs_core::{Id, Observer, System, Topic, V3};
 
 #[derive(Clone, Debug)]
 pub struct Scene {
     pub title: String,
-    /// Chapter of the book, or 0.
-    pub chapter: u32,
+    pub topic: Option<Topic>,
     /// What to notice, in a sentence or two.
     pub about: String,
     pub world: World,
@@ -57,11 +56,11 @@ pub enum DecorKind {
 }
 
 impl Scene {
-    pub fn new(title: &str, chapter: u32, about: &str, world: World) -> Self {
+    pub fn new(title: &str, topic: impl Into<Option<Topic>>, about: &str, world: World) -> Self {
         let system = world.everything();
         Self {
             title: title.into(),
-            chapter,
+            topic: topic.into(),
             about: about.into(),
             world,
             decor: vec![],

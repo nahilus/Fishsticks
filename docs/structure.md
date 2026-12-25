@@ -14,10 +14,10 @@
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas
       scene/        scenes, presets, commands and scripts
-      session/      clock, timeline, undo, plots, lessons
+      session/      clock, timeline, undo, plots, lessons, notes
       render/       wgpu shapes and their shader
       app/          desktop and browser: canvas, panels, command line, files
-    topics/         one folder per textbook chapter, with its lessons
+    topics/         one folder per topic, with its lessons and notes
     tools/          replay: desktop and WebAssembly give the same bits
 
 Later stages add `sims/circuits` and `sims/rays`.

@@ -1,4 +1,5 @@
-scene "A bump that makes heat" -chapter 9 -step 1 ms
+scene "A bump that makes heat" -step 1 ms
+topic momentum
 about "The balls part at half the speed they met. Momentum is the same before and after. Some motion has become heat, and every observer finds the same amount."
 
 create ball Red at (-4, 0) m @ Start -v (3, 0) m/s @ Start -m 2 kg -r 0.4 m

@@ -1,4 +1,5 @@
-scene "Which beam stays level?" -chapter 12 -step 1 ms
+scene "Which beam stays level?" -step 1 ms
+topic rotation
 about "Each beam turns freely about its middle. It stays level when mass times distance is the same on both \
     sides."
 

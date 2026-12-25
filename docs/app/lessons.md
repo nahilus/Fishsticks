@@ -1,6 +1,8 @@
 # Topics and lessons
 
-One folder per textbook chapter, for example `topics/04-motion-in-two-dimensions/`, with one `.toml` file per lesson. [topics/README.md](../../topics/README.md) lists the keys. The scenes are built in `crates/scene/src/presets.rs`.
+One folder per topic, for example `topics/motion/`, with one `.toml` file per lesson and a `notes.toml` for the [notebook](notebook.md). [topics/README.md](../../topics/README.md) lists the keys. The topics and their names are in `crates/core/src/topic.rs`.
+
+Students do not have the textbook. Never send them to it: name the topic, write the formula out, and explain each letter. The scenes are built in `crates/scene/src/presets.rs`.
 
 ## Shape of a lesson
 
@@ -11,4 +13,4 @@ One folder per textbook chapter, for example `topics/04-motion-in-two-dimensions
 
 A lesson can require that a law holds or fails. That is checked by the engine and by the automated tests, so a lesson cannot teach something the engine contradicts.
 
-Text and figures are our own. Cite the book by section number only.
+Text and figures are our own. `sections` says which sections of the book a lesson goes with. It is for us and never shown.

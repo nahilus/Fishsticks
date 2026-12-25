@@ -1,4 +1,5 @@
-scene "Ball, disc and hoop, rolling" -chapter 10 -step 1 ms
+scene "Ball, disc and hoop, rolling" -step 1 ms
+topic rotation
 about "All start two metres apart. The more of its mass is at the rim, the more of its energy a body must put into turning, and the slower it rolls down."
 
 create earth

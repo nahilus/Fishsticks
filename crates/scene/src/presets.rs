@@ -4,12 +4,12 @@ use crate::{DecorKind, Scene};
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::constants::EARTH_RADIUS;
 use fs_core::math::turn;
-use fs_core::{Id, Observer, Spacetime, System, V3, v3};
+use fs_core::{Id, Observer, Spacetime, System, Topic, V3, v3};
 
 pub struct Preset {
     pub id: &'static str,
     pub title: &'static str,
-    pub chapter: u32,
+    pub topic: Topic,
     pub build: fn() -> Scene,
 }
 
@@ -18,32 +18,57 @@ pub fn preset(id: &str) -> Option<&'static Preset> {
 }
 
 pub static PRESETS: &[Preset] = &[
-    Preset { id: "ship", title: "A gull, a ship and a lighthouse", chapter: 2, build: ship },
-    Preset { id: "two-balls", title: "One ball dropped, one thrown up", chapter: 3, build: two_balls },
-    Preset { id: "truck", title: "Ball in a moving truck", chapter: 4, build: truck },
-    Preset { id: "boat", title: "Boat on a river", chapter: 4, build: boat },
-    Preset { id: "astronauts", title: "Two astronauts and an elastic cord", chapter: 5, build: astronauts },
-    Preset { id: "slope", title: "Two boxes on a slope", chapter: 5, build: slope },
-    Preset { id: "stack", title: "A stack of boxes", chapter: 5, build: stack },
-    Preset { id: "skydiver", title: "Falling through air", chapter: 6, build: skydiver },
-    Preset { id: "platform", title: "Ball over a turning platform", chapter: 6, build: platform },
-    Preset { id: "towed", title: "Work depends on who measures it", chapter: 7, build: towed },
-    Preset { id: "bouncing", title: "A weight bouncing in air", chapter: 8, build: bouncing },
-    Preset { id: "belt", title: "A crate on a moving belt", chapter: 8, build: belt },
-    Preset { id: "drop", title: "A ball falls, and Earth rises", chapter: 9, build: drop },
-    Preset { id: "bump", title: "A bump that makes heat", chapter: 9, build: bump },
-    Preset { id: "disc-and-hoop", title: "A disc and a hoop, swinging", chapter: 10, build: disc_and_hoop },
-    Preset { id: "race", title: "Ball, disc and hoop, rolling", chapter: 10, build: race },
-    Preset { id: "skaters", title: "Skaters pulling together", chapter: 11, build: skaters },
-    Preset { id: "beams", title: "Which beam stays level?", chapter: 12, build: beams },
-    Preset { id: "orbit", title: "Two stars and a planet", chapter: 13, build: orbit },
-    Preset { id: "spring", title: "Two masses and a spring", chapter: 15, build: spring },
-    Preset { id: "pendulum", title: "Pendulums, wide and narrow", chapter: 15, build: pendulum },
-    Preset { id: "field", title: "Charge in a magnetic field", chapter: 28, build: field },
-    Preset { id: "light-clock", title: "A clock made of light", chapter: 38, build: light_clock },
-    Preset { id: "twins", title: "The twins", chapter: 38, build: twins },
-    Preset { id: "lightning", title: "Two flashes, one moment?", chapter: 38, build: lightning },
-    Preset { id: "crash", title: "Collision near light speed", chapter: 38, build: crash },
+    Preset { id: "ship", title: "A gull, a ship and a lighthouse", topic: Topic::Motion, build: ship },
+    Preset {
+        id: "two-balls",
+        title: "One ball dropped, one thrown up",
+        topic: Topic::Motion,
+        build: two_balls,
+    },
+    Preset { id: "truck", title: "Ball in a moving truck", topic: Topic::Motion, build: truck },
+    Preset { id: "boat", title: "Boat on a river", topic: Topic::Motion, build: boat },
+    Preset {
+        id: "astronauts",
+        title: "Two astronauts and an elastic cord",
+        topic: Topic::Forces,
+        build: astronauts,
+    },
+    Preset { id: "slope", title: "Two boxes on a slope", topic: Topic::Forces, build: slope },
+    Preset { id: "stack", title: "A stack of boxes", topic: Topic::Forces, build: stack },
+    Preset { id: "skydiver", title: "Falling through air", topic: Topic::Forces, build: skydiver },
+    Preset { id: "platform", title: "Ball over a turning platform", topic: Topic::Forces, build: platform },
+    Preset { id: "towed", title: "Work depends on who measures it", topic: Topic::Energy, build: towed },
+    Preset { id: "bouncing", title: "A weight bouncing in air", topic: Topic::Energy, build: bouncing },
+    Preset { id: "belt", title: "A crate on a moving belt", topic: Topic::Energy, build: belt },
+    Preset { id: "drop", title: "A ball falls, and Earth rises", topic: Topic::Momentum, build: drop },
+    Preset { id: "bump", title: "A bump that makes heat", topic: Topic::Momentum, build: bump },
+    Preset {
+        id: "disc-and-hoop",
+        title: "A disc and a hoop, swinging",
+        topic: Topic::Rotation,
+        build: disc_and_hoop,
+    },
+    Preset { id: "race", title: "Ball, disc and hoop, rolling", topic: Topic::Rotation, build: race },
+    Preset { id: "skaters", title: "Skaters pulling together", topic: Topic::Rotation, build: skaters },
+    Preset { id: "beams", title: "Which beam stays level?", topic: Topic::Rotation, build: beams },
+    Preset { id: "orbit", title: "Two stars and a planet", topic: Topic::Gravity, build: orbit },
+    Preset { id: "spring", title: "Two masses and a spring", topic: Topic::Oscillations, build: spring },
+    Preset {
+        id: "pendulum",
+        title: "Pendulums, wide and narrow",
+        topic: Topic::Oscillations,
+        build: pendulum,
+    },
+    Preset { id: "field", title: "Charge in a magnetic field", topic: Topic::Magnetism, build: field },
+    Preset {
+        id: "light-clock",
+        title: "A clock made of light",
+        topic: Topic::Relativity,
+        build: light_clock,
+    },
+    Preset { id: "twins", title: "The twins", topic: Topic::Relativity, build: twins },
+    Preset { id: "lightning", title: "Two flashes, one moment?", topic: Topic::Relativity, build: lightning },
+    Preset { id: "crash", title: "Collision near light speed", topic: Topic::Relativity, build: crash },
 ];
 
 fn ball(name: &str, mass: f64, radius: f64) -> NewBody {
@@ -110,7 +135,7 @@ fn truck() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Ball in a moving truck",
-        4,
+        Topic::Motion,
         "The passenger throws a ball straight up. Watch it from the truck, then from the ground. \
          Both descriptions are right.",
         w,
@@ -134,7 +159,7 @@ fn drop() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "A ball falls, and Earth rises",
-        9,
+        Topic::Momentum,
         "The ball alone gains momentum. The ball and Earth together do not. Tick Earth in and out \
          of the system and watch the law.",
         w,
@@ -159,7 +184,7 @@ fn skydiver() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Falling through air",
-        6,
+        Topic::Forces,
         "Drag grows with speed until it matches the weight. Mechanical energy is not conserved, \
          and the shortfall is exactly the heat.",
         w,
@@ -186,7 +211,7 @@ fn boat() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "Boat on a river",
-        4,
+        Topic::Motion,
         "Seen from above. The boat heads straight across the water, but the bank sees it carried \
          along. The raft starts at rest beside the bank and is dragged up to the river's speed.",
         w,
@@ -211,7 +236,7 @@ fn spring() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "Two masses and a spring",
-        15,
+        Topic::Oscillations,
         "Each mass moves in a complicated way, but their centre of mass drifts in a straight line. \
          Anchor the camera to it.",
         w,
@@ -241,8 +266,8 @@ fn pendulum() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Pendulums, wide and narrow",
-        15,
-        "The textbook period works for small swings only. The wide one falls behind. All three are \
+        Topic::Oscillations,
+        "The usual formula for the period works for small swings only. The wide one falls behind. All three are \
          fixed to a real Earth, which they push back and forth.",
         w,
     );
@@ -274,7 +299,7 @@ fn orbit() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Two stars and a planet",
-        13,
+        Topic::Gravity,
         "Nothing here is fixed. The stars circle a point between them, and the planet circles both. \
          Anchor the camera to a star to see how it looks from there.",
         w,
@@ -295,7 +320,7 @@ fn platform() -> Scene {
     let thrown = w.add(ball("Ball", 0.2, 0.12), World::START, v3(-2.9, 0.0, 0.0), v3(2.4, 0.0, 0.0));
     let mut s = Scene::new(
         "Ball over a turning platform",
-        6,
+        Topic::Forces,
         "Seen from above. No force acts on the ball, and from the ground it goes straight. For a rider on \
          the platform it curves, and they need two extra accelerations that no object causes.",
         w,
@@ -336,7 +361,7 @@ fn light_clock() -> Scene {
     let lights: Vec<Id> = w.body_ids().collect();
     let mut s = Scene::new(
         "A clock made of light",
-        38,
+        Topic::Relativity,
         "Light bounces between two mirrors. In the moving clock it has farther to go, at the same speed, so \
          each tick takes longer. Now ride on the moving clock: the other one is slow.",
         w,
@@ -360,7 +385,7 @@ fn twins() -> Scene {
     w.add_force(Force::Wall { anchor: turn, normal: -V3::X, half: 5e7, bounce: 1.0 });
     let mut s = Scene::new(
         "The twins",
-        38,
+        Topic::Relativity,
         "One twin stays. The other goes out at 0.8c and comes straight back. At home ten seconds pass, for \
          the traveller six. Purple numbers are their own clocks.",
         w,
@@ -386,7 +411,7 @@ fn lightning() -> Scene {
     }
     let mut s = Scene::new(
         "Two flashes, one moment?",
-        38,
+        Topic::Relativity,
         "For the road, both flashes start at time zero and meet in the middle. The train's rider also finds \
          that light moves at c both ways, so the right flash must have started first.",
         w,
@@ -410,7 +435,7 @@ fn crash() -> Scene {
     w.add_force(Force::Collisions { bounce: 0.6 });
     let mut s = Scene::new(
         "Collision near light speed",
-        38,
+        Topic::Relativity,
         "Energy and momentum are conserved together. The everyday bounce rule would send the light one back \
          faster than light. Some motion turns into rest mass: compare the masses before and after.",
         w,
@@ -433,7 +458,7 @@ fn field() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "Charge in a magnetic field",
-        28,
+        Topic::Magnetism,
         "The magnetic force is always sideways, so the speed never changes. For a moving observer the speed \
          does change: they find an electric field as well.",
         w,
@@ -453,7 +478,7 @@ fn ship() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "A gull, a ship and a lighthouse",
-        2,
+        Topic::Motion,
         "Seen from above. Where the gull is from the lighthouse is where the ship is from the lighthouse, \
          plus where the gull is from the ship.",
         w,
@@ -475,7 +500,7 @@ fn two_balls() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "One ball dropped, one thrown up",
-        3,
+        Topic::Motion,
         "Both balls accelerate downward at the same rate the whole time, even the one on its way up. So one \
          sees the other move at a steady speed.",
         w,
@@ -499,7 +524,7 @@ fn astronauts() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "Two astronauts and an elastic cord",
-        5,
+        Topic::Forces,
         "The cord pulls both equally hard. The lighter astronaut accelerates twice as much.",
         w,
     );
@@ -519,7 +544,7 @@ fn towed() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "Work depends on who measures it",
-        7,
+        Topic::Energy,
         "Seen from above, on ice. A truck tows a sled with a spring. From the ice, the truck does work on the \
          spring and sled. From the truck, its hook never moves, so it does none.",
         w,
@@ -548,7 +573,7 @@ fn bouncing() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "A weight bouncing in air",
-        8,
+        Topic::Energy,
         "Energy moves between motion, height and the spring, and the air slowly turns it into heat. The total \
          never changes.",
         w,
@@ -582,7 +607,7 @@ fn disc_and_hoop() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "A disc and a hoop, swinging",
-        10,
+        Topic::Rotation,
         "Same mass, same size, hung by the rim. The hoop has its mass farther from the middle, so it is \
          harder to turn and swings more slowly.",
         w,
@@ -606,7 +631,7 @@ fn skaters() -> Scene {
     solid(&mut w);
     let mut s = Scene::new(
         "Skaters pulling together",
-        11,
+        Topic::Rotation,
         "Seen from above, on ice. As the cord pulls the skaters in, they go round faster. Their angular \
          momentum stays the same.",
         w,
@@ -642,7 +667,7 @@ fn beams() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Which beam stays level?",
-        12,
+        Topic::Rotation,
         "Each beam turns freely about its middle. It stays level when mass times distance is the same on both \
          sides.",
         w,
@@ -684,7 +709,7 @@ fn slope() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Two boxes on a slope",
-        5,
+        Topic::Forces,
         "Friction is a share of how hard a box presses on the slope. A heavier box presses harder and is \
          harder to move, and the two cancel.",
         w,
@@ -714,7 +739,7 @@ fn stack() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "A stack of boxes",
-        5,
+        Topic::Forces,
         "Each box is held up by the one below, so the pushes grow towards the ground. Then a ball arrives.",
         w,
     );
@@ -739,7 +764,7 @@ fn belt() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "A crate on a moving belt",
-        8,
+        Topic::Energy,
         "The crate is set down on a belt that is already moving, and slides until it keeps up. From the \
          ground, friction speeds the crate up. From the belt, friction stops it.",
         w,
@@ -761,7 +786,7 @@ fn bump() -> Scene {
     w.add_force(Force::Contact { between: None, surface: Surface::smooth(0.5) });
     let mut s = Scene::new(
         "A bump that makes heat",
-        9,
+        Topic::Momentum,
         "The balls part at half the speed they met. Momentum is the same before and after. Some motion has \
          become heat, and every observer finds the same amount.",
         w,
@@ -792,7 +817,7 @@ fn race() -> Scene {
     w.settle();
     let mut s = Scene::new(
         "Ball, disc and hoop, rolling",
-        10,
+        Topic::Rotation,
         "All start two metres apart. The more of its mass is at the rim, the more of its energy a body must \
          put into turning, and the slower it rolls down.",
         w,
@@ -814,7 +839,7 @@ mod tests {
     fn every_preset_builds_and_runs() {
         for p in PRESETS {
             let mut s = (p.build)();
-            assert_eq!((s.title.as_str(), s.chapter), (p.title, p.chapter));
+            assert_eq!((s.title.as_str(), s.topic), (p.title, Some(p.topic)));
             s.world.run(200);
             for id in s.world.body_ids().collect::<Vec<_>>() {
                 assert!(s.world.position(id).by(s.view.clone()).value.is_finite(), "{}", p.id);

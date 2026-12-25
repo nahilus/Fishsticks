@@ -6,8 +6,8 @@ A lab is a scene that is not made of bodies: a wave on a string, a gas, a field,
 
 1. Put the simulation in its own crate under `crates/sims/` and its laws under `crates/laws/`, with tests. Neither knows about the app.
 2. In `crates/app/src/<topic>.rs`, wrap it in a type that has the trait `Lab`.
-3. Add a line to `LABS`: id, title, chapter, and how to build it. `#id` in the address then opens it, and it appears in the scene menu.
-4. Add a lesson under `topics/` with that id as its `scene`. See [topics/README.md](../../topics/README.md).
+3. Add a line to `LABS`: id, title, topic, and how to build it. `#id` in the address then opens it, and it appears in the scene menu.
+4. Add a lesson under `topics/` with that id as its `scene`, and notes to `topics/<topic>/notes.toml`: every law and every scene needs one. See [topics/README.md](../../topics/README.md).
 
 ## What the app does for a lab
 

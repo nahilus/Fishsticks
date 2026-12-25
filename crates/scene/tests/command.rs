@@ -42,7 +42,7 @@ const SCRIPTS: &[(&str, &str)] = scripts![
 ];
 
 fn assert_same_scene(name: &str, a: &Scene, b: &Scene) {
-    assert_eq!((&a.title, a.chapter, &a.about), (&b.title, b.chapter, &b.about), "{name}");
+    assert_eq!((&a.title, a.topic, &a.about), (&b.title, b.topic, &b.about), "{name}");
     assert_eq!(a.decor, b.decor, "{name}");
     assert_eq!((&a.view, a.centre, a.height), (&b.view, b.centre, b.height), "{name}");
     assert_eq!((&a.observers, &a.traced, &a.system), (&b.observers, &b.traced, &b.system), "{name}");
@@ -114,7 +114,7 @@ fn an_unusual_scene_is_written_exactly() {
     w.add_force(fs_bodies::Force::Gravity);
     w.add_force(fs_bodies::Force::Pivot { a: corner, b: hoop });
     w.run(50);
-    let mut s = Scene::new("Odd names", 0, "", w);
+    let mut s = Scene::new("Odd names", None, "", w);
     s.view = Observer::centre_of_mass(System::new([hoop, square]));
     s.system = System::default();
     let text = write_script(&s).unwrap();

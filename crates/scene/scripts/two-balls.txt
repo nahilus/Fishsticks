@@ -1,4 +1,5 @@
-scene "One ball dropped, one thrown up" -chapter 3 -step 1 ms
+scene "One ball dropped, one thrown up" -step 1 ms
+topic motion
 about "Both balls accelerate downward at the same rate the whole time, even the one on its way up. So one \
     sees the other move at a steady speed."
 

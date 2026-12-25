@@ -53,4 +53,4 @@ Lists the laws for this system and observer. Each shows one of:
 | Does not apply | Mechanical energy: friction made 9.4 J of heat |
 | Broken | A bug in Fishsticks. Offers to save a report |
 
-Clicking a law opens its equation, its conditions with a tick or cross, and a plot of the residual.
+Each law shows its formula. Clicking one opens it in the [notebook](notebook.md). Codes such as `MOM-2` are for the code and these documents, and never shown to students.

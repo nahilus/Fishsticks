@@ -9,7 +9,7 @@ use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::{theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
-use fs_core::V3;
+use fs_core::{Topic, V3};
 use fs_fields::presets;
 use fs_laws::Verdict;
 use fs_session::{Session, Step};
@@ -20,75 +20,105 @@ pub struct Entry {
     /// What a lesson calls it, and what follows `#` in the address.
     pub id: &'static str,
     pub title: &'static str,
-    pub chapter: u32,
+    pub topic: Topic,
     pub build: fn() -> Box<dyn Lab>,
 }
 
 /// In book order.
 pub const LABS: &[Entry] = &[
-    Entry { id: "floating", title: "Floating and sinking", chapter: 14, build: crate::fluids::floating },
-    Entry { id: "channel", title: "Liquid in a narrow channel", chapter: 14, build: crate::fluids::channel },
-    Entry { id: "resonance", title: "Resonance", chapter: 15, build: waves::resonance },
-    Entry { id: "pulse", title: "A pulse on a string", chapter: 16, build: waves::pulse },
-    Entry { id: "siren", title: "A passing siren", chapter: 16, build: waves::siren },
-    Entry { id: "speakers", title: "Two speakers", chapter: 17, build: waves::speakers },
-    Entry { id: "joined", title: "Two strings joined", chapter: 17, build: waves::joined },
-    Entry { id: "harmonics", title: "Standing waves", chapter: 17, build: waves::harmonics },
-    Entry { id: "pipe", title: "Sound in a pipe", chapter: 17, build: waves::pipe },
-    Entry { id: "bar", title: "Heat along a bar", chapter: 19, build: crate::heat::bar },
-    Entry { id: "gas", title: "Molecules and a piston", chapter: 20, build: crate::gas::piston },
-    Entry { id: "mixing", title: "Two gases mix", chapter: 21, build: crate::gas::mixing },
-    Entry { id: "engine", title: "A heat engine", chapter: 21, build: crate::heat::engine },
+    Entry {
+        id: "floating",
+        title: "Floating and sinking",
+        topic: Topic::Fluids,
+        build: crate::fluids::floating,
+    },
+    Entry {
+        id: "channel",
+        title: "Liquid in a narrow channel",
+        topic: Topic::Fluids,
+        build: crate::fluids::channel,
+    },
+    Entry { id: "resonance", title: "Resonance", topic: Topic::Oscillations, build: waves::resonance },
+    Entry { id: "pulse", title: "A pulse on a string", topic: Topic::Waves, build: waves::pulse },
+    Entry { id: "siren", title: "A passing siren", topic: Topic::Waves, build: waves::siren },
+    Entry { id: "speakers", title: "Two speakers", topic: Topic::Waves, build: waves::speakers },
+    Entry { id: "joined", title: "Two strings joined", topic: Topic::Waves, build: waves::joined },
+    Entry { id: "harmonics", title: "Standing waves", topic: Topic::Waves, build: waves::harmonics },
+    Entry { id: "pipe", title: "Sound in a pipe", topic: Topic::Waves, build: waves::pipe },
+    Entry { id: "bar", title: "Heat along a bar", topic: Topic::Heat, build: crate::heat::bar },
+    Entry { id: "gas", title: "Molecules and a piston", topic: Topic::Heat, build: crate::gas::piston },
+    Entry { id: "mixing", title: "Two gases mix", topic: Topic::Heat, build: crate::gas::mixing },
+    Entry { id: "engine", title: "A heat engine", topic: Topic::Heat, build: crate::heat::engine },
     Entry {
         id: "charges",
         title: "Lines between charges",
-        chapter: 22,
+        topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::charges),
     },
     Entry {
         id: "bubble",
         title: "Flux through a bubble",
-        chapter: 23,
+        topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::bubble),
     },
-    Entry { id: "cage", title: "Inside a metal box", chapter: 24, build: || FieldLab::boxed(presets::cage) },
+    Entry {
+        id: "cage",
+        title: "Inside a metal box",
+        topic: Topic::Electricity,
+        build: || FieldLab::boxed(presets::cage),
+    },
     Entry {
         id: "capacitor",
         title: "Two charged plates",
-        chapter: 25,
+        topic: Topic::Electricity,
         build: || FieldLab::boxed(presets::capacitor),
     },
-    Entry { id: "bottle", title: "Magnetic bottle", chapter: 28, build: || FieldLab::boxed(presets::bottle) },
-    Entry { id: "wires", title: "Around a wire", chapter: 29, build: || FieldLab::boxed(presets::wires) },
+    Entry {
+        id: "bottle",
+        title: "Magnetic bottle",
+        topic: Topic::Magnetism,
+        build: || FieldLab::boxed(presets::bottle),
+    },
+    Entry {
+        id: "wires",
+        title: "Around a wire",
+        topic: Topic::Magnetism,
+        build: || FieldLab::boxed(presets::wires),
+    },
     Entry {
         id: "falling-magnet",
         title: "Magnet falling through coils",
-        chapter: 30,
+        topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::falling_magnet),
     },
     Entry {
         id: "magnet-and-coil",
         title: "Magnet and coil",
-        chapter: 30,
+        topic: Topic::Magnetism,
         build: || FieldLab::boxed(presets::magnet_and_coil),
     },
-    Entry { id: "generator", title: "Generator", chapter: 30, build: || FieldLab::boxed(presets::generator) },
+    Entry {
+        id: "generator",
+        title: "Generator",
+        topic: Topic::Magnetism,
+        build: || FieldLab::boxed(presets::generator),
+    },
     Entry {
         id: "antenna",
         title: "Light from an antenna",
-        chapter: 33,
+        topic: Topic::Light,
         build: || LightLab::boxed(presets::antenna),
     },
     Entry {
         id: "light-pushes",
         title: "Light pushes charges",
-        chapter: 33,
+        topic: Topic::Light,
         build: || LightLab::boxed(presets::light_pushes),
     },
     Entry {
         id: "fast-charge",
         title: "Field of a fast charge",
-        chapter: 38,
+        topic: Topic::Relativity,
         build: || FieldLab::boxed(presets::fast_charge),
     },
 ];
@@ -731,7 +761,7 @@ mod tests {
     }
 
     fn bench() -> Bench {
-        Bench::new(&Entry { id: "toy", title: "Toy", chapter: 1, build: || Box::new(Toy(0, 0.3)) })
+        Bench::new(&Entry { id: "toy", title: "Toy", topic: Topic::Motion, build: || Box::new(Toy(0, 0.3)) })
     }
 
     fn x(b: &Bench) -> f64 {

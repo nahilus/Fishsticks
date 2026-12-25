@@ -1,0 +1,135 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Inertia (Newton's first law)"
+formulas = ['vec{p} "is constant"']
+about = "With no net force, a thing keeps its speed and direction. Rest is just one case of this. Standing still or gliding steadily needs no cause; only a change does."
+symbols = [
+    'vec{p}: momentum, mass times velocity (kg·m/s)',
+]
+holds = "No net force, for an observer who does not accelerate"
+laws = ["MOT-1"]
+scenes = ["ship", "platform"]
+
+[[note]]
+name = "Force and acceleration (Newton's second law)"
+formulas = ['Σvec{F} = m vec{a}', 'Σvec{F} = frac{d vec{p}}{dt}']
+about = "All forces on a thing add up to one net force. It changes the velocity, and the more mass, the less. The second form, with momentum, holds even near the speed of light."
+symbols = [
+    'Σvec{F}: sum of all forces on it (N)',
+    'm: mass (kg)',
+    'vec{a}: acceleration (m/s²)',
+    'vec{p}: momentum (kg·m/s)',
+]
+holds = "For an observer who does not accelerate"
+scenes = ["astronauts", "slope"]
+
+[[note]]
+name = "Equal and opposite (Newton's third law)"
+formulas = ['vec{F}_{12} = −vec{F}_{21}']
+about = "Forces come in pairs. If one thing pushes another, it is pushed back just as hard the other way. The two forces act on different things, so they do not cancel for either of them."
+symbols = [
+    'vec{F}_{12}: force by 1 on 2 (N)',
+    'vec{F}_{21}: force by 2 on 1 (N)',
+]
+holds = "Always, for things that touch"
+scenes = ["astronauts", "stack"]
+
+[[note]]
+name = "Weight"
+formulas = ['F_g = mg']
+about = "The pull of gravity on a thing. Mass is how much there is of it, and is the same everywhere. Weight depends on where you are."
+symbols = [
+    'F_g: weight (N)',
+    'm: mass (kg)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+]
+holds = "Near the ground"
+scenes = ["stack", "skydiver"]
+
+[[note]]
+name = "Slope"
+formulas = ['F = mg sin θ', 'n = mg cos θ']
+about = "On a slope, weight splits in two: one part pulls down along the slope, the other presses into it."
+symbols = [
+    'θ: angle of the slope',
+    'm: mass (kg)',
+    'n: push of the slope (N)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+]
+scenes = ["slope"]
+
+[[note]]
+name = "Friction"
+formulas = ['f_s ≤ μ_sn', 'f_k = μ_kn']
+about = "Friction acts against surfaces slipping over each other. While they grip, it is just as large as needed, up to a limit. Once they slip, it is steady and usually smaller."
+symbols = [
+    'f_s: friction while gripping (N)',
+    'f_k: friction while sliding (N)',
+    'μ_s, μ_k: how rough the pair of surfaces is, no unit',
+    'n: force pressing them together (N)',
+]
+holds = "Dry surfaces"
+laws = ["CON-4"]
+scenes = ["slope", "belt", "stack"]
+
+[[note]]
+name = "Solid things do not sink in or stick"
+formulas = ['"gap" ≥ 0', 'n ≥ 0']
+about = "A surface pushes just hard enough to keep things out, and never pulls. When they part, the push is gone."
+symbols = [
+    'n: push between the surfaces (N)',
+]
+holds = "Always, for hard surfaces that are not sticky"
+laws = ["CON-5"]
+scenes = ["stack"]
+
+[[note]]
+name = "A stack stays at rest"
+formulas = ['v = 0']
+about = "Each box pushes down with the weight of everything above it, and is pushed up as much. Nothing is left over, so nothing starts to move."
+symbols = [
+    'v: speed (m/s)',
+]
+holds = "Every box is supported, and friction can hold"
+laws = ["CON-6"]
+scenes = ["stack"]
+
+[[note]]
+name = "Air drag"
+formulas = ['F = frac{1}{2}CρAv^2', 'F = bv']
+about = "Air and water push back, harder at higher speed. For large, fast things drag grows with the square of the speed. For tiny or slow ones it grows with the speed itself."
+symbols = [
+    'C: drag coefficient, from the shape, no unit',
+    'ρ: density of the air (kg/m³)',
+    'A: area facing the wind (m²)',
+    'v: speed through the air (m/s)',
+    'b: drag constant (kg/s)',
+]
+holds = "The speed is relative to the air"
+scenes = ["skydiver", "bouncing"]
+
+[[note]]
+name = "Terminal speed"
+formulas = ['v_T = sqrt{frac{2mg}{CρA}}']
+about = "A falling thing speeds up until drag is as large as its weight. After that it falls steadily."
+symbols = [
+    'v_T: speed at which drag balances weight (m/s)',
+    'C: drag coefficient, no unit',
+    'ρ: density of the air (kg/m³)',
+    'A: area facing the wind (m²)',
+]
+holds = "Drag grows with the square of the speed"
+scenes = ["skydiver"]
+
+[[note]]
+name = "Turning observers"
+formulas = ['vec{a}′ = vec{a} − 2vec{ω} × vec{v}′ − vec{ω} × (vec{ω} × vec{r})']
+about = "Someone on a merry-go-round needs two extra accelerations that no object causes: one outward, and one sideways for things that move, named after Coriolis. Seen from the ground, both are gone."
+symbols = [
+    'vec{a}′, vec{v}′: acceleration and velocity for the turning observer',
+    'vec{ω}: turning rate of the observer (rad/s)',
+    'vec{r}: position from the centre (m)',
+]
+holds = "The turning rate is steady"
+scenes = ["platform"]

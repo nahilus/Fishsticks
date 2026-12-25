@@ -1,4 +1,5 @@
-scene "Skaters pulling together" -chapter 11 -step 1 ms
+scene "Skaters pulling together" -step 1 ms
+topic rotation
 about "Seen from above, on ice. As the cord pulls the skaters in, they go round faster. Their angular \
     momentum stays the same."
 

@@ -1,4 +1,5 @@
-scene "Ball over a turning platform" -chapter 6 -step 1 ms
+scene "Ball over a turning platform" -step 1 ms
+topic forces
 about "Seen from above. No force acts on the ball, and from the ground it goes straight. For a rider on \
     the platform it curves, and they need two extra accelerations that no object causes."
 

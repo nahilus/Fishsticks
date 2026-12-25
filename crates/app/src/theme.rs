@@ -112,6 +112,11 @@ mod tests {
                 text.extend(s.say.into_iter().chain(s.ask).chain(s.because).chain(s.options));
             }
         }
+        for n in fs_session::notes() {
+            text += &[&n.name, &n.about].map(String::as_str).concat();
+            text += n.holds.as_deref().unwrap_or_default();
+            n.symbols.iter().for_each(|s| text += s.split_once(": ").expect("letter: meaning").1);
+        }
         let mut missing = String::new();
         let mut out = ctx.run_ui(RawInput::default(), |ui| {
             let font = FontId::proportional(14.0);

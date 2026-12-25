@@ -2,9 +2,11 @@
 //! See docs/engine/time-and-replay.md and docs/app/timeline.md.
 
 mod lesson;
+mod note;
 mod plot;
 
 pub use lesson::{Lesson, Step, lessons};
+pub use note::{Note, note, notes};
 pub use plot::{Measure, Plot};
 
 use fs_bodies::{Books, History, World};

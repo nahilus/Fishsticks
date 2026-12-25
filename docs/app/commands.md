@@ -7,7 +7,7 @@ Press `/` and type. Anything the mouse can do has a command. A list of commands 
     view truck
     arrow ball1 p
     plot K(system) @ ground
-    law MOM-2 system(ball1, earth) @ ground
+    law "Momentum is conserved" system(ball1, earth) @ ground
     run 10 s
 
 The code is `fs_scene::command`. Its table `COMMANDS` lists every command with an example. Values are written in the language of [measuring.md](measuring.md).
@@ -26,7 +26,8 @@ The code is `fs_scene::command`. Its table `COMMANDS` lists every command with a
 
 | Command | Notes |
 | --- | --- |
-| `scene "Title" minkowski -step 1 ms -chapter 38` | Empties everything. Galilean if not said |
+| `scene "Title" minkowski -step 1 ms` | Empties everything. Galilean if not said |
+| `topic relativity` | The part of physics it is about, by the name of its folder in `topics/` |
 | `create earth` | A real Earth, and a marker called Ground |
 | `create ball Red at (0, 2) m @ Ground -v … -m … -r …` | Also `disk`, `hoop`, `box`, `polygon`, `plate`, `particle`. Optional: `-q`, `-angle`, `-omega` |
 | `create particle Light at … -p (1e-27, 0) kg m/s @ Start -m 0 kg` | No mass, so it has a momentum instead of a velocity. Minkowski only |

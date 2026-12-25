@@ -1,0 +1,30 @@
+title = "Falling on the way up"
+sections = "3.7 and 3.8"
+scene = "two-balls"
+
+[[step]]
+say = "One ball is dropped from 30 m. At the same moment another is thrown up from the ground at 15 m/s."
+view = "Ground"
+show = ["velocity", "acceleration"]
+
+[[step]]
+ask = "While the thrown ball is still rising, which way does it accelerate?"
+options = ["Up", "Down", "Not at all"]
+answer = 1
+because = "Its velocity points up but shrinks, so its acceleration points down. It is the same as the dropped ball's, about 9.8 m/s² the whole time."
+until = 1.0
+note = "Free fall"
+
+[[step]]
+ask = "Ride on the dropped ball. How does the thrown ball move from there?"
+options = ["Straight up at a steady 15 m/s", "Up, then down", "Faster and faster"]
+answer = 0
+because = "Both speed up downward equally, so the difference between their velocities never changes."
+view = "Dropped"
+until = 2.0
+note = "Relative velocity"
+
+[[step]]
+say = "Swap views whenever you like. Neither ball is the one that is really moving."
+view = "Thrown"
+until = 2.0

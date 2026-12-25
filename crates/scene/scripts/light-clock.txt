@@ -1,4 +1,5 @@
-scene "A clock made of light" minkowski -chapter 38 -step 0.02 ns
+scene "A clock made of light" minkowski -step 0.02 ns
+topic relativity
 about "Light bounces between two mirrors. In the moving clock it has farther to go, at the same speed, so \
     each tick takes longer. Now ride on the moving clock: the other one is slow."
 rename Start to Road

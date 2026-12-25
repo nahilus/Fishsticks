@@ -1,0 +1,84 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Momentum"
+formulas = ['vec{p} = m vec{v}']
+about = "How hard something is to stop, with a direction. For a group, add the arrows."
+symbols = [
+    'vec{p}: momentum (kg·m/s)',
+    'm: mass (kg)',
+    'vec{v}: velocity (m/s)',
+]
+holds = "Speeds far below that of light"
+scenes = ["drop", "bump"]
+
+[[note]]
+name = "Momentum balance"
+formulas = ['Δvec{p} = ∫vec{F} dt']
+about = "Momentum changes only by an impulse from outside: a force times how long it lasts. A soft landing has the same impulse as a hard one, spread over more time."
+symbols = [
+    'Δvec{p}: change in momentum (kg·m/s)',
+    'vec{F}: force from outside the system (N)',
+    't: time (s)',
+]
+holds = "Always"
+laws = ["MOM-1"]
+scenes = ["drop", "astronauts"]
+
+[[note]]
+name = "Momentum is conserved"
+formulas = ['Δvec{p} = 0']
+about = "Pushes inside a system cancel in pairs. With nothing pushing from outside, the total momentum never changes, whatever happens inside: bumps, springs or explosions."
+symbols = [
+    'vec{p}: momentum of the whole system (kg·m/s)',
+]
+holds = "No net force from outside"
+laws = ["MOM-2"]
+scenes = ["drop", "bump", "spring", "astronauts"]
+
+[[note]]
+name = "Centre of mass"
+formulas = ['vec{r}_{"CM"} = frac{Σm_i vec{r}_i}{M}', 'vec{v}_{"CM"} = frac{vec{p}}{M}']
+about = "The average position, with heavy parts counting for more. Forces inside the group cannot move it, so it glides along even when the parts tumble."
+symbols = [
+    'm_i, vec{r}_i: mass and position of each part',
+    'M: total mass (kg)',
+]
+holds = "Always"
+scenes = ["spring", "orbit"]
+
+[[note]]
+name = "Bounce"
+formulas = ['v_{"apart"} = e v_{"together"}']
+about = "How fast two things part, against how fast they met. A super ball has e near 1, and wet clay has 0."
+symbols = [
+    'e: bounciness, from 0 to 1, no unit',
+    'v_{"together"}: speed at which they approached (m/s)',
+    'v_{"apart"}: speed at which they part (m/s)',
+]
+holds = "One impact at a time"
+laws = ["CON-1"]
+scenes = ["bump"]
+
+[[note]]
+name = "Heat from an impact"
+formulas = ['ΔE_{"int"} = frac{1}{2}μ(1 − e^2)v^2', 'μ = frac{m_1m_2}{m_1 + m_2}']
+about = "What a dull bump takes from the motion ends up as warmth. All observers agree on how much, even though they disagree about the kinetic energy."
+symbols = [
+    'μ: effective mass of the pair (kg)',
+    'e: bounciness, from 0 to 1',
+    'v: speed at which they met (m/s)',
+]
+holds = "No friction. Off centre, μ is smaller"
+laws = ["CON-2"]
+scenes = ["bump"]
+
+[[note]]
+name = "Elastic impact"
+formulas = ['K_{"before"} = K_{"after"}']
+about = "A perfect bounce gives back all of the kinetic energy."
+symbols = [
+    'K: kinetic energy of both together (J)',
+]
+holds = "Bounciness e = 1, and no friction"
+laws = ["CON-3"]

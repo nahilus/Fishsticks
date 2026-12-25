@@ -4,9 +4,9 @@ use crate::app::Fishsticks;
 use crate::panels::ACCURACY;
 use crate::{format, theme};
 use eframe::egui::{self, Color32, RichText, Stroke, Ui, Vec2};
-use fs_core::{Id, Observer, System};
+use fs_core::{Id, Observer, System, Topic};
 use fs_laws::State;
-use fs_session::{Lesson, lessons};
+use fs_session::{Lesson, lessons, note};
 
 pub struct Running {
     lesson: Lesson,
@@ -21,24 +21,26 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
 fn list(app: &mut Fishsticks, ui: &mut Ui) {
     ui.heading("Learn");
     ui.label(RichText::new("Predict what will happen, run it, and compare.").color(theme::SOFT_INK));
-    let mut chapter = 0;
-    for l in lessons() {
-        if l.chapter != chapter {
-            chapter = l.chapter;
-            ui.add_space(8.0);
-            ui.label(RichText::new(format!("Chapter {chapter}")).small().strong().color(theme::SOFT_INK));
-        }
-        if ui
-            .add(
-                egui::Button::new(&l.title)
+    ui.add_space(6.0);
+    let here = app.topic();
+    let mut picked = None;
+    let mut all = lessons();
+    for topic in Topic::ALL {
+        let (these, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|l| l.topic == topic);
+        all = rest;
+        crate::panels::topic_section(ui, "lessons", topic, here == Some(topic), None, |ui| {
+            for l in these {
+                let button = egui::Button::new(&l.title)
                     .fill(theme::PICKED.gamma_multiply(0.6))
-                    .min_size(Vec2::new(ui.available_width(), 30.0)),
-            )
-            .clicked()
-        {
-            start(app, l);
-            return;
-        }
+                    .min_size(Vec2::new(ui.available_width(), 30.0));
+                if ui.add(button).clicked() {
+                    picked = Some(l);
+                }
+            }
+        });
+    }
+    if let Some(l) = picked {
+        start(app, l);
     }
 }
 
@@ -104,7 +106,7 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
     let step = lesson.steps[at].clone();
     let last = at + 1 == lesson.steps.len();
     ui.heading(&lesson.title);
-    let where_ = format!("Section {}. Step {} of {}", lesson.sections, at + 1, lesson.steps.len());
+    let where_ = format!("{}. Step {} of {}", lesson.topic.name(), at + 1, lesson.steps.len());
     ui.label(RichText::new(where_).small().color(theme::SOFT_INK));
     ui.add_space(10.0);
 
@@ -167,6 +169,15 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
                 ui.label(found);
             },
         );
+    }
+
+    // The formula would give the answer away before.
+    if (step.ask.is_none() || chosen.is_some())
+        && there
+        && let Some(n) = step.note.as_ref().or(step.law.as_ref()).and_then(|n| note(n))
+    {
+        ui.add_space(8.0);
+        crate::notebook::short(app, ui, n);
     }
 
     ui.add_space(14.0);

@@ -1,0 +1,39 @@
+title = "Who pulls harder?"
+sections = "5.4 and 5.6"
+scene = "astronauts"
+
+[[step]]
+say = "Two astronauts float with a stretched elastic cord between them. One has 60 kg, the other 120 kg."
+view = "Start"
+show = ["forces", "velocity"]
+
+[[step]]
+ask = "Which astronaut is pulled harder?"
+options = ["The light one", "The heavy one", "Both the same"]
+answer = 2
+because = "The cord pulls both ends equally hard, in opposite directions. Compare the force arrows."
+law = "MOM-1"
+system = ["Light astronaut"]
+holds = true
+until = 0.5
+note = "Equal and opposite (Newton's third law)"
+
+[[step]]
+ask = "Which one gains more speed?"
+options = ["The light one", "The heavy one", "Both the same"]
+answer = 0
+because = "Acceleration is force divided by mass. Half the mass, twice the acceleration."
+show = ["velocity"]
+until = 1.0
+note = "Force and acceleration (Newton's second law)"
+
+[[step]]
+ask = "Is the momentum of the pair conserved?"
+options = ["Yes", "No"]
+answer = 0
+because = "The two pulls cancel for the pair. What one gains, the other gains in the opposite direction."
+law = "MOM-2"
+system = ["Light astronaut", "Heavy astronaut"]
+holds = true
+until = 1.2
+show = ["momentum"]

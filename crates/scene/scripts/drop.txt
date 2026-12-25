@@ -1,4 +1,5 @@
-scene "A ball falls, and Earth rises" -chapter 9 -step 1 ms
+scene "A ball falls, and Earth rises" -step 1 ms
+topic momentum
 about "The ball alone gains momentum. The ball and Earth together do not. Tick Earth in and out \
     of the system and watch the law."
 

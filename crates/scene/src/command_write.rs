@@ -79,7 +79,10 @@ impl Writer {
             Spacetime::Minkowski { c } => format!("minkowski -c {}", show(c, "m/s")),
         };
         let step = show(w.step_size(), "s");
-        self.line(format!("scene \"{}\" {kind} -step {step} -chapter {}", scene.title, scene.chapter))?;
+        self.line(format!("scene \"{}\" {kind} -step {step}", scene.title))?;
+        if let Some(topic) = scene.topic {
+            self.line(format!("topic {}", topic.word()))?;
+        }
         if !scene.about.is_empty() {
             self.line(format!("about \"{}\"", scene.about))?;
         }

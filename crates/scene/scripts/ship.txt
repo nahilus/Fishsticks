@@ -1,4 +1,5 @@
-scene "A gull, a ship and a lighthouse" -chapter 2 -step 5 ms
+scene "A gull, a ship and a lighthouse" -step 5 ms
+topic motion
 about "Seen from above. Where the gull is from the lighthouse is where the ship is from the lighthouse, \
     plus where the gull is from the ship."
 

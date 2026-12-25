@@ -1,4 +1,5 @@
-scene "A crate on a moving belt" -chapter 8 -step 1 ms
+scene "A crate on a moving belt" -step 1 ms
+topic energy
 about "The crate is set down on a belt that is already moving, and slides until it keeps up. From the ground, friction speeds the crate up. From the belt, friction stops it."
 
 create earth

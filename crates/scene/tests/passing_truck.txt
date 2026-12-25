@@ -1,4 +1,5 @@
-scene "Ball in a moving truck" -chapter 4 -step 1 ms
+scene "Ball in a moving truck" -step 1 ms
+topic motion
 about "The passenger throws a ball straight up. Watch it from the truck, then from the ground. \
     Both descriptions are right."
 

@@ -41,6 +41,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Crates and folders | [structure.md](docs/structure.md) |
 | What to build next | [roadmap.md](docs/roadmap.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
+| Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
 | Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
 | Numbers behind the engine choices | [engine/experiments.md](docs/engine/experiments.md) |
 

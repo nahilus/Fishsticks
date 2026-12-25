@@ -110,7 +110,7 @@ impl Fishsticks {
         self.session.speed = scene.speed;
         self.session.restyle(|s| {
             s.title = scene.title;
-            s.chapter = scene.chapter;
+            s.topic = scene.topic;
             s.about = scene.about;
             s.decor = scene.decor;
             s.observers = scene.observers;
@@ -160,7 +160,7 @@ impl Fishsticks {
                 let law = fs_laws::law(&id).ok_or_else(|| format!("There is no law called {id}."))?;
                 self.look_from(observer);
                 self.set_system(system);
-                (self.panel, self.open_law) = (Some(Panel::Laws), Some(law.id));
+                (self.panel, self.find_law) = (Some(Panel::Laws), Some(law.id));
             }
             Act::Many(all) => all.into_iter().try_for_each(|a| self.perform(a))?,
         }

@@ -1,0 +1,27 @@
+title = "Fast liquid, low pressure"
+sections = "14.5 to 14.7"
+scene = "channel"
+
+[[step]]
+say = "A pump on the left drives oil round. The thin tubes on top show the pressure below them."
+
+[[step]]
+ask = "Where does the oil move fastest?"
+options = ["In the wide part", "In the narrow part", "Equally fast everywhere"]
+answer = 1
+because = "The same volume has to pass everywhere in each second. Where there is less room, it must go faster."
+until = 14.0
+law = "FLU-3"
+holds = true
+
+[[step]]
+ask = "And where is the pressure lowest?"
+options = ["Where the oil is fast", "Where the oil is slow"]
+answer = 0
+because = "Something has to speed the oil up on its way in: higher pressure behind it than ahead. Oil is also thick, so some pressure is lost to friction, and Bernoulli's equation alone does not quite hold here."
+until = 14.0
+law = "FLU-4"
+holds = false
+
+[[step]]
+say = "Drop a wing into the channel. It sends the oil down, and the oil pushes it up by as much."

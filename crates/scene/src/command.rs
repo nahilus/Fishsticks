@@ -71,12 +71,9 @@ pub(crate) struct Plan {
 
 /// Every command: how it starts, how it is used, and what for.
 pub const COMMANDS: &[(&str, &str, &str)] = &[
-    (
-        "scene",
-        "scene \"title\" [galilean|minkowski] [-step 1 ms] [-chapter 4] [-c 10 m/s]",
-        "Start an empty scene",
-    ),
+    ("scene", "scene \"title\" [galilean|minkowski] [-step 1 ms] [-c 10 m/s]", "Start an empty scene"),
     ("about", "about \"What to notice.\"", "Describe the scene"),
+    ("topic", "topic motion", "Say which part of physics the scene belongs to"),
     (
         "create",
         "create ball [name] at (0, 2) m @ Ground [-v (3, 0) m/s @ Truck] -m 1 kg -r 0.2 m",
@@ -122,7 +119,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("show", "show K(system) @ ground", "Work out a formula"),
     ("arrow", "arrow ball1 p", "Draw a vector"),
     ("plot", "plot K(system) @ ground", "Plot a number over time"),
-    ("law", "law MOM-2 system(ball1, Earth) @ ground", "Watch one law"),
+    ("law", "law \"Momentum is conserved\" system(ball1, Earth) @ ground", "Watch one law"),
     ("run", "run 10 s", "Simulate for a time, or for 500 steps"),
     ("seek", "seek 2 s", "Go to a moment"),
     ("play", "play", "Let time pass"),
@@ -220,6 +217,7 @@ impl Console {
             "arrow" => look::arrow(l, text),
             "plot" => look::plot(l, text),
             "law" => look::law(l),
+            "topic" => look::topic(l),
             "run" => look::run(l),
             "seek" => look::seek(l),
             "play" => look::button(l, "play", Act::Play),
@@ -352,7 +350,8 @@ const MOST_SCRIPT_STEPS: u64 = 1_000_000;
 /// on in the next. Unlike a console, a script carries out `run` itself.
 pub fn play_script(text: &str) -> Result<Played, ScriptError> {
     let world = World::new(Spacetime::Galilean, 1e-3);
-    let mut out = Played { scene: Scene::new("Untitled", 0, "", world), acts: vec![], echo: String::new() };
+    let mut out =
+        Played { scene: Scene::new("Untitled", None, "", world), acts: vec![], echo: String::new() };
     let mut console = Console::default();
     let mut steps = MOST_SCRIPT_STEPS;
     let mut lines = text.lines().enumerate();

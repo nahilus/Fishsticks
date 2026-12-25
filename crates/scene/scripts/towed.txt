@@ -1,4 +1,5 @@
-scene "Work depends on who measures it" -chapter 7 -step 1 ms
+scene "Work depends on who measures it" -step 1 ms
+topic energy
 about "Seen from above, on ice. A truck tows a sled with a spring. From the ice, the truck does work on the \
     spring and sled. From the truck, its hook never moves, so it does none."
 

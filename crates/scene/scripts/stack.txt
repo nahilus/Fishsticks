@@ -1,4 +1,5 @@
-scene "A stack of boxes" -chapter 5 -step 1 ms
+scene "A stack of boxes" -step 1 ms
+topic forces
 about "Each box is held up by the one below, so the pushes grow towards the ground. Then a ball arrives."
 
 create earth

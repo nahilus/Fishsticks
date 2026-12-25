@@ -1,6 +1,10 @@
 # Topics
 
-One folder per chapter, each with lessons as `.toml` files. A lesson belongs to a scene and has steps:
+One folder per topic, each with lessons as `.toml` files and the topic's part of the notebook in `notes.toml`.
+
+## Lessons
+
+A lesson belongs to a scene and has steps:
 
 | Key | Meaning |
 | --- | --- |
@@ -10,10 +14,44 @@ One folder per chapter, each with lessons as `.toml` files. A lesson belongs to 
 | `show` | Arrows: `velocity`, `momentum`, `acceleration`, `forces` |
 | `until` | Play until this time, in seconds |
 | `ask`, `options`, `answer`, `because` | A prediction. `answer` counts from 0 |
+| `note` | Name of the note whose formulas are shown after this step. Without it, that of `law` |
 | `law`, `holds` | What the engine must find at `until`, for this view and system |
 
 `tests/lessons.rs` in `crates/session` plays every lesson and checks each `law`. A lesson cannot teach something the engine contradicts. Add new lessons to the list in `crates/session/src/lesson.rs`.
 
 A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. Those lessons are played by the tests of `crates/app`.
 
-Text is our own. Cite the book by section number only.
+## Notes
+
+    [[note]]
+    name = "Kinetic energy"
+    formulas = ['K = frac{1}{2}mv^2']
+    about = "The energy of motion. Twice the speed means four times the energy."
+    symbols = ['K: kinetic energy (J)', 'm: mass (kg)', 'v: speed (m/s)']
+    holds = "Speeds far below that of light"
+    laws = ["ENE-4"]
+    scenes = ["towed"]
+
+| Key | Meaning |
+| --- | --- |
+| `name` | What people see. A law in the catalogue has the same name as its note |
+| `formulas` | The main one first, in the notation below |
+| `about` | Two or three short sentences |
+| `symbols` | `letter: meaning (unit)`, for every letter in the formulas |
+| `holds` | When it may be used |
+| `laws` | IDs from the catalogue. Every law has exactly one note |
+| `scenes` | IDs of scenes and labs that show it. Every scene has at least one note |
+
+A new file of notes also needs a line in `crates/session/src/note.rs`.
+
+| Notation | Gives |
+| --- | --- |
+| `v_x`, `v_{"avg"}`, `v^2` | Lowered and raised |
+| `frac{a}{b}`, `sqrt{a}` | A fraction, a root |
+| `vec{F}`, `hat{r}` | An arrow, a hat |
+| `"is constant"` | Upright text |
+| `sin`, `cos` | Upright. Other letters slant |
+
+## Text
+
+Text is our own, and stands without the book: students do not have it. `sections` in a lesson cites the book by section number, for us only.

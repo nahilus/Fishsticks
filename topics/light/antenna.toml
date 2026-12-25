@@ -1,0 +1,24 @@
+title = "Fields that leave home"
+sections = "33.1, 33.3 and 33.6"
+scene = "antenna"
+
+[[step]]
+say = "Current runs up and down a short rod. The colours show the upright part of the electric field: orange up, green down."
+show = ["electric"]
+
+[[step]]
+ask = "Where does the antenna send most of its light?"
+options = ["Out of its ends", "To its sides", "The same every way"]
+answer = 1
+because = "The field of the wave must lie across its path. Seen from an end, the rod does not seem to move at all, so nothing is sent there."
+until = 5e-9
+note = "Light comes from fields"
+
+[[step]]
+ask = "The wave has gone far from the rod. Who holds the energy now?"
+options = ["The rod", "The fields themselves"]
+answer = 1
+because = "The energy in the fields, and what has flowed out, add up to the work done by the current. No charge is needed out there."
+law = "MAG-6"
+holds = true
+until = 7e-9

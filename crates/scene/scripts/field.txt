@@ -1,4 +1,5 @@
-scene "Charge in a magnetic field" -chapter 28 -step 1 ms
+scene "Charge in a magnetic field" -step 1 ms
+topic magnetism
 about "The magnetic force is always sideways, so the speed never changes. For a moving observer the speed \
     does change: they find an electric field as well."
 

@@ -1,4 +1,5 @@
-scene "The twins" minkowski -chapter 38 -step 10 ms
+scene "The twins" minkowski -step 10 ms
+topic relativity
 about "One twin stays. The other goes out at 0.8c and comes straight back. At home ten seconds pass, for \
     the traveller six. Purple numbers are their own clocks."
 

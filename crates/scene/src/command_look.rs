@@ -5,7 +5,7 @@ use crate::command_read::{Line, Out};
 use crate::command_source::{Formula, View, describe, show, show_list, show_name, show_observer};
 use crate::{Decor, DecorKind, Scene};
 use fs_bodies::World;
-use fs_core::{Id, Observer, Spacetime, System, V3};
+use fs_core::{Id, Observer, Spacetime, System, Topic, V3};
 use fs_expr::{Data, Error, TokenKind};
 
 fn look(echo: String, apply: impl FnOnce(&mut Scene) + 'static) -> Out<Plan> {
@@ -41,22 +41,28 @@ pub(crate) fn scene(line: &mut Line) -> Out<Plan> {
         Some(f) => line.positive(f, "s")?,
         None => 1e-3,
     };
-    let chapter = match line.setting("chapter")? {
-        Some(f) => {
-            u32::try_from(line.whole(f)?).map_err(|_| Error::new("A chapter is 0 or more.", f.span()))?
-        }
-        None => 0,
-    };
+    // Scenes saved before topics had names carry a number here.
+    line.setting("chapter")?;
     line.no_other_settings()?;
     let (kind, light) =
         if fast { ("minkowski", format!(" -c {}", show(c, "m/s"))) } else { ("galilean", String::new()) };
-    let echo = format!("scene \"{title}\" {kind}{light} -step {} -chapter {chapter}", show(h, "s"));
+    let echo = format!("scene \"{title}\" {kind}{light} -step {}", show(h, "s"));
     let spacetime = if fast { Spacetime::Minkowski { c } } else { Spacetime::Galilean };
     Ok(Plan {
         echo,
         act: Act::NewScene,
-        apply: Box::new(move |s| *s = Scene::new(&title, chapter, "", World::new(spacetime, h))),
+        apply: Box::new(move |s| *s = Scene::new(&title, None, "", World::new(spacetime, h))),
     })
+}
+
+/// `topic motion`: where the scene is listed.
+pub(crate) fn topic(line: &mut Line) -> Out<Plan> {
+    let all = || Topic::ALL.map(Topic::word).join(", ");
+    let (word, span) = line.word("a topic, such as motion")?;
+    let topic = Topic::find(&word)
+        .ok_or_else(|| Error::new(format!("There is no such topic. There are {}.", all()), span))?;
+    line.words.finish()?;
+    look(format!("topic {word}"), move |s| s.topic = Some(topic))
 }
 
 pub(crate) fn about(line: &mut Line) -> Out<Plan> {
@@ -253,21 +259,29 @@ pub(crate) fn plot(line: &mut Line, text: &str) -> Out<Plan> {
     ask(format!("plot {source}"), Act::Plot { selected, formula, text: source })
 }
 
-/// `law MOM-2 ball, Earth @ Ground`. Whether the law exists is for the caller,
-/// since laws are defined in terms of scenes and not the other way round.
+/// `law "Momentum is conserved" ball, Earth @ Ground`, or the code of the law,
+/// `MOM-2`. Whether the law exists is for the caller, since laws are defined in
+/// terms of scenes and not the other way round.
 pub(crate) fn law(line: &mut Line) -> Out<Plan> {
-    let (group, _) = line.word("a law, such as MOM-2")?;
-    line.words.expect('-', "as in MOM-2")?;
-    let span = line.words.here();
-    let id = match line.words.advance().map(|t| t.kind) {
-        Some(TokenKind::Number(n, _)) if n == n.trunc() => format!("{}-{n}", group.to_uppercase()),
-        _ => return Err(Error::new("Expected the number of the law, as in MOM-2.", span)),
+    let (id, shown) = if let Some(TokenKind::Text(name)) = line.words.peek().map(|t| &t.kind) {
+        let name = name.clone();
+        line.words.advance();
+        (name.clone(), format!("\"{name}\""))
+    } else {
+        let (group, _) = line.word("the name of a law in quotes")?;
+        line.words.expect('-', "as in MOM-2")?;
+        let span = line.words.here();
+        let id = match line.words.advance().map(|t| t.kind) {
+            Some(TokenKind::Number(n, _)) if n == n.trunc() => format!("{}-{n}", group.to_uppercase()),
+            _ => return Err(Error::new("Expected the number of the law, as in MOM-2.", span)),
+        };
+        (id.clone(), id)
     };
     let named = line.words.peek().is_some() && !line.words.is_symbol('@');
     let system = if named { line.system()? } else { line.scene.system.clone() };
     let observer: Observer = if line.words.take('@') { line.observer()? } else { line.scene.view.clone() };
     line.words.finish()?;
     let w = &line.scene.world;
-    let echo = format!("law {id} {} @ {}", show_list(w, system.ids()), show_observer(w, &observer));
+    let echo = format!("law {shown} {} @ {}", show_list(w, system.ids()), show_observer(w, &observer));
     ask(echo, Act::Law { id, system, observer })
 }

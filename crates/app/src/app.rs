@@ -8,6 +8,7 @@ use crate::handles::{self, Gesture, Kind};
 use crate::lab::Bench;
 use crate::learn::Running;
 use crate::make::{Grip, Join, Tool, covers, rubber};
+use crate::notebook::Notebook;
 use crate::sight::Eye;
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
@@ -39,6 +40,7 @@ pub struct Shown {
 pub enum Panel {
     Learn,
     Laws,
+    Notebook,
     Energy,
     Plots,
     Object,
@@ -71,7 +73,9 @@ pub struct Fishsticks {
     pub arrows: Vec<Arrow>,
     /// Where the pointer last was, for the camera's observer.
     pub pointer: Option<V3>,
-    pub open_law: Option<&'static str>,
+    pub notebook: Notebook,
+    /// A law to scroll to in the list.
+    pub find_law: Option<&'static str>,
     /// The camera still has to be fitted to the scene, once the size is known.
     fit: Option<(V3, f64)>,
     /// The first frame is still to come.
@@ -139,7 +143,8 @@ impl Fishsticks {
             formula_wrong: None,
             arrows: vec![],
             pointer: None,
-            open_law: None,
+            notebook: Notebook::default(),
+            find_law: None,
             fit: None,
             fresh: true,
             gesture: None,

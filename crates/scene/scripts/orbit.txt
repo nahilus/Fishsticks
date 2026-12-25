@@ -1,4 +1,5 @@
-scene "Two stars and a planet" -chapter 13 -step 2000 s
+scene "Two stars and a planet" -step 2000 s
+topic gravity
 about "Nothing here is fixed. The stars circle a point between them, and the planet circles both. \
     Anchor the camera to a star to see how it looks from there."
 

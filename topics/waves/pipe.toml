@@ -1,0 +1,19 @@
+title = "The note of a pipe"
+sections = "17.6"
+scene = "pipe"
+
+[[step]]
+say = "A loudspeaker closes the left end of a pipe half a metre long. The right end is open. Red is higher pressure, blue is lower."
+
+[[step]]
+ask = "Where will the air move the most?"
+options = ["At the open end", "At the loudspeaker", "The same everywhere"]
+answer = 0
+because = "At the open end nothing holds the air, so it moves freely while the pressure stays that of the room. The yellow dot shows one piece of air, which only swings to and fro."
+law = "WAV-2"
+holds = true
+until = 0.03
+note = "Standing waves"
+
+[[step]]
+say = "This is the second note of the pipe, at three quarters of a wave. The first is at a third of the frequency, 171 Hz. Now tap the open end to close it. Which notes fit then?"

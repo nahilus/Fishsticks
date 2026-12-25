@@ -1,0 +1,52 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Light comes from fields"
+formulas = ['c = frac{1}{sqrt{μ_0ε_0}}', 'E = cB']
+about = "Changing electric and magnetic fields make each other, and travel on without any charge. The speed follows from two constants measured with magnets and charges. It is the speed of light."
+symbols = [
+    'c: 299 792 458 m/s',
+    'μ_0, ε_0: constants of nature',
+    'E, B: strengths of the two fields',
+]
+holds = "Empty space"
+laws = ["MAG-7"]
+scenes = ["antenna"]
+
+[[note]]
+name = "Wavelength and colour"
+formulas = ['c = fλ']
+about = "Radio, light and X-rays are the same thing with different wavelengths. Red light is about 700 nm, blue about 450 nm."
+symbols = [
+    'f: frequency (Hz)',
+    'λ: wavelength (m)',
+]
+holds = "Empty space"
+scenes = ["antenna"]
+
+[[note]]
+name = "Energy in fields (Poynting)"
+formulas = ['ΔU = −W − E_{"out"}', 'vec{S} = frac{1}{μ_0}vec{E} × vec{B}']
+about = "Fields hold energy and carry it along. What they lose has done work on charges or has flowed away. The second is the power through each square metre."
+symbols = [
+    'U: energy in the fields (J)',
+    'W: work done on charges (J)',
+    'E_{"out"}: energy that flowed out (J)',
+    'vec{S}: flow of energy (W/m²)',
+]
+holds = "Always"
+laws = ["MAG-6"]
+scenes = ["antenna"]
+
+[[note]]
+name = "Light has momentum"
+formulas = ['Δvec{p} + Δ∫ε_0vec{E} × vec{B} dV = 0', 'p = frac{U}{c}']
+about = "Light pushes what it hits. The push is tiny, but it can sail a spacecraft."
+symbols = [
+    'vec{p}: momentum of the charges (kg·m/s)',
+    'p: momentum of a flash of light (kg·m/s)',
+    'U: its energy (J)',
+]
+holds = "Nothing comes in or out"
+laws = ["MAG-5"]
+scenes = ["light-pushes"]

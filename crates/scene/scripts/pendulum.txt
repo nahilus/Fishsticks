@@ -1,5 +1,6 @@
-scene "Pendulums, wide and narrow" -chapter 15 -step 1 ms
-about "The textbook period works for small swings only. The wide one falls behind. All three are \
+scene "Pendulums, wide and narrow" -step 1 ms
+topic oscillations
+about "The usual formula for the period works for small swings only. The wide one falls behind. All three are \
     fixed to a real Earth, which they push back and forth."
 
 create earth

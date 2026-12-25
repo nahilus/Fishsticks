@@ -1,4 +1,5 @@
-scene "A weight bouncing in air" -chapter 8 -step 1 ms
+scene "A weight bouncing in air" -step 1 ms
+topic energy
 about "Energy moves between motion, height and the spring, and the air slowly turns it into heat. The total \
     never changes."
 

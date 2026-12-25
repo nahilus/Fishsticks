@@ -4,12 +4,13 @@
 use crate::app::{Fishsticks, Panel};
 use crate::icons::{self, Icon};
 use crate::lab::{Clock, Entry, LABS};
-use crate::{format, make, theme};
+use crate::{format, formula, make, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
 use fs_bodies::Sight;
-use fs_core::{Anchor, Axes, Id, Observer, Spacetime, System};
+use fs_core::{Anchor, Axes, Id, Observer, Spacetime, System, Topic};
 use fs_laws::{Scope, State, Tolerance};
 use fs_scene::{PRESETS, Preset};
+use fs_session::note;
 
 /// Laws that hold only as well as the time step allows must be this close.
 pub const ACCURACY: f64 = 1e-3;
@@ -55,7 +56,9 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
                 let menu = icons::button(ui, Icon::Menu, "Scenes, and saving");
                 let title = RichText::new(title).strong();
                 ui.add(egui::Label::new(title).truncate());
-                egui::Popup::menu(&menu).show(|ui| scene_menu(app, ui));
+                egui::Popup::menu(&menu)
+                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                    .show(|ui| scene_menu(app, ui));
             });
             ui.horizontal(|ui| {
                 camera_menu(app, ui);
@@ -85,6 +88,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             if app.about && app.lesson.is_none() && !about.is_empty() {
                 let about = RichText::new(about).small().color(theme::SOFT_INK);
                 ui.add(egui::Label::new(about).wrap());
+                crate::notebook::card(app, ui);
             }
             if app.lab.is_none() {
                 sight_picker(app, ui);
@@ -96,8 +100,9 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         for (panel, name, icon, colour) in [
             (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
             (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
-            (Panel::Energy, "Energy", Icon::Energy, theme::YELLOW),
-            (Panel::Plots, "Plots", Icon::Plots, theme::GREEN),
+            (Panel::Notebook, "Notebook", Icon::Notebook, theme::YELLOW),
+            (Panel::Energy, "Energy", Icon::Energy, theme::GREEN),
+            (Panel::Plots, "Plots", Icon::Plots, theme::YELLOW),
         ] {
             // Bodies have their own energy account. A lab lists its laws and plots.
             if app.lab.is_some() && panel == Panel::Energy {
@@ -106,6 +111,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             let open = app.panel == Some(panel);
             if round_button(ui, name, icon, colour, open).clicked() {
                 app.panel = if open { None } else { Some(panel) };
+                app.notebook.back = None;
             }
         }
     });
@@ -125,7 +131,8 @@ fn round_button(ui: &mut Ui, name: &str, icon: Icon, colour: Color32, open: bool
     let picture = egui::Rect::from_center_size(rect.center() - Vec2::new(0.0, 5.0), Vec2::splat(22.0));
     icon.paint(paint, picture, ink, fill);
     let at = rect.center() + Vec2::new(0.0, 13.0);
-    paint.text(at, Align2::CENTER_CENTER, name, egui::FontId::proportional(10.0), ink);
+    let size = if name.len() > 7 { 9.0 } else { 10.0 };
+    paint.text(at, Align2::CENTER_CENTER, name, egui::FontId::proportional(size), ink);
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
@@ -134,25 +141,44 @@ enum Pick {
     Lab(&'static Entry),
 }
 
+/// The name of a topic that opens to show what is in it.
+pub fn topic_section(
+    ui: &mut Ui,
+    list: &str,
+    topic: Topic,
+    open: bool,
+    force: Option<bool>,
+    inside: impl FnOnce(&mut Ui),
+) {
+    egui::CollapsingHeader::new(RichText::new(topic.name()).strong())
+        .id_salt((list, topic))
+        .default_open(open)
+        .open(force)
+        .show(ui, inside);
+}
+
 fn scene_menu(app: &mut Fishsticks, ui: &mut Ui) {
     app.new_menu(ui);
     ui.separator();
     let tallest = (ui.ctx().content_rect().height() - 300.0).max(150.0);
     ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
-        // In book order.
-        let mut all: Vec<(u32, &str, Pick)> = vec![];
-        all.extend(PRESETS.iter().map(|p| (p.chapter, p.title, Pick::Scene(p))));
-        all.extend(LABS.iter().map(|l| (l.chapter, l.title, Pick::Lab(l))));
-        all.sort_by_key(|x| x.0);
-        for (chapter, title, pick) in all {
-            if ui.button(format!("{title}  ·  chapter {chapter}")).clicked() {
-                app.lesson = None;
-                match pick {
-                    Pick::Scene(p) => app.open((p.build)()),
-                    Pick::Lab(l) => app.open_lab(l),
+        let here = app.topic();
+        for topic in Topic::ALL {
+            topic_section(ui, "scenes", topic, here == Some(topic), None, |ui| {
+                let scenes = PRESETS.iter().filter(|p| p.topic == topic).map(|p| (p.title, Pick::Scene(p)));
+                let labs = LABS.iter().filter(|l| l.topic == topic).map(|l| (l.title, Pick::Lab(l)));
+                for (title, pick) in scenes.chain(labs) {
+                    if !ui.button(title).clicked() {
+                        continue;
+                    }
+                    app.lesson = None;
+                    match pick {
+                        Pick::Scene(p) => app.open((p.build)()),
+                        Pick::Lab(l) => app.open_lab(l),
+                    }
+                    ui.close();
                 }
-                ui.close();
-            }
+            });
         }
     });
     // A script can hold bodies only.
@@ -267,9 +293,13 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     let Some(panel) = app.panel else { return };
     let frame = egui::Frame::new().fill(theme::CARD).inner_margin(egui::Margin::same(14));
     let mut fill = |ui: &mut Ui| {
+        if panel == Panel::Notebook {
+            crate::notebook::top(app, ui);
+        }
         ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match panel {
             Panel::Learn => crate::learn::show(app, ui),
             Panel::Laws => laws(app, ui),
+            Panel::Notebook => crate::notebook::show(app, ui),
             Panel::Energy => energy(app, ui),
             Panel::Plots => crate::plots::show(app, ui),
             Panel::Object => object(app, ui),
@@ -348,20 +378,14 @@ fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, verdicts: Vec<fs_laws::Verdic
         ui.label(RichText::new("Nothing has happened yet. Press Play to test these.").color(theme::SOFT_INK));
     }
     for v in verdicts {
-        if untested {
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
-                ui.painter().circle_stroke(rect.center(), 4.5, Stroke::new(1.5, theme::SOFT_INK));
-                ui.label(v.law.name);
-            });
-            continue;
-        }
         let (colour, state) = match v.state() {
-            State::Holds => (theme::GREEN, "holds"),
-            State::FailsAsPredicted => (theme::YELLOW, "does not apply"),
-            State::Broken => (theme::RED, "broken"),
+            _ if untested => (None, String::new()),
+            State::Holds => (Some(theme::GREEN), "holds".into()),
+            State::FailsAsPredicted => (Some(theme::YELLOW), "does not apply".into()),
+            State::Broken => (Some(theme::RED), "broken".into()),
         };
         let numbers = match (&v.scope, v.state()) {
+            _ if untested => String::new(),
             (_, State::Broken) => {
                 format!("Off by {}. This is a bug in Fishsticks.", format::quantity(v.residual(), v.unit))
             }
@@ -379,29 +403,32 @@ fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, verdicts: Vec<fs_laws::Verdic
                 format!("{reason}: {}, as predicted", format::quantity(size, v.unit))
             }
         };
-        let open = app.open_law == Some(v.law.id);
-        let row = ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
-            ui.painter().circle_filled(rect.center(), 5.0, colour);
-            ui.add(egui::Label::new(RichText::new(v.law.name).strong()).sense(Sense::click())).clicked()
-        });
-        if row.inner {
-            app.open_law = if open { None } else { Some(v.law.id) };
-        }
-        ui.indent(v.law.id, |ui| {
-            ui.label(RichText::new(numbers).small().color(theme::SOFT_INK));
-            if open {
-                ui.label(RichText::new(v.law.equation).monospace());
-                let note = format!("{} {state}. {}. Section {}.", v.law.id, v.law.holds_when, v.law.section);
-                ui.label(RichText::new(note).small());
+        let opened = crate::notebook::entry(ui, v.law.name, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
+                match colour {
+                    Some(c) => ui.painter().circle_filled(rect.center(), 5.0, c),
+                    None => ui.painter().circle_stroke(rect.center(), 4.5, Stroke::new(1.5, theme::SOFT_INK)),
+                };
+                ui.label(RichText::new(v.law.name).strong());
+                ui.label(RichText::new(state).small().color(theme::SOFT_INK));
+            });
+            if let Some(f) = note(v.law.id).and_then(|n| n.formulas.first()) {
+                formula::show(ui, f, 14.0);
+            }
+            if !numbers.is_empty() {
+                ui.label(RichText::new(numbers).small().color(theme::SOFT_INK));
             }
         });
+        if app.find_law == Some(v.law.id) {
+            ui.scroll_to_cursor(Some(egui::Align::BOTTOM));
+            app.find_law = None;
+        }
+        if opened {
+            app.open_note(v.law.id);
+        }
     }
-    if !untested {
-        ui.label(
-            RichText::new("Click a law for its equation and conditions.").small().color(theme::SOFT_INK),
-        );
-    }
+    ui.label(RichText::new("Click a law to read about it in the notebook.").small().color(theme::SOFT_INK));
 }
 
 /// Laws of the surfaces that touch right now, each at the place it does worst.

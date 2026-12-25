@@ -1,0 +1,27 @@
+title = "Why things float"
+sections = "14.4"
+scene = "floating"
+
+[[step]]
+say = "A block of wood and a ball of ice drop into water. Green is the push of the water, red is weight."
+
+[[step]]
+ask = "The wood is 0.6 times as dense as water. How much of it ends up under water?"
+options = ["Half", "0.6 of it", "All of it"]
+answer = 1
+because = "It sinks until the water it pushes aside weighs as much as the whole block. That takes 0.6 of its volume."
+until = 12.0
+law = "FLU-2"
+holds = true
+
+[[step]]
+ask = "The scale carries the tank. Does a thing that floats still count?"
+options = ["Yes, all of its weight", "No, the water carries it"]
+answer = 0
+because = "The water pushes the block up, so the block pushes the water down. The pressure on the floor rises by just that much."
+until = 12.0
+law = "MOM-1"
+holds = true
+
+[[step]]
+say = "Now drag in some iron. Or start the lift: the scale reads more, but everything floats just as deep."

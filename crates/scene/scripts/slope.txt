@@ -1,4 +1,5 @@
-scene "Two boxes on a slope" -chapter 5 -step 1 ms
+scene "Two boxes on a slope" -step 1 ms
+topic forces
 about "Friction is a share of how hard a box presses on the slope. A heavier box presses harder and is harder to move, and the two cancel."
 
 create earth

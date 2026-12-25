@@ -1,0 +1,92 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Position is relative"
+formulas = ['vec{r}_{"AC"} = vec{r}_{"AB"} + vec{r}_{"BC"}']
+about = "Where A is as seen from C is where A is from B, plus where B is from C. Arrows add tip to tail. No position means anything until you say from where it is measured."
+symbols = [
+    'vec{r}_{"AC"}: position of A measured from C (m)',
+]
+holds = "Always"
+scenes = ["ship"]
+
+[[note]]
+name = "Velocity"
+formulas = ['vec{v} = frac{d vec{r}}{dt}', 'vec{v}_{"avg"} = frac{Δvec{r}}{Δt}']
+about = "How fast position changes, and in which direction. The average covers a stretch of time, and the velocity itself is what the average becomes over a very short one."
+symbols = [
+    'vec{v}: velocity (m/s)',
+    'vec{r}: position (m)',
+    't: time (s)',
+]
+holds = "Always, for a named observer"
+scenes = ["ship", "boat"]
+
+[[note]]
+name = "Acceleration"
+formulas = ['vec{a} = frac{d vec{v}}{dt}']
+about = "How fast velocity changes. Speeding up, slowing down and turning are all accelerations. It need not point the way something moves."
+symbols = [
+    'vec{a}: acceleration (m/s²)',
+    'vec{v}: velocity (m/s)',
+    't: time (s)',
+]
+holds = "Always, for a named observer"
+scenes = ["two-balls"]
+
+[[note]]
+name = "Steady acceleration"
+formulas = ['v = v_0 + at', 'x = x_0 + v_0t + frac{1}{2}at^2', 'v^2 = v_0^2 + 2a(x − x_0)']
+about = "When the acceleration does not change, these give speed and position at any time. The third leaves time out, which helps when you know only the distance."
+symbols = [
+    'v_0: velocity at the start (m/s)',
+    'x_0: position at the start (m)',
+    'a: acceleration (m/s²)',
+    't: time (s)',
+]
+holds = "The acceleration stays the same"
+scenes = ["two-balls"]
+
+[[note]]
+name = "Free fall"
+formulas = ['a = −g']
+about = "Without air, everything falls with the same acceleration, whatever its mass, and even while it is still on its way up."
+symbols = [
+    'g: free-fall acceleration, about 9.8 m/s² near the ground, less higher up',
+]
+holds = "Only gravity acts, close to the ground"
+scenes = ["two-balls"]
+
+[[note]]
+name = "Path of a throw"
+formulas = ['x = v_xt', 'y = v_yt − frac{1}{2}gt^2']
+about = "Across, the motion is steady. Up and down, it is free fall. The two do not disturb each other, and together they make a parabola."
+symbols = [
+    'v_x: velocity across at the start (m/s)',
+    'v_y: velocity upward at the start (m/s)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+]
+holds = "No air, and a short throw"
+scenes = ["truck"]
+
+[[note]]
+name = "Relative velocity"
+formulas = ['vec{v}_{"AC"} = vec{v}_{"AB"} + vec{v}_{"BC"}']
+about = "The velocity of A for C is its velocity for B, plus the velocity of B for C. A ball thrown straight up in a truck flies along a curve for someone on the road, and both are right."
+symbols = [
+    'vec{v}_{"AC"}: velocity of A measured by C (m/s)',
+]
+holds = "Speeds far below that of light"
+scenes = ["truck", "boat", "ship"]
+
+[[note]]
+name = "Circular motion"
+formulas = ['a_c = frac{v^2}{r}', 'T = frac{2πr}{v}']
+about = "Going round at a steady speed is still acceleration, because the direction keeps changing. It points to the centre."
+symbols = [
+    'a_c: acceleration toward the centre (m/s²)',
+    'v: speed (m/s)',
+    'r: radius of the circle (m)',
+    'T: time for one turn (s)',
+]
+holds = "The speed is steady"
