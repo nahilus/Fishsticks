@@ -1,0 +1,12 @@
+scene "Ball over a turning platform" -chapter 6 -step 1 ms
+about "Seen from above. No force acts on the ball, and from the ground it goes straight. For a rider on \
+    the platform it curves, and they need two extra accelerations that no object causes."
+
+# The platform is free to turn, and nothing touches the ball.
+create disk Platform at (0, 0) m @ Start -m 200 kg -r 3 m -omega 1.2 rad/s
+create ball Ball at (-2.9, 0) m @ Start -v (2.4, 0) m/s @ Start -m 0.2 kg -r 12 cm
+
+view turning(Platform) -height 7.5 m
+observers Platform, Start, Ball
+trace Ball
+speed 0.5

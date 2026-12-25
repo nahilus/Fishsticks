@@ -1,0 +1,11 @@
+scene "Skaters pulling together" -chapter 11 -step 1 ms
+about "Seen from above, on ice. As the cord pulls the skaters in, they go round faster. Their angular \
+    momentum stays the same."
+
+create ball "Red skater" at (-2.5, 0) m @ Start -v (0, -1) m/s @ Start -m 50 kg -r 30 cm
+create ball "Blue skater" at (2.5, 0) m @ Start -v (0, 1) m/s @ Start -m 50 kg -r 30 cm
+spring "Red skater" to "Blue skater" -k 60 N/m -rest 1.5 m
+
+view Start -height 7 m
+observers Start, "Red skater", "Blue skater"
+trace "Red skater", "Blue skater"

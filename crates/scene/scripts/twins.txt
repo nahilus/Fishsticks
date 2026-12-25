@@ -1,0 +1,15 @@
+scene "The twins" minkowski -chapter 38 -step 10 ms
+about "One twin stays. The other goes out at 0.8c and comes straight back. At home ten seconds pass, for \
+    the traveller six. Purple numbers are their own clocks."
+
+# Distances in light-years would take years, so this trip is in seconds.
+let far = 4 s * c
+create ball "Twin at home" at (0, 0) m @ Start -m 70 kg -r 4e6 m
+create ball "Travelling twin" at (0, 3e7) m @ Start -v (0.8*c, 0) @ Start -m 70 kg -r 4e6 m
+create observer "Turning point" at (far, 3e7 m) @ Start
+wall on "Turning point" -normal -(1, 0) -half 5e7 m -bounce 1
+
+view "Twin at home" -centre (far/2, 0) -height 1.6e9 m
+observers "Twin at home", "Travelling twin", Start
+trace "Travelling twin"
+lead 12 s

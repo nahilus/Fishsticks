@@ -1,0 +1,43 @@
+scene "Which beam stays level?" -chapter 12 -step 1 ms
+about "Each beam turns freely about its middle. It stays level when mass times distance is the same on both \
+    sides."
+
+create earth
+let top = radius(Earth) + 4 m
+# How large a 1 kg weight is drawn. Others have the same density.
+let size = 0.18 m
+
+create point "Beam A hook" on Earth at (-3 m, top)
+create box "Beam A" at (0, 0) m @ "Beam A hook" -m 2 kg -width 4.4 m -height 16 cm
+anchor "Beam A" to Ground
+create point "Beam A middle" on "Beam A" at (0, 0) m
+pivot "Beam A middle" to "Beam A hook"
+create point "Beam A left end" on "Beam A" at (-1, 0) m
+create ball "4 kg left Beam A" at -(0, 1) m @ "Beam A left end" -m 4 kg -r size*cbrt(4)
+anchor "4 kg left Beam A" to Ground
+rod "4 kg left Beam A" to "Beam A left end" -length 1 m
+create point "Beam A right end" on "Beam A" at (2, 0) m
+create ball "2 kg right Beam A" at -(0, 1) m @ "Beam A right end" -m 2 kg -r size*cbrt(2)
+anchor "2 kg right Beam A" to Ground
+rod "2 kg right Beam A" to "Beam A right end" -length 1 m
+
+create point "Beam B hook" on Earth at (3 m, top)
+create box "Beam B" at (0, 0) m @ "Beam B hook" -m 2 kg -width 4.4 m -height 16 cm
+anchor "Beam B" to Ground
+create point "Beam B middle" on "Beam B" at (0, 0) m
+pivot "Beam B middle" to "Beam B hook"
+create point "Beam B left end" on "Beam B" at (-1, 0) m
+create ball "3 kg left Beam B" at -(0, 1) m @ "Beam B left end" -m 3 kg -r size*cbrt(3)
+anchor "3 kg left Beam B" to Ground
+rod "3 kg left Beam B" to "Beam B left end" -length 1 m
+create point "Beam B right end" on "Beam B" at (2, 0) m
+create ball "2.5 kg right Beam B" at -(0, 1) m @ "Beam B right end" -m 2.5 kg -r size*cbrt(2.5)
+anchor "2.5 kg right Beam B" to Ground
+rod "2.5 kg right Beam B" to "Beam B right end" -length 1 m
+
+gravity
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+view Ground -centre (0, 3.2) m -height 6.5 m
+observers Ground

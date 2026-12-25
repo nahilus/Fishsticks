@@ -1,0 +1,26 @@
+scene "A clock made of light" minkowski -chapter 38 -step 0.02 ns
+about "Light bounces between two mirrors. In the moving clock it has farther to go, at the same speed, so \
+    each tick takes longer. Now ride on the moving clock: the other one is slow."
+rename Start to Road
+
+# The mirrors are one metre apart.
+create observer "Clock at rest" at (0, -1.6) m @ Road
+create observer "Clock at rest, top" at (0, -1.6 + 1) m @ Road
+wall on "Clock at rest" -normal (0, 1) -half 0.4 m -bounce 1
+wall on "Clock at rest, top" -normal -(0, 1) -half 0.4 m -bounce 1
+create particle "Light 1" at (0, 0) m @ "Clock at rest" -p (0, 1e-27) kg m/s @ Road -m 0 kg
+
+# The second pair moves along its own mirrors at 0.6 c.
+let u = 0.6
+create observer "Moving clock" at (-1.5, 0.4) m @ Road -v (u*c, 0) @ Road
+create observer "Moving clock, top" at (-1.5, 1.4) m @ Road -v (u*c, 0) @ Road
+wall on "Moving clock" -normal (0, 1) -half 0.4 m -bounce 1
+wall on "Moving clock, top" -normal -(0, 1) -half 0.4 m -bounce 1
+# Straight up for whoever moves with the mirrors.
+create particle "Light 2" at (0, 0) m @ "Moving clock" -p (u, sqrt(1 - u*u))*(1e-27 kg m/s) @ Road -m 0 kg
+
+view Road -centre (0.8, 0.6) m -height 6.4 m
+observers Road, "Moving clock"
+trace "Light 1", "Light 2"
+speed 2.5e-9
+lead 30 ns
