@@ -22,10 +22,10 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 ## Built so far
 
-Stages 1 to 6, except in stage 5: heaps of tumbling shapes, the heat of a resting stack, and the rotation laws ROT-4, 5, 6 and 8.
+Stages 1 to 6. In stage 5 the elastic contact method, which gives Newton's cradle its true answer, is still to come.
 
 ## Open questions
 
 - Does the interface use egui? Assumed yes, not confirmed.
 - ROT-9 (elastic solids) needs deformable bodies. No stage yet.
-- How well do contact stacks hold up under the strict solver? Untested until stage 5.
+- Heaps of tumbling shapes lose or gain up to 3 % of their heat at 1 ms steps, as [contact.md](engine/contact.md) says. Is a smaller step enough, or is a better method needed?

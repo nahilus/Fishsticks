@@ -13,6 +13,15 @@ Book sections 5.8, 8.3, 9.4, 9.5. Methods are in [engine/contact.md](../engine/c
 
 In every contact, `MOM-2` and `ROT-2` hold for the pair during the impact, and `ENE-1` balances.
 
+## How closely
+
+The tests allow these amounts, and no more:
+
+- `CON-1`: rounding for one point of contact. 5 × 10⁻⁷ of the speed when several points share an impact, because round ground bends under a flat block.
+- `CON-5`: an overlap of 10⁻⁵ of a shape's size.
+- `CON-6`: the heat of settling 2 × 10⁻⁸ m onto round ground in the first step, and none afterwards.
+- `ENE-1` in heaps: 2 % of the heat at 1 ms, and at least halved from 2 ms to 0.5 ms. [engine/contact.md](../engine/contact.md) has the measured errors.
+
 ## Traps to test
 
 - A bouncing ball with e < 1 bounces infinitely often in finite time. The engine must settle, not hang.
