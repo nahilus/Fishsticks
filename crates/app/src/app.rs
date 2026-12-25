@@ -2,6 +2,7 @@
 
 use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
+use crate::learn::Running;
 use crate::sight::Eye;
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
@@ -36,6 +37,7 @@ pub enum Tool {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panel {
+    Learn,
     Laws,
     Energy,
     Plots,
@@ -49,6 +51,7 @@ pub struct Fishsticks {
     pub selected: Vec<Id>,
     pub tool: Tool,
     pub panel: Option<Panel>,
+    pub lesson: Option<Running>,
     pub open_law: Option<&'static str>,
     /// The camera still has to be fitted to the scene, once the size is known.
     fit: Option<(V3, f64)>,
@@ -88,6 +91,7 @@ impl Fishsticks {
             selected: vec![],
             tool: Tool::Select,
             panel: Some(Panel::Laws),
+            lesson: None,
             open_law: None,
             fit: None,
             held: None,

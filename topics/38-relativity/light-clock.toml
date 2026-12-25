@@ -1,0 +1,22 @@
+title = "Why moving clocks run slow"
+chapter = 38
+sections = "38.4"
+scene = "light-clock"
+
+[[step]]
+say = "Each clock ticks when its light reaches a mirror. The mirrors are one metre apart. Light has the same speed for every observer: that is an experimental fact."
+view = "Road"
+
+[[step]]
+ask = "Which clock ticks more slowly?"
+options = ["The one at rest", "The moving one", "Neither"]
+answer = 1
+because = "In the moving clock the light travels a longer, slanted path at the same speed. At 0.6c each tick takes 1.25 times as long."
+until = 3.0e-8
+
+[[step]]
+ask = "Now ride along with the moving clock. Which one is slow for you?"
+view = "Moving clock"
+options = ["Still the same one", "The other one", "Neither"]
+answer = 1
+because = "For you your own clock is at rest and the other moves. Each of you finds the other's clock slow, and both are right."

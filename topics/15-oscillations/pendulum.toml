@@ -1,0 +1,18 @@
+title = "When a formula stops working"
+chapter = 15
+sections = "15.5"
+scene = "pendulum"
+
+[[step]]
+say = "Three pendulums have the same length. They start at 5°, 45° and 120°."
+view = "Ground"
+
+[[step]]
+ask = "The usual formula for the period has no angle in it. Will the three keep time together?"
+options = ["Yes, the period depends only on length", "No, wider swings take longer", "No, wider swings are quicker"]
+answer = 1
+because = "The formula replaces the sine of the angle by the angle itself. That is good at 5°, a few percent off at 45°, and useless at 120°."
+until = 10.0
+
+[[step]]
+say = "The simulation never uses that formula. It only uses gravity and the rods' pull, so it is right at every angle."

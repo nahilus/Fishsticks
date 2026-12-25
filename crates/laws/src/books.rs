@@ -17,7 +17,7 @@ pub fn check(books: &Books, accuracy: f64) -> Vec<Verdict> {
     let impulse = books.impulse();
     let shift = books.fictitious_impulse.get();
     let change = books.momentum.get();
-    let rounding = books.momentum_rounding;
+    let rounding = books.momentum_rounding + accuracy * books.momentum_scale;
     let inertial = shift.length() <= rounding;
     let mut momentum = |id, scope, expected: V3| {
         out.push(Verdict {
@@ -33,7 +33,11 @@ pub fn check(books: &Books, accuracy: f64) -> Vec<Verdict> {
     let scope = |ok: bool, reason: &str| {
         if ok { Scope::Applies } else { Scope::DoesNotApply { reason: reason.into() } }
     };
-    let why = if inertial { "Something outside the system pushes on it" } else { "The observer accelerates" };
+    let why = if inertial {
+        "Something outside the system pushes on it"
+    } else {
+        "The observer accelerates or turns"
+    };
     momentum("MOM-2", scope(inertial && !pushed, why), impulse + shift);
     if single {
         momentum("MOT-1", scope(inertial && !pushed, why), impulse + shift);
@@ -79,7 +83,7 @@ pub fn check(books: &Books, accuracy: f64) -> Vec<Verdict> {
     }
 
     let twist = books.angular_impulse.get() + books.fictitious_angular.get();
-    let tolerance = books.angular_rounding;
+    let tolerance = books.angular_rounding + accuracy * books.angular_scale;
     let change = books.angular.get();
     let mut angular = |id, scope, measured: f64, expected: f64| {
         out.push(Verdict {

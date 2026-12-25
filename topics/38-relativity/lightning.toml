@@ -1,0 +1,16 @@
+title = "At the same time, for whom?"
+chapter = 38
+sections = "38.4"
+scene = "lightning"
+
+[[step]]
+say = "Two flashes start from two posts, at the same moment for someone on the road, and meet in the middle."
+view = "Road"
+until = 2.0e-8
+
+[[step]]
+ask = "The train moves right at half the speed of light. For its rider, which flash started first?"
+view = "Train"
+options = ["The left one", "The right one", "Both together"]
+answer = 1
+because = "The rider also finds light moving at c in both directions, but reaches the light from the right earlier. So it must have started earlier. Whether distant events are simultaneous depends on who is asking."

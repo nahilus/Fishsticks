@@ -73,6 +73,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
     });
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
         for (panel, name, colour) in [
+            (Panel::Learn, "Learn", theme::YELLOW),
             (Panel::Laws, "Laws", theme::GREEN),
             (Panel::Energy, "Energy", theme::YELLOW),
             (Panel::Plots, "Plots", theme::GREEN),
@@ -105,6 +106,7 @@ fn scene_menu(app: &mut Fishsticks, ui: &mut Ui) {
     ui.menu_button(RichText::new(title).strong(), |ui| {
         for p in PRESETS {
             if ui.button(format!("{}  ·  chapter {}", p.title, p.chapter)).clicked() {
+                app.lesson = None;
                 app.open((p.build)());
                 ui.close();
             }
@@ -184,6 +186,7 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     let frame = egui::Frame::new().fill(theme::CARD).inner_margin(egui::Margin::same(14));
     let mut fill = |ui: &mut Ui| {
         ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match panel {
+            Panel::Learn => crate::learn::show(app, ui),
             Panel::Laws => laws(app, ui),
             Panel::Energy => energy(app, ui),
             Panel::Plots => crate::plots::show(app, ui),

@@ -52,6 +52,43 @@ fn rel_3_turning_and_accelerating_observers() {
 }
 
 #[test]
+fn rel_3_books_kept_on_a_turning_body() {
+    // A spinning disc on a spring, a ball on another spring held from outside,
+    // and drag between them. Every balance must still close.
+    let errors = |steps: u64| {
+        let mut w = World::new(Spacetime::Galilean, 1.0 / steps as f64);
+        let disc = NewBody::new("disc", 5.0, Solid::Disk { radius: 2.0 }).omega(1.7).angle(0.4);
+        let disc = w.add(disc, World::START, v3(1.0, 0.0, 0.0), v3(0.2, 0.5, 0.0));
+        let rim = w.add_marker("rim", disc, v3(2.0, 0.0, 0.0));
+        let ball = w.add(NewBody::point("ball", 1.0), World::START, v3(-2.0, 1.0, 0.0), v3(1.5, 0.3, 0.0));
+        let hand = w.add_free("hand", World::START, v3(0.0, 3.0, 0.0), v3(0.4, 0.0, 0.0));
+        w.add_force(Force::Spring { a: rim, b: World::START, k: 30.0, rest: 0.5 });
+        w.add_force(Force::Spring { a: ball, b: hand, k: 9.0, rest: 1.0 });
+        let medium = fs_bodies::Medium { anchor: disc };
+        w.add_force(Force::Drag { on: ball, medium, law: fs_bodies::Drag::Linear { b: 0.4 } });
+        let by = Observer::turning_with(disc);
+        let views = [(w.everything(), by.clone()), (System::new([ball]), by.clone())];
+        let start = w.kinetic_energy(ball).by(by.clone()).value;
+        let books = keep_books(&mut w, steps, &views);
+        // The running total is what the observer measures at the end.
+        let end = w.kinetic_energy(ball).by(by).value;
+        assert!((books[1].kinetic.get() - (end - start)).abs() < 1e-9);
+        let mut out = vec![];
+        for b in &books {
+            for id in ["MOM-1", "ENE-1", "ROT-1"] {
+                holds(b, id, 1e-2);
+                out.push(fs_laws::harness::verdict(b, id, 1e-2).residual());
+            }
+            fails_as_predicted(b, "MOM-2", 1e-3);
+        }
+        out
+    };
+    for i in 0..6 {
+        converges(2, 1e-2, 400, |n| errors(n)[i]);
+    }
+}
+
+#[test]
 fn rel_5_everyone_measures_the_same_speed_of_light() {
     let mut r = Random::new(4);
     let w = {

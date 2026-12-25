@@ -1,0 +1,26 @@
+title = "Who is moving?"
+chapter = 4
+sections = "4.6"
+scene = "truck"
+
+[[step]]
+say = "A passenger in a truck throws a ball straight up. The truck keeps a steady 8 m/s. You are looking from the truck."
+view = "Truck"
+
+[[step]]
+ask = "Where does the ball come down?"
+options = ["Behind the passenger", "Back in the passenger's hand", "In front of the passenger"]
+answer = 1
+because = "The ball already had the truck's motion when it was thrown, and nothing sideways acts on it afterwards."
+until = 1.83
+
+[[step]]
+ask = "Now stand on the road. What path did the same ball take?"
+view = "Ground"
+options = ["Straight up and down", "A curve that travels with the truck"]
+answer = 1
+because = "Both paths are right. A path belongs to a ball and an observer together, never to the ball alone."
+
+[[step]]
+say = "The two observers disagree about the ball's velocity by exactly the truck's velocity. They agree about its acceleration."
+show = ["velocity", "acceleration"]

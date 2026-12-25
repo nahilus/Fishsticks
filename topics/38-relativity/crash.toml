@@ -1,0 +1,26 @@
+title = "Mass out of motion"
+chapter = 38
+sections = "38.7 and 38.8"
+scene = "crash"
+
+[[step]]
+say = "Two particles meet at 0.8c and 0.5c. The collision is not perfectly elastic."
+view = "Start"
+show = ["velocity", "momentum"]
+
+[[step]]
+ask = "Kinetic energy is lost here. Where does it go?"
+options = ["It disappears", "Into rest mass", "Into the speed of light"]
+answer = 1
+because = "Click each particle to see its mass. Both are heavier than before. Energy, with rest energy counted, is conserved."
+law = "ENE-2"
+system = ["Light", "Heavy"]
+holds = true
+until = 2.5e-8
+
+[[step]]
+say = "Kinetic energy on its own is not conserved."
+law = "ENE-3"
+system = ["Light", "Heavy"]
+holds = false
+until = 2.5e-8

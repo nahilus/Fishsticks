@@ -10,6 +10,8 @@ fs-bodies.workspace = true
 fs-core.workspace = true
 fs-laws.workspace = true
 fs-scene.workspace = true
+serde.workspace = true
+toml.workspace = true
 
 [lints]
 workspace = true

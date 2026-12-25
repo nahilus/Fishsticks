@@ -1,7 +1,10 @@
 //! The books for one system, as kept by one observer over an interval.
 //! See docs/engine/ledger.md.
 
+mod turning;
+
 use crate::force::End;
+use crate::step::Push;
 use crate::world::World;
 use fs_core::math::cross_z;
 use fs_core::{Anchor, Id, Observer, Spacetime, Sum, System, V3, VecSum};
@@ -37,6 +40,8 @@ pub struct Books {
     observer: Observer,
     steps: u64,
     velocity: V3,
+    /// Turning rate and angle of the observer's axes at the last entry.
+    axes: (f64, f64),
     /// Books are kept only for inertial observers in Minkowski spacetime.
     readable: bool,
     last: Vec<Last>,
@@ -64,6 +69,10 @@ pub struct Books {
 
     /// Largest rounding error the momentum could have gathered.
     pub momentum_rounding: f64,
+    /// For an observer who turns, the effects of turning are added up step by
+    /// step, so these laws are only as exact as the step. Otherwise zero.
+    pub momentum_scale: f64,
+    pub angular_scale: f64,
     pub angular_rounding: f64,
     /// Largest rounding error the energy could have gathered.
     pub energy_rounding: f64,
@@ -78,6 +87,7 @@ impl Books {
         let mut books = Self {
             steps: 0,
             velocity: world.anchor_velocity(&observer.anchor),
+            axes: turning::axes(world, &observer),
             readable: true,
             last: vec![],
             causes: causes.collect(),
@@ -92,6 +102,8 @@ impl Books {
             fictitious_work: Sum::default(),
             fictitious_angular: Sum::default(),
             momentum_rounding: 0.0,
+            momentum_scale: 0.0,
+            angular_scale: 0.0,
             angular_rounding: 0.0,
             energy_rounding: 0.0,
             energy_scale: 0.0,
@@ -167,6 +179,11 @@ impl Books {
 
     /// Enter what the last step did. Call after every step.
     pub fn enter(&mut self, world: &World) {
+        let axes = turning::axes(world, &self.observer);
+        if self.axes.0 != 0.0 || axes.0 != 0.0 || self.axes.1 != 0.0 {
+            self.enter_turning(world, axes);
+            return;
+        }
         let st = world.spacetime;
         let now = self.look(world);
         let (v0, v1) = (self.velocity, world.anchor_velocity(&self.observer.anchor));
@@ -196,32 +213,11 @@ impl Books {
             } else {
                 cause.work.add(work);
             }
-            let place = if push.late > 0.0 {
-                now[on].r - (push.since - v1 * push.late)
-            } else if push.at_end {
-                now[on].r
-            } else {
-                self.last[on].r
-            };
-            let at = place + push.arm;
+            let at = self.place_of(push, on, &now, v1) + push.arm;
             self.angular_impulse.add(cross_z(at, impulse));
             self.angular_rounding += f64::EPSILON * at.length() * impulse.length();
         }
-        for s in &world.record.stored {
-            let a = self.slot(world, End::Body(s.a)).is_some();
-            let b = matches!(s.b, End::Outside(_)) || self.slot(world, s.b).is_some();
-            if a && b {
-                self.causes[s.cause].potential.add(s.change);
-            }
-        }
-        for w in &world.record.warmed {
-            if self.slot(world, End::Body(w.on)).is_some() {
-                self.causes[w.cause].heat.add(w.heat);
-                if self.slot(world, w.with).is_none() {
-                    self.heat_in.add(w.heat);
-                }
-            }
-        }
+        self.enter_stores(world);
 
         for ((id, a), b) in self.system.ids().iter().zip(&self.last).zip(&now) {
             let body = world.body(*id);
@@ -265,10 +261,44 @@ impl Books {
                 * f64::EPSILON
                 * ((a.r.length() + b.r.length()) * (p0.length() + p1.length()) + a.spin.abs() + b.spin.abs());
         }
+        self.close(v1, now);
+    }
+
+    /// Where a body was, from the observer, when it was pushed.
+    fn place_of(&self, push: &Push, on: usize, now: &[Last], velocity: V3) -> V3 {
+        if push.late > 0.0 {
+            now[on].r - (push.since - velocity * push.late)
+        } else if push.at_end {
+            now[on].r
+        } else {
+            self.last[on].r
+        }
+    }
+
+    /// Energy stored by forces, and heat. The same for every observer.
+    fn enter_stores(&mut self, world: &World) {
+        for s in &world.record.stored {
+            let a = self.slot(world, End::Body(s.a)).is_some();
+            let b = matches!(s.b, End::Outside(_)) || self.slot(world, s.b).is_some();
+            if a && b {
+                self.causes[s.cause].potential.add(s.change);
+            }
+        }
+        for w in &world.record.warmed {
+            if self.slot(world, End::Body(w.on)).is_some() {
+                self.causes[w.cause].heat.add(w.heat);
+                if self.slot(world, w.with).is_none() {
+                    self.heat_in.add(w.heat);
+                }
+            }
+        }
+    }
+
+    fn close(&mut self, velocity: V3, now: Vec<Last>) {
         self.energy_scale = self.energy_scale.max(
             self.kinetic.get().abs() + self.potential().abs() + self.internal.get().abs() + self.work().abs(),
         );
-        self.velocity = v1;
+        self.velocity = velocity;
         self.last = now;
         self.steps += 1;
     }

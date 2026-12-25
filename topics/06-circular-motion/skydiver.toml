@@ -1,0 +1,33 @@
+title = "Terminal speed"
+chapter = 6
+sections = "6.4"
+scene = "skydiver"
+
+[[step]]
+say = "A skydiver leaves a plane at 40 m/s. Air drag grows with the square of the speed relative to the air."
+show = ["velocity", "forces"]
+view = "Ground"
+
+[[step]]
+ask = "What happens to the downward speed?"
+options = ["It grows without limit", "It levels off", "It returns to zero"]
+answer = 1
+because = "Drag grows until it is as large as the weight. Then nothing is left to accelerate the diver."
+until = 20.0
+
+[[step]]
+ask = "Is the mechanical energy of the diver and Earth conserved?"
+options = ["Yes", "No"]
+answer = 1
+because = "It falls by exactly the heat that drag makes. Count that heat and energy is conserved again."
+law = "ENE-3"
+system = ["Skydiver", "Earth"]
+holds = false
+until = 20.0
+
+[[step]]
+say = "The total, heat included, stays the same."
+law = "ENE-2"
+system = ["Skydiver", "Earth"]
+holds = true
+until = 20.0

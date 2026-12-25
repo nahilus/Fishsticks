@@ -5,6 +5,7 @@ mod app;
 mod camera;
 mod canvas;
 mod format;
+mod learn;
 mod panels;
 mod plots;
 mod sight;

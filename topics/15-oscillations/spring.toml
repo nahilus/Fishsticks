@@ -1,0 +1,20 @@
+title = "Order inside a tangle"
+chapter = 15
+sections = "9.6 and 15.1"
+scene = "spring"
+
+[[step]]
+say = "Two masses are joined by a spring and thrown. Each path looks complicated."
+
+[[step]]
+ask = "How does their centre of mass move?"
+options = ["It wobbles", "In a straight line at a steady speed", "It stays with the heavier mass"]
+answer = 1
+because = "The spring's two pulls are equal and opposite, so together they cannot accelerate the pair."
+law = "MOM-2"
+system = ["Red", "Blue"]
+holds = true
+until = 6.0
+
+[[step]]
+say = "Under Relative to, choose the centre of mass. Seen from there, the tangle becomes a turning, stretching pair."

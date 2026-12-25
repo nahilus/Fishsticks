@@ -1,8 +1,10 @@
 //! Running a scene: play, step, rewind, edit and undo.
 //! See docs/engine/time-and-replay.md and docs/app/timeline.md.
 
+mod lesson;
 mod plot;
 
+pub use lesson::{Lesson, Step, lessons};
 pub use plot::{Measure, Plot};
 
 use fs_bodies::{Books, History, World};
@@ -42,6 +44,8 @@ pub struct Session {
     redo: Vec<State>,
     pub playing: bool,
     pub speed: f64,
+    /// Stop playing here.
+    stop: Option<u64>,
     /// Fraction of a step still owed to the screen.
     owed: f64,
     /// The machine could not keep up with the chosen speed.
@@ -67,7 +71,7 @@ impl Session {
             edits: vec![],
         };
         now.remember();
-        Self { now, undo: vec![], redo: vec![], playing: false, speed, owed: 0.0, behind: false }
+        Self { now, undo: vec![], redo: vec![], playing: false, speed, stop: None, owed: 0.0, behind: false }
     }
 
     pub fn world(&self) -> &World {
@@ -115,11 +119,22 @@ impl Session {
         while self.owed >= 1.0 {
             self.step();
             self.owed -= 1.0;
+            if self.stop.is_some_and(|s| self.step_number() >= s) {
+                self.playing = false;
+                self.stop = None;
+                self.owed = 0.0;
+                return;
+            }
             if self.step_number().is_multiple_of(8) && enough() {
                 self.behind = self.owed >= 1.0;
                 self.owed = 0.0;
             }
         }
+    }
+
+    pub fn play_until(&mut self, step: u64) {
+        self.stop = Some(step);
+        self.playing = true;
     }
 
     pub fn step(&mut self) {
@@ -134,6 +149,7 @@ impl Session {
     pub fn seek(&mut self, step: u64) {
         self.now.seek(step);
         self.owed = 0.0;
+        self.stop = None;
     }
 
     /// Choose what the laws are checked for. The books are kept again from the
