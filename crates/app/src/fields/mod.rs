@@ -21,6 +21,7 @@ use fs_laws::{Verdict, check_fields};
 use fs_session::Step;
 use picture::{BLUE, Picture, RED, warmth};
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 use web_time::{Duration, Instant};
 
@@ -99,10 +100,14 @@ pub struct FieldLab {
     speed: f64,
     centre: V3,
     reach: f64,
+    /// Where everything was, at every few steps, for the trails of loose things.
+    past: VecDeque<Vec<V3>>,
     view: Rc<RefCell<View>>,
 }
 
 const TILES: usize = 28;
+/// Steps between points of a trail, and the most points kept.
+const TRAIL: (u64, usize) = (4, 500);
 
 impl FieldLab {
     pub fn boxed(build: fn() -> Setting) -> Box<dyn Lab> {
@@ -135,6 +140,7 @@ impl FieldLab {
             speed: s.speed,
             centre: s.centre,
             reach: s.reach,
+            past: VecDeque::new(),
             view: Rc::new(RefCell::new(view)),
         })
     }
@@ -163,6 +169,7 @@ impl FieldLab {
 
     /// Move the middle of something to `to`, as the observer sees it.
     fn move_to(&mut self, by: Id, pick: Pick, to: V3) {
+        self.past.clear();
         match pick {
             Pick::Bubble => self.probe.iter_mut().for_each(|p| p.centre = to),
             Pick::Thing(id) => {
@@ -303,6 +310,15 @@ impl FieldLab {
             }
         }
         Sheet { corner, a, b, volts, arrows }
+    }
+
+    /// Where a loose thing has been, as the observer saw it.
+    fn draw_trail(&self, p: &mut Picture, view: &View, id: Id) {
+        let (of, by) = (id.0 as usize, view.by.0 as usize);
+        let seen = |all: &Vec<V3>| Some(*all.get(of)? - *all.get(by)?);
+        let mut points: Vec<V3> = self.past.iter().filter_map(seen).collect();
+        points.push(self.lab.eye(view.by).position(id));
+        p.path(&points, 2.4, theme::INK.gamma_multiply(0.75));
     }
 
     fn draw_thing(&self, p: &mut Picture, view: &View, id: Id) {
@@ -576,6 +592,16 @@ impl Lab for FieldLab {
     }
 
     fn step(&mut self) {
+        // Near light speed, observers disagree about "at the same moment", so
+        // one list of places cannot serve them all.
+        if self.lab.step_number().is_multiple_of(TRAIL.0) && !self.lab.is_fast() {
+            let eye = self.lab.eye(fs_fields::Lab::START);
+            let all = (0..=self.lab.ids().last().map_or(0, |i| i.0)).map(|i| eye.position(Id(i))).collect();
+            self.past.push_back(all);
+            if self.past.len() > TRAIL.1 {
+                self.past.pop_front();
+            }
+        }
         self.lab.step();
     }
 
@@ -691,6 +717,9 @@ impl Lab for FieldLab {
             }
         }
         for id in self.lab.ids() {
+            if self.lab.mass(id).is_some() {
+                self.draw_trail(&mut p, view, id);
+            }
             self.draw_thing(&mut p, view, id);
         }
         if let Some(probe) = &self.probe {

@@ -162,7 +162,13 @@ pub fn falling_magnet() -> Setting {
     lab.gravity(DOWN);
     lab.add(bar_magnet("Magnet").at(Y * 0.55).free(0.3));
     for i in 0..4 {
-        lab.add(closed_coil(&format!("Coil {}", i + 1)).at(Y * (0.15 - 0.2 * f64::from(i))));
+        let coil = lab.add(closed_coil(&format!("Coil {}", i + 1)).at(Y * (0.15 - 0.2 * f64::from(i))));
+        // Thin wire, or the first coil would all but catch the magnet.
+        let mut kind = lab.kind(coil).clone();
+        if let Kind::Circuit { ohms, .. } = &mut kind {
+            *ohms = 60.0;
+        }
+        lab.set_kind(coil, kind);
     }
     Setting {
         lab,

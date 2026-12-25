@@ -1,0 +1,20 @@
+title = "What a bubble counts"
+chapter = 23
+sections = "23.3 and 23.4"
+scene = "bubble"
+
+[[step]]
+say = "The bubble is an imagined surface. It adds up how much field goes out through it, and takes away what comes in."
+show = ["electric"]
+
+[[step]]
+ask = "Two more charges are outside the bubble, and bend the lines. What do they add to the flux?"
+options = ["Some, if they are close", "Nothing at all"]
+answer = 1
+because = "A line from outside that goes in must also come out. Only charge inside counts, wherever it sits."
+law = "ELE-3"
+holds = true
+until = 0.1
+
+[[step]]
+say = "Drag the bubble over another charge, then over two at once, and watch the number."
