@@ -369,9 +369,11 @@ mod tests {
     fn no_law_is_broken_in_any_preset() {
         for p in fs_scene::PRESETS {
             let mut s = Session::new((p.build)());
-            s.seek(1500);
-            for v in s.laws(1e-3) {
-                assert_ne!(v.state(), fs_laws::State::Broken, "{}: {v:?}", p.id);
+            for step in [1, 1500] {
+                s.seek(step);
+                for v in s.laws(1e-3) {
+                    assert_ne!(v.state(), fs_laws::State::Broken, "{} at step {step}: {v:?}", p.id);
+                }
             }
         }
     }

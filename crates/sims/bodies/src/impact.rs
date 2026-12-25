@@ -181,7 +181,10 @@ impl World {
                 (e_seen * e_seen - turned.length_squared() * c * c).max(0.0).sqrt() / (c * c)
             };
             let new = st.relative_momentum(turned, new_mass, -v);
-            self.bodies[i].mass = new_mass;
+            if new_mass != m {
+                let body = &mut self.bodies[i];
+                (body.mass, body.inertia) = (new_mass, body.solid.inertia(new_mass));
+            }
             let by = End::Body(if i == a { b } else { a });
             self.push(cause, i, by, new - p, V3::ZERO, false);
             let rest = (new_mass - m) * c * c;

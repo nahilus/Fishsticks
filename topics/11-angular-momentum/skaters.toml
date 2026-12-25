@@ -1,0 +1,26 @@
+title = "Pulling in, spinning up"
+chapter = 11
+sections = "11.2 and 11.3"
+scene = "skaters"
+
+[[step]]
+say = "Two skaters circle each other, holding a stretched cord. It pulls them together."
+view = "Start"
+show = ["velocity"]
+
+[[step]]
+ask = "What happens to their speed as they come closer?"
+options = ["They slow down", "They speed up", "It stays the same"]
+answer = 1
+because = "The cord pulls inward while they move inward, so it does work on them."
+until = 0.8
+
+[[step]]
+ask = "And their angular momentum about the middle?"
+options = ["It grows", "It shrinks", "It stays the same"]
+answer = 2
+because = "The cord pulls straight along the line through the middle, so it has no turning effect there."
+law = "ROT-2"
+system = ["Red skater", "Blue skater"]
+holds = true
+until = 0.8

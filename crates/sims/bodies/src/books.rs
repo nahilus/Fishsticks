@@ -194,6 +194,7 @@ impl Books {
 
         for push in &world.record.pushes {
             let Some(on) = self.slot(world, End::Body(push.on)) else { continue };
+            self.momentum_rounding += 2.0 * f64::EPSILON * push.impulse.length();
             let inside = self.slot(world, push.by).is_some();
             let held = matches!(push.by, End::Outside(_));
             let potential = world.potential_cause(push.cause);
@@ -256,10 +257,14 @@ impl Books {
             self.angular.add(cross_z((a.r + b.r) / 2.0, dp_seen - dv * m));
             self.angular.add(b.spin - a.spin);
             self.internal.add(b.heat - a.heat);
-            self.momentum_rounding += 2.0 * f64::EPSILON * (a.p.length() + b.p.length());
+            // An observer's velocity carries rounding too, and a heavy body makes it large.
+            let carried = m * (v0.length() + v1.length());
+            self.momentum_rounding += 2.0 * f64::EPSILON * (a.p.length() + b.p.length() + carried);
             self.angular_rounding += 4.0
                 * f64::EPSILON
-                * ((a.r.length() + b.r.length()) * (p0.length() + p1.length()) + a.spin.abs() + b.spin.abs());
+                * ((a.r.length() + b.r.length()) * (p0.length() + p1.length() + carried)
+                    + a.spin.abs()
+                    + b.spin.abs());
         }
         self.close(v1, now);
     }

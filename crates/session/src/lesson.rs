@@ -40,11 +40,19 @@ macro_rules! lessons {
 }
 
 const FILES: &[(&str, &str)] = lessons![
+    "02-vectors/ship",
+    "03-motion-in-one-dimension/two-balls",
     "04-motion-in-two-dimensions/truck",
     "04-motion-in-two-dimensions/boat",
+    "05-laws-of-motion/astronauts",
     "06-circular-motion/platform",
     "06-circular-motion/skydiver",
+    "07-energy-of-a-system/towed",
+    "08-conservation-of-energy/bouncing",
     "09-momentum/drop",
+    "10-rotation/disc-and-hoop",
+    "11-angular-momentum/skaters",
+    "12-static-equilibrium/beams",
     "13-gravitation/orbit",
     "15-oscillations/pendulum",
     "15-oscillations/spring",
