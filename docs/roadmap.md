@@ -26,7 +26,7 @@ Stages 1 to 6. In stage 5 the elastic contact method, which gives Newton's cradl
 
 Stage 7: OSC-5 and WAV-1 to 7 pass, and seven scenes use them. The desktop speed target is met: 539 steps a second at 4096² on an RTX 4070, as [waves.md](engine/waves.md) says.
 
-Stage 8: gases of molecules, conduction, engines, floating, pipes and flowing liquid, with the THE, KIN and FLU laws, six scenes and six lessons. The gas also runs on the graphics card, tested on a software one; its speed on a real card is not measured, and no scene uses it yet. The round pipe has laws but no scene.
+Stage 8: gases of molecules, conduction, engines, floating, pipes and flowing liquid, with the THE, KIN and FLU laws, six scenes and six lessons. The gas also runs on the graphics card: 1,526 steps a second for a million molecules on an RTX 4070, as [gas.md](engine/gas.md) says. No scene uses that yet. The round pipe has laws but no scene.
 
 Stage 9: charges, currents, metal, magnets, induction and a 3D camera, with the ELE and MAG laws, 12 scenes and 12 lessons. Light on a grid came with it, because MAG-5 to MAG-7 need it. Fields delayed by light travel time for charges on known paths (level 3) are still to come.
 

@@ -32,13 +32,13 @@ Molecules have size, which raises P by a known first-order amount, the second vi
 
 `fs_compute::Crowd` takes over a planar gas of like, single atoms in a box that stays as it is, with 32-bit whole numbers. Momentum is still exact and time still turns round. It follows the processor closely until chaos parts them, then agrees in energy and in the spread of speeds.
 
-It is tested, but no scene uses it yet. Steps a second, from `cargo run --release -p fs-compute --example gas_speed` on a cloud machine with 4 cores and **no graphics card**:
+It is tested, but no scene uses it yet. Steps a second, from `cargo run --release -p fs-compute --example gas_speed` on a desktop with an NVIDIA GeForce RTX 4070 (Vulkan), 2026-12-26:
 
-| Molecules | Processor | Shader, run by software |
+| Molecules | Processor | Graphics card |
 | --- | --- | --- |
-| 1 000 | 14 794 | not tried |
-| 10 000 | 1 317 | 1 190 |
-| 100 000 | 156 | 160 |
-| 1 000 000 | not tried | 26 |
+| 1 000 | 17 871 | not tried |
+| 10 000 | 1 967 | 32 263 |
+| 100 000 | 264 | 8 254 |
+| 1 000 000 | not tried | 1 526 |
 
-Speed on a real graphics card has not been measured.
+The desktop target is a million molecules at 60 frames a second ([platforms.md](../app/platforms.md)). The card has time for 25 steps in each of those frames. This times the steps alone, without drawing, and the browser targets have not been measured.
