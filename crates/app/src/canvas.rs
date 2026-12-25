@@ -1,0 +1,364 @@
+//! Turns what the camera's observer measures into shapes.
+
+use crate::app::Shown;
+use crate::camera::Camera;
+use crate::theme;
+use fs_bodies::{Force, Solid};
+use fs_core::math::turn;
+use fs_core::{Id, V3, v3};
+use fs_render::{Colour, Frame};
+use fs_scene::DecorKind;
+use fs_session::Session;
+
+/// Text is drawn by egui on top of the shapes.
+pub struct Label {
+    pub at: [f32; 2],
+    pub text: String,
+    pub colour: Colour,
+    pub small: bool,
+}
+
+pub struct Picture {
+    pub frame: Frame,
+    pub labels: Vec<Label>,
+    /// Where each body is on screen and how large, for clicking.
+    pub targets: Vec<(Id, [f64; 2], f64)>,
+}
+
+/// Pixels per unit for each kind of arrow, kept steady between frames.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ArrowScale(f64);
+
+impl ArrowScale {
+    /// Aim for the longest arrow to be 90 points, but only change when it has
+    /// become very long or very short.
+    fn fit(&mut self, longest: f64) -> f64 {
+        if longest > 0.0 && !(22.0..170.0).contains(&(longest * self.0)) {
+            self.0 = 90.0 / longest;
+        }
+        self.0
+    }
+}
+
+struct Brush<'a> {
+    camera: &'a Camera,
+    ppp: f64,
+    out: Picture,
+}
+
+impl Brush<'_> {
+    fn point(&self, r: V3) -> [f32; 2] {
+        let p = self.camera.to_screen(r);
+        [(p[0] * self.ppp) as f32, (p[1] * self.ppp) as f32]
+    }
+
+    fn px(&self, points: f64) -> f32 {
+        (points * self.ppp) as f32
+    }
+
+    fn visible(&self, r: V3, reach: f64) -> bool {
+        let p = self.camera.to_screen(r);
+        let m = reach * self.camera.scale + 20.0;
+        p[0] > -m && p[1] > -m && p[0] < self.camera.size[0] + m && p[1] < self.camera.size[1] + m
+    }
+
+    /// A label just past the tip of an arrow.
+    fn tip(&mut self, from: V3, tip: V3, text: String, colour: Colour) {
+        let along = (tip - from).normalize_or_zero();
+        let p = self.camera.to_screen(tip);
+        let away = 11.0 + 0.3 * text.len() as f64 * 6.0 * along.x.abs();
+        let at = [(p[0] + along.x * away) as f32, (p[1] - along.y * away) as f32];
+        self.out.labels.push(Label { at, text, colour, small: true });
+    }
+
+    fn label(&mut self, r: V3, up: f64, text: String, colour: Colour, small: bool) {
+        let p = self.camera.to_screen(r);
+        self.out.labels.push(Label { at: [p[0] as f32, (p[1] - up) as f32], text, colour, small });
+    }
+
+    fn round(&mut self, r: V3, radius: f64, fill: Colour, edge: Colour) {
+        let on_screen = radius * self.camera.scale;
+        if on_screen < 4000.0 {
+            let at = self.point(r);
+            self.out.frame.disc(at, self.px(on_screen.max(3.5)), fill, self.px(1.6), edge);
+            return;
+        }
+        // Too large for 32-bit pixels: draw only the arc that is in view.
+        let half = (self.camera.size[0] + self.camera.size[1]) / self.camera.scale;
+        let to_view = self.camera.centre - r;
+        let distance = to_view.length();
+        if (distance - radius).abs() > half && distance > radius {
+            return;
+        }
+        let towards = if distance > 0.0 { to_view / distance } else { V3::Y };
+        let span = (half / radius).min(3.0);
+        // From the nearest point of the surface, so that no digits are lost.
+        let nearest = r + towards * radius;
+        let mut arc: Vec<[f32; 2]> = (0..=96)
+            .map(|i| {
+                let a = span * (1.0 - f64::from(i) / 48.0);
+                let s = fs_core::math::sin(a);
+                let half_sine = fs_core::math::sin(a / 2.0);
+                let side = v3(-towards.y, towards.x, 0.0) * (radius * s);
+                self.point(nearest + side - towards * (2.0 * radius * half_sine * half_sine))
+            })
+            .collect();
+        for w in arc.windows(2) {
+            self.out.frame.line(w[0], w[1], 2.0 * self.ppp as f32, edge);
+        }
+        let deep = towards * (2.0 * half).min(radius);
+        let side = v3(-towards.y, towards.x, 0.0) * half;
+        arc.push(self.point(nearest - side - deep));
+        arc.push(self.point(nearest + side - deep));
+        self.out.frame.convex(&arc, fill);
+    }
+}
+
+pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[Id], ppp: f64) -> Picture {
+    let world = session.world();
+    let scene = session.scene();
+    let by = &camera.observer;
+    let size = [(camera.size[0] * ppp) as f32, (camera.size[1] * ppp) as f32];
+    let frame = Frame::new(size, theme::PAPER);
+    let mut b = Brush { camera, ppp, out: Picture { frame, labels: vec![], targets: vec![] } };
+    let place = |id: Id| world.position(id).by(by.clone()).value;
+
+    if shown.grid {
+        let (major, minor) = camera.grid();
+        let snap = |x: f64| (x / major).floor() * major;
+        let origin = b.point(v3(snap(camera.centre.x), snap(camera.centre.y), 0.0));
+        let major = (major * camera.scale * ppp) as f32;
+        b.out.frame.grid(origin, [1.0, 0.0], major, minor as f32, theme::GRID);
+    }
+
+    // Large bodies first, so that small ones are drawn on top.
+    let mut bodies: Vec<(usize, Id)> = world.body_ids().enumerate().collect();
+    bodies.sort_by(|x, y| world.solid(y.1).reach().total_cmp(&world.solid(x.1).reach()));
+
+    let mut decorated = false;
+    for &(index, id) in &bodies {
+        let r = place(id);
+        let solid = world.solid(id);
+        let reach = solid.reach();
+        let huge = reach * camera.scale > 4000.0;
+        if !huge && !decorated {
+            decorate(&mut b, session);
+            decorated = true;
+        }
+        if !huge && !b.visible(r, reach) {
+            continue;
+        }
+        let name = world.name(id);
+        let (fill, edge) = if name == "Earth" {
+            (theme::EARTH, theme::EARTH_EDGE)
+        } else {
+            (theme::body(name, index), theme::OUTLINE)
+        };
+        let edge = if selected.contains(&id) { Colour::rgb(0x2F9E5B) } else { edge };
+        match solid {
+            Solid::Plate { corners } => {
+                let angle = world.angle(id).by(by.clone()).value;
+                let points: Vec<_> = corners.iter().map(|&c| b.point(r + turn(c, angle))).collect();
+                b.out.frame.convex(&points, fill);
+                let width = b.px(if selected.contains(&id) { 3.0 } else { 1.6 });
+                b.out.frame.outline(&points, width, edge);
+            }
+            _ => {
+                b.round(r, reach, fill, edge);
+                if reach * camera.scale > 6.0 && !huge {
+                    // A spoke, so that turning can be seen.
+                    let angle = world.angle(id).by(by.clone()).value;
+                    let rim = b.point(r + turn(V3::X * reach * 0.8, angle));
+                    let hub = b.point(r + turn(V3::X * reach * 0.35, angle));
+                    let width = b.px(1.6);
+                    b.out.frame.line(hub, rim, width, theme::OUTLINE.fade(0.45));
+                }
+            }
+        }
+        if selected.contains(&id) && !huge {
+            let (at, ring) = (b.point(r), b.px((reach * camera.scale).max(3.5) + 5.0));
+            b.out.frame.disc(at, ring, Colour::NONE, b.ppp as f32 * 2.0, Colour::rgb(0x2F9E5B));
+        }
+        if !huge {
+            b.out.targets.push((id, camera.to_screen(r), (reach * camera.scale).max(9.0)));
+            if shown.names {
+                let up = (reach * camera.scale).max(3.5) + 12.0;
+                b.label(r, up, name.to_owned(), theme::OUTLINE, false);
+            }
+        }
+    }
+
+    for f in world.forces() {
+        match *f {
+            Force::Spring { a, b: end, rest, .. } => coil(&mut b, place(a), place(end), rest),
+            Force::Rod { a, b: end, .. } => {
+                let (p, q) = (b.point(place(a)), b.point(place(end)));
+                b.out.frame.line(p, q, b.ppp as f32 * 3.0, Colour::rgb(0x55706A));
+                b.out.frame.disc(q, b.ppp as f32 * 4.0, theme::PAPER, b.ppp as f32 * 1.6, theme::OUTLINE);
+            }
+            _ => {}
+        }
+    }
+
+    if shown.paths {
+        for (index, id) in world.body_ids().enumerate() {
+            if !(scene.traced.contains(&id) || selected.contains(&id)) {
+                continue;
+            }
+            let colour = theme::body(world.name(id), index);
+            let mut path = session.history().path(world, id, by, session.step_number());
+            path.push((session.step_number(), place(id)));
+            // Skip points closer than 2 pixels.
+            let mut last: Option<[f32; 2]> = None;
+            let end = path.len() - 1;
+            for (i, (_, r)) in path.into_iter().enumerate() {
+                let p = b.point(r);
+                if let Some(q) = last {
+                    let far = (p[0] - q[0]).abs() + (p[1] - q[1]).abs();
+                    if far < 2.0 && i != end {
+                        continue;
+                    }
+                    if far < 1e5 {
+                        b.out.frame.line(q, p, b.ppp as f32 * 2.0, colour.fade(0.55));
+                    }
+                }
+                last = Some(p);
+            }
+        }
+    }
+
+    arrows(&mut b, session, shown, selected, &bodies);
+    b.out
+}
+
+fn decorate(b: &mut Brush, session: &Session) {
+    let (world, scene, camera) = (session.world(), session.scene(), b.camera);
+    let place = |id: Id| world.position(id).by(camera.observer.clone()).value;
+    for d in &scene.decor {
+        let r = place(d.anchor);
+        let at = |x: f64, y: f64| r + d.at + v3(x, y, 0.0);
+        match d.kind {
+            DecorKind::Tree { height } => {
+                if b.visible(at(0.0, 0.0), height) && height * camera.scale > 6.0 {
+                    let (foot, top) = (b.point(at(0.0, 0.0)), b.point(at(0.0, height * 0.55)));
+                    b.out.frame.line(foot, top, b.ppp as f32 * 3.0, theme::DECOR);
+                    let (crown, radius) = (b.point(at(0.0, height * 0.7)), b.px(height * 0.2 * camera.scale));
+                    let leaf = Colour::rgb(0xC6D8B9);
+                    b.out.frame.disc(crown, radius, leaf, 0.0, leaf);
+                }
+            }
+            DecorKind::Post { height } => {
+                if b.visible(at(0.0, 0.0), height) {
+                    let (foot, top) = (b.point(at(0.0, 0.0)), b.point(at(0.0, height)));
+                    b.out.frame.line(foot, top, b.px((0.4 * camera.scale).clamp(3.0, 12.0)), theme::DECOR);
+                }
+            }
+            DecorKind::Truck { length, height } => {
+                if !b.visible(at(0.0, 0.0), length) {
+                    continue;
+                }
+                let width = b.px(3.0);
+                let steel = Colour::rgb(0x55706A);
+                let l = length / 2.0;
+                let corners =
+                    [(-l, height), (-l, 0.0), (l, 0.0), (l, height)].map(|(x, y)| b.point(at(x, y)));
+                for w in corners.windows(2) {
+                    b.out.frame.line(w[0], w[1], width, steel);
+                }
+                let cab = [(l + 0.1, 0.0), (l + 1.5, 0.0), (l + 1.5, 0.9), (l + 1.0, 1.7), (l + 0.1, 1.7)];
+                let cab: Vec<_> = cab.iter().map(|&(x, y)| b.point(at(x, y))).collect();
+                b.out.frame.convex(&cab, Colour::rgb(0x8FB3A8));
+                b.out.frame.outline(&cab, b.ppp as f32 * 1.6, steel);
+                for x in [-l + 0.7, l + 0.8] {
+                    let (hub, radius) = (b.point(at(x, -0.5)), b.px(0.5 * camera.scale));
+                    b.out.frame.disc(hub, radius, Colour::rgb(0x3A4743), 0.0, steel);
+                    b.out.frame.disc(hub, radius * 0.4, Colour::rgb(0xC9D3CE), 0.0, steel);
+                }
+            }
+        }
+    }
+}
+
+fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], bodies: &[(usize, Id)]) {
+    let world = session.world();
+    let by = &b.camera.observer;
+    let chosen: Vec<Id> = bodies
+        .iter()
+        .map(|&(_, id)| id)
+        .filter(|&id| world.solid(id).reach() * b.camera.scale < 4000.0)
+        .filter(|id| selected.is_empty() || selected.contains(id))
+        .collect();
+    let place = |id: Id| world.position(id).by(by.clone()).value;
+    let kinds = [
+        (shown.velocity, theme::VELOCITY, "v"),
+        (shown.momentum, theme::MOMENTUM, "p"),
+        (shown.acceleration, theme::ACCELERATION, "a"),
+    ];
+    for (k, (on, colour, name)) in kinds.into_iter().enumerate() {
+        if !on {
+            continue;
+        }
+        let value = |id: Id| match k {
+            0 => world.velocity(id).by(by.clone()).value,
+            1 => world.momentum(id).by(by.clone()).value,
+            _ => world.acceleration(id).by(by.clone()).value,
+        };
+        let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).collect();
+        let scale = shown.scales[k].fit(all.iter().map(|v| v.1.length()).fold(0.0, f64::max));
+        for (id, v) in all {
+            if let Some(tip) = arrow(b, place(id), v * scale, colour, false) {
+                b.tip(place(id), tip, name.into(), colour);
+            }
+        }
+    }
+    if shown.forces {
+        let all: Vec<_> = chosen.iter().map(|&id| (id, world.forces_on(id))).collect();
+        let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.force.length()).fold(0.0, f64::max);
+        let scale = shown.scales[3].fit(longest);
+        let axes = world.axes_angle(by);
+        for (id, forces) in all {
+            for f in forces {
+                let from = place(id) + turn(f.arm, -axes);
+                if let Some(tip) = arrow(b, from, turn(f.force, -axes) * scale, theme::FORCE, false) {
+                    let text = match f.by {
+                        Some(other) => format!("{} by {}", f.name, world.name(other)),
+                        None => f.name.to_owned(),
+                    };
+                    b.tip(from, tip, text, theme::FORCE);
+                }
+            }
+        }
+    }
+}
+
+/// `v` is in points. Returns the tip, unless the arrow is too short to see.
+fn arrow(b: &mut Brush, from: V3, v: V3, colour: Colour, dashed: bool) -> Option<V3> {
+    let flat = v3(v.x, v.y, 0.0);
+    if flat.length() < 3.0 {
+        return None;
+    }
+    let tip = from + flat / b.camera.scale;
+    let (p, q) = (b.point(from), b.point(tip));
+    let dash = if dashed { b.px(5.0) } else { 0.0 };
+    b.out.frame.arrow(p, q, b.ppp as f32 * 3.0, dash, colour);
+    Some(tip)
+}
+
+fn coil(b: &mut Brush, from: V3, to: V3, rest: f64) {
+    let d = to - from;
+    let length = d.length();
+    if length == 0.0 {
+        return;
+    }
+    let (along, side) = (d / length, v3(-d.y, d.x, 0.0) / length);
+    let turns = 9;
+    let half = (rest * 0.09).max(length * 0.01);
+    let mut last = b.point(from);
+    for i in 1..=turns * 2 + 1 {
+        let t = f64::from(i) / f64::from(turns * 2 + 1);
+        let swing = if i == turns * 2 + 1 { 0.0 } else { half * if i % 2 == 0 { 1.0 } else { -1.0 } };
+        let next = b.point(from + along * (length * t) + side * swing);
+        b.out.frame.line(last, next, b.ppp as f32 * 1.8, Colour::rgb(0x55706A));
+        last = next;
+    }
+}

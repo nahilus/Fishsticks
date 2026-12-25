@@ -1,0 +1,384 @@
+//! The window: what is open, what is selected, and what the pointer does.
+
+use crate::camera::Camera;
+use crate::canvas::{ArrowScale, Label, draw};
+use crate::{panels, theme, timeline};
+use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
+use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
+use fs_bodies::{NewBody, Solid};
+use fs_core::{Anchor, Id, Observer, System, V3};
+use fs_render::{Frame, Renderer};
+use fs_scene::{PRESETS, Scene, preset};
+use fs_session::Session;
+use web_time::{Duration, Instant};
+
+/// What is drawn on top of the bodies.
+pub struct Shown {
+    pub grid: bool,
+    pub names: bool,
+    pub paths: bool,
+    pub velocity: bool,
+    pub momentum: bool,
+    pub acceleration: bool,
+    pub forces: bool,
+    pub scales: [ArrowScale; 4],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    Select,
+    Ball,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Panel {
+    Laws,
+    Energy,
+    Object,
+}
+
+pub struct Fishsticks {
+    pub session: Session,
+    pub camera: Camera,
+    pub shown: Shown,
+    pub selected: Vec<Id>,
+    pub tool: Tool,
+    pub panel: Option<Panel>,
+    pub open_law: Option<&'static str>,
+    /// The camera still has to be fitted to the scene, once the size is known.
+    fit: Option<(V3, f64)>,
+    /// A body being dragged, and where on it the pointer holds.
+    held: Option<(Id, V3)>,
+    last_frame: Option<Instant>,
+}
+
+impl Fishsticks {
+    pub fn new(cc: &eframe::CreationContext<'_>, scene: Option<&str>) -> Self {
+        theme::apply(&cc.egui_ctx);
+        let gpu = cc.wgpu_render_state.as_ref().expect("Fishsticks draws with wgpu");
+        let renderer = Renderer::new(&gpu.device, gpu.target_format, 1);
+        gpu.renderer.write().callback_resources.insert(renderer);
+        let first = scene.and_then(preset).unwrap_or(&PRESETS[0]);
+        let mut app = Self {
+            session: Session::new((first.build)()),
+            camera: Camera {
+                observer: fs_bodies::World::START.into(),
+                centre: V3::ZERO,
+                scale: 50.0,
+                size: [1.0, 1.0],
+            },
+            shown: Shown {
+                grid: true,
+                names: true,
+                paths: true,
+                velocity: true,
+                momentum: false,
+                acceleration: false,
+                forces: false,
+                scales: Default::default(),
+            },
+            selected: vec![],
+            tool: Tool::Select,
+            panel: Some(Panel::Laws),
+            open_law: None,
+            fit: None,
+            held: None,
+            last_frame: None,
+        };
+        app.open((first.build)());
+        app
+    }
+
+    pub fn open(&mut self, scene: Scene) {
+        self.camera.observer = scene.view.clone();
+        self.fit = Some((scene.centre, scene.height));
+        self.selected.clear();
+        self.shown.scales = Default::default();
+        self.session = Session::new(scene);
+    }
+
+    /// Anchor the camera. The view stays centred on the new anchor if the old
+    /// centre would be out of sight.
+    pub fn look_from(&mut self, observer: Observer) {
+        if observer == self.camera.observer {
+            return;
+        }
+        let world = self.session.world();
+        let origin = |o: &Observer| world.position(o.anchor.clone()).by(self.camera.observer.clone()).value;
+        let half = self.camera.size[1].min(self.camera.size[0]) / 2.0 / self.camera.scale;
+        let shift = self.camera.centre - origin(&observer);
+        self.camera.centre = if shift.length() < half { shift } else { V3::ZERO };
+        self.camera.observer = observer.clone();
+        self.shown.scales = Default::default();
+        let system = self.session.books().system().clone();
+        self.session.watch(system, observer);
+    }
+
+    pub fn set_system(&mut self, system: System) {
+        self.session.watch(system, self.camera.observer.clone());
+    }
+
+    pub fn delete_selected(&mut self) {
+        let doomed = std::mem::take(&mut self.selected);
+        if doomed.is_empty() {
+            return;
+        }
+        let sees = |o: &Observer| match &o.anchor {
+            Anchor::At(id) => doomed.contains(id),
+            Anchor::CentreOfMass(s) => s.ids().iter().any(|i| doomed.contains(i)),
+        };
+        if sees(&self.camera.observer) {
+            self.look_from(fs_bodies::World::START.into());
+        }
+        self.session.edit(|w| doomed.iter().for_each(|&id| w.remove(id)));
+        self.session.restyle(|s| {
+            s.decor.retain(|d| !doomed.contains(&d.anchor));
+            s.observers.retain(|o| !doomed.contains(o));
+            s.traced.retain(|o| !doomed.contains(o));
+        });
+    }
+
+    fn keys(&mut self, ctx: &egui::Context) {
+        if ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        let pressed = |k| ctx.input(|i| i.key_pressed(k));
+        let (command, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
+        if pressed(Key::Space) {
+            self.session.playing = !self.session.playing;
+        }
+        let jump = if shift { 100 } else { 1 };
+        if pressed(Key::ArrowRight) {
+            self.session.playing = false;
+            self.session.seek(self.session.step_number() + jump);
+        }
+        if pressed(Key::ArrowLeft) {
+            self.session.playing = false;
+            self.session.seek(self.session.step_number().saturating_sub(jump));
+        }
+        if command && pressed(Key::Z) {
+            if shift {
+                self.session.redo()
+            } else {
+                self.session.undo()
+            }
+            self.forget_missing();
+        }
+        if pressed(Key::Delete) || pressed(Key::Backspace) {
+            self.delete_selected();
+        }
+        if pressed(Key::Escape) {
+            self.selected.clear();
+            self.tool = Tool::Select;
+        }
+    }
+
+    /// After undo or redo, let go of anything that is not there any more.
+    pub fn forget_missing(&mut self) {
+        let world = self.session.world();
+        self.selected.retain(|&id| world.is_body(id));
+        self.camera.observer = self.session.books().observer().clone();
+    }
+
+    fn canvas(&mut self, ui: &mut egui::Ui) -> Rect {
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+        self.camera.size = [f64::from(rect.width()).max(1.0), f64::from(rect.height()).max(1.0)];
+        if let Some((centre, height)) = self.fit.take() {
+            self.camera.centre = centre;
+            // Leave room for the controls, and fit narrow screens too.
+            self.camera.scale = (self.camera.size[1] / height).min(self.camera.size[0] / height * 1.1);
+        }
+        let ppp = f64::from(ui.ctx().pixels_per_point());
+        let picture = draw(&self.session, &self.camera, &mut self.shown, &self.selected, ppp);
+        self.pointer(ui, rect, &response, &picture.targets);
+        ui.painter().add(egui_wgpu::Callback::new_paint_callback(rect, Shapes(picture.frame)));
+        for l in &picture.labels {
+            text(ui.painter(), rect, l);
+        }
+        rect
+    }
+
+    fn pointer(
+        &mut self,
+        ui: &egui::Ui,
+        rect: Rect,
+        response: &egui::Response,
+        targets: &[(Id, [f64; 2], f64)],
+    ) {
+        let local = |p: Pos2| [f64::from(p.x - rect.left()), f64::from(p.y - rect.top())];
+        let under = |p: Pos2| {
+            let q = local(p);
+            let away = |c: [f64; 2]| ((c[0] - q[0]) * (c[0] - q[0]) + (c[1] - q[1]) * (c[1] - q[1])).sqrt();
+            // The last one drawn is on top.
+            targets.iter().rev().find(|t| away(t.1) <= t.2 + 3.0).map(|t| t.0)
+        };
+        if let Some(p) = response.hover_pos() {
+            let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
+            let factor = f64::from(pinch) * fs_core::math::exp(f64::from(scroll) * 0.004);
+            if factor != 1.0 {
+                self.camera.zoom(factor, local(p));
+            }
+        }
+        if response.drag_started_by(PointerButton::Primary) && self.tool == Tool::Select {
+            let start = ui.input(|i| i.pointer.press_origin());
+            if let Some((id, p)) = start.and_then(|p| Some((under(p)?, p)))
+                && !self.session.playing
+            {
+                let r = self.session.world().position(id).by(self.camera.observer.clone()).value;
+                self.held = Some((id, r - self.camera.from_screen(local(p))));
+                self.selected = vec![id];
+                self.session.keep_for_undo();
+            }
+        }
+        if response.dragged() {
+            match (self.held, response.interact_pointer_pos()) {
+                (Some((id, grip)), Some(p)) => {
+                    let to = self.camera.from_screen(local(p)) + grip;
+                    self.move_to(id, to);
+                }
+                _ => {
+                    let d = response.drag_delta();
+                    self.camera.pan(f64::from(d.x), f64::from(d.y));
+                }
+            }
+        }
+        if response.drag_stopped() {
+            self.held = None;
+        }
+        let Some(p) = response.interact_pointer_pos() else { return };
+        if response.double_clicked() {
+            if let Some(id) = under(p) {
+                self.look_from(id.into());
+            }
+        } else if response.clicked() {
+            match (self.tool, under(p)) {
+                (Tool::Select, Some(id)) => {
+                    let add = ui.input(|i| i.modifiers.shift);
+                    if !add {
+                        self.selected.clear();
+                    }
+                    if let Some(i) = self.selected.iter().position(|&s| s == id) {
+                        self.selected.remove(i);
+                    } else {
+                        self.selected.push(id);
+                    }
+                }
+                (Tool::Select, None) => self.selected.clear(),
+                (Tool::Ball, _) => self.add_ball(self.camera.from_screen(local(p))),
+            }
+        }
+        if response.secondary_clicked()
+            && let Some(id) = under(p)
+        {
+            self.selected = vec![id];
+            self.panel = Some(Panel::Object);
+        }
+    }
+
+    /// An anchor that can be named in edits. A centre of mass cannot hold
+    /// things, so its first member stands in.
+    fn edit_anchor(&self) -> (Id, V3) {
+        match &self.camera.observer.anchor {
+            Anchor::At(id) => (*id, V3::ZERO),
+            Anchor::CentreOfMass(s) => {
+                let first = s.ids()[0];
+                (first, self.session.world().position(first).by(self.camera.observer.clone()).value)
+            }
+        }
+    }
+
+    fn move_to(&mut self, id: Id, r: V3) {
+        let (anchor, origin) = self.edit_anchor();
+        let turned = self.session.world().axes_angle(&self.camera.observer);
+        if anchor != id {
+            self.session.adjust(|w| w.place(id, anchor, fs_core::math::turn(r - origin, turned)));
+        }
+    }
+
+    /// A new ball starts at rest for the camera's observer.
+    fn add_ball(&mut self, r: V3) {
+        let radius = 18.0 / self.camera.scale;
+        let count = self.session.world().body_ids().count();
+        let (anchor, origin) = self.edit_anchor();
+        let turned = self.session.world().axes_angle(&self.camera.observer);
+        let mut new = None;
+        self.session.edit(|w| {
+            let mut n = count;
+            while w.find(&format!("Ball {n}")).is_some() {
+                n += 1;
+            }
+            let ball = NewBody::new(&format!("Ball {n}"), 1.0, Solid::Sphere { radius });
+            new = Some(w.add(ball, anchor, fs_core::math::turn(r - origin, turned), V3::ZERO));
+        });
+        let id = new.unwrap();
+        let system = System::new(self.session.books().system().ids().iter().copied().chain([id]));
+        self.set_system(system);
+        self.session.restyle(|s| s.traced.push(id));
+        self.selected = vec![id];
+        self.tool = Tool::Select;
+        self.panel = Some(Panel::Object);
+    }
+}
+
+impl eframe::App for Fishsticks {
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        let now = Instant::now();
+        let passed = self.last_frame.replace(now).map_or(0.0, |t| (now - t).as_secs_f64().min(0.1));
+        self.keys(&ctx);
+        self.session.advance(passed, || now.elapsed() > Duration::from_millis(9));
+        timeline::show(self, ui);
+        panels::show(self, ui);
+        let canvas =
+            egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.canvas(ui)).inner;
+        panels::floating(self, &ctx, canvas);
+        if self.session.playing {
+            ctx.request_repaint();
+        } else {
+            self.last_frame = None;
+        }
+    }
+}
+
+fn text(painter: &egui::Painter, rect: Rect, l: &Label) {
+    let at = rect.min + Vec2::new(l.at[0], l.at[1]);
+    if !rect.expand(40.0).contains(at) {
+        return;
+    }
+    let font = FontId::proportional(if l.small { 11.5 } else { 13.0 });
+    // A pale edge keeps text readable over lines.
+    let pale = theme::ink(theme::PAPER.fade(0.85));
+    for d in [Vec2::new(1.0, 0.0), Vec2::new(-1.0, 0.0), Vec2::new(0.0, 1.0), Vec2::new(0.0, -1.0)] {
+        painter.text(at + d, Align2::CENTER_CENTER, &l.text, font.clone(), pale);
+    }
+    painter.text(at, Align2::CENTER_CENTER, &l.text, font, theme::ink(l.colour));
+}
+
+struct Shapes(Frame);
+
+impl CallbackTrait for Shapes {
+    fn prepare(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        _: &ScreenDescriptor,
+        _: &mut wgpu::CommandEncoder,
+        resources: &mut CallbackResources,
+    ) -> Vec<wgpu::CommandBuffer> {
+        if let Some(r) = resources.get_mut::<Renderer>() {
+            r.prepare(device, queue, &self.0);
+        }
+        vec![]
+    }
+
+    fn paint(
+        &self,
+        _: egui::PaintCallbackInfo,
+        pass: &mut wgpu::RenderPass<'static>,
+        resources: &CallbackResources,
+    ) {
+        if let Some(r) = resources.get::<Renderer>() {
+            r.paint(pass);
+        }
+    }
+}

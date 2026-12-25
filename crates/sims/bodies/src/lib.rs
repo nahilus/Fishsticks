@@ -3,7 +3,10 @@
 
 mod books;
 mod drag;
+mod edit;
 mod force;
+mod history;
+mod impact;
 mod joint;
 mod measure;
 mod solid;
@@ -12,6 +15,7 @@ mod world;
 
 pub use books::{Books, Cause};
 pub use force::{Drag, Force, Medium};
+pub use history::{Glimpse, History, Sight};
 pub use measure::{ForceOn, Path};
 pub use solid::Solid;
 pub use step::Method;

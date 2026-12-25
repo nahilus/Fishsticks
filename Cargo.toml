@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sims/bodies", "crates/laws", "tools/replay"]
+members = ["crates/core", "crates/sims/bodies", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "tools/replay"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,17 @@ publish = false
 [workspace.dependencies]
 fs-core = { path = "crates/core" }
 fs-bodies = { path = "crates/sims/bodies" }
+fs-laws = { path = "crates/laws" }
+fs-render = { path = "crates/render" }
+fs-scene = { path = "crates/scene" }
+fs-session = { path = "crates/session" }
+bytemuck = { version = "1", features = ["derive"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "accesskit"] }
+egui-wgpu = "0.38"
+egui_plot = "0.39"
+web-time = "1"
+# egui-wgpu 0.38 needs 30, although 31 is out.
+wgpu = { version = "30", features = ["webgl", "webgpu", "wgsl"] }
 glam = { version = "0.34", default-features = false, features = ["libm", "serde", "f64"] }
 libm = "0.2"
 postcard = { version = "1", default-features = false, features = ["use-std"] }

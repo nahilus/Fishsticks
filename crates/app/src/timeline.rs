@@ -1,0 +1,156 @@
+//! The dark bar at the bottom. The present is in the middle, and time squeezes
+//! together towards the edges, so the whole run is always in reach.
+//! See docs/app/timeline.md.
+
+use crate::app::Fishsticks;
+use crate::{format, theme};
+use eframe::egui::{self, Align2, Color32, FontId, Pos2, RichText, Sense, Stroke, Ui, Vec2};
+
+/// Where a moment `d` steps from now is drawn, from -1 to 1.
+fn squeeze(d: f64, near: f64) -> f64 {
+    d / (d.abs() + near)
+}
+
+fn stretch(x: f64, near: f64) -> f64 {
+    let x = x.clamp(-0.995, 0.995);
+    near * x / (1.0 - x.abs())
+}
+
+pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
+    let frame = egui::Frame::NONE.fill(theme::DARK).inner_margin(egui::Margin::symmetric(12, 8));
+    egui::Panel::bottom("timeline").frame(frame).show_separator_line(false).show(ui, |ui| {
+        ui.visuals_mut().override_text_color = Some(Color32::from_rgb(0xE8, 0xEE, 0xEA));
+        ui.horizontal(|ui| {
+            controls(app, ui);
+            bar(app, ui);
+        });
+    });
+}
+
+fn controls(app: &mut Fishsticks, ui: &mut Ui) {
+    let s = &mut app.session;
+    let (label, hint) = if s.playing { ("Pause", "Space") } else { ("Play", "Space") };
+    let play = egui::Button::new(RichText::new(label).color(Color32::WHITE).strong())
+        .fill(theme::GREEN)
+        .min_size(Vec2::new(62.0, 28.0));
+    if ui.add(play).on_hover_text(hint).clicked() {
+        s.playing = !s.playing;
+    }
+    let dark = |t: &str| {
+        egui::Button::new(RichText::new(t).color(Color32::from_rgb(0xE8, 0xEE, 0xEA)))
+            .fill(Color32::from_rgb(0x38, 0x45, 0x40))
+            .min_size(Vec2::new(28.0, 28.0))
+    };
+    if ui.add(dark("<")).on_hover_text("One step back (left arrow)").clicked() {
+        s.playing = false;
+        s.step_back();
+    }
+    if ui.add(dark(">")).on_hover_text("One step forward (right arrow)").clicked() {
+        s.playing = false;
+        s.step();
+    }
+    if ui.available_width() > 520.0 {
+        if ui.add(dark("Slower")).clicked() {
+            s.speed /= 2.0;
+        }
+        if ui.add(dark("Faster")).clicked() {
+            s.speed *= 2.0;
+        }
+    }
+}
+
+fn bar(app: &mut Fishsticks, ui: &mut Ui) {
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), 40.0), Sense::click_and_drag());
+    let paint = ui.painter_at(rect);
+    let s = &mut app.session;
+    let h = s.world().step_size();
+    let now = s.step_number() as f64;
+    // Two seconds of play take up half of each side.
+    let near = 2.0 * s.speed / h;
+    let half = f64::from(rect.width()) / 2.0 - 6.0;
+    let middle = rect.center();
+    let line = rect.top() + 21.0;
+    let x = |step: f64| middle.x + (half * squeeze(step - now, near)) as f32;
+
+    let soft = Color32::from_rgb(0x4A, 0x59, 0x53);
+    paint.line_segment([Pos2::new(x(0.0), line), Pos2::new(x(1e18), line)], Stroke::new(3.0, soft));
+    paint.line_segment(
+        [Pos2::new(x(0.0), line), Pos2::new(x(s.head() as f64), line)],
+        Stroke::new(3.0, theme::GREEN),
+    );
+
+    // Marks at round times, thinned where they crowd.
+    let ten = fs_core::math::pow(10.0, f64::from(fs_core::math::log10_floor(near * h)));
+    let mut taken: Vec<f32> = vec![middle.x];
+    let small = FontId::proportional(10.5);
+    for power in 0..6 {
+        let gap = ten * fs_core::math::pow(10.0, f64::from(power));
+        let first = ((now * h / gap).round() - 6.0).max(0.0);
+        for k in 0..13 {
+            let t = (first + f64::from(k)) * gap;
+            let px = x(t / h);
+            if taken.iter().any(|p| (p - px).abs() < 58.0) || !rect.shrink(20.0).x_range().contains(px) {
+                continue;
+            }
+            taken.push(px);
+            paint.line_segment(
+                [Pos2::new(px, line - 5.0), Pos2::new(px, line + 5.0)],
+                Stroke::new(1.0, theme::SOFT_INK),
+            );
+            let faint = Color32::from_rgb(0x93, 0xA3, 0x9B);
+            let text = format::time(t).replace(".000 s", " s").replace("00 s", " s");
+            paint.text(Pos2::new(px, rect.top() + 7.0), Align2::CENTER_CENTER, text, small.clone(), faint);
+        }
+    }
+    for &e in s.edits() {
+        paint.circle_filled(Pos2::new(x(e as f64), line), 4.0, theme::YELLOW);
+    }
+    paint.circle_filled(Pos2::new(middle.x, line), 6.0, Color32::WHITE);
+    let clock = format::time(s.world().time());
+    paint.text(
+        Pos2::new(middle.x, rect.top() + 7.0),
+        Align2::CENTER_CENTER,
+        clock,
+        FontId::proportional(13.0),
+        Color32::WHITE,
+    );
+    let speed =
+        if s.speed == 1.0 { "real time".into() } else { format!("{}× real time", format::number(s.speed)) };
+    let speed = if s.behind { format!("{speed}, running late") } else { speed };
+    paint.text(
+        Pos2::new(rect.right() - 4.0, rect.bottom() - 5.0),
+        Align2::RIGHT_CENTER,
+        speed,
+        FontId::proportional(10.5),
+        Color32::from_rgb(0x93, 0xA3, 0x9B),
+    );
+
+    if response.drag_started() || response.clicked() {
+        s.playing = false;
+    }
+    let longest = 4000.0;
+    if response.clicked()
+        && let Some(p) = response.interact_pointer_pos()
+    {
+        let d = stretch(f64::from(p.x - middle.x) / half, near);
+        let to = (now + d).clamp(0.0, s.head() as f64 + longest);
+        s.seek(to as u64);
+    } else if response.dragged() {
+        // Drag the strip of time under the marker.
+        let d = -f64::from(response.drag_delta().x) / half * near * 2.0;
+        s.seek((now + d).clamp(0.0, s.head() as f64 + longest).round() as u64);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn squeezing_can_be_undone() {
+        for d in [-5000.0, -1.0, 0.0, 30.0, 9000.0] {
+            assert!((stretch(squeeze(d, 500.0), 500.0) - d).abs() < 1e-6);
+        }
+    }
+}

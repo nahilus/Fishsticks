@@ -3,7 +3,8 @@
 use crate::force::End;
 use crate::world::World;
 use fs_core::math::{cross_z, spin_cross, turn};
-use fs_core::{Anchor, Axes, Id, Measured, Observer, Spacetime, System, V3};
+use fs_core::spacetime::Event;
+use fs_core::{Anchor, Approximation, Axes, Id, Measured, Observer, Spacetime, System, V3};
 
 /// How an observer moves relative to the solver frame. Never leaves the crate.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,7 +48,16 @@ impl World {
     pub fn position(&self, of: impl Into<Anchor>) -> Ask<'_, V3> {
         self.ask(of, |w, of, by| {
             let r = w.between(of, &by.anchor);
-            turn(r, -w.motion(by).angle)
+            let m = w.motion(by);
+            if let Spacetime::Minkowski { c } = w.spacetime {
+                // Where it is *now for this observer*, if it goes on as it is.
+                // `History::glimpse` uses its real path instead.
+                let u = w.anchor_velocity(of);
+                let v = m.velocity;
+                let t = v.dot(r) / (c * c) / (1.0 - v.dot(u) / (c * c));
+                return w.spacetime.change_observer(Event { t, r: r + u * t }, v).r;
+            }
+            turn(r, -m.angle)
         })
     }
 
@@ -222,6 +232,27 @@ impl World {
                 sum / total
             }
         }
+    }
+
+    /// Every simplification in use, with its size now.
+    pub fn approximations(&self) -> Vec<Approximation> {
+        let mut all: Vec<_> = self.forces.iter().flat_map(|f| f.approximations(self)).collect();
+        if self.spacetime == Spacetime::Galilean {
+            // The fastest relative speed: twice the largest from any one body.
+            let fastest = self
+                .bodies
+                .iter()
+                .map(|b| (self.node_velocity(b.id) - self.node_velocity(Self::START)).length())
+                .fold(0.0, f64::max);
+            let size = self.spacetime.neglected(2.0 * fastest, self.constants.c);
+            all.push(Approximation::new("One shared time", "special relativity", size));
+        }
+        all
+    }
+
+    /// How far an observer's axes have turned from the fixed ones.
+    pub fn axes_angle(&self, by: &Observer) -> f64 {
+        self.motion(by).angle
     }
 
     fn ask<V>(&self, of: impl Into<Anchor>, answer: fn(&World, &Anchor, &Observer) -> V) -> Ask<'_, V> {

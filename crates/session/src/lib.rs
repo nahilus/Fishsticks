@@ -1,0 +1,304 @@
+//! Running a scene: play, step, rewind, edit and undo.
+//! See docs/engine/time-and-replay.md and docs/app/timeline.md.
+
+use fs_bodies::{Books, History, World};
+use fs_core::{Observer, System};
+use fs_laws::Verdict;
+use fs_scene::Scene;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+const SAVES: usize = 200;
+const TRACE: usize = 3000;
+
+struct Save {
+    world: World,
+    books: Books,
+}
+
+/// Everything undo has to bring back.
+#[derive(Clone)]
+struct State {
+    scene: Scene,
+    world: World,
+    books: Books,
+    history: History,
+    saves: BTreeMap<u64, Arc<Save>>,
+    gap: u64,
+    head: u64,
+    edits: Vec<u64>,
+}
+
+pub struct Session {
+    now: State,
+    undo: Vec<State>,
+    redo: Vec<State>,
+    pub playing: bool,
+    pub speed: f64,
+    /// Fraction of a step still owed to the screen.
+    owed: f64,
+    /// The machine could not keep up with the chosen speed.
+    pub behind: bool,
+}
+
+impl Session {
+    pub fn new(scene: Scene) -> Self {
+        let world = scene.world.clone();
+        let books = Books::open(&world, scene.system.clone(), scene.view.clone());
+        let speed = scene.speed;
+        let mut now = State {
+            world,
+            books,
+            scene,
+            history: History::new(TRACE),
+            saves: BTreeMap::new(),
+            gap: 16,
+            head: 0,
+            edits: vec![],
+        };
+        now.remember();
+        Self { now, undo: vec![], redo: vec![], playing: false, speed, owed: 0.0, behind: false }
+    }
+
+    pub fn world(&self) -> &World {
+        &self.now.world
+    }
+
+    pub fn scene(&self) -> &Scene {
+        &self.now.scene
+    }
+
+    pub fn books(&self) -> &Books {
+        &self.now.books
+    }
+
+    pub fn history(&self) -> &History {
+        &self.now.history
+    }
+
+    pub fn step_number(&self) -> u64 {
+        self.now.world.step_number()
+    }
+
+    /// The last step that has been simulated.
+    pub fn head(&self) -> u64 {
+        self.now.head
+    }
+
+    pub fn edits(&self) -> &[u64] {
+        &self.now.edits
+    }
+
+    /// Check every law for the chosen system and observer since the books opened.
+    pub fn laws(&self, accuracy: f64) -> Vec<Verdict> {
+        fs_laws::check(&self.now.books, accuracy)
+    }
+
+    /// Let `seconds` of real time pass. `enough` is asked after every few steps
+    /// whether the frame's time is used up.
+    pub fn advance(&mut self, seconds: f64, mut enough: impl FnMut() -> bool) {
+        self.behind = false;
+        if !self.playing {
+            return;
+        }
+        self.owed += seconds * self.speed / self.now.world.step_size();
+        while self.owed >= 1.0 {
+            self.step();
+            self.owed -= 1.0;
+            if self.step_number().is_multiple_of(8) && enough() {
+                self.behind = self.owed >= 1.0;
+                self.owed = 0.0;
+            }
+        }
+    }
+
+    pub fn step(&mut self) {
+        self.now.step();
+    }
+
+    pub fn step_back(&mut self) {
+        self.seek(self.step_number().saturating_sub(1));
+    }
+
+    /// Go to any moment. Later than the head, it is simulated.
+    pub fn seek(&mut self, step: u64) {
+        self.now.seek(step);
+        self.owed = 0.0;
+    }
+
+    /// Choose what the laws are checked for. The books are kept again from the
+    /// last edit, so the answer covers the whole interval.
+    pub fn watch(&mut self, system: System, observer: Observer) {
+        if *self.now.books.system() == system && *self.now.books.observer() == observer {
+            return;
+        }
+        let here = self.step_number();
+        let start = self.now.edits.last().copied().unwrap_or(0);
+        let world = &self.now.saves[&start].world;
+        let world = world.clone();
+        self.now.books = Books::open(&world, system, observer);
+        self.now.world = world;
+        self.now.saves.clear();
+        self.now.remember();
+        let head = self.now.head;
+        self.now.seek(here);
+        self.now.head = head;
+    }
+
+    /// Change the world by hand. The old future is dropped, and undo brings it
+    /// back. The change comes from outside, so the books start again.
+    pub fn edit(&mut self, change: impl FnOnce(&mut World)) {
+        self.keep_for_undo();
+        self.now.alter(change);
+    }
+
+    /// Continue the latest edit, as while dragging, without a new undo entry.
+    pub fn adjust(&mut self, change: impl FnOnce(&mut World)) {
+        self.now.alter(change);
+    }
+
+    /// Change how the scene is shown or described, not the world.
+    pub fn restyle(&mut self, change: impl FnOnce(&mut Scene)) {
+        change(&mut self.now.scene);
+    }
+
+    pub fn keep_for_undo(&mut self) {
+        self.undo.push(self.now.clone());
+        if self.undo.len() > 50 {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn undo(&mut self) {
+        if let Some(old) = self.undo.pop() {
+            self.redo.push(std::mem::replace(&mut self.now, old));
+        }
+    }
+
+    pub fn redo(&mut self) {
+        if let Some(new) = self.redo.pop() {
+            self.undo.push(std::mem::replace(&mut self.now, new));
+        }
+    }
+}
+
+impl State {
+    fn step(&mut self) {
+        self.world.step();
+        self.books.enter(&self.world);
+        self.head = self.head.max(self.world.step_number());
+        self.remember();
+    }
+
+    fn remember(&mut self) {
+        self.history.record(&self.world);
+        let step = self.world.step_number();
+        let start = self.edits.last().copied().unwrap_or(0);
+        if (step == start || step.is_multiple_of(self.gap)) && !self.saves.contains_key(&step) {
+            let save = Save { world: self.world.clone(), books: self.books.clone() };
+            self.saves.insert(step, Arc::new(save));
+            if self.saves.len() > SAVES {
+                self.gap *= 2;
+                let (gap, edits) = (self.gap, &self.edits);
+                self.saves.retain(|s, _| s.is_multiple_of(gap) || edits.contains(s));
+            }
+        }
+    }
+
+    fn seek(&mut self, step: u64) {
+        let here = self.world.step_number();
+        let (&at, save) = self.saves.range(..=step).next_back().expect("step 0 is always saved");
+        if step < here || at > here {
+            self.world = save.world.clone();
+            self.books = save.books.clone();
+        }
+        while self.world.step_number() < step {
+            self.step();
+        }
+    }
+
+    fn alter(&mut self, change: impl FnOnce(&mut World)) {
+        let step = self.world.step_number();
+        change(&mut self.world);
+        let still = |id: &fs_core::Id| self.world.is_body(*id);
+        let system = System::new(self.books.system().ids().iter().copied().filter(still));
+        self.books = Books::open(&self.world, system, self.books.observer().clone());
+        self.saves.split_off(&step);
+        self.history.cut(step.wrapping_sub(1));
+        if step == 0 {
+            self.history = History::new(TRACE);
+        }
+        self.head = step;
+        self.edits.retain(|&s| s < step);
+        self.edits.push(step);
+        self.remember();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fs_scene::preset;
+
+    fn session(id: &str) -> Session {
+        Session::new((preset(id).unwrap().build)())
+    }
+
+    #[test]
+    fn seeking_gives_the_same_bits_as_running() {
+        let mut s = session("orbit");
+        s.seek(1000);
+        let end = s.world().digest();
+        s.seek(137);
+        let middle = s.world().digest();
+        s.seek(1000);
+        assert_eq!(s.world().digest(), end);
+        s.seek(137);
+        assert_eq!(s.world().digest(), middle);
+        assert_eq!(s.head(), 1000);
+    }
+
+    #[test]
+    fn an_edit_drops_the_future_and_undo_restores_it() {
+        let mut s = session("spring");
+        s.seek(500);
+        s.seek(200);
+        let old = s.world().digest();
+        s.edit(|w| w.boost(fs_core::v3(1.0, 0.0, 0.0)));
+        assert_eq!(s.head(), 200);
+        s.undo();
+        assert_eq!((s.head(), s.world().digest()), (500, old));
+        s.redo();
+        assert_eq!(s.head(), 200);
+    }
+
+    #[test]
+    fn changing_the_watched_system_keeps_the_interval() {
+        let mut s = session("drop");
+        s.seek(300);
+        let ball = s.world().find("Ball").unwrap();
+        s.watch(System::new([ball]), Observer::at(World::START));
+        assert_eq!((s.step_number(), s.books().steps(), s.head()), (300, 300, 300));
+        assert!(s.books().momentum.get().length() > 1.0);
+    }
+
+    #[test]
+    fn no_law_is_broken_in_any_preset() {
+        for p in fs_scene::PRESETS {
+            let mut s = Session::new((p.build)());
+            s.seek(1500);
+            for v in s.laws(1e-3) {
+                assert_ne!(v.state(), fs_laws::State::Broken, "{}: {v:?}", p.id);
+            }
+        }
+    }
+}

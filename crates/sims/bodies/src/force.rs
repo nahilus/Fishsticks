@@ -3,7 +3,7 @@
 //! See docs/engine/interactions.md.
 
 use crate::world::World;
-use fs_core::{Approximation, Id, V3};
+use fs_core::{Approximation, Id, Spacetime, V3};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -20,6 +20,15 @@ pub enum Force {
     Rod { a: Id, b: Id, length: f64 },
     /// Whatever force keeps two anchors at the same place, free to turn.
     Pivot { a: Id, b: Id },
+    /// Uniform fields E and B, as measured by `anchor`: dp/dt = q(E + u × B)
+    /// (Eq. 28.6).
+    Field { anchor: Id, e: V3, b: V3 },
+    /// Round bodies collide. `bounce` is separation speed over approach speed
+    /// in Galilean spacetime, and the same ratio of momenta in Minkowski.
+    Collisions { bounce: f64 },
+    /// A flat wall or mirror through `anchor`, facing `normal`, reaching `half`
+    /// to each side. If it moves, it moves along or across its own face.
+    Wall { anchor: Id, normal: V3, half: f64, bounce: f64 },
 }
 
 /// The air or water, carried along by `anchor`.
@@ -68,20 +77,42 @@ impl Force {
             Force::Drag { .. } => "Drag",
             Force::Rod { .. } => "Rod",
             Force::Pivot { .. } => "Pivot",
+            Force::Field { .. } => "Field",
+            Force::Collisions { .. } => "Collision",
+            Force::Wall { .. } => "Wall",
         }
     }
 
-    pub fn has_potential(&self) -> bool {
+    /// Whether this force depends on `id` being there.
+    pub fn names(&self, id: Id) -> bool {
+        match *self {
+            Force::Gravity | Force::Collisions { .. } => false,
+            Force::Field { anchor, .. } | Force::Wall { anchor, .. } => anchor == id,
+            Force::UniformGravity { source, .. } => source == id,
+            Force::Spring { a, b, .. } | Force::Rod { a, b, .. } | Force::Pivot { a, b } => {
+                a == id || b == id
+            }
+            Force::Drag { on, medium, .. } => on == id || medium.anchor == id,
+        }
+    }
+
+    /// Whether it stores energy that depends only on where things are. Uniform
+    /// fields do so in Galilean scenes. In Minkowski ones that energy is not
+    /// the same share of the whole for each observer, so it counts as work.
+    pub fn has_potential(&self, spacetime: Spacetime) -> bool {
+        if let Force::Field { .. } = self {
+            return spacetime == Spacetime::Galilean;
+        }
         matches!(self, Force::Gravity | Force::UniformGravity { .. } | Force::Spring { .. })
     }
 
     /// Does not single out a direction, so angular momentum is conserved.
     pub fn same_in_every_direction(&self) -> bool {
-        !matches!(self, Force::UniformGravity { .. })
+        !matches!(self, Force::UniformGravity { .. } | Force::Field { .. } | Force::Wall { .. })
     }
 
     pub fn allowed_in_minkowski(&self) -> bool {
-        false
+        matches!(self, Force::Field { .. } | Force::Collisions { .. } | Force::Wall { .. })
     }
 
     pub(crate) fn evaluate(&self, w: &World, cause: usize, out: &mut Vec<Pair>) {
@@ -132,9 +163,21 @@ impl Force {
                     (None, None) => {}
                 }
             }
-            // Drag is solved exactly over each half step, see drag.rs. Rods and
-            // pivots are found from the motion they allow, see joint.rs.
-            Force::Drag { .. } | Force::Rod { .. } | Force::Pivot { .. } => {}
+            Force::Field { anchor, e, b } => {
+                let (e, _) = w.spacetime.relative_fields(e, b, -w.node_velocity(anchor));
+                if e == V3::ZERO {
+                    return;
+                }
+                let zero = V3::ZERO;
+                for (a, body) in w.bodies.iter().enumerate().filter(|(_, b)| b.charge != 0.0) {
+                    let sep = w.separation(body.id, anchor);
+                    let (b, force) = (end(w, anchor), e * body.charge);
+                    out.push(Pair { cause, a, b, force, sep, arm_a: zero, arm_b: zero });
+                }
+            }
+            // Collisions happen at their own moment, see impact.rs. Drag is solved exactly over each half step, see drag.rs. Rods and pivots are found
+            // from the motion they allow, see joint.rs.
+            _ => {}
         }
     }
 
@@ -163,6 +206,7 @@ impl Force {
                 u(r1) - u(r0)
             }
             Force::UniformGravity { g, .. } => -w.bodies[pair.a].mass * g.dot(d),
+            Force::Field { .. } => -pair.force.dot(d),
             Force::Spring { k, rest, .. } => 0.5 * k * dr * (r0 + r1 - 2.0 * rest),
             _ => 0.0,
         }
@@ -186,6 +230,7 @@ impl Force {
                     }
                 }
                 Force::UniformGravity { g, .. } => -w.bodies[p.a].mass * g.dot(p.sep),
+                Force::Field { .. } => -p.force.dot(p.sep),
                 Force::Spring { k, rest, .. } => 0.5 * k * square(p.sep.length() - rest),
                 _ => 0.0,
             })

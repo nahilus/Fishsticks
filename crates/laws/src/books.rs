@@ -9,6 +9,9 @@ use fs_core::V3;
 /// energy that has moved.
 pub fn check(books: &Books, accuracy: f64) -> Vec<Verdict> {
     let mut out = vec![];
+    if !books.readable() {
+        return out;
+    }
     let single = books.system().ids().len() == 1;
 
     let impulse = books.impulse();
@@ -45,7 +48,7 @@ pub fn check(books: &Books, accuracy: f64) -> Vec<Verdict> {
         unit: "kg·m/s",
     });
 
-    let tolerance = accuracy * books.energy_scale;
+    let tolerance = accuracy * books.energy_scale + books.energy_rounding;
     let mut energy = |id, scope, measured: f64, expected: f64| {
         out.push(Verdict {
             law: law(id).unwrap(),

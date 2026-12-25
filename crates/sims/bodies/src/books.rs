@@ -4,7 +4,7 @@
 use crate::force::End;
 use crate::world::World;
 use fs_core::math::cross_z;
-use fs_core::{Anchor, Id, Observer, Sum, System, V3, VecSum};
+use fs_core::{Anchor, Id, Observer, Spacetime, Sum, System, V3, VecSum};
 
 /// What one force did to the system.
 #[derive(Clone, Debug, Default)]
@@ -25,6 +25,7 @@ pub struct Cause {
 #[derive(Clone, Copy, Debug, Default)]
 struct Last {
     r: V3,
+    m: f64,
     p: V3,
     spin: f64,
     heat: f64,
@@ -36,6 +37,8 @@ pub struct Books {
     observer: Observer,
     steps: u64,
     velocity: V3,
+    /// Books are kept only for inertial observers in Minkowski spacetime.
+    readable: bool,
     last: Vec<Last>,
     pub causes: Vec<Cause>,
 
@@ -62,6 +65,8 @@ pub struct Books {
     /// Largest rounding error the momentum could have gathered.
     pub momentum_rounding: f64,
     pub angular_rounding: f64,
+    /// Largest rounding error the energy could have gathered.
+    pub energy_rounding: f64,
     /// Largest energy that has moved, to compare errors with.
     pub energy_scale: f64,
 }
@@ -73,6 +78,7 @@ impl Books {
         let mut books = Self {
             steps: 0,
             velocity: world.anchor_velocity(&observer.anchor),
+            readable: true,
             last: vec![],
             causes: causes.collect(),
             kinetic: Sum::default(),
@@ -87,6 +93,7 @@ impl Books {
             fictitious_angular: Sum::default(),
             momentum_rounding: 0.0,
             angular_rounding: 0.0,
+            energy_rounding: 0.0,
             energy_scale: 0.0,
             system,
             observer,
@@ -101,6 +108,12 @@ impl Books {
 
     pub fn observer(&self) -> &Observer {
         &self.observer
+    }
+
+    /// False if this observer accelerated in Minkowski spacetime. There is then
+    /// no single "now" over which to add up a system.
+    pub fn readable(&self) -> bool {
+        self.readable
     }
 
     pub fn steps(&self) -> u64 {
@@ -140,7 +153,7 @@ impl Books {
         let see = |&id: &Id| {
             let b = world.body(id);
             let r = world.between(&Anchor::At(id), &self.observer.anchor);
-            Last { r, p: b.p, spin: b.spin, heat: b.heat }
+            Last { r, m: b.mass, p: b.p, spin: b.spin, heat: b.heat }
         };
         self.system.ids().iter().map(see).collect()
     }
@@ -158,13 +171,17 @@ impl Books {
         let now = self.look(world);
         let (v0, v1) = (self.velocity, world.anchor_velocity(&self.observer.anchor));
         let (v, dv) = ((v0 + v1) / 2.0, v1 - v0);
+        if dv != V3::ZERO && st != Spacetime::Galilean {
+            self.readable = false;
+        }
 
         for push in &world.record.pushes {
             let Some(on) = self.slot(world, End::Body(push.on)) else { continue };
             let inside = self.slot(world, push.by).is_some();
             let held = matches!(push.by, End::Outside(_));
             let potential = world.potential_cause(push.cause);
-            let (impulse, work) = st.relative_push(push.impulse, push.work, v);
+            let (impulse, energy) = st.relative_push(push.impulse, push.work + push.rest, v);
+            let work = energy - push.rest;
             self.all_work.add(work);
             let cause = &mut self.causes[push.cause];
             if inside {
@@ -179,7 +196,14 @@ impl Books {
             } else {
                 cause.work.add(work);
             }
-            let at = if push.at_end { now[on].r } else { self.last[on].r } + push.arm;
+            let place = if push.late > 0.0 {
+                now[on].r - (push.since - v1 * push.late)
+            } else if push.at_end {
+                now[on].r
+            } else {
+                self.last[on].r
+            };
+            let at = place + push.arm;
             self.angular_impulse.add(cross_z(at, impulse));
             self.angular_rounding += f64::EPSILON * at.length() * impulse.length();
         }
@@ -205,7 +229,18 @@ impl Books {
             let dp = b.p - a.p;
             // An observer's own change of velocity is entered apart, so that a
             // very heavy body's small recoil is not lost.
-            let (dp_seen, dk) = st.relative_push(dp, st.kinetic_change(a.p, b.p, m), v);
+            let (dp_seen, dk) = if a.m == m {
+                st.relative_push(dp, st.kinetic_change(a.p, b.p, m), v)
+            } else {
+                // Rest mass was made from motion, or the reverse.
+                let rest = (m - a.m) * world.constants.c * world.constants.c;
+                let (dp, de) = st.relative_push(dp, st.energy(b.p, m) - st.energy(a.p, a.m), v);
+                (dp, de - rest)
+            };
+            if dp != V3::ZERO {
+                let size = st.energy(a.p, a.m) + st.energy(b.p, m) + v.dot(dp).abs();
+                self.energy_rounding += 8.0 * f64::EPSILON * size;
+            }
             self.momentum.add(dp_seen);
             self.kinetic.add(dk);
             if dv != V3::ZERO {
@@ -220,7 +255,7 @@ impl Books {
                 let (w0, w1) = (a.spin / body.inertia, b.spin / body.inertia);
                 self.kinetic.add((b.spin - a.spin) * (w0 + w1) / 2.0);
             }
-            let (p0, p1) = (st.relative_momentum(a.p, m, v0), st.relative_momentum(b.p, m, v1));
+            let (p0, p1) = (st.relative_momentum(a.p, a.m, v0), st.relative_momentum(b.p, m, v1));
             self.angular.add(cross_z(b.r - a.r, (p0 + p1) / 2.0));
             self.angular.add(cross_z((a.r + b.r) / 2.0, dp_seen - dv * m));
             self.angular.add(b.spin - a.spin);
@@ -241,7 +276,7 @@ impl Books {
 
 impl World {
     pub(crate) fn potential_cause(&self, cause: usize) -> bool {
-        self.forces.get(cause).is_some_and(|f| f.has_potential())
+        self.forces.get(cause).is_some_and(|f| f.has_potential(self.spacetime))
     }
 
     /// Step, and enter each step in the books.

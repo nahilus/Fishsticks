@@ -252,6 +252,38 @@ impl World {
         }
     }
 
+    /// Take something out of the scene, with its markers and any force that
+    /// names it. What was anchored to it is anchored to its parent instead.
+    pub fn remove(&mut self, id: Id) {
+        assert!(id != Self::START, "the start marker stays");
+        let parent = self.node(id).parent.unwrap_or(Self::START);
+        let markers: Vec<Id> = self
+            .anchors()
+            .filter(|&m| {
+                self.node(m).parent == Some(id) && matches!(self.node(m).kind, NodeKind::Marker { .. })
+            })
+            .collect();
+        for m in markers {
+            self.remove(m);
+        }
+        let children: Vec<Id> = self.anchors().filter(|&c| self.node(c).parent == Some(id)).collect();
+        for c in children {
+            self.set_parent(c, parent);
+        }
+        self.forces.retain(|f| !f.names(id));
+        if let Some(i) = self.body_index(id) {
+            self.bodies.remove(i);
+            for n in &mut self.nodes {
+                match &mut n.kind {
+                    NodeKind::Body(j) if *j > i => *j -= 1,
+                    _ => {}
+                }
+            }
+        }
+        self.nodes[id.0 as usize].kind = NodeKind::Gone;
+        self.record = Record::default();
+    }
+
     /// Store `child` relative to a different anchor. Bookkeeping only (REL-1).
     pub fn set_parent(&mut self, child: Id, parent: Id) {
         if matches!(self.node(child).kind, NodeKind::Marker { .. }) {
@@ -273,7 +305,7 @@ impl World {
         Id(self.nodes.len() as u32 - 1)
     }
 
-    fn combine(&self, v: V3, relative: V3) -> V3 {
+    pub(crate) fn combine(&self, v: V3, relative: V3) -> V3 {
         self.spacetime.relative_velocity(relative, -v)
     }
 
@@ -347,6 +379,10 @@ impl World {
         System::new(self.body_ids())
     }
 
+    pub(crate) fn is_gone(&self, id: Id) -> bool {
+        self.node(id).kind == NodeKind::Gone
+    }
+
     pub fn is_body(&self, id: Id) -> bool {
         self.body_index(id).is_some()
     }
@@ -392,6 +428,10 @@ impl World {
 
     pub(crate) fn node(&self, id: Id) -> &Node {
         &self.nodes[id.0 as usize]
+    }
+
+    pub(crate) fn node_mut(&mut self, id: Id) -> &mut Node {
+        &mut self.nodes[id.0 as usize]
     }
 
     pub(crate) fn body_index(&self, id: Id) -> Option<usize> {

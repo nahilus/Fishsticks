@@ -12,6 +12,12 @@ pub const fn v3(x: f64, y: f64, z: f64) -> V3 {
 pub use libm::{acos, asin, atan, atan2, cbrt, cos, exp, expm1, log as ln, log1p, pow, sin, tan};
 pub use std::f64::consts::{PI, TAU};
 
+/// The power of ten just below `x`, for labels and grids.
+pub fn log10_floor(x: f64) -> i32 {
+    let n = libm::floor(libm::log10(x)) as i32;
+    if pow(10.0, f64::from(n + 1)) <= x { n + 1 } else { n }
+}
+
 /// Turn a vector about the z axis.
 pub fn turn(v: V3, angle: f64) -> V3 {
     if angle == 0.0 {

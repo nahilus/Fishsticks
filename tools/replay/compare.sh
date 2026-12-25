@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Check that desktop and WebAssembly give bit-identical results.
+# Check that this machine and WebAssembly give the bits in expected.txt.
+# After a deliberate change to the engine, run with --accept.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 target=${CARGO_TARGET_DIR:-target}
@@ -12,4 +13,8 @@ wasm=$(node -e '
       console.log(s, BigInt.asUintN(64, e.digest(s)).toString(16).padStart(16, "0"));
   });
 ' "$target/wasm32-unknown-unknown/release/replay.wasm")
-diff <(echo "$native") <(echo "$wasm") && echo "Identical on desktop and in WebAssembly:" && echo "$native"
+expected=tools/replay/expected.txt
+if [ "${1:-}" = "--accept" ]; then echo "$native" >"$expected"; fi
+diff --strip-trailing-cr "$expected" <(echo "$native") || { echo "This machine differs from expected.txt"; exit 1; }
+diff --strip-trailing-cr "$expected" <(echo "$wasm") || { echo "WebAssembly differs from expected.txt"; exit 1; }
+echo "Identical on this machine and in WebAssembly."

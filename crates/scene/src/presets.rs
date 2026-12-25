@@ -1,0 +1,243 @@
+//! Scenes built in code. Each is one function.
+
+use crate::{DecorKind, Scene};
+use fs_bodies::{Drag, Force, Medium, NewBody, Solid, World};
+use fs_core::constants::EARTH_RADIUS;
+use fs_core::math::turn;
+use fs_core::{Id, Observer, Spacetime, System, V3, v3};
+
+pub struct Preset {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub chapter: u32,
+    pub build: fn() -> Scene,
+}
+
+pub fn preset(id: &str) -> Option<&'static Preset> {
+    PRESETS.iter().find(|p| p.id == id)
+}
+
+pub static PRESETS: &[Preset] = &[
+    Preset { id: "truck", title: "Ball in a moving truck", chapter: 4, build: truck },
+    Preset { id: "drop", title: "A ball falls, and Earth rises", chapter: 9, build: drop },
+    Preset { id: "skydiver", title: "Falling through air", chapter: 6, build: skydiver },
+    Preset { id: "boat", title: "Boat on a river", chapter: 4, build: boat },
+    Preset { id: "spring", title: "Two masses and a spring", chapter: 15, build: spring },
+    Preset { id: "pendulum", title: "Pendulums, wide and narrow", chapter: 15, build: pendulum },
+    Preset { id: "orbit", title: "Two stars and a planet", chapter: 13, build: orbit },
+];
+
+fn ball(name: &str, mass: f64, radius: f64) -> NewBody {
+    NewBody::new(name, mass, Solid::Sphere { radius })
+}
+
+fn earth(h: f64) -> (World, Id, Id) {
+    let mut w = World::new(Spacetime::Galilean, h);
+    let (earth, ground) = w.add_earth();
+    (w, earth, ground)
+}
+
+fn landscape(s: &mut Scene, ground: Id) {
+    for i in -40i32..=40 {
+        let x = 12.0 * f64::from(i) + 3.0 * f64::from(i % 3);
+        s.decorate(ground, v3(x, 0.0, 0.0), DecorKind::Tree { height: 3.0 + f64::from(i.rem_euclid(4)) });
+    }
+}
+
+fn truck() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    // The truck is driven, so it is held at constant velocity from outside.
+    let truck = w.add_free("Truck", ground, v3(0.0, 1.0, 0.0), v3(8.0, 0.0, 0.0));
+    let thrown = w.add(ball("Ball", 0.5, 0.12), truck, v3(0.0, 1.0, 0.0), v3(0.0, 9.0, 0.0));
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "Ball in a moving truck",
+        4,
+        "The passenger throws a ball straight up. Watch it from the truck, then from the ground. \
+         Both descriptions are right.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.decorate(truck, V3::ZERO, DecorKind::Truck { length: 4.0, height: 1.0 });
+    s.view = truck.into();
+    s.observers = vec![truck, ground, thrown];
+    s.centre = v3(0.0, 2.5, 0.0);
+    s.height = 9.0;
+    s.traced = vec![thrown];
+    s.system = System::new([thrown, earth]);
+    s.speed = 0.5;
+    s
+}
+
+fn drop() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let falling = w.add(ball("Ball", 2.0, 0.3), ground, v3(0.0, 40.0, 0.0), V3::ZERO);
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "A ball falls, and Earth rises",
+        9,
+        "The ball alone gains momentum. The ball and Earth together do not. Tick Earth in and out \
+         of the system and watch the law.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = ground.into();
+    s.observers = vec![ground, falling, World::START];
+    s.centre = v3(0.0, 20.0, 0.0);
+    s.height = 48.0;
+    s.traced = vec![falling];
+    s.system = System::new([falling, earth]);
+    s
+}
+
+fn skydiver() -> Scene {
+    let (mut w, earth, ground) = earth(2e-3);
+    let diver = w.add(ball("Skydiver", 80.0, 0.8), ground, v3(0.0, 1500.0, 0.0), v3(40.0, 0.0, 0.0));
+    w.add_force(Force::Gravity);
+    let medium = Medium { anchor: ground };
+    w.add_force(Force::Drag { on: diver, medium, law: Drag::Quadratic { k: 0.27 } });
+    w.settle();
+    let mut s = Scene::new(
+        "Falling through air",
+        6,
+        "Drag grows with speed until it matches the weight. Mechanical energy is not conserved, \
+         and the shortfall is exactly the heat.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = diver.into();
+    s.observers = vec![diver, ground];
+    s.height = 60.0;
+    s.traced = vec![diver];
+    s.system = System::new([diver, earth]);
+    s.speed = 2.0;
+    s
+}
+
+fn boat() -> Scene {
+    // Seen from above, so gravity plays no part.
+    let mut w = World::new(Spacetime::Galilean, 2e-3);
+    let bank = w.add_free("Bank", World::START, V3::ZERO, V3::ZERO);
+    let river = w.add_free("River", bank, v3(0.0, 0.0, 0.0), v3(2.0, 0.0, 0.0));
+    let boat = w.add(ball("Boat", 300.0, 0.8), river, v3(-8.0, -9.0, 0.0), v3(0.0, 3.0, 0.0));
+    let raft = w.add(ball("Raft", 80.0, 0.6), bank, v3(-8.0, 0.0, 0.0), V3::ZERO);
+    let medium = Medium { anchor: river };
+    w.add_force(Force::Drag { on: raft, medium, law: Drag::Linear { b: 60.0 } });
+    let mut s = Scene::new(
+        "Boat on a river",
+        4,
+        "Seen from above. The boat heads straight across the water, but the bank sees it carried \
+         along. The raft starts at rest beside the bank and is dragged up to the river's speed.",
+        w,
+    );
+    for i in -20..=20 {
+        for y in [-10.0, 10.0] {
+            s.decorate(bank, v3(4.0 * f64::from(i), y, 0.0), DecorKind::Post { height: 0.0 });
+        }
+    }
+    s.view = bank.into();
+    s.observers = vec![bank, river, boat];
+    s.height = 26.0;
+    s.traced = vec![boat, raft];
+    s
+}
+
+fn spring() -> Scene {
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let a = w.add(ball("Red", 1.0, 0.25), World::START, v3(-1.5, 0.0, 0.0), v3(0.6, 1.2, 0.0));
+    let b = w.add(ball("Blue", 3.0, 0.4), World::START, v3(1.5, 0.0, 0.0), v3(0.6, -0.2, 0.0));
+    w.add_force(Force::Spring { a, b, k: 6.0, rest: 2.0 });
+    let mut s = Scene::new(
+        "Two masses and a spring",
+        15,
+        "Each mass moves in a complicated way, but their centre of mass drifts in a straight line. \
+         Anchor the camera to it.",
+        w,
+    );
+    s.view = World::START.into();
+    s.centre = v3(2.0, 0.0, 0.0);
+    s.observers = vec![World::START, a, b];
+    s.height = 8.0;
+    s.traced = vec![a, b];
+    s
+}
+
+fn pendulum() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let mut bobs = vec![];
+    for (i, (name, degrees)) in [("Narrow", 5.0), ("Middle", 45.0), ("Wide", 120.0)].into_iter().enumerate() {
+        let hook = v3(4.0 * (i as f64 - 1.0), EARTH_RADIUS + 4.0, 0.0);
+        let hook = w.add_marker(&format!("{name} hook"), earth, hook);
+        let hang = turn(v3(0.0, -1.5, 0.0), degrees * fs_core::math::PI / 180.0);
+        let bob = w.add(ball(name, 1.0, 0.15), hook, hang, V3::ZERO);
+        w.set_parent(bob, ground);
+        w.add_force(Force::Rod { a: bob, b: hook, length: 1.5 });
+        bobs.push(bob);
+    }
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "Pendulums, wide and narrow",
+        15,
+        "The textbook period works for small swings only. The wide one falls behind. All three are \
+         fixed to a real Earth, which they push back and forth.",
+        w,
+    );
+    landscape(&mut s, ground);
+    s.view = ground.into();
+    s.observers = vec![ground, bobs[2]];
+    s.centre = v3(0.0, 3.6, 0.0);
+    s.height = 7.5;
+    s.traced = bobs;
+    s
+}
+
+fn orbit() -> Scene {
+    let mut w = World::new(Spacetime::Galilean, 2000.0);
+    let g = w.constants().g;
+    let (m1, m2, apart) = (1.6e30, 1.0e30, 5e10);
+    let speed = (g * (m1 + m2) / apart).sqrt() * 0.9;
+    let one = w.add(ball("Gold", m1, 1.4e9), World::START, V3::ZERO, V3::ZERO);
+    let two = w.add(ball("Red", m2, 1.0e9), one, v3(apart, 0.0, 0.0), v3(0.0, speed, 0.0));
+    let pair = System::new([one, two]);
+    let centre = w.position(one).by(Observer::centre_of_mass(pair.clone())).value;
+    let far = 2.4e11;
+    let round = (g * (m1 + m2) / far).sqrt();
+    let drift = w.velocity(one).by(Observer::centre_of_mass(pair.clone())).value;
+    let planet =
+        w.add(ball("Planet", 6e24, 6e8), one, v3(0.0, far, 0.0) - centre, v3(-round, 0.0, 0.0) - drift);
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "Two stars and a planet",
+        13,
+        "Nothing here is fixed. The stars circle a point between them, and the planet circles both. \
+         Anchor the camera to a star to see how it looks from there.",
+        w,
+    );
+    s.view = Observer::centre_of_mass(pair);
+    s.observers = vec![one, two, planet, World::START];
+    s.height = 6e11;
+    s.traced = vec![one, two, planet];
+    s.speed = 1.5e6;
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_preset_builds_and_runs() {
+        for p in PRESETS {
+            let mut s = (p.build)();
+            assert_eq!((s.title.as_str(), s.chapter), (p.title, p.chapter));
+            s.world.run(200);
+            for id in s.world.body_ids().collect::<Vec<_>>() {
+                assert!(s.world.position(id).by(s.view.clone()).value.is_finite(), "{}", p.id);
+            }
+        }
+    }
+}

@@ -149,6 +149,24 @@ impl Spacetime {
         }
     }
 
+    /// Electric and magnetic fields as measured by an observer moving at `v`.
+    /// In Galilean spacetime this is the slow-motion limit, in which B is the
+    /// same for everyone.
+    pub fn relative_fields(&self, e: V3, b: V3, v: V3) -> (V3, V3) {
+        match *self {
+            Self::Galilean => (e + v.cross(b), b),
+            Self::Minkowski { c } => {
+                let v2 = v.length_squared();
+                if v2 == 0.0 {
+                    return (e, b);
+                }
+                let g = gamma_of_speed(v, c);
+                let along = |f: V3| v * ((g - 1.0) * f.dot(v) / v2);
+                ((e + v.cross(b)) * g - along(e), (b - v.cross(e) / (c * c)) * g - along(b))
+            }
+        }
+    }
+
     /// An event's coordinates for an observer moving at `v` who shares the
     /// origin event. Lorentz transformation, Eq. 38.11.
     pub fn change_observer(&self, event: Event, v: V3) -> Event {

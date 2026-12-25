@@ -3,7 +3,7 @@
 //! Every push is written to the record in the same call that applies it, so a
 //! force that is not recorded cannot act.
 
-use crate::force::{End, Pair};
+use crate::force::{End, Force, Pair};
 use crate::world::{NodeKind, World};
 use fs_core::V3;
 use fs_core::math::cross_z;
@@ -35,6 +35,8 @@ pub enum Sabotage {
     ForgetParent,
     /// Drag acts relative to the solver frame, not the medium.
     WrongFrame,
+    /// The magnetic force is applied along a straight line, not a turn.
+    MagneticWork,
 }
 
 /// An impulse given to one body.
@@ -50,11 +52,17 @@ pub(crate) struct Push {
     pub at_end: bool,
     /// Force times movement of the point it acts on, by the solver frame.
     pub work: f64,
+    /// Rest energy made in the body at the same time (Minkowski).
+    pub rest: f64,
     /// Force times movement of the other end, if that end is held from outside.
     /// This is the work the outside agent does on a spring it holds.
     pub outside_work: f64,
     /// For joints: how far each end moved.
     pub moved: (V3, V3),
+    /// For collisions: time from the push to the end of the step, and how far
+    /// the body moved in it.
+    pub late: f64,
+    pub since: V3,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -100,8 +108,9 @@ impl World {
     pub fn step(&mut self) {
         self.record = Record::default();
         self.drag(self.h / 2.0, false);
-        // Rods and pivots need the position solve that leapfrog makes room for.
-        let method = if self.has_joints() { Method::Leapfrog } else { self.method };
+        // Joints, collisions and magnetic fields need the room leapfrog makes
+        // between its kicks.
+        let method = if self.needs_leapfrog() { Method::Leapfrog } else { self.method };
         match method {
             Method::Leapfrog => self.leapfrog(),
             Method::Euler => self.euler(),
@@ -124,6 +133,12 @@ impl World {
         }
     }
 
+    fn needs_leapfrog(&self) -> bool {
+        self.has_joints()
+            || self.has_impacts()
+            || self.forces.iter().any(|f| matches!(f, Force::Field { .. }))
+    }
+
     fn pairs(&self) -> Vec<Pair> {
         let mut out = vec![];
         for (cause, force) in self.forces.iter().enumerate() {
@@ -138,10 +153,11 @@ impl World {
         for p in &before {
             self.kick(p, p.force * (h / 2.0), false);
         }
+        self.turn_in_fields(h / 2.0, false);
         self.hold_positions();
-        let moved = self.movement(h);
-        self.drift(&moved);
+        let moved = self.fly(h);
         self.joint_work(&moved);
+        self.turn_in_fields(h / 2.0, true);
         let after = self.pairs();
         for p in &after {
             self.kick(p, p.force * (h / 2.0), true);
@@ -219,12 +235,15 @@ impl World {
             arm,
             at_end,
             work: 0.0,
+            rest: 0.0,
             outside_work: 0.0,
             moved: (V3::ZERO, V3::ZERO),
+            late: 0.0,
+            since: V3::ZERO,
         });
     }
 
-    fn movement(&self, time: f64) -> Movement {
+    pub(crate) fn movement(&self, time: f64) -> Movement {
         Movement {
             bodies: (0..self.bodies.len()).map(|i| self.velocity_of(i) * time).collect(),
             turns: self.bodies.iter().map(|b| b.omega() * time).collect(),
@@ -234,7 +253,7 @@ impl World {
 
     /// Move everything. Positions are relative to a parent, so each child moves
     /// by the difference between its own movement and its parent's.
-    fn drift(&mut self, moved: &Movement) {
+    pub(crate) fn drift(&mut self, moved: &Movement) {
         let shift: Vec<V3> = self
             .nodes
             .iter()
@@ -284,7 +303,7 @@ impl World {
                 End::Body(b) => moved.bodies[b] + swing.1,
                 End::Outside(id) => self.node_velocity(id) * moved.time,
             };
-            let potential = self.forces[p0.cause].has_potential();
+            let potential = self.potential_cause(p0.cause);
             let held = matches!(p0.b, End::Outside(_));
             works.push((p0.cause, p0.a, force.dot(move_a), if held { force.dot(move_b) } else { 0.0 }));
             if let End::Body(b) = p0.b {
