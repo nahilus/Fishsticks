@@ -1,10 +1,12 @@
 # Building a scene
 
-- Drag from the hotbar onto the grid. The hotbar changes with the environment.
-- Handles resize; right-click opens properties, with units on every field.
+- **Add** puts a ball, box, beam, disc, hoop, triangle or hexagon where you click, at rest for the current observer.
+- **Join** connects two points with a spring or rod, or pins one point. An end on an empty place moves with the camera's anchor. Joins act instantly, so they are not offered near light speed.
+- Drag to move while paused. Click for properties, with units on every field.
 - Position and velocity fields say what they are relative to. Typing "3 m/s" for a ball means 3 m/s relative to the observer named beside the field.
-- Dropping an object on another makes that one its anchor. This is bookkeeping only and never glues them together.
-- Snapping is to the current observer's grid.
+- Planned: handles to resize, and a hotbar that changes with the environment.
+- Planned: dropping an object on another makes that one its anchor. This is bookkeeping only and never glues them together.
+- Planned: snapping is to the current observer's grid.
 
 ## Choosing an environment
 
@@ -12,7 +14,7 @@ A new scene starts near Earth, with a real Earth under it. Changing environment 
 
 ## System boundary
 
-Lasso objects to make a system. Energy, momentum and law readouts are for that system. Dragging Earth into the boundary around a falling ball turns "momentum changes" into "momentum is conserved".
+Tick objects in the Laws or Energy panel to make a system. Energy, momentum and law readouts are for that system. Adding Earth to the system around a falling ball turns "momentum changes" into "momentum is conserved".
 
 ## Edits
 
