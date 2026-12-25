@@ -1034,17 +1034,20 @@ name = "fishsticks"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "bytemuck",
  "console_error_panic_hook",
  "eframe",
  "egui-wgpu",
  "egui_plot",
  "fs-bodies",
+ "fs-compute",
  "fs-core",
  "fs-fields",
  "fs-laws",
  "fs-render",
  "fs-scene",
  "fs-session",
+ "fs-waves",
  "miniz_oxide 0.9.1",
  "pollster 0.4.0",
  "rfd",
@@ -1133,6 +1136,8 @@ name = "fs-compute"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "fs-core",
+ "fs-waves",
  "pollster 0.4.0",
  "wgpu",
 ]
@@ -1170,6 +1175,7 @@ dependencies = [
  "fs-bodies",
  "fs-core",
  "fs-fields",
+ "fs-waves",
 ]
 
 [[package]]
@@ -1199,6 +1205,13 @@ dependencies = [
  "fs-scene",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "fs-waves"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
 ]
 
 [[package]]
@@ -2603,6 +2616,7 @@ dependencies = [
  "fs-bodies",
  "fs-core",
  "fs-fields",
+ "fs-waves",
 ]
 
 [[package]]

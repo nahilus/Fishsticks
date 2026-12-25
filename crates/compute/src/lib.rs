@@ -4,10 +4,12 @@
 mod kernel;
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
+mod sound;
 
 pub use kernel::{Kernel, Slot, storage, uniform};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native::Gpu;
+pub use sound::{MOST_STEPS, Sound};
 
 /// Whether this device runs compute shaders. WebGL2 does not, and then the
 /// processor has to do the work.

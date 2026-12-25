@@ -1,0 +1,28 @@
+title = "A siren goes by"
+chapter = 16
+sections = "16.9"
+scene = "siren"
+
+[[step]]
+say = "A siren of 400 Hz moves to the right at 120 m/s, about a third of the speed of sound. A microphone waits ahead of it, and another behind."
+
+[[step]]
+ask = "What will the microphones hear?"
+options = ["Both hear 400 Hz", "A higher tone ahead, a lower one behind", "A lower tone ahead, a higher one behind"]
+answer = 1
+because = "Each wave spreads evenly from where it was made. The siren follows the waves ahead, so they lie closer together there, and leaves the ones behind."
+law = "WAV-6"
+holds = true
+until = 0.04
+
+[[step]]
+ask = "If instead the siren stood still and the microphone came towards it at 120 m/s, would it hear the same tone?"
+options = ["Yes, only their relative speed matters", "No, it would be a little lower", "No, it would be a little higher"]
+answer = 1
+because = "Sound has a medium, so it matters who moves through the air. For light in empty space there is no medium, and only the relative speed counts."
+law = "WAV-7"
+holds = false
+until = 0.042
+
+[[step]]
+say = "Try it: pull the arrows. Then pull the siren's arrow beyond 343 m/s, and it outruns its own sound."

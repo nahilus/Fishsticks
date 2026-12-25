@@ -1,0 +1,20 @@
+title = "Why strings have notes"
+chapter = 17
+sections = "17.2, 17.4 and 17.5"
+scene = "harmonics"
+
+[[step]]
+say = "A hand shakes the left end once a second, by only three centimetres. Waves run to the right, turn round, and meet the next ones."
+until = 0.8
+
+[[step]]
+ask = "What will the string do after a while?"
+options = ["Small ripples, as large as the shaking", "A few large loops that stay in place", "It becomes more and more irregular"]
+answer = 1
+because = "A wave needs two seconds to go there and back, exactly as long as two shakes. So each comes back just in time to be helped by the next one, and they build up to large loops."
+law = "WAV-2"
+holds = true
+until = 16.0
+
+[[step]]
+say = "The points that stay still are called nodes. Try 0.5 Hz, 1.5 Hz and 2 Hz, and then 1.25 Hz. Only some frequencies fit."

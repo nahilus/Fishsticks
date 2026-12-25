@@ -7,7 +7,7 @@ use crate::app::{Fishsticks, Panel};
 use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
-use crate::theme;
+use crate::{theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::V3;
 use fs_fields::presets;
@@ -26,6 +26,13 @@ pub struct Entry {
 
 /// In book order.
 pub const LABS: &[Entry] = &[
+    Entry { id: "resonance", title: "Resonance", chapter: 15, build: waves::resonance },
+    Entry { id: "pulse", title: "A pulse on a string", chapter: 16, build: waves::pulse },
+    Entry { id: "siren", title: "A passing siren", chapter: 16, build: waves::siren },
+    Entry { id: "speakers", title: "Two speakers", chapter: 17, build: waves::speakers },
+    Entry { id: "joined", title: "Two strings joined", chapter: 17, build: waves::joined },
+    Entry { id: "harmonics", title: "Standing waves", chapter: 17, build: waves::harmonics },
+    Entry { id: "pipe", title: "Sound in a pipe", chapter: 17, build: waves::pipe },
     Entry {
         id: "charges",
         title: "Lines between charges",

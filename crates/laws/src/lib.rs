@@ -6,6 +6,7 @@ mod catalogue;
 mod contact;
 mod fields;
 pub mod harness;
+pub mod waves;
 
 pub use books::check;
 pub use catalogue::{CATALOGUE, Law, Tolerance, law};

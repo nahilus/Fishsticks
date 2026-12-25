@@ -5,7 +5,7 @@ Each is its own crate behind the shared interface in [api.md](api.md), with its 
 | Crate | Equation solved | Method | Must keep |
 | --- | --- | --- | --- |
 | particles | Newton's second law for each molecule; hard or soft collisions | Leapfrog, sorted cells | Momentum, energy; in equilibrium, the right spread of speeds |
-| grid, waves | ∂²y/∂t² = v² ∇²y | Staggered leapfrog | Wave energy; stable only if vh ≤ Δx/√d |
+| [waves](waves.md) | ∂²y/∂t² = v² ∇²y | Leapfrog | Wave energy; stable only if vh ≤ Δx/√d |
 | grid, light | Maxwell's equations with sources | Staggered grid in space and time (Yee) | ∇·B = 0, charge, energy with outflow |
 | grid, quantum | iħ ∂ψ/∂t = −(ħ²/2m)∇²ψ + Uψ | Split-operator or Crank–Nicolson | Total probability; mean energy |
 | grid, heat | ∂T/∂t = α∇²T | Implicit | Energy; no new hot spots |
