@@ -50,6 +50,11 @@ impl Driven {
         self
     }
 
+    /// Move it by hand and let go.
+    pub fn place(&mut self, x: f64) {
+        (self.x, self.p) = (x, 0.0);
+    }
+
     pub fn x(&self) -> f64 {
         self.x
     }

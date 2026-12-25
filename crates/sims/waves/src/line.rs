@@ -155,6 +155,11 @@ impl Line {
         self.hold();
     }
 
+    /// Take over the clock of another line.
+    pub fn set_time(&mut self, step: u64) {
+        self.step = step;
+    }
+
     pub fn set_drag(&mut self, drag: f64) {
         self.drag = drag;
     }

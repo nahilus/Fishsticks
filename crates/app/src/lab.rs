@@ -6,7 +6,7 @@
 use crate::app::{Fishsticks, Panel};
 use crate::camera::Camera;
 use crate::icons::Icon;
-use crate::theme;
+use crate::{theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::V3;
 use fs_laws::Verdict;
@@ -23,7 +23,15 @@ pub struct Entry {
 }
 
 /// In book order.
-pub const LABS: &[Entry] = &[];
+pub const LABS: &[Entry] = &[
+    Entry { id: "resonance", title: "Resonance", chapter: 15, build: waves::resonance },
+    Entry { id: "pulse", title: "A pulse on a string", chapter: 16, build: waves::pulse },
+    Entry { id: "siren", title: "A passing siren", chapter: 16, build: waves::siren },
+    Entry { id: "speakers", title: "Two speakers", chapter: 17, build: waves::speakers },
+    Entry { id: "joined", title: "Two strings joined", chapter: 17, build: waves::joined },
+    Entry { id: "harmonics", title: "Standing waves", chapter: 17, build: waves::harmonics },
+    Entry { id: "pipe", title: "Sound in a pipe", chapter: 17, build: waves::pipe },
+];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
     LABS.iter().find(|e| e.id == id)
@@ -105,7 +113,6 @@ pub enum Edit {
     /// Something changed, and undo should come back to just before it.
     New,
     /// The latest change goes on, as while dragging.
-    #[cfg_attr(not(test), allow(dead_code))] // Until the first lab arrives.
     More,
 }
 

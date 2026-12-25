@@ -95,7 +95,10 @@ pub fn check_driven(start: &Driven, now: &Driven, accuracy: f64) -> Vec<Verdict>
     let work = now.tally.work.get() - start.tally.work.get();
     let heat = now.tally.heat.get() - start.tally.heat.get();
     let change = energy(now) - energy(start);
-    let scale = energy(now).max(energy(start)).max(work.abs()).max(heat);
+    // From rest the first pushes move next to nothing, so what they are on the
+    // way to counts too.
+    let swing = 0.5 * now.k * amplitude * amplitude;
+    let scale = energy(now).max(energy(start)).max(work.abs()).max(heat).max(swing);
     let step = own.max(w) * now.step_size();
     let tolerance = (accuracy + step * step / 6.0) * scale;
     out.push(verdict("ENE-1", Scope::Applies, vec![change + heat - work], vec![0.0], tolerance, "J"));
@@ -124,6 +127,8 @@ pub struct LineBooks {
     /// Energy moving right less that moving left, and all energy, over time.
     balance: f64,
     stay: f64,
+    /// Both of these at the latest step.
+    last: (f64, f64),
     parts: Option<[Line; 2]>,
     mode: Option<Mode>,
     joint: Option<Joint>,
@@ -227,6 +232,7 @@ impl LineBooks {
             steps: 0,
             balance: 0.0,
             stay: 0.0,
+            last: (l.balance(), kinetic + stored),
             parts: l.linear().then(|| l.split()),
             mode: Mode::strongest(l),
             joint: if let &[cell] = changes.as_slice() { joint(cell) } else { None },
@@ -237,8 +243,10 @@ impl LineBooks {
         self.steps += 1;
         let (h, (kinetic, stored)) = (l.step_size(), l.energy());
         self.largest = self.largest.max(kinetic + stored);
-        self.balance += h * l.balance();
-        self.stay += h * (kinetic + stored);
+        let now = (l.balance(), kinetic + stored);
+        self.balance += h * (self.last.0 + now.0) / 2.0;
+        self.stay += h * (self.last.1 + now.1) / 2.0;
+        self.last = now;
         for part in self.parts.iter_mut().flatten() {
             part.step();
         }
@@ -307,7 +315,22 @@ impl LineBooks {
         let left = l.tally.out.get() - self.out;
         let heat = l.tally.heat.get() - self.heat;
         let doubt = self.doubt.max(l.energy_doubt());
-        out.extend(energy_verdicts(change, work, left, heat, self.largest, doubt, accuracy));
+        // What the sources give in a period: at the start hardly anything has
+        // moved yet, and then this says what counts as little.
+        let hand = |side: usize| match l.both_ends()[side] {
+            End::Moved(s) => {
+                let (w, t) = l.material(side * (l.cells() - 1));
+                let turn = TAU * s.frequency * s.amplitude;
+                0.5 * (w * t).sqrt() * turn * turn / s.frequency
+            }
+            _ => 0.0,
+        };
+        let buzz = l.buzzer.map_or(0.0, |b| {
+            let (w, t) = l.material(0);
+            b.force * b.force / (4.0 * (w * t).sqrt()) / b.frequency
+        });
+        let largest = self.largest.max(hand(0)).max(hand(1)).max(buzz);
+        out.extend(energy_verdicts(change, work, left, heat, largest, doubt, accuracy));
     }
 
     fn joint(&self, l: &Line, accuracy: f64, out: &mut Vec<Verdict>) {
@@ -456,7 +479,11 @@ impl RoomBooks {
         let work = s.tally.work.get() - self.work;
         let left = s.tally.out.get() - self.out;
         let doubt = self.doubt.max(s.energy_doubt());
-        let largest = self.largest.max(energy);
+        // What a speaker gives in a period, as for a line.
+        let air = s.room().air;
+        let one = |s: &Speaker| air.density * TAU * s.flow * s.flow / 8.0;
+        let given = s.room().speakers.iter().map(one).sum();
+        let largest = self.largest.max(energy).max(given);
         out.extend(energy_verdicts(energy - self.energy, work, left, 0.0, largest, doubt, accuracy));
         out.extend(doppler(s, accuracy));
         out

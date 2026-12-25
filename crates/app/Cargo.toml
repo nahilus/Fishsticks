@@ -7,15 +7,18 @@ publish.workspace = true
 
 [dependencies]
 base64 = "0.23"
+bytemuck.workspace = true
 eframe.workspace = true
 egui-wgpu.workspace = true
 egui_plot.workspace = true
 fs-bodies.workspace = true
+fs-compute.workspace = true
 fs-core.workspace = true
 fs-laws.workspace = true
 fs-render.workspace = true
 fs-scene.workspace = true
 fs-session.workspace = true
+fs-waves.workspace = true
 miniz_oxide = "0.9"
 rfd = "0.18"
 web-time.workspace = true

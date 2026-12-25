@@ -18,6 +18,7 @@ mod plots;
 mod sight;
 mod theme;
 mod timeline;
+mod waves;
 
 use app::Fishsticks;
 

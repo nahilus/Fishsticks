@@ -36,6 +36,19 @@ pub enum Icon {
     Spring,
     Rod,
     Pin,
+    Wind,
+    Speaker,
+    Microphone,
+    Wall,
+    Cold,
+    Room,
+    Fine,
+    Frequency,
+    HeldEnd,
+    FreeEnd,
+    OpenEnd,
+    HandEnd,
+    Join,
 }
 
 impl Icon {
@@ -81,6 +94,27 @@ impl Icon {
             Self::Spring => "M 2 12 5 12 6.5 6 9.5 18 12.5 6 15.5 18 17.5 12 22 12",
             Self::Rod => "M 6.6 17.4 17.4 6.6 O 5 19 2.4 O 19 5 2.4",
             Self::Pin => "O 12 9 5 M 12 14 12 21 D 12 9 1.8",
+            Self::Wind => "M 2 9 13 9 A 13 6 3 90 -120 M 2 13 18 13 A 18 16 3 -90 120 M 4 17 11 17",
+            Self::Speaker => "M 3 9 7 9 12 4.5 12 19.5 7 15 3 15 F M A 12 12 4.5 -45 45 M A 12 12 8.5 -45 45",
+            Self::Microphone => {
+                "M A 12 7.5 4 180 360 16 12 A 12 12 4 0 180 8 7.5 M A 12 12 7 0 180 M 12 19 12 22 M 8.5 22 15.5 22"
+            }
+            Self::Wall => "M 8 2.5 16 2.5 16 21.5 8 21.5 F M 8 9 16 9 M 8 15 16 15 M 12 9 12 15",
+            Self::Cold => {
+                "M 12 2.5 12 21.5 M 3.8 7.2 20.2 16.8 M 20.2 7.2 3.8 16.8 M 9.5 4 12 6.5 14.5 4 M 9.5 20 12 17.5 14.5 20"
+            }
+            Self::Room => {
+                "M 3.5 5 20.5 5 20.5 19 3.5 19 Z M A 12 12 2.5 0 360 M A 12 12 5 -40 40 M A 12 12 5 140 220"
+            }
+            Self::Fine => {
+                "M 3.5 3.5 20.5 3.5 20.5 20.5 3.5 20.5 Z M 9.2 3.5 9.2 20.5 M 14.8 3.5 14.8 20.5 M 3.5 9.2 20.5 9.2 M 3.5 14.8 20.5 14.8"
+            }
+            Self::Frequency => "M 2 12 A 5.3 12 3.3 180 360 A 12 12 3.3 180 0 A 18.7 12 3.3 180 360",
+            Self::HeldEnd => "M 2 3 7 3 7 21 2 21 F M 7 12 22 12",
+            Self::FreeEnd => "M 6 2 6 22 M 9.5 12 22 12 O 6 12 3.4",
+            Self::OpenEnd => "M 22 12 3 12 M 8 7 3 12 8 17",
+            Self::HandEnd => "M 6 3 6 21 M 3 6 6 3 9 6 M 3 18 6 21 9 18 M 9 12 22 12 D 6 12 2.6",
+            Self::Join => "M 2 12 12 12 M 12 9.5 22 9.5 22 14.5 12 14.5 F",
         }
     }
 
@@ -185,6 +219,19 @@ mod tests {
             Icon::Spring,
             Icon::Rod,
             Icon::Pin,
+            Icon::Wind,
+            Icon::Speaker,
+            Icon::Microphone,
+            Icon::Wall,
+            Icon::Cold,
+            Icon::Room,
+            Icon::Fine,
+            Icon::Frequency,
+            Icon::HeldEnd,
+            Icon::FreeEnd,
+            Icon::OpenEnd,
+            Icon::HandEnd,
+            Icon::Join,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
         }

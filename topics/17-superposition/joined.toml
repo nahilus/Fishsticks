@@ -1,0 +1,19 @@
+title = "Light string, heavy string"
+chapter = 17
+sections = "17.3"
+scene = "joined"
+
+[[step]]
+say = "The right half of this string is four times as heavy for its length. A pulse comes from the light side."
+
+[[step]]
+ask = "What will happen at the joint?"
+options = ["The whole pulse goes on", "The whole pulse comes back", "Part goes on, and part comes back inverted", "Part goes on, and part comes back upright"]
+answer = 2
+because = "The heavy string is hard to move, so it acts a little like a fixed end. Here one ninth of the energy comes back. The rest goes on at half the speed."
+law = "WAV-4"
+holds = true
+until = 0.6
+
+[[step]]
+say = "Wait until all is quiet, then tap the heavy side. Does the part that comes back turn over this time?"
