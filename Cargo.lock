@@ -1196,6 +1196,7 @@ dependencies = [
  "fs-fluids",
  "fs-heat",
  "fs-particles",
+ "fs-solids",
  "fs-waves",
 ]
 
@@ -1234,6 +1235,14 @@ dependencies = [
  "fs-scene",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "fs-solids"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+ "glam",
 ]
 
 [[package]]

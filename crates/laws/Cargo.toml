@@ -13,6 +13,7 @@ fs-waves.workspace = true
 fs-fluids.workspace = true
 fs-heat.workspace = true
 fs-particles.workspace = true
+fs-solids.workspace = true
 
 [dev-dependencies]
 fs-bodies = { workspace = true, features = ["sabotage"] }
@@ -20,6 +21,7 @@ fs-fields = { workspace = true, features = ["sabotage"] }
 fs-waves = { workspace = true, features = ["sabotage"] }
 fs-fluids = { workspace = true, features = ["sabotage"] }
 fs-heat = { workspace = true, features = ["sabotage"] }
+fs-solids = { workspace = true, features = ["sabotage"] }
 fs-particles = { workspace = true, features = ["sabotage"] }
 
 [lints]
