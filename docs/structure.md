@@ -5,6 +5,7 @@
                     repeatable random numbers
       sims/
         bodies/     bodies, forces, joints, impacts, books, worldlines (2D)
+      compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas
       scene/        scenes, presets, commands and scripts
@@ -14,7 +15,7 @@
     topics/         one folder per textbook chapter, with its lessons
     tools/          replay: desktop and WebAssembly give the same bits
 
-Later stages add `sims/particles`, `sims/grid`, `sims/fields`, `sims/circuits`, `sims/rays` and `compute`.
+Later stages add `sims/particles`, `sims/fields`, `sims/circuits` and `sims/rays`.
 
 ## Who may depend on whom
 
@@ -22,10 +23,11 @@ Later stages add `sims/particles`, `sims/grid`, `sims/fields`, `sims/circuits`, 
     session → scene, laws
     scene → sims, expr
     laws → sims, core
+    compute → sims
     sims → core
 
 - No simulation depends on another. Links between them are types in `core`.
-- Only `app` and `render` use wgpu, and later `compute`. Everything else runs and is tested without a window or graphics card.
+- Only `app`, `render` and `compute` use wgpu. Everything else runs and is tested without a window or graphics card.
 - `core::spacetime` is the only place that turns momentum into velocity or one observer's events into another's.
 
 ## Versions
