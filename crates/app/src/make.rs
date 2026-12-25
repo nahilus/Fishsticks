@@ -4,7 +4,7 @@
 use crate::app::{Fishsticks, Panel};
 use crate::sight::Eye;
 use eframe::egui::{self, Ui};
-use fs_bodies::{Force, NewBody, Solid, World};
+use fs_bodies::{Force, NewBody, Solid, Surface, World};
 use fs_core::math::turn;
 use fs_core::{Anchor, Id, Observer, Spacetime, System, V3, v3};
 
@@ -375,5 +375,64 @@ fn scaled(solid: &Solid, by: f64) -> Solid {
         Solid::Plate { corners } => {
             Solid::Plate { corners: corners.iter().map(|c| v3(c.x, c.y, c.z) * by).collect() }
         }
+    }
+}
+
+/// Bounce and friction of everything that can touch.
+pub fn surfaces(app: &mut Fishsticks, ui: &mut Ui) {
+    let world = app.session.world();
+    if world.spacetime() != Spacetime::Galilean {
+        return;
+    }
+    ui.separator();
+    ui.label(egui::RichText::new("Surfaces").strong());
+    let mut change = None;
+    let mut any = false;
+    for (i, force) in world.forces().iter().enumerate() {
+        let (name, mut surface) = match force {
+            Force::Contact { between: None, surface } => ("Objects".to_owned(), *surface),
+            Force::Contact { between: Some((a, b)), surface } => {
+                (format!("{} and {}", world.name(*a), world.name(*b)), *surface)
+            }
+            Force::Floor { anchor, surface, .. } => (format!("Floor on {}", world.name(*anchor)), *surface),
+            _ => continue,
+        };
+        any = true;
+        ui.label(egui::RichText::new(name).small());
+        ui.horizontal(|ui| {
+            let mut changed = false;
+            let mut field = |ui: &mut Ui, name: &str, v: &mut f64, most: f64, hint: &str| {
+                let drag = egui::DragValue::new(v).speed(0.01).range(0.0..=most).prefix(name).max_decimals(3);
+                changed |= ui.add(drag).on_hover_text(hint).changed();
+            };
+            let Surface { bounce, stick, slide } = &mut surface;
+            field(ui, "bounce ", bounce, 1.0, "Speed apart over speed together");
+            field(ui, "stick ", stick, 100.0, "Coefficient of static friction");
+            field(ui, "slide ", slide, 100.0, "Coefficient of kinetic friction");
+            // Sliding friction above the static kind would hold a body that it moves.
+            *slide = slide.min(*stick);
+            if changed {
+                let mut force = force.clone();
+                if let Force::Contact { surface: old, .. } | Force::Floor { surface: old, .. } = &mut force {
+                    *old = surface;
+                }
+                change = Some((i, force));
+            }
+        });
+    }
+    if !any {
+        ui.label("Objects pass through each other here.");
+    }
+    let ground = world.find("Ground");
+    if !any && ui.button("Make them solid").clicked() {
+        let surface = Surface { bounce: 0.3, stick: 0.6, slide: 0.5 };
+        app.session.edit(|w| {
+            w.add_force(Force::Contact { between: None, surface });
+            if let Some(anchor) = ground {
+                w.add_force(Force::Floor { anchor, normal: V3::Y, surface });
+            }
+        });
+    } else if let Some((i, force)) = change {
+        app.session.edit(|w| w.forces_mut()[i] = force);
     }
 }

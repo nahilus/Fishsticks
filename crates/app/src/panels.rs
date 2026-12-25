@@ -280,7 +280,9 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
     if untested {
         ui.label(RichText::new("Nothing has happened yet. Press Play to test these.").color(theme::SOFT_INK));
     }
-    for v in app.session.laws(ACCURACY) {
+    let mut verdicts = app.session.laws(ACCURACY);
+    verdicts.extend(contact_laws(app));
+    for v in verdicts {
         if untested {
             ui.horizontal(|ui| {
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
@@ -348,6 +350,20 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
     }
 }
 
+/// Laws of the surfaces that touch right now, each at the place it does worst.
+fn contact_laws(app: &Fishsticks) -> Vec<fs_laws::Verdict> {
+    let mut worst: Vec<fs_laws::Verdict> = vec![];
+    for v in fs_laws::check_contact(app.session.world()) {
+        let share = |v: &fs_laws::Verdict| (v.state() == State::Broken, v.residual());
+        match worst.iter_mut().find(|w| w.law.id == v.law.id) {
+            Some(w) if share(&v) > share(w) => *w = v,
+            Some(_) => {}
+            None => worst.push(v),
+        }
+    }
+    worst
+}
+
 fn energy(app: &mut Fishsticks, ui: &mut Ui) {
     ui.heading("Energy");
     ui.label(RichText::new(since(app)).small().color(theme::SOFT_INK));
@@ -410,6 +426,7 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     let &[id] = app.selected.as_slice() else {
         ui.heading("Object");
         ui.label("Click an object to see its details. Double-click one to anchor the camera to it.");
+        crate::make::surfaces(app, ui);
         return;
     };
     let by = app.camera.observer.clone();

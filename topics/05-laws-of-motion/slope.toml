@@ -1,0 +1,33 @@
+title = "Does weight win on a slope?"
+chapter = 5
+sections = "5.8"
+scene = "slope"
+
+[[step]]
+say = "Two boxes stand on a slope of 25 degrees. One has 1 kg, the other 8 kg. The surfaces are the same."
+view = "Ground"
+show = ["velocity"]
+
+[[step]]
+ask = "They are let go together. Which one slides down faster?"
+options = ["The light box", "The heavy box", "Both the same"]
+answer = 2
+because = "The heavy box is pulled and held back eight times as hard, and is eight times as hard to accelerate. Mass cancels."
+until = 2.0
+
+[[step]]
+ask = "Is the mechanical energy of the boxes and Earth conserved?"
+options = ["Yes", "No"]
+answer = 1
+because = "Friction heats the surfaces where they slide."
+law = "ENE-3"
+system = ["Light box", "Heavy box", "Earth"]
+holds = false
+until = 2.0
+
+[[step]]
+say = "With that heat counted, the total has not changed."
+law = "ENE-2"
+system = ["Light box", "Heavy box", "Earth"]
+holds = true
+until = 2.0

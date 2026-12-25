@@ -1,7 +1,7 @@
 //! Scenes built in code. Each is one function.
 
 use crate::{DecorKind, Scene};
-use fs_bodies::{Drag, Force, Medium, NewBody, Solid, World};
+use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::constants::EARTH_RADIUS;
 use fs_core::math::turn;
 use fs_core::{Id, Observer, Spacetime, System, V3, v3};
@@ -23,12 +23,17 @@ pub static PRESETS: &[Preset] = &[
     Preset { id: "truck", title: "Ball in a moving truck", chapter: 4, build: truck },
     Preset { id: "boat", title: "Boat on a river", chapter: 4, build: boat },
     Preset { id: "astronauts", title: "Two astronauts and an elastic cord", chapter: 5, build: astronauts },
+    Preset { id: "slope", title: "Two boxes on a slope", chapter: 5, build: slope },
+    Preset { id: "stack", title: "A stack of boxes", chapter: 5, build: stack },
     Preset { id: "skydiver", title: "Falling through air", chapter: 6, build: skydiver },
     Preset { id: "platform", title: "Ball over a turning platform", chapter: 6, build: platform },
     Preset { id: "towed", title: "Work depends on who measures it", chapter: 7, build: towed },
     Preset { id: "bouncing", title: "A weight bouncing in air", chapter: 8, build: bouncing },
+    Preset { id: "belt", title: "A crate on a moving belt", chapter: 8, build: belt },
     Preset { id: "drop", title: "A ball falls, and Earth rises", chapter: 9, build: drop },
+    Preset { id: "bump", title: "A bump that makes heat", chapter: 9, build: bump },
     Preset { id: "disc-and-hoop", title: "A disc and a hoop, swinging", chapter: 10, build: disc_and_hoop },
+    Preset { id: "race", title: "Ball, disc and hoop, rolling", chapter: 10, build: race },
     Preset { id: "skaters", title: "Skaters pulling together", chapter: 11, build: skaters },
     Preset { id: "beams", title: "Which beam stays level?", chapter: 12, build: beams },
     Preset { id: "orbit", title: "Two stars and a planet", chapter: 13, build: orbit },
@@ -51,6 +56,12 @@ fn earth(h: f64) -> (World, Id, Id) {
     (w, earth, ground)
 }
 
+fn solid_ground(w: &mut World, ground: Id) {
+    let surface = Surface { bounce: 0.5, stick: 0.6, slide: 0.5 };
+    w.add_force(Force::Contact { between: None, surface });
+    w.add_force(Force::Floor { anchor: ground, normal: V3::Y, surface });
+}
+
 fn landscape(s: &mut Scene, ground: Id) {
     for i in -40i32..=40 {
         let x = 12.0 * f64::from(i) + 3.0 * f64::from(i % 3);
@@ -64,6 +75,8 @@ fn truck() -> Scene {
     let truck = w.add_free("Truck", ground, v3(0.0, 1.0, 0.0), v3(8.0, 0.0, 0.0));
     let thrown = w.add(ball("Ball", 0.5, 0.12), truck, v3(0.0, 1.0, 0.0), v3(0.0, 9.0, 0.0));
     w.add_force(Force::Gravity);
+    w.add_force(Force::Wall { anchor: truck, normal: V3::Y, half: 2.0, bounce: 0.6 });
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "Ball in a moving truck",
@@ -88,6 +101,7 @@ fn drop() -> Scene {
     let (mut w, earth, ground) = earth(1e-3);
     let falling = w.add(ball("Ball", 2.0, 0.3), ground, v3(0.0, 40.0, 0.0), V3::ZERO);
     w.add_force(Force::Gravity);
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "A ball falls, and Earth rises",
@@ -110,6 +124,7 @@ fn skydiver() -> Scene {
     let (mut w, earth, ground) = earth(2e-3);
     let diver = w.add(ball("Skydiver", 80.0, 0.8), ground, v3(0.0, 1500.0, 0.0), v3(40.0, 0.0, 0.0));
     w.add_force(Force::Gravity);
+    solid_ground(&mut w, ground);
     let medium = Medium { anchor: ground };
     w.add_force(Force::Drag { on: diver, medium, law: Drag::Quadratic { k: 0.27 } });
     w.settle();
@@ -421,6 +436,7 @@ fn two_balls() -> Scene {
     let dropped = w.add(ball("Dropped", 1.0, 0.4), ground, v3(-1.5, 30.0, 0.0), V3::ZERO);
     let thrown = w.add(ball("Thrown", 1.0, 0.4), ground, v3(1.5, 0.5, 0.0), v3(0.0, 15.0, 0.0));
     w.add_force(Force::Gravity);
+    solid_ground(&mut w, ground);
     w.settle();
     let mut s = Scene::new(
         "One ball dropped, one thrown up",
@@ -596,6 +612,153 @@ fn beams() -> Scene {
     s.centre = v3(0.0, 3.2, 0.0);
     s.height = 6.5;
     s.system = System::new(parts);
+    s
+}
+
+fn block(name: &str, mass: f64, width: f64, height: f64) -> NewBody {
+    NewBody::new(name, mass, Solid::rectangle(width, height))
+}
+
+/// A hill falling to the right at `angle`, ending in flat ground. Returns the
+/// directions down the hill and out of it.
+fn hill(w: &mut World, ground: Id, angle: f64, surface: Surface) -> (V3, V3) {
+    let normal = turn(V3::Y, -angle);
+    w.add_force(Force::Floor { anchor: ground, normal, surface });
+    w.add_force(Force::Floor { anchor: ground, normal: V3::Y, surface });
+    (turn(V3::X, -angle), normal)
+}
+
+fn slope() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let angle = 25.0 * fs_core::math::PI / 180.0;
+    let surface = Surface { bounce: 0.0, stick: 0.4, slide: 0.3 };
+    let (down, up) = hill(&mut w, ground, angle, surface);
+    let mut boxes = vec![];
+    for (name, mass, size, far) in [("Light box", 1.0, 0.8, 7.0), ("Heavy box", 8.0, 1.2, 10.0)] {
+        let at = up * (size / 2.0) - down * far;
+        boxes.push(w.add(block(name, mass, size, size).angle(-angle), ground, at, V3::ZERO));
+    }
+    w.add_force(Force::Gravity);
+    w.add_force(Force::Contact { between: None, surface });
+    w.settle();
+    let mut s = Scene::new(
+        "Two boxes on a slope",
+        5,
+        "Friction is a share of how hard a box presses on the slope. A heavier box presses harder and is \
+         harder to move, and the two cancel.",
+        w,
+    );
+    s.view = ground.into();
+    s.observers = vec![ground, boxes[0], boxes[1]];
+    s.centre = v3(-3.0, 1.8, 0.0);
+    s.height = 9.0;
+    s.traced = boxes.clone();
+    s.system = System::new([boxes[0], boxes[1], earth]);
+    s
+}
+
+fn stack() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let surface = Surface { bounce: 0.1, stick: 0.6, slide: 0.5 };
+    let mut parts = vec![earth];
+    for (i, (name, mass)) in [("Bottom", 3.0), ("Middle", 2.0), ("Top", 1.0)].into_iter().enumerate() {
+        let at = v3(0.0, i as f64 + 0.5, 0.0);
+        parts.push(w.add(block(name, mass, 1.0, 1.0), ground, at, V3::ZERO));
+    }
+    let thrown = w.add(ball("Ball", 1.0, 0.3), ground, v3(-14.0, 0.3, 0.0), v3(6.6, 10.8, 0.0));
+    parts.push(thrown);
+    w.add_force(Force::Gravity);
+    w.add_force(Force::Contact { between: None, surface });
+    w.add_force(Force::Floor { anchor: ground, normal: V3::Y, surface });
+    w.settle();
+    let mut s = Scene::new(
+        "A stack of boxes",
+        5,
+        "Each box is held up by the one below, so the pushes grow towards the ground. Then a ball arrives.",
+        w,
+    );
+    s.view = ground.into();
+    s.observers = parts[1..].iter().copied().chain([ground]).collect();
+    s.centre = v3(-3.5, 2.6, 0.0);
+    s.height = 9.0;
+    s.traced = vec![thrown];
+    s.system = System::new(parts);
+    s
+}
+
+fn belt() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    // A motor keeps the belt going, so it is held at constant velocity.
+    let belt = w.add_free("Belt", ground, v3(0.0, 1.0, 0.0), v3(2.5, 0.0, 0.0));
+    let crate_ = w.add(block("Crate", 5.0, 1.0, 1.0), ground, v3(-3.0, 1.5, 0.0), V3::ZERO);
+    let surface = Surface { bounce: 0.0, stick: 0.4, slide: 0.25 };
+    w.add_force(Force::Gravity);
+    w.add_force(Force::Floor { anchor: belt, normal: V3::Y, surface });
+    w.settle();
+    let mut s = Scene::new(
+        "A crate on a moving belt",
+        8,
+        "The crate is set down on a belt that is already moving, and slides until it keeps up. From the \
+         ground, friction speeds the crate up. From the belt, friction stops it.",
+        w,
+    );
+    s.view = ground.into();
+    s.observers = vec![ground, belt, crate_];
+    s.centre = v3(0.0, 2.0, 0.0);
+    s.height = 6.0;
+    s.traced = vec![crate_];
+    s.system = System::new([crate_, earth]);
+    s.speed = 0.5;
+    s
+}
+
+fn bump() -> Scene {
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let a = w.add(ball("Red", 2.0, 0.4), World::START, v3(-4.0, 0.0, 0.0), v3(3.0, 0.0, 0.0));
+    let b = w.add(ball("Blue", 1.0, 0.3), World::START, v3(1.5, 0.0, 0.0), v3(-1.0, 0.0, 0.0));
+    w.add_force(Force::Contact { between: None, surface: Surface::smooth(0.5) });
+    let mut s = Scene::new(
+        "A bump that makes heat",
+        9,
+        "The balls part at half the speed they met. Momentum is the same before and after. Some motion has \
+         become heat, and every observer finds the same amount.",
+        w,
+    );
+    s.observers = vec![World::START, a, b];
+    s.centre = v3(0.5, 0.0, 0.0);
+    s.height = 6.5;
+    s.traced = vec![a, b];
+    s.speed = 0.5;
+    s
+}
+
+fn race() -> Scene {
+    let (mut w, earth, ground) = earth(1e-3);
+    let angle = 12.0 * fs_core::math::PI / 180.0;
+    let (down, up) = hill(&mut w, ground, angle, Surface { bounce: 0.0, stick: 0.6, slide: 0.5 });
+    let mut racers = vec![];
+    for (name, far, solid) in [
+        ("Ball", 14.0, Solid::Sphere { radius: 0.5 }),
+        ("Disc", 16.0, Solid::Disk { radius: 0.5 }),
+        ("Hoop", 18.0, Solid::Hoop { radius: 0.5 }),
+    ] {
+        racers.push(w.add(NewBody::new(name, 1.0, solid), ground, up * 0.5 - down * far, V3::ZERO));
+    }
+    w.add_force(Force::Gravity);
+    w.settle();
+    let mut s = Scene::new(
+        "Ball, disc and hoop, rolling",
+        10,
+        "All start two metres apart. The more of its mass is at the rim, the more of its energy a body must \
+         put into turning, and the slower it rolls down.",
+        w,
+    );
+    s.view = ground.into();
+    s.observers = vec![ground, racers[0], racers[1], racers[2]];
+    s.centre = v3(-8.0, 1.6, 0.0);
+    s.height = 13.5;
+    s.traced = racers.clone();
+    s.system = System::new(racers.into_iter().chain([earth]));
     s
 }
 
