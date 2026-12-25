@@ -28,16 +28,22 @@ pub struct TankLab {
 /// Length and depth of the tank, from front to back.
 const LONG: f64 = 0.6;
 const BACK: f64 = 0.2;
-const THINGS: [(Icon, &str, Shape, f64); 4] = [
+/// The iron ball, and how dense a hollow hull of the same iron is as a whole.
+const IRON: f64 = 7870.0;
+const HULL: Shape = Shape::Block { side: 0.14, high: 0.07 };
+const BALL: f64 = 0.03;
+const HOLLOW: f64 = IRON * 4.0 / 3.0 * std::f64::consts::PI * BALL * BALL * BALL / (0.14 * 0.14 * 0.07);
+const THINGS: [(Icon, &str, Shape, f64); 5] = [
     (Icon::Wood, "Wood", Shape::Block { side: 0.1, high: 0.1 }, 600.0),
     (Icon::Ice, "Ice", Shape::Ball { radius: 0.05 }, 917.0),
-    (Icon::Disc, "Iron", Shape::Ball { radius: 0.03 }, 7870.0),
+    (Icon::Disc, "Ball of iron", Shape::Ball { radius: BALL }, IRON),
+    (Icon::Boat, "Boat, made of as much iron as the ball", HULL, HOLLOW),
     (Icon::Ball, "Beach ball", Shape::Ball { radius: 0.06 }, 40.0),
 ];
 
 pub fn floating() -> Box<dyn Lab> {
     let mut tank = Tank::new(LONG * BACK, 0.25, 1000.0, 1e-3);
-    for (i, x) in [(0, 0.12), (1, 0.32)] {
+    for (i, x) in [(0, 0.1), (3, 0.27), (2, 0.45)] {
         let (_, _, shape, density) = THINGS[i];
         tank.floats.push(Float::new(shape, density, x, 0.28));
     }
@@ -71,7 +77,7 @@ impl TankLab {
 
 impl Lab for TankLab {
     fn about(&self) -> &str {
-        "A tank of water on a scale. Drag things in and see how deep they float. The water moves aside at once, without inertia of its own; Plots shows how much that matters."
+        "The ball and the boat are made of the same amount of iron. Lift them, push them under, and let go. Green is the push of the water and red is weight. The water moves aside at once, without inertia of its own; Plots shows how much that matters."
     }
 
     fn step(&mut self) {
@@ -110,6 +116,11 @@ impl Lab for TankLab {
         "Tank"
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let boat = self.tank.floats.iter().find(|f| f.shape == HULL)?;
+        Some((camera.to_screen(Self::middle(boat)), "Push me under, then let go. Then lift the ball."))
+    }
+
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
         let at = |x: f64, y: f64| {
             let [x, y] = camera.to_screen(v3(x, y, 0.0));
@@ -128,6 +139,18 @@ impl Lab for TankLab {
             let c = at(c.x, c.y);
             let size = |m: f64| (m * camera.scale) as f32;
             match f.shape {
+                Shape::Block { side, high } if f.shape == HULL => {
+                    // A closed hull: thin iron all round, with air inside.
+                    let r = Rect::from_center_size(c, Vec2::new(size(side), size(high)));
+                    let iron = Stroke::new(size(0.006), Color32::from_rgb(0x6A, 0x73, 0x77));
+                    painter.rect(r, 6.0, theme::CARD, iron, StrokeKind::Inside);
+                    painter.rect_stroke(r, 6.0, ink, StrokeKind::Outside);
+                    let mast = r.center_top();
+                    painter.line_segment([mast, mast - Vec2::new(0.0, size(0.05))], ink);
+                    let flag = [(0.0, 0.05), (0.03, 0.04), (0.0, 0.03)];
+                    let flag = flag.map(|(x, y)| mast + Vec2::new(size(x), -size(y))).to_vec();
+                    painter.add(Painted::convex_polygon(flag, theme::YELLOW, ink));
+                }
                 Shape::Block { side, high } => {
                     let r = Rect::from_center_size(c, Vec2::new(size(side), size(high)));
                     painter.rect(r, 3.0, Color32::from_rgb(0xC4, 0x93, 0x5A), ink, StrokeKind::Inside);
@@ -348,7 +371,7 @@ fn neck(narrow: f64, x: f64) -> f64 {
 
 impl Lab for FlowLab {
     fn about(&self) -> &str {
-        "Oil pumped round through a channel. Red dye is fast. Pull the narrow part wider, or drop something in. The oil here can be squeezed a little; Plots shows how much that matters."
+        "Oil runs through a soft hose. Squeeze it, and look at the speeds and at the thin tubes, which show the pressure below them. Red drops are fast. The oil here can be squeezed a little; Plots shows how much that matters."
     }
 
     fn step(&mut self) {
@@ -398,15 +421,20 @@ impl Lab for FlowLab {
     }
 
     fn observer(&self) -> &str {
-        if self.from_boat { "Boat" } else { "Channel" }
+        if self.from_boat { "Boat" } else { "Hose" }
     }
 
     fn observers(&self) -> Vec<String> {
-        vec!["Channel".into(), "Boat".into()]
+        vec!["Hose".into(), "Boat".into()]
     }
 
     fn look_from(&mut self, index: usize) {
         self.from_boat = index == 1;
+    }
+
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let grip = v3(NECK, HIGH - self.narrow, 0.0);
+        Some((camera.to_screen(grip), "Squeeze the hose here, and let it open again."))
     }
 
     fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
@@ -440,7 +468,18 @@ impl Lab for FlowLab {
         }
         // The narrow part can be pulled here.
         let grip = at(NECK, HIGH - self.narrow);
-        painter.circle(grip, 7.0, theme::YELLOW, ink);
+        painter.circle(grip, 9.0, theme::YELLOW, ink);
+        for way in [-1.0, 1.0] {
+            let from = grip + Vec2::new(0.0, way * 11.0);
+            painter.arrow(from, Vec2::new(0.0, way * 11.0), Stroke::new(2.0, theme::INK));
+        }
+        // How fast it is at the two places that are compared.
+        let s = self.flow.between(GATES[0], GATES[1]);
+        for (i, gate) in GATES.into_iter().enumerate() {
+            let text = format!("{:.1} cm/s", s.volume[i] / s.open[i] * 100.0);
+            let foot = at((gate as f64 + 0.5) * CELL, -0.004);
+            painter.text(foot, Align2::CENTER_TOP, text, FontId::proportional(16.0), theme::INK);
+        }
         for (i, r) in self.rocks.iter().enumerate() {
             if r.wing {
                 let corner = |a: f64, b: f64| {
@@ -562,7 +601,8 @@ mod tests {
     /// Do what an impatient student does, and see that every law still agrees.
     #[test]
     fn rough_handling_breaks_no_law() {
-        for id in ["floating", "channel", "bar", "gas", "mixing"] {
+        let waves = ["resonance", "pulse", "joined", "harmonics", "pipe", "siren"];
+        for id in ["floating", "channel", "bar", "gas", "mixing", "engine"].into_iter().chain(waves) {
             let entry = LABS.iter().find(|e| e.id == id).unwrap();
             let mut lab = (entry.build)();
             let (centre, height) = lab.view();

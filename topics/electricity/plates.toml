@@ -3,7 +3,7 @@ sections = "25.1, 25.2 and 25.4"
 scene = "capacitor"
 
 [[step]]
-say = "A battery keeps 1000 V between two round plates. Between them the field is nearly even."
+say = "A battery keeps 1000 V between two round plates. A camera flash stores its energy like this. Between them the field is nearly even."
 show = ["electric", "arrows"]
 
 [[step]]

@@ -19,8 +19,8 @@ An environment fixes the spacetime, the interactions on offer and the approximat
 | Charges at rest or slow | Galilean | Coulomb, given E and B | ELE-1 to 6, MAG-1, 2 | ELE-4 near a changing magnet | 22 to 25, 28 |
 | Currents and induction | Galilean | Biot–Savart, Faraday | MAG-1 to 4 | MOT-3 for moving charges | 28 to 30 |
 | Circuits | Galilean, lumped | Components | CIR-1 to 8 | CIR-2 in a changing field | 26, 27, 31, 32 |
-| Light on a grid | Minkowski | Maxwell | MAG-2 to 7, WAV-2, 3, 7, OPT-6 to 8 | OPT-2 at small openings | 33, 36, 37 |
-| Rays | Media at rest | Surfaces | OPT-1 to 5, 9, 10 | OPT-5 away from the axis | 34, 35 |
+| Light on a grid | Minkowski | Maxwell | MAG-2 to 7, WAV-2, 3, 7, OPT-6, 7, 10 | OPT-2 at small openings | 33, 36, 37 |
+| Rays | Media at rest | Surfaces | OPT-1 to 5, 9, 11, 12 | OPT-5 away from the axis | 34, 35 |
 | High speed | Minkowski | Point collisions, given E and B, light | REL-5 to 11, MOM-2 | REL-4, CON-1 | 38, 39 |
 | Quantum | Galilean | Potential U | QUA-1 to 9 | Classical path in tunnelling | 40 to 42 |
 | Decay and reactions | Minkowski | Reactions, chance | NUC-1 to 8, REL-7, QUA-10 | Rest mass alone | 39, 43, 44 |

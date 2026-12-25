@@ -30,6 +30,8 @@ const MOST_EARS: usize = 4;
 const ARROW: f64 = 0.007;
 /// Where an arrow begins, from the middle of what moves.
 const TAIL: f64 = 0.3;
+/// Of the ambulance: 216 km/h, so that the waves crowd visibly.
+const SPEED: f64 = 60.0;
 /// 100 degrees below zero, against 20 above.
 const COLD: f64 = 173.15 / 293.15;
 
@@ -57,6 +59,8 @@ pub struct Hall {
     fresh: bool,
     /// Whom everything is relative to: the air, a speaker or a listener.
     look: usize,
+    /// How loud it has been lately for each listener, in Pa.
+    level: [f64; MOST_EARS],
     fine: bool,
     able: Arc<AtomicBool>,
     picture: Option<TextureHandle>,
@@ -93,6 +97,7 @@ impl Hall {
             grip: V3::ZERO,
             fresh: false,
             look: 0,
+            level: [0.0; MOST_EARS],
             fine: false,
             able: Arc::default(),
             picture: None,
@@ -102,15 +107,36 @@ impl Hall {
     pub fn siren() -> Self {
         let mut room = Room::empty(SIZE);
         room.speakers
-            .push(Speaker { velocity: v3(120.0, 0.0, 0.0), ..speaker(v3(-3.4, 0.0, 0.0), 400.0, 0.0) });
-        Self::new(room, true, &[(v3(4.2, 0.0, 0.0), V3::ZERO), (v3(-4.6, 0.0, 0.0), V3::ZERO)])
+            .push(Speaker { velocity: v3(SPEED, 0.0, 0.0), ..speaker(v3(-2.6, 0.0, 0.0), 400.0, 0.0) });
+        Self::new(room, true, &[(v3(4.2, -0.9, 0.0), V3::ZERO), (v3(-4.4, -0.9, 0.0), V3::ZERO)])
     }
 
     pub fn speakers() -> Self {
         let mut room = Room::empty(SIZE);
         room.speakers =
             vec![speaker(v3(-3.0, 1.0, 0.0), 500.0, 0.0), speaker(v3(-3.0, -1.0, 0.0), 500.0, 0.0)];
-        Self::new(room, false, &[(v3(2.5, 0.0, 0.0), V3::ZERO)])
+        Self::new(room, false, &[(v3(1.5, 0.0, 0.0), V3::ZERO)])
+    }
+
+    /// An ambulance that has left comes round again from the other side.
+    fn come_round(&mut self) {
+        let (t, [w, _]) = (self.sheet.time(), self.inside());
+        let gone = |s: &Speaker| s.at(t).x.abs() > w + 0.3 && s.at(t).x * s.velocity.x > 0.0;
+        if !self.sheet.room().speakers.iter().any(gone) {
+            return;
+        }
+        self.sheet.change(|m| {
+            for s in m.speakers.iter_mut().filter(|s| gone(s)) {
+                let at = s.at(t);
+                *s = s.put(v3(-(w + 0.2) * at.x.signum(), at.y, 0.0), s.velocity, t);
+            }
+        });
+        self.note();
+    }
+
+    /// How loud it is for a listener, where 1 is as loud as one speaker nearby.
+    fn loudness(&self, ear: usize) -> f64 {
+        self.level[ear] / self.full()
     }
 
     /// After a change by hand. The books begin again, and so do the listeners.
@@ -254,16 +280,24 @@ impl Hall {
 impl Lab for Hall {
     fn about(&self) -> &str {
         if self.moving {
-            "Sound of a moving siren, seen from above and slowed down. Red is higher pressure, blue is lower. \
-             Pull the arrows to set how fast the siren and the microphones move through the air."
+            "An ambulance drives past two people, seen from above and slowed down. You see the sound of its siren: \
+             red is higher pressure, blue is lower. Pull the arrows to set how fast each moves through the air."
         } else {
-            "Sound of two speakers in step, seen from above and slowed down. Red is higher pressure, blue is \
-             lower. Drag things in, move them, and drag them out of the room to remove them."
+            "Two speakers play the same note, seen from above and slowed down. Red is higher pressure, blue is \
+             lower. Walk the person around to find the quiet places. Drag things out of the room to remove them."
         }
     }
     fn step(&mut self) {
+        if self.moving && self.held.is_none() {
+            self.come_round();
+        }
         self.sheet.step();
         self.books.enter();
+        // It fades over a few waves, so that it does not flicker.
+        let fade = 1.0 - (self.sheet.step_size() / 5e-3).min(1.0);
+        for (level, e) in self.level.iter_mut().zip(&self.sheet.ears) {
+            *level = (*level * fade).max(e.now().abs());
+        }
     }
     fn step_size(&self) -> f64 {
         self.sheet.step_size()
@@ -278,7 +312,7 @@ impl Lab for Hall {
         self.books.check(&self.sheet, accuracy)
     }
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
-        const NAMES: [&str; MOST_EARS] = ["Microphone 1", "Microphone 2", "Microphone 3", "Microphone 4"];
+        const NAMES: [&str; MOST_EARS] = ["Listener 1", "Listener 2", "Listener 3", "Listener 4"];
         let ears = &self.sheet.ears;
         let heard = |(i, name)| (name, ears.get(i).map_or(f64::NAN, Ear::now), "Pa");
         NAMES.into_iter().enumerate().map(heard).collect()
@@ -291,8 +325,8 @@ impl Lab for Hall {
     }
 
     fn observer(&self) -> &str {
-        const SPEAKERS: [&str; MOST_SPEAKERS] = ["Siren", "Siren 2", "Siren 3", "Siren 4"];
-        const EARS: [&str; MOST_EARS] = ["Microphone 1", "Microphone 2", "Microphone 3", "Microphone 4"];
+        const SPEAKERS: [&str; MOST_SPEAKERS] = ["Ambulance", "Ambulance 2", "Ambulance 3", "Ambulance 4"];
+        const EARS: [&str; MOST_EARS] = ["Listener 1", "Listener 2", "Listener 3", "Listener 4"];
         let speakers = self.sheet.room().speakers.len();
         match self.look {
             0 => "Air",
@@ -304,8 +338,8 @@ impl Lab for Hall {
         let mut all = vec!["Air".to_owned()];
         if self.moving {
             let speakers = 1..=self.sheet.room().speakers.len();
-            all.extend(speakers.map(|i| if i == 1 { "Siren".into() } else { format!("Siren {i}") }));
-            all.extend((1..=self.sheet.ears.len()).map(|i| format!("Microphone {i}")));
+            all.extend(speakers.map(|i| if i == 1 { "Ambulance".into() } else { format!("Ambulance {i}") }));
+            all.extend((1..=self.sheet.ears.len()).map(|i| format!("Listener {i}")));
         }
         all
     }
@@ -318,10 +352,21 @@ impl Lab for Hall {
         }
     }
 
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        let (t, room) = (self.sheet.time(), self.sheet.room());
+        let (at, words) = if self.moving {
+            let s = room.speakers.first()?;
+            (Self::tip(s.at(t), s.velocity), "Pull this arrow to drive faster or slower.")
+        } else {
+            (self.sheet.ears.first()?.at(t), "Walk me around. Can you find a quiet spot?")
+        };
+        Some((camera.to_screen(at - self.origin()), words))
+    }
+
     fn slots(&self) -> Vec<(Icon, &'static str)> {
         vec![
-            (Icon::Speaker, if self.moving { "Siren" } else { "Speaker" }),
-            (Icon::Microphone, "Microphone"),
+            if self.moving { (Icon::Ambulance, "Ambulance") } else { (Icon::Speaker, "Speaker") },
+            (Icon::Person, "Someone who listens"),
             (Icon::Wall, "Wall"),
             (Icon::Cold, "Cold air, in which sound is slower"),
         ]
@@ -455,21 +500,33 @@ impl Lab for Hall {
             let (middle, r) = (at(s.at(t)), (s.radius as f32 * scale).max(9.0));
             painter.circle(middle, r, theme::YELLOW, Stroke::new(1.5, theme::INK));
             let inner = Rect::from_center_size(middle, Vec2::splat(1.3 * r));
-            Icon::Speaker.paint(painter, inner, theme::INK, theme::INK);
+            if self.moving {
+                Icon::Ambulance.paint(painter, inner.expand(2.0), theme::INK, theme::CARD);
+            } else {
+                Icon::Speaker.paint(painter, inner, theme::INK, theme::INK);
+            }
             if self.moving {
                 arrow(painter, at(s.at(t)), at(Self::tip(s.at(t), s.velocity)), s.velocity.length());
             }
         }
-        for e in &self.sheet.ears {
+        for (i, e) in self.sheet.ears.iter().enumerate() {
             let middle = at(e.at(t));
-            painter.circle(middle, 12.0, theme::CARD, Stroke::new(1.5, theme::INK));
+            painter.circle(middle, 14.0, theme::CARD, Stroke::new(1.5, theme::INK));
             let inner = Rect::from_center_size(middle, Vec2::splat(17.0));
-            Icon::Microphone.paint(painter, inner, theme::INK, theme::INK);
+            Icon::Person.paint(painter, inner, theme::INK, theme::YELLOW);
             if self.moving {
                 arrow(painter, middle, at(Self::tip(e.at(t), e.velocity)), e.velocity.length());
                 if let Some(f) = e.frequency() {
-                    tag(painter, middle + Vec2::new(0.0, 26.0), &format!("{f:.0} Hz"));
+                    let own = room.speakers.first().map_or(f, |s| s.frequency);
+                    let word = match f / own {
+                        x if x > 1.02 => "higher",
+                        x if x < 0.98 => "lower",
+                        _ => "the same",
+                    };
+                    tag(painter, middle + Vec2::new(0.0, 28.0), &format!("hears {f:.0} Hz, {word}"));
                 }
+            } else {
+                loudness_bars(painter, middle + Vec2::new(0.0, -20.0), self.loudness(i));
             }
         }
     }
@@ -487,10 +544,29 @@ fn arrow(painter: &Painter, middle: Pos2, tip: Pos2, speed: f64) {
     tag(painter, tip + Vec2::new(0.0, -22.0), &format!("{speed:.0} m/s"));
 }
 
+/// Five bars over someone's head, and a word.
+fn loudness_bars(painter: &Painter, foot: Pos2, loud: f64) {
+    let word = match loud {
+        x if x < 0.3 => "quiet",
+        x if x < 0.85 => "soft",
+        _ => "loud",
+    };
+    tag(painter, foot + Vec2::new(0.0, -34.0), word);
+    for i in 0..5u8 {
+        let tall = 6.0 + 3.5 * f32::from(i);
+        let left = foot + Vec2::new(-19.0 + 8.0 * f32::from(i), 0.0);
+        let bar = Rect::from_min_max(left - Vec2::new(0.0, tall), left + Vec2::new(6.0, 0.0));
+        let on = loud * 3.2 > f64::from(i) + 0.4;
+        let ink = Stroke::new(1.0, theme::INK);
+        painter.rect(bar, 1.5, if on { theme::GREEN } else { theme::CARD }, ink, egui::StrokeKind::Middle);
+    }
+}
+
 /// Words that stay readable on top of the sound.
 fn tag(painter: &Painter, at: Pos2, text: &str) {
     let galley = painter.layout_no_wrap(text.into(), egui::FontId::proportional(13.0), theme::INK);
     let around = Rect::from_center_size(at, galley.size() + Vec2::new(8.0, 3.0));
+    let around = crate::lab::kept_in(around, painter.clip_rect().shrink(4.0), at);
     painter.rect_filled(around, 5.0, theme::CARD.gamma_multiply(0.85));
     painter.galley(around.center() - galley.size() / 2.0, galley, theme::INK);
 }
@@ -554,9 +630,38 @@ mod tests {
         assert_eq!(edits, [Edit::None, Edit::New, Edit::None]);
         assert_eq!(h.sheet.room().speakers[0].start, v3(-2.0, 2.0, 0.0));
         drag(&mut h, v3(-2.0, 2.0, 0.0), v3(-9.0, 2.0, 0.0));
-        drag(&mut h, v3(2.5, 0.0, 0.0), v3(0.0, 6.0, 0.0));
+        drag(&mut h, v3(1.5, 0.0, 0.0), v3(0.0, 6.0, 0.0));
         assert_eq!((h.sheet.room().speakers.len(), h.sheet.ears.len()), (1, 0));
         assert!(h.touch(Touch { phase: Phase::Down, at: v3(3.0, 2.0, 0.0), reach: 0.1 }).is_none());
+    }
+
+    #[test]
+    fn there_is_a_quiet_spot_to_find() {
+        let hear = |y: f64| {
+            let mut h = Hall::speakers();
+            drag(&mut h, v3(1.5, 0.0, 0.0), v3(1.5, y, 0.0));
+            (0..1500).for_each(|_| h.step());
+            h.loudness(0)
+        };
+        let all: Vec<f64> = (0..=12).map(|i| hear(f64::from(i) * 0.2)).collect();
+        assert!(all[0] > 0.85 && all.iter().any(|l| *l < 0.3), "{all:.2?}");
+    }
+
+    #[test]
+    fn the_ambulance_comes_round_again() {
+        let mut h = Hall::siren();
+        let end = (0.25 / h.step_size()) as usize;
+        let mut seen = 0;
+        for _ in 0..end {
+            h.step();
+            let x = h.sheet.room().speakers[0].at(h.sheet.time()).x;
+            assert!(x.abs() < 6.0);
+            seen += usize::from(x < 0.0 && h.sheet.time() > 0.12);
+        }
+        assert!(seen > 0);
+        for v in h.laws(1e-3) {
+            assert_ne!(v.state(), fs_laws::State::Broken, "{v:?}");
+        }
     }
 
     #[test]

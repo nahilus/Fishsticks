@@ -15,13 +15,14 @@ pub enum Topic {
     Heat,
     Electricity,
     Magnetism,
+    Optics,
     Light,
     Relativity,
 }
 
 impl Topic {
     /// In the order to learn them.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Motion,
         Self::Forces,
         Self::Energy,
@@ -34,6 +35,7 @@ impl Topic {
         Self::Heat,
         Self::Electricity,
         Self::Magnetism,
+        Self::Optics,
         Self::Light,
         Self::Relativity,
     ];
@@ -53,7 +55,8 @@ impl Topic {
             Self::Heat => "Heat and gases",
             Self::Electricity => "Electricity",
             Self::Magnetism => "Magnetism",
-            Self::Light => "Light",
+            Self::Optics => "Mirrors and lenses",
+            Self::Light => "Light as waves",
             Self::Relativity => "Relativity",
         }
     }
@@ -73,6 +76,7 @@ impl Topic {
             Self::Heat => "heat",
             Self::Electricity => "electricity",
             Self::Magnetism => "magnetism",
+            Self::Optics => "optics",
             Self::Light => "light",
             Self::Relativity => "relativity",
         }

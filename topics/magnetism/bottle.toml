@@ -1,9 +1,9 @@
-title = "A bottle made of field"
+title = "A trap made of field"
 sections = "28.2 and 28.3"
 scene = "bottle"
 
 [[step]]
-say = "Two coils make a field that is weak in the middle and strong at each coil. A proton starts off towards one of them."
+say = "Two coils make a field that is weak in the middle and strong at each coil. A proton starts off towards one of them. The field of the Earth has this shape too, and holds particles from the Sun."
 show = ["magnetic"]
 view = "Start"
 

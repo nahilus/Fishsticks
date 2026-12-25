@@ -1,0 +1,20 @@
+title = "Light through a gap"
+sections = "37.1 and 37.2"
+scene = "one-slit"
+
+[[step]]
+say = "Waves of light come from the left, and reach a wall with a gap. Each is 600 nm long, and the gap is four of them wide."
+until = 5e-14
+
+[[step]]
+ask = "You make the gap narrower. What does the light behind it do?"
+options = ["Makes a narrower beam", "Spreads out more", "Stays the same"]
+answer = 1
+because = "The first dark direction is at sin θ = λ/a. A smaller gap a gives a larger angle."
+note = "One slit"
+
+[[step]]
+say = "The strip on the right shows how bright a distant screen would be in each direction. Marks show where the formula puts the dark places."
+law = "OPT-7"
+holds = true
+until = 1.2e-13

@@ -3,9 +3,11 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_fields::flat::{Filling, Flat, Glow};
 use fs_fields::presets;
 use fs_fluids::{Flow, Pump};
 use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
+use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
@@ -14,7 +16,8 @@ const FIELDS: u32 = presets::SETTINGS.len() as u32 + 2;
 const WAVES: u32 = 3;
 /// Gas, liquid and heat.
 const MATTER: u32 = 4;
-pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER;
+const LIGHT: u32 = 3;
+pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -23,6 +26,14 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
+    let before = BODIES + FIELDS + WAVES + MATTER;
+    if scene >= before {
+        return match scene - before {
+            0 => rays(),
+            1 => slits(),
+            _ => films(),
+        };
+    }
     if scene >= BODIES + FIELDS + WAVES {
         return match scene - BODIES - FIELDS - WAVES {
             0 => gas(),
@@ -87,6 +98,50 @@ fn engine() -> u64 {
     let mut c = Cylinder::new(8.314, 20.0, cycle, 1e-3);
     c.run(20_000);
     mix([c.temperature(), c.work(), c.heat()[0], c.made()])
+}
+
+/// White light through a prism, a lens and a mirror.
+fn rays() -> u64 {
+    let lamp = |colour, fan| fs_optics::Kind::Lamp { colour, polar: Polar::Mixed, fan };
+    let bench = Bench::new(
+        1.0,
+        vec![
+            Thing::new(lamp(Colour::White, Fans::One), -0.6, -0.2).turned(0.4),
+            Thing::new(lamp(Colour::One(532e-9), Fans::Spread { half: 0.2, count: 9 }), -0.6, 0.1),
+            Thing::new(fs_optics::Kind::Prism { side: 0.3, glass: GLASSES[2] }, -0.1, 0.0),
+            Thing::new(fs_optics::Kind::Lens { bends: [4.0, 2.0], high: 0.12, glass: GLASSES[0] }, 0.2, 0.05),
+            Thing::new(fs_optics::Kind::Mirror { bend: 2.0, high: 0.2 }, 0.6, 0.0),
+        ],
+    );
+    let trace = bench.trace();
+    let focus = bench.focuses(&trace).into_iter().map(|f| f.thin());
+    mix(trace.rays.iter().flat_map(|r| [r.to.x, r.to.y, r.total()]).chain(focus))
+}
+
+fn slits() -> u64 {
+    let mut flat = Flat::new([120, 80], 5e-8, 20, Glow { at: 1.3e-6, wave: 6e-7, peak: 1.0 });
+    flat.fill(|r| {
+        let solid = (r.x - 2e-6).abs() < 1e-7 && ((r.y - 2e-6).abs() - 5e-7).abs() > 2e-7;
+        if solid { Filling::Metal } else { Filling::Clear(1.0) }
+    });
+    flat.watch(2.3e-6);
+    flat.run(400);
+    flat.digest()
+}
+
+/// Round openings, films and filters.
+fn films() -> u64 {
+    let round = Round { diameter: 0.1 };
+    let film = Film { above: 1.0, film: 1.34, below: 1.52 };
+    let filters = vec![Filter { at: 0.0, angle: 0.3 }, Filter { at: 1e-6, angle: 1.1 }];
+    let mut row = Row::new(5e-7, None, filters, 40);
+    (0..300).for_each(|_| row.step());
+    let e = row.field(1.3e-6).to_array();
+    mix((0..50)
+        .map(|i| round.far(f64::from(i) * 3e-7, 55e-8))
+        .chain((0..50).map(|i| film.reflected(f64::from(i) * 2e-8, 55e-8, 0.8)))
+        .chain(row.means().iter().map(|m| m.total()))
+        .chain(e))
 }
 
 /// The field scenes of the app, then its two boxes of light.

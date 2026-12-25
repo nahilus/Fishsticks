@@ -25,3 +25,7 @@ answer = 1
 because = "The ball is at rest for this observer, so there is no current. Electric and magnetic fields are two views of one thing."
 until = 1.5e-9
 note = "Field of a fast charge"
+
+[[step]]
+say = "Slide the speed up and down. At everyday speeds the lines leave evenly in all directions."
+view = "Start"

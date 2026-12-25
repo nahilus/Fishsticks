@@ -1,0 +1,20 @@
+title = "Light plus light makes dark"
+sections = "36.1 and 36.2"
+scene = "two-slits"
+
+[[step]]
+say = "The same wave reaches two slits, and each sends on a wave of its own. Watch where the two cross."
+until = 6e-14
+
+[[step]]
+ask = "Why are there dark directions behind two open slits?"
+options = ["The wall is in the way", "A crest from one meets a trough from the other", "Light is used up there"]
+answer = 1
+because = "In those directions one wave has gone half a wavelength further, and the two cancel. The energy is not lost. It goes to the bright directions."
+law = "OPT-6"
+holds = true
+until = 1.2e-13
+
+[[step]]
+say = "Choose more slits. The bright places stay where they are, and get sharper. A disc with music on it does this with its fine tracks, and shows a rainbow."
+note = "Many slits"

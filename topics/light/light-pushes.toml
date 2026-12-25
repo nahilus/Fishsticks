@@ -20,3 +20,6 @@ say = "Count the momentum of the fields too, and nothing is missing."
 law = "MAG-5"
 holds = true
 until = 6e-9
+
+[[step]]
+say = "Tap the lamps to send more flashes. Can you stop the pair again? Spacecraft with large mirrors have sailed on this push."

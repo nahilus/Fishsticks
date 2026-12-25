@@ -3,7 +3,7 @@ sections = "20.1 and 20.5"
 scene = "gas"
 
 [[step]]
-say = "Each dot is a molecule of argon. Nothing here knows about pressure or temperature. They are counted from the molecules."
+say = "This is the gas in a bicycle pump, with a thumb on its end. Each dot is a molecule of argon. Nothing here knows about pressure or temperature. They are counted from the molecules."
 
 [[step]]
 ask = "All molecules are at one temperature. Do they all have the same speed?"
@@ -24,4 +24,4 @@ law = "KIN-1"
 holds = true
 
 [[step]]
-say = "Push the piston in slowly and watch the temperature. Then try it suddenly."
+say = "Push the handle in slowly and watch the temperature. Then do it suddenly. That is why a pump gets warm."

@@ -20,6 +20,7 @@ mod lab;
 mod learn;
 mod make;
 mod notebook;
+mod optics;
 mod panels;
 mod plots;
 mod sight;

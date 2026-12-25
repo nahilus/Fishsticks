@@ -22,7 +22,7 @@
 | Gap in a wire | Charge gathers at its ends, for the displacement current |
 | Metal ball, plate, box | Charge on flat triangles, solved so that each piece is at one potential |
 
-Each is held, led by a hand at a steady velocity or turn, or free with a mass. `Lab::eye` gives an `Eye`: the fields, potential, fluxes and loop sums that one observer finds.
+Each is held, led by a hand at a steady velocity or turn, or free with a mass. In the scenes a hand leads things through time (`lead`, `crank`), so moving a magnet by hand induces a current, and letting go throws it. `Lab::eye` gives an `Eye`: the fields, potential, fluxes and loop sums that one observer finds.
 
 ## One step
 

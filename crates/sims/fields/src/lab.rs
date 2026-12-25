@@ -396,6 +396,22 @@ impl Lab {
         self.edited();
     }
 
+    /// A hand leads something at this velocity from now on. Unlike the changes
+    /// above, this is part of the motion: currents answer to it, and the work of
+    /// the hand is counted.
+    pub fn lead(&mut self, id: Id, velocity: V3) {
+        if let Motion::Held { u, .. } = &mut self.things[id.0 as usize].motion {
+            *u = velocity;
+        }
+    }
+
+    /// The same for turning, in radians per second about this axis.
+    pub fn crank(&mut self, id: Id, turning: V3) {
+        if let Motion::Held { spin, .. } = &mut self.things[id.0 as usize].motion {
+            *spin = turning;
+        }
+    }
+
     pub fn set_kind(&mut self, id: Id, kind: Kind) {
         self.keeping_currents(|l| l.things[id.0 as usize].kind = kind);
     }
@@ -441,6 +457,11 @@ impl Lab {
     /// Amperes per second in each turn of a circuit.
     pub fn current_rate(&self, id: Id) -> f64 {
         self.now.rate[id.0 as usize]
+    }
+
+    /// How a hand turns it, in radians per second about this axis.
+    pub fn spin(&self, id: Id) -> V3 {
+        self.spin_of(id.0 as usize)
     }
 
     /// Self-inductance of a circuit, else 0.

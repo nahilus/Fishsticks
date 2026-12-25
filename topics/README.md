@@ -19,7 +19,7 @@ A lesson belongs to a scene and has steps:
 
 `tests/lessons.rs` in `crates/session` plays every lesson and checks each `law`. A lesson cannot teach something the engine contradicts. Add new lessons to the list in `crates/session/src/lesson.rs`.
 
-A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. Those lessons are played by the tests of `crates/app`.
+A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. At the lake, `glasses` puts the sunglasses on and `bare` takes them off. Those lessons are played by the tests of `crates/app`.
 
 ## Notes
 

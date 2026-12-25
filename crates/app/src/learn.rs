@@ -49,6 +49,7 @@ fn start(app: &mut Fishsticks, lesson: Lesson) {
         app.open((p.build)());
     } else if let Some(l) = crate::lab::find(&lesson.scene) {
         app.open_lab(l);
+        app.clock().play(false);
     }
     app.lesson = Some(Running { lesson, step: 0, chosen: None });
     enter(app);

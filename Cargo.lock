@@ -1046,6 +1046,7 @@ dependencies = [
  "fs-fluids",
  "fs-heat",
  "fs-laws",
+ "fs-optics",
  "fs-particles",
  "fs-render",
  "fs-scene",
@@ -1195,9 +1196,17 @@ dependencies = [
  "fs-fields",
  "fs-fluids",
  "fs-heat",
+ "fs-optics",
  "fs-particles",
  "fs-solids",
  "fs-waves",
+]
+
+[[package]]
+name = "fs-optics"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
 ]
 
 [[package]]
@@ -2656,6 +2665,7 @@ dependencies = [
  "fs-fields",
  "fs-fluids",
  "fs-heat",
+ "fs-optics",
  "fs-particles",
  "fs-waves",
 ]

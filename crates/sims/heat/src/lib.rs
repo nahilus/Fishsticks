@@ -7,4 +7,4 @@ mod plate;
 pub use cylinder::{Cycle, Cylinder, Engine, Lap};
 #[cfg(feature = "sabotage")]
 pub use plate::Sabotage;
-pub use plate::{Edge, Material, Pin, Plate, SOLIDS};
+pub use plate::{AIR, Edge, Material, Pin, Plate, SOLIDS};

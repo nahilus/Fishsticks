@@ -2,7 +2,7 @@
 //! what a hand can do. The physics is in `crates/sims/fields`.
 
 mod light;
-mod picture;
+pub mod picture;
 
 pub use light::LightLab;
 
@@ -90,7 +90,24 @@ struct View {
     laws: Option<(u64, Vec<Verdict>)>,
     /// A value is being changed, and undo should take it back as one.
     changing: bool,
+    /// Whether time runs.
+    running: bool,
 }
+
+/// Something that a hand leads through the scene, so that whatever answers to
+/// motion does.
+#[derive(Clone, Copy)]
+struct Lead {
+    id: Id,
+    to: V3,
+    /// Its mass, if it is loose again once it is let go.
+    free: Option<f64>,
+    /// It has been let go, and stops where it was wanted.
+    done: bool,
+}
+
+/// How something was when the scene opened: place, velocity, and mass if free.
+type Home = (Id, V3, V3, Option<f64>);
 
 #[derive(Clone)]
 pub struct FieldLab {
@@ -103,6 +120,15 @@ pub struct FieldLab {
     /// The scene starts with a closed coil, so its current is plotted. The list
     /// of plots has to stay the same from then on.
     coils: bool,
+    hint: Option<(&'static str, &'static str)>,
+    lead: Option<Lead>,
+    /// A coil that is turned by hand, how fast, in radians per second, and how
+    /// far a hand has pushed it on, in radians.
+    crank: Option<(Id, V3)>,
+    turning: f64,
+    push: Option<f64>,
+    /// What moves by itself. Once all of it has left, it comes back.
+    homes: Vec<Home>,
     /// Where everything was, at every few steps, for the trails of loose things.
     past: VecDeque<Vec<V3>>,
     view: Rc<RefCell<View>>,
@@ -114,6 +140,10 @@ const TRAIL: (u64, usize) = (4, 500);
 
 impl FieldLab {
     pub fn boxed(build: fn() -> Setting) -> Box<dyn Lab> {
+        Box::new(Self::open(build))
+    }
+
+    fn open(build: fn() -> Setting) -> Self {
         let s = build();
         let (mut electric, mut magnetic) = (false, s.lab.far_away().b != V3::ZERO);
         for id in s.lab.ids() {
@@ -135,9 +165,25 @@ impl FieldLab {
             drawn: None,
             laws: None,
             changing: false,
+            running: true,
         };
         let coils = s.lab.ids().any(|i| matches!(s.lab.kind(i), Kind::Circuit { .. }));
-        Box::new(Self {
+        let eye = s.lab.eye(fs_fields::Lab::START);
+        let moves = |i: &Id| {
+            !matches!(s.lab.kind(*i), Kind::Mark | Kind::Gone)
+                && (s.lab.mass(*i).is_some() || eye.velocity(*i) != V3::ZERO)
+        };
+        let home = |i: Id| (i, eye.position(i), eye.velocity(i), s.lab.mass(i));
+        let homes = s.lab.ids().filter(moves).map(home).collect();
+        let spins = |i: &Id| s.lab.spin(*i) != V3::ZERO;
+        let crank = s.lab.ids().find(spins).map(|i| (i, s.lab.spin(i).normalize()));
+        Self {
+            turning: crank.map_or(0.0, |(i, _)| s.lab.spin(i).length()),
+            crank,
+            push: None,
+            homes,
+            hint: s.hint,
+            lead: None,
             coils,
             lab: s.lab,
             about: s.about,
@@ -147,7 +193,7 @@ impl FieldLab {
             reach: s.reach,
             past: VecDeque::new(),
             view: Rc::new(RefCell::new(view)),
-        })
+        }
     }
 
     /// Changes with anything that can change what is seen or checked.
@@ -186,6 +232,110 @@ impl FieldLab {
         }
     }
 
+    /// Only what is in someone's hand moves through time: loose things, so that they
+    /// can be thrown, and everything near a circuit, which answers to motion.
+    fn led(&self, id: Id) -> bool {
+        let circuit = |i| matches!(self.lab.kind(i), Kind::Circuit { .. });
+        self.lab.mass(id).is_some() || (!self.lab.is_fast() && self.lab.ids().any(circuit))
+    }
+
+    /// Take hold of something, or lead it on.
+    fn lead_to(&mut self, by: Id, id: Id, to: V3) {
+        let start = self.lab.eye(fs_fields::Lab::START);
+        let to = start.position(id) + to - self.lab.eye(by).position(id);
+        match &mut self.lead {
+            Some(l) if l.id == id && !l.done => l.to = to,
+            _ => {
+                self.drop_lead();
+                let free = self.lab.mass(id);
+                if free.is_some() {
+                    self.lab.set_free(id, None);
+                }
+                self.lead = Some(Lead { id, to, free, done: false });
+            }
+        }
+    }
+
+    /// Let go. Something loose flies on as it was thrown.
+    fn let_go(&mut self) {
+        if let Some(l) = &mut self.lead {
+            l.done = true;
+            if l.free.is_some() {
+                self.drop_lead();
+            }
+        }
+    }
+
+    fn drop_lead(&mut self) {
+        let Some(l) = self.lead.take() else { return };
+        if !self.exists(l.id) {
+            return;
+        }
+        match l.free {
+            Some(m) => self.lab.set_free(l.id, Some(m)),
+            None => self.lab.lead(l.id, V3::ZERO),
+        }
+    }
+
+    /// Hands move things for the next step.
+    fn hands(&mut self) {
+        let h = self.lab.step_size();
+        // A hand catches up in about a tenth of a second of watching.
+        let lag = (0.07 * self.speed).max(2.0 * h);
+        if let Some(l) = self.lead {
+            if !self.exists(l.id) {
+                self.lead = None;
+            } else {
+                let gap = l.to - self.lab.eye(fs_fields::Lab::START).position(l.id);
+                if l.done && gap.length() < 1e-4 * self.reach {
+                    self.drop_lead();
+                } else {
+                    // Nothing is thrown as fast as light.
+                    let most = (12.0 * self.reach / self.speed).min(0.5 * self.lab.nature().c);
+                    self.lab.lead(l.id, (gap / lag).clamp_length_max(most));
+                }
+            }
+        }
+        if let Some((id, axis)) = self.crank.filter(|c| self.exists(c.0)) {
+            if let Some(left) = &mut self.push {
+                self.turning = (*left / lag).clamp(-25.0, 25.0);
+                *left -= self.turning * h;
+            }
+            self.lab.crank(id, axis * self.turning);
+        }
+    }
+
+    /// Bring back what has flown away.
+    fn bring_back(&mut self) {
+        if self.homes.is_empty() || self.lead.is_some() {
+            return;
+        }
+        let eye = self.lab.eye(fs_fields::Lab::START);
+        let away =
+            |h: &Home| !self.exists(h.0) || (eye.position(h.0) - self.centre).length() > 1.5 * self.reach;
+        if !self.homes.iter().all(away) {
+            return;
+        }
+        for &(id, at, u, mass) in &self.homes.clone() {
+            if self.exists(id) {
+                self.lab.set_free(id, mass);
+                self.lab.set_place(id, at);
+                self.lab.set_velocity(id, u);
+            }
+        }
+        self.past.clear();
+    }
+
+    /// Everyone to look from. Compasses only point.
+    fn seers(&self) -> impl Iterator<Item = Id> + '_ {
+        self.lab.ids().filter(|&i| !self.is_compass(i))
+    }
+
+    fn is_compass(&self, id: Id) -> bool {
+        let name = self.lab.name(id);
+        matches!(self.lab.kind(id), Kind::Mark) && (name.starts_with("Compass") || name.starts_with("Needle"))
+    }
+
     /// The nearest thing under a point of the screen.
     fn under(&self, view: &View, p: [f64; 2]) -> Option<Pick> {
         let eye = self.lab.eye(view.by);
@@ -196,6 +346,13 @@ impl FieldLab {
             // Small things are hard to hit, so a near miss counts for them.
             let reach = reach.max(12.0 / view.camera.points(depth));
             let off = (at - from).cross(way).length();
+            // What is inside a coil comes before the coil.
+            let hollow = |id| matches!(self.lab.kind(id), Kind::Coil { .. } | Kind::Circuit { .. });
+            let depth = if matches!(pick, Pick::Thing(id) if hollow(id)) {
+                depth + view.camera.distance
+            } else {
+                depth
+            };
             if off <= reach && best.is_none_or(|b| depth < b.0) {
                 best = Some((depth, pick));
             }
@@ -204,6 +361,7 @@ impl FieldLab {
             let (at, axis) = (eye.position(id), eye.axis(id));
             let pick = Pick::Thing(id);
             match self.lab.kind(id) {
+                Kind::Mark if self.is_compass(id) => offer(at, 0.09 * self.reach, pick),
                 Kind::Mark | Kind::Gone => {}
                 Kind::Metal { mesh, .. } if !mesh.closed => {
                     // A plate is caught where the ray meets it.
@@ -336,7 +494,23 @@ impl FieldLab {
             p.circle(at + z * up, x * r, y * r, width, colour);
         };
         match self.lab.kind(id) {
+            Kind::Mark if self.is_compass(id) => {
+                let size = 0.095 * self.reach;
+                p.circle(at, V3::X * size, V3::Z * size, 2.0, theme::INK);
+                let way = eye.field(at).b.normalize_or_zero() * (size * 0.85);
+                p.path(&[at - way, at], 5.0, BLUE);
+                p.path(&[at, at + way], 5.0, RED);
+                p.head(at + way, way, 13.0, RED);
+            }
             Kind::Mark | Kind::Gone => {}
+            Kind::Charged { shape: Shape::Ball { radius }, charge } if self.lab.name(id) == "Storm cloud" => {
+                let grey = Color32::from_rgb(0x7C, 0x88, 0x92);
+                for (x, y, size) in [(-1.3, -0.1, 0.9), (1.3, -0.1, 0.9), (-0.5, 0.5, 1.0), (0.6, 0.45, 0.95)]
+                {
+                    p.ball(at + v3(x, y, -0.3) * *radius, radius * size, grey, 0.0);
+                }
+                p.ball(at, *radius, grey, *charge);
+            }
             Kind::Charged { shape, charge } => {
                 let colour = if *charge > 0.0 {
                     RED
@@ -401,11 +575,19 @@ impl FieldLab {
                         p.head(at + r + z * *half, z.cross(r) * current.signum(), 14.0, theme::INK);
                     }
                 }
-                if matches!(self.lab.kind(id), Kind::Circuit { .. }) && view.picked != Some(Pick::Thing(id)) {
-                    let text = with_prefix(if strong { current } else { 0.0 }, "A");
-                    // To the right of the coil, wherever it is seen from.
+                if matches!(self.lab.kind(id), Kind::Circuit { .. }) {
+                    // A bulb above a coil that stands, where nothing passes, and beside one
+                    // that lies, wherever it is seen from.
                     let right = V3::Y.cross(view.camera.back()).normalize_or_zero();
-                    p.words(at + right * (radius * 1.75), 0.0, text, theme::INK);
+                    let right = if z.y.abs() < 0.7 { V3::Y } else { right };
+                    let bulb = at + right * (radius + 0.16 * self.reach);
+                    p.path(&[at + right * *radius, bulb], 2.0, COPPER);
+                    let Kind::Circuit { ohms, .. } = self.lab.kind(id) else { unreachable!() };
+                    p.icon(bulb, 0.17 * self.reach, Icon::Bulb, glow(ohms * current * current));
+                    if self.homes.iter().all(|h| h.3.is_none()) {
+                        let text = with_prefix(if strong { current } else { 0.0 }, "A");
+                        p.words(bulb - V3::Y * (0.15 * self.reach), 0.0, text, theme::INK);
+                    }
                 }
             }
             Kind::Metal { .. } => {
@@ -413,9 +595,56 @@ impl FieldLab {
                 let mut sizes: Vec<f64> = panels.iter().map(|p| p.1.abs()).collect();
                 sizes.sort_by(f64::total_cmp);
                 let most = sizes[sizes.len() * 9 / 10].max(1e-15);
+                // One can look into a car.
+                let car = self.lab.name(id) == "Car";
                 for (corners, charge) in &panels {
-                    p.face(corners, warmth(charge / most * 0.9));
+                    let colour = warmth(charge / most * 0.9);
+                    p.face(corners, if car { colour.gamma_multiply(0.5) } else { colour });
                 }
+                if car {
+                    self.draw_car(p, &eye, at, (x, y, z));
+                } else if let Kind::Metal { rule: Rule::Volts(_), .. } = self.lab.kind(id) {
+                    let text = format!("holds {}", with_prefix(self.lab.charge(id), "C"));
+                    let up = if at.y >= self.centre.y { 1.0 } else { -1.0 };
+                    p.words(at + V3::Y * (up * 0.16 * self.reach), 0.0, text, theme::INK);
+                }
+            }
+        }
+    }
+
+    /// Wheels, someone inside, and the field in there and just outside.
+    fn draw_car(&self, p: &mut Picture, eye: &fs_fields::Eye, at: V3, (x, y, z): (V3, V3, V3)) {
+        for (a, b) in [(-0.28, 0.24), (0.28, 0.24), (-0.28, -0.24), (0.28, -0.24)] {
+            let hub = at + x * a - y * 0.2 + z * b;
+            for r in [0.03, 0.06, 0.085] {
+                p.circle(hub, x * r, y * r, 5.0, theme::INK);
+            }
+        }
+        p.icon(at, 0.3, Icon::Person, 0.0);
+        let strength = |r: V3| eye.field(r).e.length();
+        // A sum over flat pieces never comes to exactly nothing.
+        let (inside, outside) = (strength(at), strength(at + y * 0.24));
+        let shown = if inside < 0.02 * outside { 0.0 } else { inside };
+        p.words(at + x * 0.72 + y * 0.12, 0.0, format!("roof {}", with_prefix(outside, "V/m")), theme::INK);
+        p.words(at + x * 0.72 - y * 0.02, 0.0, format!("inside {}", with_prefix(shown, "V/m")), theme::INK);
+    }
+
+    /// The two magnets that a coil turns between.
+    fn draw_poles(&self, p: &mut Picture) {
+        let (r, size) = (0.55 * self.reach, 0.3 * self.reach);
+        for (side, colour) in [(-1.0, RED), (1.0, BLUE)] {
+            let (near, far) = (side * 1.05 * r, side * 1.35 * r);
+            let at = |x: f64, y: f64, z: f64| v3(x, y * size, z * size);
+            let ring = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+            for x in [near, far] {
+                p.face(&ring.map(|(y, z)| at(x, y, z)), colour);
+            }
+            for i in 0..4 {
+                let (a, b) = (ring[i], ring[(i + 1) % 4]);
+                p.face(
+                    &[at(near, a.0, a.1), at(near, b.0, b.1), at(far, b.0, b.1), at(far, a.0, a.1)],
+                    colour,
+                );
             }
         }
     }
@@ -498,13 +727,14 @@ impl FieldLab {
             (Icon::Negative, "Negative charge"),
             (Icon::Wire, "Long wire"),
             (Icon::Bubble, "Bubble that measures flux"),
+            (Icon::Compass, "Compass"),
         ];
         // Metal and circuits settle at once, which nothing can near light speed.
         if !self.lab.is_fast() {
             all.extend([
                 (Icon::Metal, "Metal ball"),
                 (Icon::Magnet, "Magnet"),
-                (Icon::Coil, "Closed coil"),
+                (Icon::Coil, "Closed coil with a bulb"),
                 (Icon::Electromagnet, "Coil with a steady current"),
             ]);
         }
@@ -566,6 +796,12 @@ impl FieldLab {
     }
 }
 
+/// How brightly a bulb glows with this many watts.
+fn glow(watts: f64) -> f64 {
+    let x = watts / 1.5;
+    x / (1.0 + x)
+}
+
 type Turn = Box<dyn Fn(f64) -> Kind>;
 
 /// A number with µ, m, k and so on in front of its unit.
@@ -607,7 +843,9 @@ impl Lab for FieldLab {
                 self.past.pop_front();
             }
         }
+        self.hands();
         self.lab.step();
+        self.bring_back();
     }
 
     fn step_size(&self) -> f64 {
@@ -662,12 +900,12 @@ impl Lab for FieldLab {
     }
 
     fn observers(&self) -> Vec<String> {
-        self.lab.ids().map(|i| self.lab.name(i).to_owned()).collect()
+        self.seers().map(|i| self.lab.name(i).to_owned()).collect()
     }
 
     fn look_from(&mut self, index: usize) {
         let mut view = self.view.borrow_mut();
-        let Some(to) = self.lab.ids().nth(index) else { return };
+        let Some(to) = self.seers().nth(index) else { return };
         if !self.exists(view.by) {
             view.by = fs_fields::Lab::START;
         }
@@ -723,6 +961,9 @@ impl Lab for FieldLab {
                 }
             }
         }
+        if self.crank.is_some() {
+            self.draw_poles(&mut p);
+        }
         for id in self.lab.ids() {
             if self.lab.mass(id).is_some() {
                 self.draw_trail(&mut p, view, id);
@@ -739,14 +980,30 @@ impl Lab for FieldLab {
                 Kind::Charged { shape, .. } => shape.reach(),
                 Kind::Magnet { half, .. } => half * 1.1,
                 Kind::Coil { radius, .. } | Kind::Circuit { radius, .. } => *radius,
+                Kind::Mark => 0.1 * self.reach,
                 _ => 0.05 * view.reach,
             };
             let [x, y] = [V3::Y.cross(view.camera.back()).normalize(), V3::Y];
             let up = view.camera.back().cross(x);
             p.circle(at, x * (size * 1.3), up * (size * 1.3), 2.0, theme::GREEN);
-            p.words(at + y * (size * 1.3), 14.0, self.lab.name(id), theme::INK);
+            // Above it, or below a coil, which has its bulb there.
+            let way = if matches!(self.lab.kind(id), Kind::Circuit { .. }) { -1.0 } else { 1.0 };
+            p.words(at + y * (size * 1.3 * way), 14.0 * way as f32, self.lab.name(id), theme::INK);
         }
         p.paint(painter);
+    }
+
+    fn hint(&self, _: &Camera) -> Option<([f64; 2], &'static str)> {
+        let ((name, words), view) = (self.hint?, self.view.borrow());
+        let at = match name {
+            "Bubble" => self.probe?.centre,
+            _ => self.lab.eye(view.by).position(self.lab.find(name)?),
+        };
+        Some((view.camera.to_screen(at)?.0, words))
+    }
+
+    fn running(&mut self, on: bool) {
+        self.view.borrow_mut().running = on;
     }
 
     fn stage(&mut self, step: &Step) {
@@ -789,6 +1046,7 @@ impl Lab for FieldLab {
             Icon::Positive => ("Positive", |n| presets::small_ball(n, 1e-6)),
             Icon::Negative => ("Negative", |n| presets::small_ball(n, -1e-6)),
             Icon::Wire => ("Wire", presets::long_wire),
+            Icon::Compass => ("Compass", presets::compass),
             Icon::Metal => ("Metal", presets::metal_ball),
             Icon::Magnet => ("Magnet", presets::bar_magnet),
             Icon::Coil => ("Coil", presets::closed_coil),
@@ -802,6 +1060,7 @@ impl Lab for FieldLab {
         view.picked = Some(Pick::Thing(id));
         match self.lab.kind(id) {
             Kind::Charged { .. } | Kind::Metal { .. } => view.shown.electric = true,
+            Kind::Mark => {}
             _ => view.shown.magnetic = true,
         }
         Edit::New
@@ -823,6 +1082,19 @@ impl Lab for FieldLab {
             switch(ui, &mut s.magnetic, Icon::MagneticLines, "Magnetic field", MAGNETIC);
             switch(ui, &mut s.arrows, Icon::Arrows, "Arrows on a sheet", theme::INK);
             switch(ui, &mut s.map, Icon::Map, "Map of potential", theme::INK);
+            if self.lab.is_fast() {
+                let c = self.lab.nature().c;
+                let charge = self.lab.ids().find(|&i| matches!(self.lab.kind(i), Kind::Charged { .. }));
+                if let Some(id) = charge {
+                    let mut part = self.lab.eye(fs_fields::Lab::START).velocity(id).x / c;
+                    let new = crate::lab::slide_by(ui, &mut part, 0.0..=0.99, " of light speed", 2);
+                    if new != Edit::None {
+                        edit = new;
+                        self.lab.set_velocity(id, V3::X * (part * c));
+                        self.homes.iter_mut().filter(|h| h.0 == id).for_each(|h| h.2 = V3::X * (part * c));
+                    }
+                }
+            }
             let change = |view: &mut View, r: &Response| {
                 let first =
                     r.changed() && !std::mem::replace(&mut view.changing, r.dragged() || r.has_focus());
@@ -854,7 +1126,10 @@ impl Lab for FieldLab {
                             edit = Edit::New;
                         }
                     }
-                    let round = matches!(self.lab.kind(id), Kind::Charged { shape: Shape::Ball { .. }, .. });
+                    let round = matches!(
+                        self.lab.kind(id),
+                        Kind::Mark | Kind::Charged { shape: Shape::Ball { .. }, .. }
+                    );
                     let metal = matches!(self.lab.kind(id), Kind::Metal { .. });
                     if !round && !metal && icons::button(ui, Icon::Turn, "Turn it").clicked() {
                         let axis = self.lab.eye(fs_fields::Lab::START).axis(id);
@@ -863,8 +1138,10 @@ impl Lab for FieldLab {
                         self.lab.set_axis(id, next);
                         edit = Edit::New;
                     }
-                    if icons::button(ui, Icon::Eye, "See everything relative to it").clicked() {
-                        let index = self.lab.ids().position(|i| i == id).unwrap_or(0);
+                    if !self.is_compass(id)
+                        && icons::button(ui, Icon::Eye, "See everything relative to it").clicked()
+                    {
+                        let index = self.seers().position(|i| i == id).unwrap_or(0);
                         drop(view);
                         self.look_from(index);
                         view = shared.borrow_mut();
@@ -952,10 +1229,21 @@ impl Lab for FieldLab {
                 Hold::Slide => view.camera.pan(dx, dy),
                 Hold::Move(pick, off, moved) if dx != 0.0 || dy != 0.0 => {
                     let at = self.place_of(view.by, pick);
-                    if let (Some(at), Some(p)) = (at, response.interact_pointer_pos())
+                    if let Pick::Thing(id) = pick
+                        && self.crank.is_some_and(|c| c.0 == id)
+                    {
+                        *self.push.get_or_insert(0.0) += dx * 0.012;
+                        edit = if moved { Edit::More } else { Edit::New };
+                        view.hold = Hold::Move(pick, off, true);
+                    } else if let (Some(at), Some(p)) = (at, response.interact_pointer_pos())
                         && let Some(on) = view.camera.on_plane(local(p), at, view.camera.back())
                     {
-                        self.move_to(view.by, pick, on + off);
+                        match pick {
+                            Pick::Thing(id) if self.lead.is_some() || (view.running && self.led(id)) => {
+                                self.lead_to(view.by, id, on + off);
+                            }
+                            _ => self.move_to(view.by, pick, on + off),
+                        }
                         edit = if moved { Edit::More } else { Edit::New };
                         view.hold = Hold::Move(pick, off, true);
                     }
@@ -964,6 +1252,11 @@ impl Lab for FieldLab {
             }
         }
         if response.drag_stopped() {
+            if self.lead.is_some() || self.push.is_some() {
+                self.let_go();
+                self.push = None;
+                edit = Edit::More;
+            }
             view.hold = Hold::Nothing;
         }
         Some(edit)
@@ -971,7 +1264,7 @@ impl Lab for FieldLab {
 }
 
 /// Zoom with the wheel or two fingers, which also slide the view.
-fn steer(ui: &Ui, response: &Response, rect: Rect, camera: &mut Camera3) {
+pub fn steer(ui: &Ui, response: &Response, rect: Rect, camera: &mut Camera3) {
     let Some(p) = response.hover_pos().or(response.interact_pointer_pos()) else { return };
     let (scroll, pinch, touch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta(), i.multi_touch()));
     let factor = f64::from(pinch) * Camera3::wheel(f64::from(scroll));
@@ -980,5 +1273,95 @@ fn steer(ui: &Ui, response: &Response, rect: Rect, camera: &mut Camera3) {
     }
     if let Some(t) = touch {
         camera.pan(f64::from(t.translation_delta.x), f64::from(t.translation_delta.y));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn open(build: fn() -> Setting) -> FieldLab {
+        let lab = FieldLab::open(build);
+        lab.view.borrow_mut().camera.size = [800.0, 600.0];
+        lab
+    }
+
+    fn sound(lab: &FieldLab) {
+        for v in lab.laws(1e-3) {
+            assert_ne!(v.state(), fs_laws::State::Broken, "{v:?}");
+        }
+    }
+
+    #[test]
+    fn a_magnet_lights_the_bulb_only_while_it_moves() {
+        let mut lab = open(presets::magnet_and_coil);
+        let (magnet, coil) = (lab.lab.find("Magnet").unwrap(), lab.lab.find("Coil").unwrap());
+        let mut brightest = 0.0f64;
+        // In a third of a second of watching, a hand pushes it into the coil.
+        for i in 1..=170 {
+            lab.lead_to(fs_fields::Lab::START, magnet, v3(-0.7 + 0.7 * f64::from(i) / 170.0, 0.0, 0.0));
+            lab.step();
+            let i = lab.lab.current(coil);
+            brightest = brightest.max(glow(2.0 * i * i));
+            sound(&lab);
+        }
+        lab.let_go();
+        (0..1500).for_each(|_| lab.step());
+        sound(&lab);
+        let i = lab.lab.current(coil);
+        assert!(brightest > 0.5 && glow(2.0 * i * i) < 0.02, "{brightest} {i}");
+    }
+
+    #[test]
+    fn a_loose_ball_flies_on_as_it_was_thrown() {
+        let mut lab = open(presets::charges);
+        let ball = lab.lab.find("Loose").unwrap();
+        for i in 1..=60 {
+            lab.lead_to(fs_fields::Lab::START, ball, v3(-0.25, 0.3 + 0.004 * f64::from(i), 0.1));
+            lab.step();
+        }
+        lab.let_go();
+        let u = lab.lab.eye(fs_fields::Lab::START).velocity(ball);
+        assert!((u.y - 2.0).abs() < 0.4 && lab.lab.mass(ball).is_some(), "{u:?}");
+        (0..200).for_each(|_| lab.step());
+        sound(&lab);
+    }
+
+    #[test]
+    fn a_quicker_dynamo_is_brighter() {
+        let mut lab = open(presets::generator);
+        let coil = lab.lab.find("Coil").unwrap();
+        let bright = |lab: &mut FieldLab| {
+            let most = |lab: &mut FieldLab| {
+                lab.step();
+                lab.lab.current(coil).abs()
+            };
+            (0..1000).map(|_| most(lab)).fold(0.0, f64::max)
+        };
+        let slow = bright(&mut lab);
+        for _ in 0..60 {
+            *lab.push.get_or_insert(0.0) += 0.25;
+            (0..8).for_each(|_| lab.step());
+            sound(&lab);
+        }
+        lab.push = None;
+        let quick = bright(&mut lab);
+        sound(&lab);
+        assert!(quick > 2.0 * slow, "{slow} {quick}");
+    }
+
+    #[test]
+    fn what_has_fallen_comes_back() {
+        let mut lab = open(presets::falling_magnet);
+        let magnet = lab.lab.find("Magnet").unwrap();
+        let high = |lab: &FieldLab| lab.lab.eye(fs_fields::Lab::START).position(magnet).y;
+        let mut last = high(&lab);
+        let back = (0..3000).any(|_| {
+            lab.step();
+            let was = std::mem::replace(&mut last, high(&lab));
+            last > was + 1.0
+        });
+        assert!(back && lab.lab.mass(magnet).is_some(), "{last}");
+        sound(&lab);
     }
 }

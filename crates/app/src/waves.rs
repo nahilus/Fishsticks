@@ -1,5 +1,5 @@
-//! Chapters 15 to 17 as labs: driven masses, a string, an air column, and sound
-//! in a room. See docs/app/labs.md and docs/engine/waves.md.
+//! Oscillations and waves as labs: towers on a table that shakes, a rope, a
+//! trombone, and sound in a room. See docs/app/labs.md and docs/engine/waves.md.
 
 mod fine;
 mod hall;
@@ -41,12 +41,12 @@ pub fn speakers() -> Box<dyn Lab> {
 }
 
 /// An icon that is on or off.
-fn toggle(ui: &mut Ui, icon: Icon, hint: &str, on: bool) -> bool {
+pub fn toggle(ui: &mut Ui, icon: Icon, hint: &str, on: bool) -> bool {
     button_in(ui, icon, hint, if on { theme::GREEN } else { theme::INK }, true).clicked()
 }
 
 /// An icon with a slider. A drag along it is one edit.
-fn slide(
+pub fn slide(
     ui: &mut Ui,
     icon: Icon,
     hint: &str,
@@ -58,6 +58,7 @@ fn slide(
     icon.paint(ui.painter(), rect.shrink(2.5), theme::INK, theme::YELLOW);
     response.on_hover_text(hint);
     ui.spacing_mut().slider_width = ui.spacing().slider_width.min(90.0);
+    let before = *value;
     let slider = egui::Slider::new(value, range).suffix(format!(" {unit}")).max_decimals(2);
     let moved = ui.add(slider);
     // The first change of a drag may come after its first moment.
@@ -65,7 +66,8 @@ fn slide(
     if moved.drag_started() || !moved.dragged() {
         ui.data_mut(|d| d.insert_temp(begun, true));
     }
-    if !moved.changed() {
+    // The slider also rounds what it shows, which is no change.
+    if !moved.changed() || (*value - before).abs() < 1e-9 * before.abs() {
         return Edit::None;
     }
     let first = ui.data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<bool>(begun)));

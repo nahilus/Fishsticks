@@ -17,8 +17,10 @@ pub enum End {
     Free,
     /// The medium goes on without end.
     Open,
-    /// Moved by hand.
+    /// Shaken evenly.
     Moved(Shake),
+    /// Led by a hand: where it will be at the end of the next step.
+    Led(f64),
 }
 
 /// Grows to full size over the first period.
@@ -70,6 +72,8 @@ pub struct Line {
     force: Vec<f64>,
     h: f64,
     step: u64,
+    /// How fast a hand moved each end in the last step.
+    hands: [f64; 2],
     pub buzzer: Option<Buzzer>,
     pub ears: Vec<Ear>,
     pub tally: Tally,
@@ -108,6 +112,7 @@ impl Line {
             force: vec![0.0; cells + 1],
             h: courant * dx / fastest,
             step: 0,
+            hands: [0.0; 2],
             buzzer: None,
             ears: vec![],
             tally: Tally::default(),
@@ -170,12 +175,22 @@ impl Line {
         self.feel();
     }
 
+    /// Take the hands along: any end that is led goes where `ends` says.
+    pub fn follow(&mut self, ends: [End; 2]) {
+        for (own, to) in self.ends.iter_mut().zip(ends) {
+            if let (End::Led(own), End::Led(to)) = (own, to) {
+                *own = to;
+            }
+        }
+    }
+
     /// Fixed ends are pulled back to zero, and moved ones to where the hand is.
     fn hold(&mut self) {
         for (side, i) in [(0, 0), (1, self.cells())] {
             match self.ends[side] {
                 End::Fixed => (self.y[i], self.p[i]) = (0.0, 0.0),
                 End::Moved(s) => (self.y[i], self.p[i]) = (s.at(self.time()), 0.0),
+                End::Led(to) => (self.y[i], self.p[i]) = (to, 0.0),
                 End::Free | End::Open => {}
             }
         }
@@ -190,7 +205,7 @@ impl Line {
         a.p[half..].fill(0.0);
         b.y[..half].fill(0.0);
         b.p[..half].fill(0.0);
-        let still = |e| if let End::Moved(_) = e { End::Fixed } else { e };
+        let still = |e| if let End::Moved(_) | End::Led(_) = e { End::Fixed } else { e };
         a.buzzer = None;
         for part in [&mut a, &mut b] {
             part.ears.clear();
@@ -316,7 +331,12 @@ impl Line {
     /// How far the energy may be off because time goes in steps. This is the
     /// first term that leapfrog leaves out, worked out from the state now.
     pub fn energy_doubt(&self) -> f64 {
-        let u: Vec<f64> = (0..self.y.len()).map(|i| self.u(i)).collect();
+        let mut u: Vec<f64> = (0..self.y.len()).map(|i| self.u(i)).collect();
+        for (side, i) in [(0, 0), (1, self.cells())] {
+            if self.held(i) {
+                u[i] = self.hands[side];
+            }
+        }
         let pull = |c: usize| self.medium.tension[c] / self.medium.dx * (u[c + 1] - u[c]) * (u[c + 1] - u[c]);
         let push = |i: usize| {
             if self.held(i) { 0.0 } else { self.force[i] * self.force[i] / self.medium.mass[i] }
@@ -328,7 +348,7 @@ impl Line {
     // ---- stepping
 
     fn held(&self, i: usize) -> bool {
-        let end = |side: usize| matches!(self.ends[side], End::Fixed | End::Moved(_));
+        let end = |side: usize| matches!(self.ends[side], End::Fixed | End::Moved(_) | End::Led(_));
         (i == 0 && end(0)) || (i == self.cells() && end(1))
     }
 
@@ -436,8 +456,12 @@ impl Line {
         let old = [self.force[0], self.force[last]];
         let mut carried = [0.0; 2];
         for (side, i) in [(0, 0), (1, last)] {
-            if let End::Moved(s) = self.ends[side] {
-                let to = s.at(self.time());
+            let to = match self.ends[side] {
+                End::Moved(s) => Some(s.at(self.time())),
+                End::Led(to) => Some(to),
+                _ => None,
+            };
+            if let Some(to) = to {
                 carried[side] = to - self.y[i];
                 self.y[i] = to;
             }
@@ -447,6 +471,7 @@ impl Line {
         for &(i, f) in before.iter().chain(&after) {
             self.tally.work.add(f / 2.0 * h * self.p[i] / self.medium.mass[i]);
         }
+        self.hands = carried.map(|c| c / h);
         self.feel();
         for (side, i) in [(0, 0), (1, last)] {
             // The hand pulls against the medium.

@@ -3,7 +3,7 @@ sections = "14.5 to 14.7"
 scene = "channel"
 
 [[step]]
-say = "A pump on the left drives oil round. The thin tubes on top show the pressure below them."
+say = "A pump on the left drives oil through a hose that is squeezed in the middle. The thin tubes on top show the pressure below them."
 
 [[step]]
 ask = "Where does the oil move fastest?"
@@ -24,4 +24,4 @@ law = "FLU-4"
 holds = false
 
 [[step]]
-say = "Drop a wing into the channel. It sends the oil down, and the oil pushes it up by as much."
+say = "Squeeze the hose harder and watch both. Then drop a wing into it. It sends the oil down, and the oil pushes it up by as much."

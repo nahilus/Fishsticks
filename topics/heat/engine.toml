@@ -3,7 +3,7 @@ sections = "21.4 to 21.6"
 scene = "engine"
 
 [[step]]
-say = "The gas grows while the hot body heats it, and shrinks while the cold body cools it. The area of the loop is the work it gives."
+say = "The gas pushes the piston out while the hot body heats it, and is pushed back while the cold body cools it. The wheel carries it round. The area of the loop is the work it gives."
 until = 40.0
 
 [[step]]
@@ -16,4 +16,4 @@ law = "THE-3"
 holds = true
 
 [[step]]
-say = "Make the turn slower. The engine comes closer to its limit, but gives its work more slowly."
+say = "Now turn the wheel backwards by hand. Heat goes from the cold body to the hot one, and you pay for it with work. That is a refrigerator."

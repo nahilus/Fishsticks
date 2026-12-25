@@ -16,4 +16,4 @@ until = 0.04
 note = "Loud and quiet places"
 
 [[step]]
-say = "Drag the microphone up and down to find the quiet lines. Then change the frequency: at which one are there more of them?"
+say = "Walk the person up and down to find the quiet lines. Headphones that cancel noise make such a spot at your ear. Then change the frequency: at which one are there more of them?"

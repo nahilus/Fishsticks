@@ -11,6 +11,7 @@ Laws: [heat-gases.md](../laws/heat-gases.md) and [fluids.md](../laws/fluids.md).
 
 - Edges are insulated or held at a temperature. A flame or ice is a held cell.
 - Conductivity and capacity are those near room temperature, at every temperature.
+- A hand can set the pace of the cylinder's wheel, and turn it backwards. Then it takes work and moves heat from cold to hot, as a refrigerator does.
 - Heat needs a difference in temperature to flow, so a real engine is never quite reversible. Carnot's comes as close to 1 − T_c/T_h as you like when it turns slowly. Stirling's has no regenerator. Otto's here is heated by touch, so if it squeezes too hard it runs backwards, as a heat pump.
 
 ## Liquids: `crates/sims/fluids`

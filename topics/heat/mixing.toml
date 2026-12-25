@@ -1,12 +1,12 @@
-title = "Why gases mix"
+title = "Why a smell never goes back"
 sections = "21.6 and 21.7"
 scene = "mixing"
 
 [[step]]
-say = "Two gases, one on each side of a wall. The wall is about to go."
+say = "A smell is shut in on the left, with clean air on the right. The wall is about to go."
 
 [[step]]
-ask = "Will they ever sort themselves out again?"
+ask = "Will the smell ever go back to its own side?"
 options = ["Yes, soon", "It is possible, but it never happens in practice"]
 answer = 1
 because = "Every collision could run backwards. But there are vastly more ways to be mixed than to be sorted, so with this many molecules nobody will live to see it. Entropy counts those ways."

@@ -3,7 +3,7 @@ sections = "30.1, 30.2 and 30.4"
 scene = "magnet-and-coil"
 
 [[step]]
-say = "The magnet moves towards a coil that is at rest. The changing flux makes an electric field that runs in circles, and it drives the current."
+say = "A magnet moves towards a coil with a bulb. There is no battery. The changing flux makes an electric field that runs in circles, and it drives the current."
 show = ["magnetic"]
 view = "Start"
 
@@ -25,3 +25,7 @@ because = "Now the magnet has no electric field, and the magnetic force on the m
 law = "MAG-4"
 holds = true
 until = 1.0
+
+[[step]]
+say = "Now take the magnet yourself. Push it through the coil slowly, then quickly. What does the bulb do when you hold still?"
+view = "Start"

@@ -5,6 +5,7 @@
 mod books;
 mod elliptic;
 mod eye;
+pub mod flat;
 mod lab;
 mod lines;
 pub mod maxwell;
