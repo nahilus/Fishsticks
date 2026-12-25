@@ -46,7 +46,8 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             scene_menu(app, ui);
             camera_menu(app, ui);
             sight_picker(app, ui);
-            if !narrow {
+            // During a lesson this would give the answer away.
+            if !narrow && app.lesson.is_none() {
                 ui.add(egui::Label::new(
                     RichText::new(&app.session.scene().about).small().color(theme::SOFT_INK),
                 ));
@@ -238,7 +239,19 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
              add up a system. Choose one that moves steadily.",
         );
     }
+    let untested = app.session.books().steps() == 0;
+    if untested {
+        ui.label(RichText::new("Nothing has happened yet. Press Play to test these.").color(theme::SOFT_INK));
+    }
     for v in app.session.laws(ACCURACY) {
+        if untested {
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
+                ui.painter().circle_stroke(rect.center(), 4.5, Stroke::new(1.5, theme::SOFT_INK));
+                ui.label(v.law.name);
+            });
+            continue;
+        }
         let (colour, state) = match v.state() {
             State::Holds => (theme::GREEN, "holds"),
             State::FailsAsPredicted => (theme::YELLOW, "does not apply"),
@@ -280,7 +293,11 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
             }
         });
     }
-    ui.label(RichText::new("Click a law for its equation and conditions.").small().color(theme::SOFT_INK));
+    if !untested {
+        ui.label(
+            RichText::new("Click a law for its equation and conditions.").small().color(theme::SOFT_INK),
+        );
+    }
     ui.separator();
     ui.label(RichText::new("Approximations in use").strong());
     let w = app.session.world();
