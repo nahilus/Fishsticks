@@ -1,0 +1,17 @@
+title = "How much do two plates hold?"
+chapter = 25
+sections = "25.1, 25.2 and 25.4"
+scene = "capacitor"
+
+[[step]]
+say = "A battery keeps 1000 V between two round plates. Between them the field is nearly even."
+show = ["electric", "arrows"]
+
+[[step]]
+ask = "C = ε₀A/d leaves out the field that bulges at the edges. How do these plates compare?"
+options = ["They hold more than that", "Exactly that", "They hold less than that"]
+answer = 0
+because = "The bulging field holds energy too, and charge gathers at the rims. The formula is exact only when the gap is tiny next to the plates."
+law = "ELE-6"
+holds = false
+until = 0.1
