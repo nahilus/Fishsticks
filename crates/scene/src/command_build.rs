@@ -5,7 +5,7 @@ use crate::Scene;
 use crate::command::{Act, Plan};
 use crate::command_read::{Line, Out};
 use crate::command_source::{CONSTANTS, show, show_name, show_observer, show_text};
-use fs_bodies::{Drag, Force, Medium, Method, NewBody, Solid, World};
+use fs_bodies::{Drag, Force, Grip, GripParts, Medium, Method, NewBody, Solid, Surface, World};
 use fs_core::math::cross_z;
 use fs_core::spacetime::Event;
 use fs_core::{Anchor, Id, Observer, Spacetime, V3};
@@ -700,20 +700,74 @@ pub(crate) fn wall(line: &mut Line) -> Out<Plan> {
     line.words.take_word("on");
     let anchor = line.object()?;
     line.read_settings()?;
-    let facing = line.needed("normal", "which way it faces")?;
-    let mut normal = line.flat(facing, "")?;
-    let size = normal.length();
-    if size == 0.0 {
-        return Err(no("This points nowhere.", facing));
-    }
-    if (size - 1.0).abs() > 1e-12 {
-        normal /= size;
-    }
+    let normal = facing(line)?;
     let half = line.positive(line.needed("half", "how far it reaches to each side")?, "m")?;
     let (bounce, how) = bounce(line)?;
     let on = show_name(&line.scene.world, anchor);
     let echo = format!("wall on {on} -normal {} -half {} {how}", show(normal, ""), show(half, "m"));
     add_force(line, Force::Wall { anchor, normal, half, bounce }, echo)
+}
+
+/// The direction a flat surface faces, one long.
+fn facing(line: &Line) -> Out<V3> {
+    let f = line.needed("normal", "which way it faces")?;
+    let normal = line.flat(f, "")?;
+    let size = normal.length();
+    if size == 0.0 {
+        return Err(no("This points nowhere.", f));
+    }
+    Ok(if (size - 1.0).abs() > 1e-12 { normal / size } else { normal })
+}
+
+fn surface(line: &Line) -> Out<Surface> {
+    let bounce = bounce(line)?.0;
+    let stick = line.amount(line.needed("stick", "the coefficient of static friction, 0 if smooth,")?, "")?;
+    let slide =
+        line.amount(line.needed("slide", "the coefficient of kinetic friction, 0 if smooth,")?, "")?;
+    Ok(Surface { bounce, stick, slide })
+}
+
+/// The settings that give this surface.
+pub(crate) fn show_surface(s: &Surface) -> String {
+    format!("-bounce {} -stick {} -slide {}", show(s.bounce, ""), show(s.stick, ""), show(s.slide, ""))
+}
+
+pub(crate) fn contact(line: &mut Line) -> Out<Plan> {
+    let start = line.words.here();
+    let mut echo = String::from("contact");
+    let mut between = None;
+    if !line.words_done() {
+        let a = line.body()?;
+        line.words.take_word("to");
+        let b = line.body()?;
+        if a == b {
+            return Err(Error::new("A body cannot touch itself.", start));
+        }
+        let w = &line.scene.world;
+        echo += &format!(" {} to {}", show_name(w, a), show_name(w, b));
+        between = Some((a, b));
+    }
+    line.read_settings()?;
+    let surface = surface(line)?;
+    let pair = |p: Option<(Id, Id)>| p.map(|(a, b)| (a.min(b), a.max(b)));
+    let same =
+        |f: &Force| matches!(f, Force::Contact { between: other, .. } if pair(*other) == pair(between));
+    if line.scene.world.forces().iter().any(same) {
+        let text = "This contact is already in the scene. Remove it first to change it.";
+        return Err(Error::new(text, line.verb()));
+    }
+    echo += &format!(" {}", show_surface(&surface));
+    add_force(line, Force::Contact { between, surface }, echo)
+}
+
+pub(crate) fn floor(line: &mut Line) -> Out<Plan> {
+    line.words.take_word("on");
+    let anchor = line.object()?;
+    line.read_settings()?;
+    let (normal, surface) = (facing(line)?, surface(line)?);
+    let on = show_name(&line.scene.world, anchor);
+    let echo = format!("floor on {on} -normal {} {}", show(normal, ""), show_surface(&surface));
+    add_force(line, Force::Floor { anchor, normal, surface }, echo)
 }
 
 // ---- the world as a whole -------------------------------------------------
@@ -764,6 +818,9 @@ pub(crate) fn state(line: &mut Line) -> Out<Plan> {
         }
         return change(format!("state steps {x}"), move |w| w.set_step_number(x as u64));
     }
+    if line.words.take_word("grip") {
+        return grip(line);
+    }
     let id = line.object()?;
     line.read_settings()?;
     let mut exact = line.scene.world.exact(id);
@@ -793,4 +850,45 @@ pub(crate) fn state(line: &mut Line) -> Out<Plan> {
     }
     line.no_other_settings()?;
     change(echo, move |w| w.set_exact(id, exact))
+}
+
+/// `state grip Box to Earth -force 2 -point 0 -press 4.9 N -rub 0 N`: how hard
+/// a lasting contact pressed, from which the solver starts its next step.
+fn grip(line: &mut Line) -> Out<Plan> {
+    let a = line.body()?;
+    let b = if line.words.take_word("to") { Some(line.body()?) } else { None };
+    line.read_settings()?;
+    let w = &line.scene.world;
+    let given = line.needed("force", "which force it belongs to")?;
+    let force = line.whole(given)?;
+    let cause = usize::try_from(force - 1)
+        .ok()
+        .filter(|&i| matches!(w.forces().get(i), Some(Force::Contact { .. } | Force::Floor { .. })));
+    let cause = cause.ok_or_else(|| no("This is not the number of a contact or floor.", given))?;
+    let given = line.needed("point", "which point of the pair touches")?;
+    let number = u32::try_from(line.whole(given)?).map_err(|_| no("This must be 0 or more.", given))?;
+    let normal = line.number(line.needed("press", "how hard it presses")?, "N")?;
+    let along = line.number(line.needed("rub", "the friction")?, "N")?;
+    line.no_other_settings()?;
+    let place = |id: Id| w.body_ids().position(|b| b == id).expect("checked to be a body");
+    let parts = GripParts { cause, a: place(a), b: b.map(place), number, normal, along };
+    let echo = show_grip(w, &parts);
+    change(echo, move |w| {
+        let mut all = w.exact_grips().to_vec();
+        all.push(Grip::from_parts(parts));
+        w.set_exact_grips(all);
+    })
+}
+
+pub(crate) fn show_grip(w: &World, g: &GripParts) -> String {
+    let name = |i: usize| show_name(w, w.body_ids().nth(i).expect("a grip is between bodies"));
+    let to = g.b.map_or(String::new(), |b| format!(" to {}", name(b)));
+    format!(
+        "state grip {}{to} -force {} -point {} -press {} -rub {}",
+        name(g.a),
+        g.cause + 1,
+        g.number,
+        show(g.normal, "N"),
+        show(g.along, "N")
+    )
 }

@@ -116,6 +116,57 @@ fn an_unusual_scene_is_written_exactly() {
     assert_same_scene(&text, &s, &read_script(&text).unwrap());
 }
 
+/// Written now and later, it goes on with the same bits.
+fn assert_saves_exactly(text: &str, steps: &[u64]) -> Scene {
+    let first = play_script(text).unwrap_or_else(|e| panic!("{e}"));
+    assert_same_scene("echo", &first.scene, &read_script(&first.echo).unwrap());
+    let mut s = first.scene;
+    for &n in steps {
+        s.world.run(n);
+        let text = write_script(&s).unwrap();
+        let mut back = read_script(&text).unwrap();
+        assert_same_scene(&text, &s, &back);
+        let mut on = s.world.clone();
+        on.run(100);
+        back.world.run(100);
+        assert_eq!(on.digest(), back.world.digest(), "{text}");
+    }
+    s
+}
+
+#[test]
+fn things_at_rest_are_written_exactly() {
+    // On a real Earth, with a second box on the first.
+    let s = assert_saves_exactly(
+        "scene \"rest\"\ncreate earth\n\
+         create box low at (0, 0.25) m @ Ground -m 2 kg -width 1 m -height 0.5 m\n\
+         create box steps at (0.1, 0.75) m @ Ground -m 1 kg -width 1 m -height 0.5 m\n\
+         gravity\ncontact -bounce 0 -stick 0.5 -slide 0.4\n\
+         contact low to \"steps\" -bounce 0 -stick 0.9 -slide 0.8\nsettle",
+        &[0, 1, 200],
+    );
+    assert!(write_script(&s).unwrap().contains("state grip low to Earth -force 2"));
+    let height = Formula::parse("r(\"steps\", Ground).y", &s.world).unwrap();
+    let view = View { world: &s.world, system: &s.system, observer: &s.view, selected: None };
+    assert!((height.value(&view).unwrap().size() - 0.75).abs() < 1e-6);
+}
+
+#[test]
+fn a_moving_floor_and_a_slope_are_written_exactly() {
+    let s = assert_saves_exactly(
+        "scene \"belt\"\n\
+         create observer Belt at (0, 0) m @ Start -v (2, 0) m/s @ Start\n\
+         create observer Slope at (50, 0) m @ Start\n\
+         create box load at (0, 0.25) m @ Start -m 2 kg -width 1 m -height 0.5 m\n\
+         create disk wheel at (50, 0) m + turn((0, 0.3) m, 20 deg) @ Start -m 1 kg -r 0.3 m\n\
+         gravity uniform (0, -9.8) m/s^2 from Start\n\
+         floor on Belt -normal (0, 1) -bounce 0 -stick 0.5 -slide 0.4\n\
+         floor on Slope -normal turn((0, 1), 20 deg) -bounce 0.3 -stick 0.6 -slide 0.5",
+        &[1, 150, 600],
+    );
+    assert!(write_script(&s).unwrap().contains("state grip load -force 2 -point 0"));
+}
+
 #[test]
 fn what_cannot_be_written_is_refused_and_not_lost() {
     let mut s = built("spring");
@@ -288,6 +339,9 @@ fn every_listed_command_is_understood() {
         "field @ Start -E (5, 0) V/m -B (0, 0, 2) T",
         "collisions -bounce 0.8",
         "wall on Ground -normal (0, 1) -half 5 m -bounce 1",
+        "contact -bounce 0.2 -stick 0.5 -slide 0.4",
+        "contact ball2 to ball3 -bounce 0.2 -stick 0.5 -slide 0.4",
+        "floor on Ground -normal (0, 1) -bounce 0 -stick 0.5 -slide 0.4",
         "gravity uniform (0, -9.8) m/s^2 from Ground",
         "constant G = 1e-3 N m^2/kg^2",
         "remove force 1",
@@ -338,6 +392,12 @@ fn a_refused_command_explains_itself_and_changes_nothing() {
         ("spring Truck to Start -k 1 N/m", "Neither end"),
         ("drag on Ball in Truck", "either -b"),
         ("collisions -bounce 2", "from 0 to 1"),
+        ("contact -bounce 0.5 -stick 0.5", "kinetic friction"),
+        ("contact -bounce 0.5 -stick -1 -slide 0", "0 or more"),
+        ("contact Ball to Ball -bounce 0 -stick 0 -slide 0", "touch itself"),
+        ("contact Ball to Ground -bounce 0 -stick 0 -slide 0", "only a marker"),
+        ("floor on Ground -normal (0, 0) -bounce 0 -stick 0 -slide 0", "points nowhere"),
+        ("state grip Ball -force 1 -point 0 -press 1 N -rub 0 N", "not the number of a contact"),
         ("constant g = 9.8 m/s^2", "no constant"),
         ("constant m_e = 1", "no constant"),
         ("view Truk", "Did you mean Truck?"),

@@ -30,6 +30,32 @@ pub struct Grip {
     along: f64,
 }
 
+/// A grip in the open, for files. Like `Exact`, it is not a measurement.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GripParts {
+    /// Index of the force in `World::forces`.
+    pub cause: usize,
+    /// Places in the order of `World::body_ids`. No second body means a floor
+    /// held from outside.
+    pub a: usize,
+    pub b: Option<usize>,
+    /// Which corner or side of the pair touches.
+    pub number: u32,
+    pub normal: f64,
+    pub along: f64,
+}
+
+impl Grip {
+    pub fn parts(&self) -> GripParts {
+        let (cause, a, b, number) = self.key;
+        GripParts { cause, a, b, number, normal: self.normal, along: self.along }
+    }
+
+    pub fn from_parts(p: GripParts) -> Self {
+        Self { key: (p.cause, p.a, p.b, p.number), normal: p.normal, along: p.along }
+    }
+}
+
 /// One point where two bodies pressed on each other in the last step.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Contact {

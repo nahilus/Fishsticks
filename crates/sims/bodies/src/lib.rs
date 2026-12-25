@@ -19,7 +19,7 @@ mod touch;
 mod world;
 
 pub use books::{Books, Cause};
-pub use contact::{Contact, Friction, Grip, Impact};
+pub use contact::{Contact, Friction, Grip, GripParts, Impact};
 pub use exact::Exact;
 pub use force::{Drag, Force, Medium, Surface};
 pub use history::{Glimpse, History, Sight};

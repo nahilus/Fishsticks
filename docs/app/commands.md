@@ -33,6 +33,8 @@ The code is `fs_scene::command`. Its table `COMMANDS` lists every command with a
 | `create observer Truck at … -v …` | Moves freely and has no mass |
 | `create point Hook on Earth at (0, 5) m` | Fixed to a body, in the body's own axes |
 | `gravity`, `spring`, `rod`, `pivot`, `drag`, `field`, `collisions`, `wall` | One command for each kind of force |
+| `contact -bounce 0.2 -stick 0.5 -slide 0.4` | Solid things touch and rub. `contact a to b …` sets one pair apart from the rest. `-stick` and `-slide` are the coefficients of static and kinetic friction |
+| `floor on Belt -normal (0, 1) -bounce 0 -stick 0.5 -slide 0.4` | Solid ground without end, moving with its anchor |
 | `settle` | Chooses the solver frame again. The last step of building a Galilean scene |
 
 Masses and sizes are never filled in silently. A missing one is an error.
@@ -52,4 +54,4 @@ The preset scenes are written as scripts in `crates/scene/scripts`. A test check
 
     state Ball -p (3.9999999999999996, 0) kg m/s
 
-These are the solver's private values. They are relative to its own frame, so they are not measurements, and nothing else shows them. A scene with two things of the same name cannot be saved until one is renamed.
+Contacts that last add `state grip` lines, with the forces the solver starts its next step from. These are the solver's private values. They are relative to its own frame, so they are not measurements, and nothing else shows them. A scene with two things of the same name cannot be saved until one is renamed.

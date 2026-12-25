@@ -209,10 +209,13 @@ pub(crate) fn describe(answer: &Answer, world: &World) -> String {
     }
 }
 
+/// Words that some command takes where a name could also stand.
+const TAKEN: [&str; 5] = ["force", "grip", "nothing", "steps", "uniform"];
+
 /// A name as it can be typed: in quotes unless it is one plain word.
 pub(crate) fn show_text(name: &str) -> String {
     let plain = matches!(fs_expr::words(name, false).as_deref(),
-        Ok([t]) if t.word() == Some(name) && !fs_expr::is_reserved(name));
+        Ok([t]) if t.word() == Some(name) && !fs_expr::is_reserved(name) && !TAKEN.contains(&name));
     if plain { name.into() } else { format!("\"{name}\"") }
 }
 
