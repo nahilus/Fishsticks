@@ -3,8 +3,9 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
-pub const SCENES: u32 = 6;
+pub const SCENES: u32 = 9;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -19,7 +20,10 @@ pub extern "C" fn digest(scene: u32) -> u64 {
         2 => near_earth(),
         3 => heap(),
         4 => stack(),
-        _ => slope(),
+        5 => slope(),
+        6 => return oscillator(),
+        7 => return string(),
+        _ => return room(),
     };
     w.run(if scene < 3 { 20_000 } else { 3_000 });
     w.digest()
@@ -116,4 +120,40 @@ fn slope() -> World {
     w.add_force(Force::Floor { anchor: foot, normal, surface: Surface::rough(0.0, 0.3) });
     w.settle();
     w
+}
+
+fn oscillator() -> u64 {
+    let mut d = Driven::new(1.3, 40.0, 0.7, 2.0, 0.9, 1e-3).from(0.1, -0.2);
+    (0..20_000).for_each(|_| d.step());
+    d.x().to_bits() ^ d.velocity().to_bits().rotate_left(17) ^ d.tally.heat.get().to_bits().rotate_left(34)
+}
+
+/// Every part of a string: a hand, a joint, an open end, drag and a buzzer.
+fn string() -> u64 {
+    let mut l = Line::new(4.0, 300, 0.5, |x| if x < 2.0 { 0.1 } else { 0.3 }, |_| 1.6)
+        .ends(End::Moved(Shake { amplitude: 0.05, frequency: 1.7 }), End::Open)
+        .drag(0.02)
+        .stiffness(9.0);
+    l.buzzer = Some(Buzzer { start: 1.0, velocity: 0.3, force: 0.1, frequency: 3.0, reach: 0.1 });
+    l.listen(3.0, -0.1);
+    (0..10_000).for_each(|_| l.step());
+    l.digest() ^ l.ears[0].frequency().map_or(0, f64::to_bits)
+}
+
+fn room() -> u64 {
+    let mut room = Room::empty([6.0, 4.0]);
+    room.speakers.push(Speaker {
+        start: v3(-1.5, 0.2, 0.0),
+        velocity: v3(40.0, 10.0, 0.0),
+        frequency: 500.0,
+        phase: 0.3,
+        flow: 1e-3,
+        radius: 0.2,
+    });
+    room.walls.push(Wall { a: v3(0.5, -1.6, 0.0), b: v3(0.8, -0.2, 0.0), thick: 0.15 });
+    room.pockets.push(Pocket { at: v3(0.6, 0.9, 0.0), radius: 0.5, warmth: 0.6 });
+    let mut s = Sheet::new(room, 90);
+    s.listen(v3(1.5, 0.0, 0.0), V3::ZERO);
+    (0..1_000).for_each(|_| s.step());
+    s.digest() ^ s.ears[0].frequency().map_or(0, f64::to_bits)
 }

@@ -1132,6 +1132,8 @@ name = "fs-compute"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "fs-core",
+ "fs-waves",
  "pollster 0.4.0",
  "wgpu",
 ]
@@ -1158,6 +1160,7 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-waves",
 ]
 
 [[package]]
@@ -1187,6 +1190,13 @@ dependencies = [
  "fs-scene",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "fs-waves"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
 ]
 
 [[package]]
@@ -2590,6 +2600,7 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-waves",
 ]
 
 [[package]]
