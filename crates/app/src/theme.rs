@@ -22,6 +22,7 @@ const BODIES: [u32; 7] = [0xE2574C, 0x3C7DD9, 0xF0B429, 0x2F9E78, 0x9B5DE5, 0xE8
 
 pub fn body(name: &str, index: usize) -> Colour {
     match name {
+        "Platform" => Colour::rgb(0xDDE3DA),
         "Gold" => Colour::rgb(0xF0B429),
         "Red" => Colour::rgb(0xE2574C),
         "Blue" | "Planet" => Colour::rgb(0x3C7DD9),

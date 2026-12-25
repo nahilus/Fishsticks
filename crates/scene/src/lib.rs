@@ -27,6 +27,10 @@ pub struct Scene {
     pub system: System,
     /// Bodies whose path is drawn.
     pub traced: Vec<Id>,
+    /// How far the solver runs ahead of the screen, in seconds. In Minkowski
+    /// scenes a moving observer's present reaches into the solver's future, by
+    /// up to vL/c² over a distance L.
+    pub lead: f64,
     /// Simulated seconds per second of play.
     pub speed: f64,
 }
@@ -61,6 +65,7 @@ impl Scene {
             height: 10.0,
             system,
             traced: vec![],
+            lead: 0.0,
             speed: 1.0,
         }
     }

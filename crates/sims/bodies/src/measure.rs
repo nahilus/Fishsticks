@@ -202,7 +202,7 @@ impl World {
         self.forces_on(b.id).iter().map(|f| cross_z(f.arm, f.force)).sum::<f64>() / b.inertia
     }
 
-    fn turning_rate(&self, by: &Observer) -> f64 {
+    pub(crate) fn turning_rate(&self, by: &Observer) -> f64 {
         match (&by.anchor, by.axes) {
             (Anchor::At(id), Axes::Turning) => {
                 self.owner_index(*id).map_or(0.0, |i| self.angular_acceleration(i))

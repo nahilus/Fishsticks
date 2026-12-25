@@ -4,6 +4,7 @@
 mod books;
 mod drag;
 mod edit;
+mod fictitious;
 mod force;
 mod history;
 mod impact;

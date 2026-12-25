@@ -2,6 +2,7 @@
 
 use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
+use crate::sight::Eye;
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
@@ -21,7 +22,10 @@ pub struct Shown {
     pub momentum: bool,
     pub acceleration: bool,
     pub forces: bool,
-    pub scales: [ArrowScale; 4],
+    /// Accelerations that come only from the observer's own motion.
+    pub fictitious: bool,
+    pub clocks: bool,
+    pub scales: [ArrowScale; 5],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +67,7 @@ impl Fishsticks {
             session: Session::new((first.build)()),
             camera: Camera {
                 observer: fs_bodies::World::START.into(),
+                sight: Default::default(),
                 centre: V3::ZERO,
                 scale: 50.0,
                 size: [1.0, 1.0],
@@ -75,6 +80,8 @@ impl Fishsticks {
                 momentum: false,
                 acceleration: false,
                 forces: false,
+                fictitious: true,
+                clocks: true,
                 scales: Default::default(),
             },
             selected: vec![],
@@ -104,7 +111,11 @@ impl Fishsticks {
             return;
         }
         let world = self.session.world();
-        let origin = |o: &Observer| world.position(o.anchor.clone()).by(self.camera.observer.clone()).value;
+        let eye = Eye { session: &self.session, camera: &self.camera };
+        let origin = |o: &Observer| match &o.anchor {
+            Anchor::At(id) => eye.place(*id),
+            group => world.position(group.clone()).by(self.camera.observer.clone()).value,
+        };
         let half = self.camera.size[1].min(self.camera.size[0]) / 2.0 / self.camera.scale;
         let shift = self.camera.centre - origin(&observer);
         self.camera.centre = if shift.length() < half { shift } else { V3::ZERO };
@@ -224,7 +235,7 @@ impl Fishsticks {
             if let Some((id, p)) = start.and_then(|p| Some((under(p)?, p)))
                 && !self.session.playing
             {
-                let r = self.session.world().position(id).by(self.camera.observer.clone()).value;
+                let r = Eye { session: &self.session, camera: &self.camera }.place(id);
                 self.held = Some((id, r - self.camera.from_screen(local(p))));
                 self.selected = vec![id];
                 self.session.keep_for_undo();

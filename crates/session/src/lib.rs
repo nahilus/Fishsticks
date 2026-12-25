@@ -21,6 +21,8 @@ struct Save {
 struct State {
     scene: Scene,
     world: World,
+    /// Runs ahead by the scene's lead and writes the history.
+    ahead: Option<World>,
     books: Books,
     history: History,
     saves: BTreeMap<u64, Arc<Save>>,
@@ -46,7 +48,9 @@ impl Session {
         let world = scene.world.clone();
         let books = Books::open(&world, scene.system.clone(), scene.view.clone());
         let speed = scene.speed;
+        let ahead = (scene.lead > 0.0).then(|| world.clone());
         let mut now = State {
+            ahead,
             world,
             books,
             scene,
@@ -201,6 +205,13 @@ impl State {
 
     fn remember(&mut self) {
         self.history.record(&self.world);
+        if let Some(ahead) = &mut self.ahead {
+            let lead = (self.scene.lead / ahead.step_size()).ceil() as u64;
+            while ahead.step_number() < self.world.step_number() + lead {
+                ahead.step();
+                self.history.record(ahead);
+            }
+        }
         let step = self.world.step_number();
         let start = self.edits.last().copied().unwrap_or(0);
         if (step == start || step.is_multiple_of(self.gap)) && !self.saves.contains_key(&step) {
@@ -237,6 +248,7 @@ impl State {
         if step == 0 {
             self.history = History::new(TRACE);
         }
+        self.ahead = self.ahead.is_some().then(|| self.world.clone());
         self.head = step;
         self.edits.retain(|&s| s < step);
         self.edits.push(step);

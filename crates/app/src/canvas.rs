@@ -2,9 +2,10 @@
 
 use crate::app::Shown;
 use crate::camera::Camera;
-use crate::theme;
+use crate::sight::Eye;
+use crate::{format, theme};
 use fs_bodies::{Force, Solid};
-use fs_core::math::turn;
+use fs_core::math::{TAU, turn};
 use fs_core::{Id, V3, v3};
 use fs_render::{Colour, Frame};
 use fs_scene::DecorKind;
@@ -121,7 +122,8 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
     let size = [(camera.size[0] * ppp) as f32, (camera.size[1] * ppp) as f32];
     let frame = Frame::new(size, theme::PAPER);
     let mut b = Brush { camera, ppp, out: Picture { frame, labels: vec![], targets: vec![] } };
-    let place = |id: Id| world.position(id).by(by.clone()).value;
+    let eye = Eye { session, camera };
+    let place = |id: Id| eye.place(id);
 
     if shown.grid {
         let (major, minor) = camera.grid();
@@ -149,7 +151,10 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
             continue;
         }
         let name = world.name(id);
-        let (fill, edge) = if name == "Earth" {
+        let light = world.mass(id) == 0.0;
+        let (fill, edge) = if light {
+            (Colour::rgb(0xFFC928), Colour::rgb(0xB07A00))
+        } else if name == "Earth" {
             (theme::EARTH, theme::EARTH_EDGE)
         } else {
             (theme::body(name, index), theme::OUTLINE)
@@ -162,6 +167,12 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 b.out.frame.convex(&points, fill);
                 let width = b.px(if selected.contains(&id) { 3.0 } else { 1.6 });
                 b.out.frame.outline(&points, width, edge);
+            }
+            _ if !huge && reach * camera.scale > 6.0 && eye.distorted(id) => {
+                let rim = |i: i32| eye.beside(id, turn(V3::X * reach, f64::from(i) * TAU / 48.0));
+                let points: Vec<_> = (0..48).map(|i| b.point(rim(i))).collect();
+                b.out.frame.convex(&points, fill);
+                b.out.frame.outline(&points, b.ppp as f32 * 1.6, edge);
             }
             _ => {
                 b.round(r, reach, fill, edge);
@@ -185,6 +196,13 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 let up = (reach * camera.scale).max(3.5) + 12.0;
                 b.label(r, up, name.to_owned(), theme::OUTLINE, false);
             }
+            if shown.clocks
+                && !light
+                && let Some(g) = eye.glimpse(id)
+            {
+                let down = -(reach * camera.scale).max(3.5) - 13.0;
+                b.label(r, down, format::time(g.proper), theme::MOMENTUM, true);
+            }
         }
     }
 
@@ -195,6 +213,27 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 let (p, q) = (b.point(place(a)), b.point(place(end)));
                 b.out.frame.line(p, q, b.ppp as f32 * 3.0, Colour::rgb(0x55706A));
                 b.out.frame.disc(q, b.ppp as f32 * 4.0, theme::PAPER, b.ppp as f32 * 1.6, theme::OUTLINE);
+            }
+            Force::Wall { anchor, normal, half, .. } => {
+                let side = v3(-normal.y, normal.x, 0.0) * half.min(1e3 / camera.scale);
+                let (p, q) = (b.point(eye.beside(anchor, side)), b.point(eye.beside(anchor, -side)));
+                b.out.frame.line(p, q, b.ppp as f32 * 5.0, Colour::rgb(0x55706A));
+            }
+            Force::Field { b: field, .. } if field.z != 0.0 => {
+                // Dots point out of the page, as in the book's figures.
+                let gap = 64.0;
+                let (across, down) = ((camera.size[0] / gap) as i32, (camera.size[1] / gap) as i32);
+                for (i, j) in (0..=across).flat_map(|i| (0..=down).map(move |j| (i, j))) {
+                    let at = [b.px((f64::from(i) + 0.5) * gap), b.px((f64::from(j) + 0.5) * gap)];
+                    let blue = Colour::rgb(0x3C7DD9).fade(0.45);
+                    if field.z > 0.0 {
+                        b.out.frame.disc(at, b.px(2.5), blue, 0.0, blue);
+                    } else {
+                        let d = b.px(4.0);
+                        b.out.frame.line([at[0] - d, at[1] - d], [at[0] + d, at[1] + d], b.px(1.5), blue);
+                        b.out.frame.line([at[0] - d, at[1] + d], [at[0] + d, at[1] - d], b.px(1.5), blue);
+                    }
+                }
             }
             _ => {}
         }
@@ -233,7 +272,8 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
 
 fn decorate(b: &mut Brush, session: &Session) {
     let (world, scene, camera) = (session.world(), session.scene(), b.camera);
-    let place = |id: Id| world.position(id).by(camera.observer.clone()).value;
+    let eye = Eye { session, camera };
+    let place = |id: Id| eye.place(id);
     for d in &scene.decor {
         let r = place(d.anchor);
         let at = |x: f64, y: f64| r + d.at + v3(x, y, 0.0);
@@ -288,7 +328,8 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         .filter(|&id| world.solid(id).reach() * b.camera.scale < 4000.0)
         .filter(|id| selected.is_empty() || selected.contains(id))
         .collect();
-    let place = |id: Id| world.position(id).by(by.clone()).value;
+    let eye = Eye { session, camera: b.camera };
+    let place = |id: Id| eye.place(id);
     let kinds = [
         (shown.velocity, theme::VELOCITY, "v"),
         (shown.momentum, theme::MOMENTUM, "p"),
@@ -299,7 +340,7 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
             continue;
         }
         let value = |id: Id| match k {
-            0 => world.velocity(id).by(by.clone()).value,
+            0 => eye.velocity(id),
             1 => world.momentum(id).by(by.clone()).value,
             _ => world.acceleration(id).by(by.clone()).value,
         };
@@ -308,6 +349,19 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         for (id, v) in all {
             if let Some(tip) = arrow(b, place(id), v * scale, colour, false) {
                 b.tip(place(id), tip, name.into(), colour);
+            }
+        }
+    }
+    if shown.fictitious {
+        let all: Vec<_> = chosen.iter().map(|&id| (id, world.fictitious(id, by))).collect();
+        let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.1.length()).fold(0.0, f64::max);
+        // What Earth's recoil adds is far too small to draw.
+        let scale = if longest > 1e-9 { shown.scales[4].fit(longest) } else { 0.0 };
+        for (id, terms) in all {
+            for (name, a) in terms {
+                if let Some(tip) = arrow(b, place(id), a * scale, theme::ACCELERATION, true) {
+                    b.tip(place(id), tip, name.into(), theme::ACCELERATION);
+                }
             }
         }
     }

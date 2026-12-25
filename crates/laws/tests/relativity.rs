@@ -141,9 +141,9 @@ fn rel_7_energy_and_momentum_are_conserved_together() {
 fn con_1_would_break_the_speed_limit() {
     // The everyday bounce rule, used at 0.8c against −0.5c, sends the light
     // particle back faster than light.
-    let (m1, m2, u1, u2) = (1.0, 3.0, 0.8, -0.5);
+    let (m1, m2, u1, u2) = (1.0f64, 3.0, 0.8, -0.5);
     let impulse = 2.0 * m1 * m2 / (m1 + m2) * (u1 - u2);
-    assert!((u1 - impulse / m1 as f64).abs() > 1.0);
+    assert!((u1 - impulse / m1).abs() > 1.0);
 }
 
 #[test]

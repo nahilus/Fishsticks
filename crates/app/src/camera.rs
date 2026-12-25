@@ -1,10 +1,13 @@
 //! The camera is an observer with a zoom. See docs/app/camera.md.
 
+use fs_bodies::Sight;
 use fs_core::{Observer, V3, v3};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Camera {
     pub observer: Observer,
+    /// In Minkowski scenes: what is happening now, or what is seen now.
+    pub sight: Sight,
     /// What the middle of the view looks at, relative to the anchor, in the
     /// observer's axes.
     pub centre: V3,
@@ -56,6 +59,7 @@ mod tests {
     fn zoom_holds_the_point_under_the_pointer() {
         let mut c = Camera {
             observer: fs_core::Id(0).into(),
+            sight: Sight::Now,
             centre: v3(3.0, 4.0, 0.0),
             scale: 50.0,
             size: [800.0, 600.0],

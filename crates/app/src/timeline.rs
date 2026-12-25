@@ -107,7 +107,7 @@ fn bar(app: &mut Fishsticks, ui: &mut Ui) {
         paint.circle_filled(Pos2::new(x(e as f64), line), 4.0, theme::YELLOW);
     }
     paint.circle_filled(Pos2::new(middle.x, line), 6.0, Color32::WHITE);
-    let clock = format::time(s.world().time());
+    let clock = format::time(s.world().clock(s.books().observer()));
     paint.text(
         Pos2::new(middle.x, rect.top() + 7.0),
         Align2::CENTER_CENTER,

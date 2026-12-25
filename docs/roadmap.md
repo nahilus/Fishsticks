@@ -22,7 +22,7 @@ Relativity is stage 4 rather than last on purpose. Building contact, plots and l
 
 ## Built so far
 
-Stages 1 to 3, and the engine half of stage 4. Still to do in stage 4: the Minkowski camera (`History::glimpse`) in the app, and the twins and light-clock scenes.
+Stages 1 to 4. Stage 5 (contact) and the formula and command language of stage 6 are being built on their own branches.
 
 ## Open questions
 

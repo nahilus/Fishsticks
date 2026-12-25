@@ -25,6 +25,12 @@ pub static PRESETS: &[Preset] = &[
     Preset { id: "spring", title: "Two masses and a spring", chapter: 15, build: spring },
     Preset { id: "pendulum", title: "Pendulums, wide and narrow", chapter: 15, build: pendulum },
     Preset { id: "orbit", title: "Two stars and a planet", chapter: 13, build: orbit },
+    Preset { id: "platform", title: "Ball over a turning platform", chapter: 6, build: platform },
+    Preset { id: "light-clock", title: "A clock made of light", chapter: 38, build: light_clock },
+    Preset { id: "twins", title: "The twins", chapter: 38, build: twins },
+    Preset { id: "lightning", title: "Two flashes, one moment?", chapter: 38, build: lightning },
+    Preset { id: "crash", title: "Collision near light speed", chapter: 38, build: crash },
+    Preset { id: "field", title: "Charge in a magnetic field", chapter: 28, build: field },
 ];
 
 fn ball(name: &str, mass: f64, radius: f64) -> NewBody {
@@ -222,6 +228,162 @@ fn orbit() -> Scene {
     s.height = 6e11;
     s.traced = vec![one, two, planet];
     s.speed = 1.5e6;
+    s
+}
+
+fn platform() -> Scene {
+    // Seen from above. The platform is free to turn, and nothing touches the ball.
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let disk = NewBody::new("Platform", 200.0, Solid::Disk { radius: 3.0 }).omega(1.2);
+    let disk = w.add(disk, World::START, V3::ZERO, V3::ZERO);
+    let thrown = w.add(ball("Ball", 0.2, 0.12), World::START, v3(-2.9, 0.0, 0.0), v3(2.4, 0.0, 0.0));
+    let mut s = Scene::new(
+        "Ball over a turning platform",
+        6,
+        "Seen from above. No force acts on the ball, and from the ground it goes straight. For a rider on \
+         the platform it curves, and they need two extra accelerations that no object causes.",
+        w,
+    );
+    s.view = Observer::turning_with(disk);
+    s.observers = vec![disk, World::START, thrown];
+    s.height = 7.5;
+    s.traced = vec![thrown];
+    s.speed = 0.5;
+    s
+}
+
+/// The speed of light, as used by the fast scenes.
+const C: f64 = 299_792_458.0;
+
+fn fast(h: f64) -> World {
+    World::new(Spacetime::Minkowski { c: C }, h)
+}
+
+fn light_clock() -> Scene {
+    let mut w = fast(2e-11);
+    let road = World::START;
+    w.rename(road, "Road");
+    // One metre apart. The second pair moves along its own mirrors at 0.6c.
+    for (name, at, u) in
+        [("Clock at rest", v3(0.0, -1.6, 0.0), 0.0), ("Moving clock", v3(-1.5, 0.4, 0.0), 0.6)]
+    {
+        let motion = V3::X * (u * C);
+        let low = w.add_free(name, road, at, motion);
+        let high = w.add_free(&format!("{name}, top"), road, at + V3::Y, motion);
+        w.add_force(Force::Wall { anchor: low, normal: V3::Y, half: 0.4, bounce: 1.0 });
+        w.add_force(Force::Wall { anchor: high, normal: -V3::Y, half: 0.4, bounce: 1.0 });
+        // Straight up for whoever moves with the mirrors.
+        let up = v3(u, (1.0f64 - u * u).sqrt(), 0.0) * 1e-27;
+        w.add(NewBody::point(&format!("Light {}", if u == 0.0 { 1 } else { 2 }), 0.0), low, V3::ZERO, up);
+    }
+    let clock = w.find("Moving clock").unwrap();
+    let lights: Vec<Id> = w.body_ids().collect();
+    let mut s = Scene::new(
+        "A clock made of light",
+        38,
+        "Light bounces between two mirrors. In the moving clock it has farther to go, at the same speed, so \
+         each tick takes longer. Now ride on the moving clock: the other one is slow.",
+        w,
+    );
+    s.view = road.into();
+    s.observers = vec![road, clock];
+    s.centre = v3(0.8, 0.6, 0.0);
+    s.height = 6.4;
+    s.traced = lights;
+    s.speed = 2.5e-9;
+    s.lead = 3e-8;
+    s
+}
+
+fn twins() -> Scene {
+    // Distances in light-years would take years, so this trip is in seconds.
+    let mut w = fast(1e-2);
+    let home = w.add(ball("Twin at home", 70.0, 4e6), World::START, V3::ZERO, V3::ZERO);
+    let away = w.add(ball("Travelling twin", 70.0, 4e6), World::START, v3(0.0, 3e7, 0.0), V3::X * (0.8 * C));
+    let turn = w.add_free("Turning point", World::START, v3(4.0 * C, 3e7, 0.0), V3::ZERO);
+    w.add_force(Force::Wall { anchor: turn, normal: -V3::X, half: 5e7, bounce: 1.0 });
+    let mut s = Scene::new(
+        "The twins",
+        38,
+        "One twin stays. The other goes out at 0.8c and comes straight back. At home ten seconds pass, for \
+         the traveller six. Purple numbers are their own clocks.",
+        w,
+    );
+    s.view = home.into();
+    s.observers = vec![home, away, World::START];
+    s.centre = v3(2.0 * C, 0.0, 0.0);
+    s.height = 1.6e9;
+    s.traced = vec![away];
+    s.lead = 12.0;
+    s
+}
+
+fn lightning() -> Scene {
+    // Two flashes at the same moment for the road, 6 m each side of the middle.
+    let mut w = fast(1e-10);
+    let road = World::START;
+    w.rename(road, "Road");
+    let train = w.add_free("Train", road, V3::ZERO, V3::X * (0.5 * C));
+    let mut lights = vec![];
+    for (name, x, to) in [("From the left", -6.0, 1.0), ("From the right", 6.0, -1.0)] {
+        lights.push(w.add(NewBody::point(name, 0.0), road, v3(x, 0.0, 0.0), V3::X * (to * 1e-27)));
+    }
+    let mut s = Scene::new(
+        "Two flashes, one moment?",
+        38,
+        "For the road, both flashes start at time zero and meet in the middle. The train's rider also finds \
+         that light moves at c both ways, so the right flash must have started first.",
+        w,
+    );
+    for x in [-6.0, 6.0] {
+        s.decorate(road, v3(x, -0.6, 0.0), DecorKind::Post { height: 1.2 });
+    }
+    s.view = road.into();
+    s.observers = vec![road, train];
+    s.height = 10.0;
+    s.traced = lights;
+    s.speed = 5e-9;
+    s.lead = 4e-8;
+    s
+}
+
+fn crash() -> Scene {
+    let mut w = fast(1e-10);
+    let light = w.add(ball("Light", 1.0, 0.25), World::START, v3(-3.0, 0.0, 0.0), V3::X * (0.8 * C));
+    let heavy = w.add(ball("Heavy", 3.0, 0.4), World::START, v3(3.0, 0.0, 0.0), V3::X * (-0.5 * C));
+    w.add_force(Force::Collisions { bounce: 0.6 });
+    let mut s = Scene::new(
+        "Collision near light speed",
+        38,
+        "Energy and momentum are conserved together. The everyday bounce rule would send the light one back \
+         faster than light. Some motion turns into rest mass: compare the masses before and after.",
+        w,
+    );
+    s.observers = vec![World::START, light, heavy];
+    s.height = 7.0;
+    s.traced = vec![light, heavy];
+    s.speed = 6e-9;
+    s.lead = 6e-8;
+    s
+}
+
+fn field() -> Scene {
+    let mut w = World::new(Spacetime::Galilean, 1e-3);
+    let charge = ball("Charge", 1.0, 0.15).charge(1.0);
+    let charge = w.add(charge, World::START, v3(-1.0, 0.0, 0.0), v3(0.0, 2.0, 0.0));
+    let rider = w.add_free("Moving observer", World::START, V3::ZERO, v3(1.0, 0.0, 0.0));
+    let b = v3(0.0, 0.0, 2.0);
+    w.add_force(Force::Field { anchor: World::START, e: V3::ZERO, b });
+    let mut s = Scene::new(
+        "Charge in a magnetic field",
+        28,
+        "The magnetic force is always sideways, so the speed never changes. For a moving observer the speed \
+         does change: they find an electric field as well.",
+        w,
+    );
+    s.observers = vec![World::START, rider, charge];
+    s.height = 5.0;
+    s.traced = vec![charge];
     s
 }
 

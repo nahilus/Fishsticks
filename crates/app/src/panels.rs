@@ -4,7 +4,8 @@
 use crate::app::{Fishsticks, Panel, Tool};
 use crate::{format, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
-use fs_core::{Anchor, Axes, Id, Observer, System};
+use fs_bodies::Sight;
+use fs_core::{Anchor, Axes, Id, Observer, Spacetime, System};
 use fs_laws::{Scope, State, Tolerance};
 use fs_scene::PRESETS;
 
@@ -44,6 +45,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             ui.set_max_width(if narrow { 230.0 } else { 300.0 });
             scene_menu(app, ui);
             camera_menu(app, ui);
+            sight_picker(app, ui);
             if !narrow {
                 ui.add(egui::Label::new(
                     RichText::new(&app.session.scene().about).small().color(theme::SOFT_INK),
@@ -124,10 +126,12 @@ fn camera_menu(app: &mut Fishsticks, ui: &mut Ui) {
                 }
             }
             ui.separator();
-            if ui.button("Centre of mass of everything").clicked() {
+            let limited = app.session.world().spacetime() != Spacetime::Galilean;
+            if !limited && ui.button("Centre of mass of everything").clicked() {
                 pick = Some(Observer::centre_of_mass(app.session.world().everything()));
             }
             if let Anchor::At(id) = app.camera.observer.anchor
+                && !limited
                 && app.session.world().owner(id).is_some()
             {
                 let mut turning = app.camera.observer.axes == Axes::Turning;
@@ -143,6 +147,20 @@ fn camera_menu(app: &mut Fishsticks, ui: &mut Ui) {
     });
 }
 
+/// Only for scenes with a speed limit, where the two differ.
+fn sight_picker(app: &mut Fishsticks, ui: &mut Ui) {
+    if app.session.world().spacetime() == Spacetime::Galilean {
+        return;
+    }
+    ui.horizontal(|ui| {
+        let sight = &mut app.camera.sight;
+        ui.selectable_value(sight, Sight::Now, "Happening now")
+            .on_hover_text("Where everything is at this moment of this observer's time");
+        ui.selectable_value(sight, Sight::Seen, "Seen now")
+            .on_hover_text("What reaches this observer's eye, after the time light takes");
+    });
+}
+
 fn shown_menu(app: &mut Fishsticks, ui: &mut Ui) {
     let who = observer_name(app, &app.camera.observer);
     let s = &mut app.shown;
@@ -151,9 +169,11 @@ fn shown_menu(app: &mut Fishsticks, ui: &mut Ui) {
     ui.checkbox(&mut s.momentum, RichText::new("Momentum").color(theme::ink(theme::MOMENTUM)));
     ui.checkbox(&mut s.acceleration, RichText::new("Acceleration").color(theme::ink(theme::ACCELERATION)));
     ui.checkbox(&mut s.forces, RichText::new("Forces").color(theme::ink(theme::FORCE)));
+    ui.checkbox(&mut s.fictitious, "Effects of the observer's own motion (dashed)");
     ui.separator();
     ui.checkbox(&mut s.paths, "Paths");
     ui.checkbox(&mut s.names, "Names");
+    ui.checkbox(&mut s.clocks, "Clocks, in scenes with a speed limit");
     ui.checkbox(&mut s.grid, "Grid");
 }
 
@@ -207,6 +227,12 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
     ui.add_space(4.0);
     system_picker(app, ui);
     ui.separator();
+    if !app.session.books().readable() {
+        ui.label(
+            "This observer has accelerated. With a speed limit, they then have no single \"now\" over which to \
+             add up a system. Choose one that moves steadily.",
+        );
+    }
     for v in app.session.laws(ACCURACY) {
         let (colour, state) = match v.state() {
             State::Holds => (theme::GREEN, "holds"),
@@ -220,7 +246,12 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
             (Scope::Applies, _) if v.law.kind == Tolerance::Rounding => {
                 format!("Zero, to within rounding (± {})", format::quantity(v.tolerance, v.unit))
             }
-            (Scope::Applies, _) => format!("Off by {}", format::quantity(v.residual(), v.unit)),
+            (Scope::Applies, _) if v.residual() == 0.0 => "Exact".into(),
+            (Scope::Applies, _) => {
+                let share = v.residual() / (v.tolerance / ACCURACY);
+                let off = format::quantity(v.residual(), v.unit);
+                format!("Off by {off}, {} of what moved", format::number(share))
+            }
             (Scope::DoesNotApply { reason }, _) => {
                 let size = v.expected.iter().map(|x| x * x).sum::<f64>().sqrt();
                 format!("{reason}: {}, as predicted", format::quantity(size, v.unit))

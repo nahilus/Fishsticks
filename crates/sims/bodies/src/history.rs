@@ -76,12 +76,31 @@ impl History {
     /// The path of `of` as this observer sees it traced out, up to `step`, in
     /// the observer's own axes. Galilean: one shared time.
     pub fn path(&self, world: &World, of: Id, by: &Observer, step: u64) -> Vec<(u64, V3)> {
+        if let (Spacetime::Minkowski { .. }, Anchor::At(eye)) = (world.spacetime(), &by.anchor) {
+            return self.events(world, of, *eye, step as f64 * world.step_size());
+        }
         let end = self.steps.partition_point(|&s| s <= step);
         let mut out = Vec::with_capacity(end);
         for i in 0..end {
             let Some(target) = self.sample(i, of) else { continue };
             let Some((origin, angle)) = self.place(world, i, by) else { continue };
             out.push((self.steps[i], turn(target.event.r - origin, -angle)));
+        }
+        out
+    }
+
+    /// Past events of `of` in the inertial frame that moves with `eye` at `t`.
+    fn events(&self, world: &World, of: Id, eye: Id, t: f64) -> Vec<(u64, V3)> {
+        let Some(eye) = self.at_time(eye, t) else { return vec![] };
+        let mut out = vec![];
+        for i in 0..self.steps.len() {
+            let Some(s) = self.sample(i, of) else { continue };
+            let event = Event { t: s.event.t - t, r: s.event.r - eye.event.r };
+            let seen = world.spacetime().change_observer(event, eye.u);
+            if seen.t > 0.0 {
+                break;
+            }
+            out.push((self.steps[i], seen.r));
         }
         out
     }
