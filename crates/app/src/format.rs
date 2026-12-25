@@ -50,6 +50,15 @@ pub fn time(t: f64) -> String {
     }
 }
 
+/// For number fields: egui's own format, without the sign of "-0.00".
+pub fn field(v: f64, decimals: std::ops::RangeInclusive<usize>) -> String {
+    let text = eframe::egui::emath::format_with_decimals_in_range(v, decimals);
+    match text.strip_prefix(['-', '−']) {
+        Some(rest) if rest.chars().all(|c| matches!(c, '0' | '.')) => rest.to_owned(),
+        _ => text,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

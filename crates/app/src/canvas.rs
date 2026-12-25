@@ -403,6 +403,11 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         .collect();
     let eye = Eye { session, camera: b.camera };
     let place = |id: Id| eye.place(id);
+    // Something at rest still trembles by rounding. An arrow is drawn only for
+    // motion that would shift the picture by a fiftieth of a point in a second
+    // of watching.
+    let pace = b.camera.scale * session.speed;
+    let moves = |id: Id| eye.velocity(id).length() * pace > 0.02;
     let kinds = [
         (shown.velocity, theme::VELOCITY, "v"),
         (shown.momentum, theme::MOMENTUM, "p"),
@@ -417,7 +422,11 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
             1 => world.momentum(id).by(by.clone()).value,
             _ => world.acceleration(id).by(by.clone()).value,
         };
-        let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).collect();
+        let seen = |&(id, v): &(Id, V3)| match k {
+            0 | 1 => moves(id),
+            _ => v.length() * pace * session.speed > 0.02,
+        };
+        let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).filter(seen).collect();
         let scale = shown.scales[k].fit(all.iter().map(|v| v.1.length()).fold(0.0, f64::max));
         for (id, v) in all {
             if let Some(tip) = arrow(b, place(id), v * scale, colour, false) {
