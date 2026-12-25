@@ -120,6 +120,10 @@ pub struct Impact {
     pub points: usize,
 }
 
+/// In radians.
+const SMALL_TURN: f64 = 0.05;
+const MOST_PARTS: f64 = 32.0;
+
 struct Hit {
     after: f64,
     key: Key,
@@ -161,11 +165,22 @@ impl World {
             let mark = self.record.mark();
             let grips = self.grips.clone();
 
-            let striking = self.set_off(&before, left, &start);
-            let hit = if impacts < MOST { self.next_impact(left, &start, striking) } else { None };
+            let part = left.min(self.longest_part());
+            let striking = self.set_off(&before, part, &start);
+            let hit = if impacts < MOST { self.next_impact(part, &start, striking) } else { None };
             let Some(hit) = hit else {
-                self.go(&before, left, h - left, h, &mut total);
-                break;
+                if part == left {
+                    self.go(&before, left, h - left, h, &mut total);
+                    break;
+                }
+                let ends = h - (left - part);
+                self.go(&before, part, h - left, ends, &mut total);
+                let from = self.record.pushes.len();
+                self.hold(Stage::Pace, None, None);
+                self.stamp(from, ends, &total);
+                self.record.calm = self.paces();
+                left -= part;
+                continue;
             };
             self.record.back_to(mark);
             for (b, (p, spin)) in self.bodies.iter_mut().zip(saved) {
@@ -205,6 +220,15 @@ impl World {
                 *since = (end.0 - since.0, end.1 - since.1);
             }
         }
+    }
+
+    /// A shape that spins fast changes how it presses within a step, so the
+    /// step is divided until none turns by more than `SMALL_TURN` in a part.
+    fn longest_part(&self) -> f64 {
+        let spins = |b: &crate::world::Body| if b.solid.round().is_some() { 0.0 } else { b.omega().abs() };
+        let fastest = self.bodies.iter().map(spins).fold(0.0, f64::max);
+        let parts = (fastest * self.h / SMALL_TURN).ceil().clamp(1.0, MOST_PARTS);
+        self.h / parts * (1.0 + 1e-12)
     }
 
     /// The first half of a leapfrog step of length `span`. Returns touching

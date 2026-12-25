@@ -408,7 +408,9 @@ impl World {
         out
     }
 
-    /// Pairs with their own contact force, or joined by a pivot.
+    /// Pairs with their own contact force, or joined by a pivot. A floor stands
+    /// for the whole surface of the body it is on, which would otherwise hold
+    /// things twice at places that differ by a hair.
     fn spoken_for(&self, a: Id, b: Id) -> bool {
         self.forces.iter().any(|f| match *f {
             Force::Contact { between: Some(p), .. } => p == (a, b) || p == (b, a),
@@ -416,6 +418,7 @@ impl World {
                 let owners = (self.owner(p), self.owner(q));
                 owners == (Some(a), Some(b)) || owners == (Some(b), Some(a))
             }
+            Force::Floor { anchor, .. } => self.owner(anchor).is_some_and(|o| o == a || o == b),
             _ => false,
         })
     }

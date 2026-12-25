@@ -75,6 +75,11 @@ impl World {
         }
     }
 
+    fn briskness(&self, end: End, arm: V3) -> f64 {
+        let (v, omega) = self.pace_of(end);
+        v.length() + omega.abs() * arm.length()
+    }
+
     /// How easily an impulse along `n` changes the ends' relative velocity:
     /// one over the effective mass.
     pub(crate) fn ease(&self, end: End, arm: V3, n: V3) -> f64 {
@@ -186,7 +191,9 @@ impl World {
         for j in joints {
             let (ua, ub) = (self.end_velocity(j.a, j.arm_a), self.end_velocity(j.b, j.arm_b));
             let u = ua - ub;
-            let size = ua.length() + ub.length();
+            // A pinned point can be still while its body turns fast, so rounding
+            // is measured against the parts and not against their sum.
+            let size = self.briskness(j.a, j.arm_a) + self.briskness(j.b, j.arm_b);
             if size == 0.0 {
                 continue;
             }
