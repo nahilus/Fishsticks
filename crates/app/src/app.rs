@@ -3,11 +3,11 @@
 use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
 use crate::learn::Running;
+use crate::make::{Grip, Tool, covers, rubber};
 use crate::sight::Eye;
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
-use fs_bodies::{NewBody, Solid};
 use fs_core::{Anchor, Id, Observer, System, V3};
 use fs_render::{Frame, Renderer};
 use fs_scene::{PRESETS, Scene, preset};
@@ -30,12 +30,6 @@ pub struct Shown {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tool {
-    Select,
-    Ball,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panel {
     Learn,
     Laws,
@@ -50,6 +44,8 @@ pub struct Fishsticks {
     pub shown: Shown,
     pub selected: Vec<Id>,
     pub tool: Tool,
+    /// The first end of a spring or rod, while the second is being chosen.
+    pub grip: Option<Grip>,
     pub panel: Option<Panel>,
     pub lesson: Option<Running>,
     pub open_law: Option<&'static str>,
@@ -94,6 +90,7 @@ impl Fishsticks {
             },
             selected: vec![],
             tool: Tool::Select,
+            grip: None,
             panel: Some(Panel::Laws),
             lesson: None,
             open_law: None,
@@ -109,6 +106,7 @@ impl Fishsticks {
         self.camera.observer = scene.view.clone();
         self.fit = Some((scene.centre, scene.height));
         self.selected.clear();
+        (self.tool, self.grip) = (Tool::Select, None);
         self.shown.scales = Default::default();
         self.session = Session::new(scene);
     }
@@ -189,7 +187,7 @@ impl Fishsticks {
         }
         if pressed(Key::Escape) {
             self.selected.clear();
-            self.tool = Tool::Select;
+            (self.tool, self.grip) = (Tool::Select, None);
         }
     }
 
@@ -215,7 +213,20 @@ impl Fishsticks {
         for l in &picture.labels {
             text(ui.painter(), rect, l);
         }
+        rubber(self, ui.painter(), rect, response.hover_pos());
         rect
+    }
+
+    /// The topmost body at a point on screen.
+    fn under(&self, targets: &[(Id, [f64; 2], f64)], q: [f64; 2]) -> Option<Id> {
+        let away = |c: [f64; 2]| ((c[0] - q[0]) * (c[0] - q[0]) + (c[1] - q[1]) * (c[1] - q[1])).sqrt();
+        // Small things are hard to hit, so a near miss counts for them.
+        let hit = |t: &&(Id, [f64; 2], f64)| {
+            let exact = || covers(self, t.0, self.camera.world_at(q), 3.0 / self.camera.scale);
+            away(t.1) <= t.2 + 3.0 && (t.2 < 12.0 || exact())
+        };
+        // The last one drawn is on top.
+        targets.iter().rev().find(hit).map(|t| t.0)
     }
 
     fn pointer(
@@ -226,12 +237,6 @@ impl Fishsticks {
         targets: &[(Id, [f64; 2], f64)],
     ) {
         let local = |p: Pos2| [f64::from(p.x - rect.left()), f64::from(p.y - rect.top())];
-        let under = |p: Pos2| {
-            let q = local(p);
-            let away = |c: [f64; 2]| ((c[0] - q[0]) * (c[0] - q[0]) + (c[1] - q[1]) * (c[1] - q[1])).sqrt();
-            // The last one drawn is on top.
-            targets.iter().rev().find(|t| away(t.1) <= t.2 + 3.0).map(|t| t.0)
-        };
         if let Some(p) = response.hover_pos() {
             let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
             let factor = f64::from(pinch) * fs_core::math::exp(f64::from(scroll) * 0.004);
@@ -241,7 +246,7 @@ impl Fishsticks {
         }
         if response.drag_started_by(PointerButton::Primary) && self.tool == Tool::Select {
             let start = ui.input(|i| i.pointer.press_origin());
-            if let Some((id, p)) = start.and_then(|p| Some((under(p)?, p)))
+            if let Some((id, p)) = start.and_then(|p| Some((self.under(targets, local(p))?, p)))
                 && !self.session.playing
             {
                 let r = Eye { session: &self.session, camera: &self.camera }.place(id);
@@ -267,11 +272,11 @@ impl Fishsticks {
         }
         let Some(p) = response.interact_pointer_pos() else { return };
         if response.double_clicked() {
-            if let Some(id) = under(p) {
+            if let Some(id) = self.under(targets, local(p)) {
                 self.look_from(id.into());
             }
         } else if response.clicked() {
-            match (self.tool, under(p)) {
+            match (self.tool, self.under(targets, local(p))) {
                 (Tool::Select, Some(id)) => {
                     let add = ui.input(|i| i.modifiers.shift);
                     if !add {
@@ -284,26 +289,14 @@ impl Fishsticks {
                     }
                 }
                 (Tool::Select, None) => self.selected.clear(),
-                (Tool::Ball, _) => self.add_ball(self.camera.world_at(local(p))),
+                (_, on) => self.use_tool(self.camera.world_at(local(p)), on),
             }
         }
         if response.secondary_clicked()
-            && let Some(id) = under(p)
+            && let Some(id) = self.under(targets, local(p))
         {
             self.selected = vec![id];
             self.panel = Some(Panel::Object);
-        }
-    }
-
-    /// An anchor that can be named in edits. A centre of mass cannot hold
-    /// things, so its first member stands in.
-    fn edit_anchor(&self) -> (Id, V3) {
-        match &self.camera.observer.anchor {
-            Anchor::At(id) => (*id, V3::ZERO),
-            Anchor::CentreOfMass(s) => {
-                let first = s.ids()[0];
-                (first, self.session.world().position(first).by(self.camera.observer.clone()).value)
-            }
         }
     }
 
@@ -313,30 +306,6 @@ impl Fishsticks {
         if anchor != id {
             self.session.adjust(|w| w.place(id, anchor, fs_core::math::turn(r - origin, turned)));
         }
-    }
-
-    /// A new ball starts at rest for the camera's observer.
-    fn add_ball(&mut self, r: V3) {
-        let radius = 18.0 / self.camera.scale;
-        let count = self.session.world().body_ids().count();
-        let (anchor, origin) = self.edit_anchor();
-        let turned = self.session.world().axes_angle(&self.camera.observer);
-        let mut new = None;
-        self.session.edit(|w| {
-            let mut n = count;
-            while w.find(&format!("Ball {n}")).is_some() {
-                n += 1;
-            }
-            let ball = NewBody::new(&format!("Ball {n}"), 1.0, Solid::Sphere { radius });
-            new = Some(w.add(ball, anchor, fs_core::math::turn(r - origin, turned), V3::ZERO));
-        });
-        let id = new.unwrap();
-        let system = System::new(self.session.books().system().ids().iter().copied().chain([id]));
-        self.set_system(system);
-        self.session.restyle(|s| s.traced.push(id));
-        self.selected = vec![id];
-        self.tool = Tool::Select;
-        self.panel = Some(Panel::Object);
     }
 }
 

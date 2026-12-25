@@ -1,7 +1,8 @@
 //! The panels: camera and scene at the top left, tools at the bottom, and laws,
 //! energy and object details on the right. See docs/app/measuring.md.
 
-use crate::app::{Fishsticks, Panel, Tool};
+use crate::app::{Fishsticks, Panel};
+use crate::make::{self, Tool};
 use crate::{format, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
 use fs_bodies::Sight;
@@ -56,9 +57,17 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
     });
     area("tools", Align2::CENTER_BOTTOM).show(ctx, |ui| {
         card().show(ui, |ui| {
+            if let Some(hint) = app.tool.hint(app.grip.is_some()) {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(app.tool.name()).strong());
+                    ui.label(RichText::new(hint).small());
+                    if ui.small_button("Cancel").clicked() {
+                        (app.tool, app.grip) = (Tool::Select, None);
+                    }
+                });
+            }
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut app.tool, Tool::Select, "Select");
-                ui.selectable_value(&mut app.tool, Tool::Ball, "Add a ball");
+                make::menu(app, ui);
                 ui.separator();
                 ui.menu_button("Show", |ui| shown_menu(app, ui));
                 if ui.add_enabled(app.session.can_undo(), egui::Button::new("Undo")).clicked() {
@@ -404,6 +413,7 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
             app.session.edit(|w| w.reshape(id, mass, solid));
         }
     });
+    make::spin(app, ui, id);
     ui.label(RichText::new(format!("Relative to {who}")).small().color(theme::SOFT_INK));
     let anchor = match by.anchor {
         Anchor::At(a) if by.axes == Axes::Fixed && a != id => Some(a),
@@ -448,6 +458,7 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     for (name, size) in forces {
         ui.label(RichText::new(format!("{name}: {}", format::quantity(size, "N"))).small());
     }
+    make::joins(app, ui, id);
     ui.separator();
     ui.horizontal(|ui| {
         if ui.button("View from here").clicked() {

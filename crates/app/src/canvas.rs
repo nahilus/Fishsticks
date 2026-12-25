@@ -175,7 +175,18 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 b.out.frame.outline(&points, b.ppp as f32 * 1.6, edge);
             }
             _ => {
-                b.round(r, reach, fill, edge);
+                if matches!(solid, Solid::Hoop { .. }) && !huge {
+                    let ring = b.px((reach * camera.scale * 0.12).clamp(2.0, 8.0));
+                    b.out.frame.disc(
+                        b.point(r),
+                        b.px((reach * camera.scale).max(3.5)),
+                        fill.fade(0.12),
+                        ring,
+                        fill,
+                    );
+                } else {
+                    b.round(r, reach, fill, edge);
+                }
                 if reach * camera.scale > 6.0 && !huge {
                     // A spoke, so that turning can be seen.
                     let angle = world.angle(id).by(by.clone()).value;
@@ -186,7 +197,7 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 }
             }
         }
-        if selected.contains(&id) && !huge {
+        if selected.contains(&id) && !huge && solid.round().is_some() {
             let (at, ring) = (b.point(r), b.px((reach * camera.scale).max(3.5) + 5.0));
             b.out.frame.disc(at, ring, Colour::NONE, b.ppp as f32 * 2.0, Colour::rgb(0x2F9E5B));
         }
@@ -213,6 +224,10 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
                 let (p, q) = (b.point(place(a)), b.point(place(end)));
                 b.out.frame.line(p, q, b.ppp as f32 * 3.0, Colour::rgb(0x55706A));
                 b.out.frame.disc(q, b.ppp as f32 * 4.0, theme::PAPER, b.ppp as f32 * 1.6, theme::OUTLINE);
+            }
+            Force::Pivot { a, .. } => {
+                let at = b.point(place(a));
+                b.out.frame.disc(at, b.px(4.0), theme::PAPER, b.px(1.6), theme::OUTLINE);
             }
             Force::Wall { anchor, normal, half, .. } => {
                 let side = v3(-normal.y, normal.x, 0.0) * half.min(1e3 / camera.scale);
