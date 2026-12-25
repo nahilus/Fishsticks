@@ -124,7 +124,7 @@ impl Tank {
             air: 101_325.0,
             g: 9.80665,
             lift: 0.0,
-            drag: 1.5,
+            drag: 2.5,
             floats: vec![],
             h,
             steps: 0,
@@ -271,9 +271,15 @@ impl Tank {
     }
 
     /// Whether everything has stopped, so that the pressure is that of liquid at
-    /// rest.
+    /// rest: what still pushes is less than 1/10 000 of the whole weight.
     pub fn is_still(&self) -> bool {
-        self.floats.iter().all(|f| f.held || (f.p / f.mass()).abs() < 1e-6)
+        let (level, small) = (self.level(), 1e-4 * self.weight());
+        let left =
+            |i: usize| self.buoyancy(i, level) + self.floats[i].floor - self.floats[i].mass() * self.felt();
+        (0..self.floats.len()).all(|i| {
+            let f = &self.floats[i];
+            f.held || (left(i).abs() < small && (f.p / f.mass()).abs() < 1e-3)
+        })
     }
 
     /// The liquid is taken to get out of the way at once and without effort.

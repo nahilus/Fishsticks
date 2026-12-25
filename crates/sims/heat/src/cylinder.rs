@@ -224,6 +224,11 @@ impl Cylinder {
         self.steps
     }
 
+    /// Let the clock of a new engine go on from an old one's.
+    pub fn set_step_number(&mut self, steps: u64) {
+        self.steps = steps;
+    }
+
     pub fn volume(&self) -> f64 {
         self.volume
     }

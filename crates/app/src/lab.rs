@@ -23,7 +23,14 @@ pub struct Entry {
 }
 
 /// In book order.
-pub const LABS: &[Entry] = &[];
+pub const LABS: &[Entry] = &[
+    Entry { id: "floating", title: "Floating and sinking", chapter: 14, build: crate::fluids::floating },
+    Entry { id: "channel", title: "Liquid in a narrow channel", chapter: 14, build: crate::fluids::channel },
+    Entry { id: "bar", title: "Heat along a bar", chapter: 19, build: crate::heat::bar },
+    Entry { id: "gas", title: "Molecules and a piston", chapter: 20, build: crate::gas::piston },
+    Entry { id: "mixing", title: "Two gases mix", chapter: 21, build: crate::gas::mixing },
+    Entry { id: "engine", title: "A heat engine", chapter: 21, build: crate::heat::engine },
+];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
     LABS.iter().find(|e| e.id == id)
@@ -105,8 +112,18 @@ pub enum Edit {
     /// Something changed, and undo should come back to just before it.
     New,
     /// The latest change goes on, as while dragging.
-    #[cfg_attr(not(test), allow(dead_code))] // Until the first lab arrives.
     More,
+}
+
+/// A slider for `Lab::controls`. One undo takes back a whole drag of it.
+pub fn slide(ui: &mut Ui, value: &mut f64, range: std::ops::RangeInclusive<f64>, unit: &str) -> Edit {
+    let slider = egui::Slider::new(value, range).suffix(unit).max_decimals(1);
+    let r = ui.add(slider);
+    match (r.changed(), r.dragged() && !r.drag_started()) {
+        (false, _) => Edit::None,
+        (_, true) => Edit::More,
+        _ => Edit::New,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

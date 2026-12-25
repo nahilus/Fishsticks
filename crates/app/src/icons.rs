@@ -36,6 +36,13 @@ pub enum Icon {
     Spring,
     Rod,
     Pin,
+    Flame,
+    Ice,
+    Copper,
+    Glass,
+    Wood,
+    Lift,
+    Wing,
 }
 
 impl Icon {
@@ -81,6 +88,17 @@ impl Icon {
             Self::Spring => "M 2 12 5 12 6.5 6 9.5 18 12.5 6 15.5 18 17.5 12 22 12",
             Self::Rod => "M 6.6 17.4 17.4 6.6 O 5 19 2.4 O 19 5 2.4",
             Self::Pin => "O 12 9 5 M 12 14 12 21 D 12 9 1.8",
+            Self::Flame => {
+                "M 12 2.5 15.5 7 18 11.5 18.5 15 A 12 15 6.5 0 180 M 5.5 15 6.5 11 8.5 8 9.5 10.5 12 2.5 M A 12 17 2.8 -160 160"
+            }
+            Self::Ice => {
+                "M 12 3 12 21 M 4.2 7.5 19.8 16.5 M 19.8 7.5 4.2 16.5 M 9.5 4.5 12 7 14.5 4.5 M 9.5 19.5 12 17 14.5 19.5"
+            }
+            Self::Copper => "M 3 14.5 7 7 21 7 17 14.5 F M 3 14.5 3 18 17 18 17 14.5 M 17 18 21 10.5 21 7",
+            Self::Glass => "M 5 3.5 19 3.5 19 20.5 5 20.5 Z M 8 11 13 6 M 9 15.5 16 8.5",
+            Self::Wood => "M 3.5 5 20.5 5 20.5 19 3.5 19 F M 3.5 9.5 13 9.5 M 9 14.5 20.5 14.5",
+            Self::Lift => "M 5 20.5 5 3.5 19 3.5 19 20.5 Z M 12 17 12 7.5 M 8.5 11 12 7.5 15.5 11",
+            Self::Wing => "M 2.5 8 6 6.5 21.5 15.5 4 11.5 F",
         }
     }
 
@@ -185,6 +203,13 @@ mod tests {
             Icon::Spring,
             Icon::Rod,
             Icon::Pin,
+            Icon::Flame,
+            Icon::Ice,
+            Icon::Copper,
+            Icon::Glass,
+            Icon::Wood,
+            Icon::Lift,
+            Icon::Wing,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
         }
