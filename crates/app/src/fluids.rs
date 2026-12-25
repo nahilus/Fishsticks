@@ -71,7 +71,7 @@ impl TankLab {
 
 impl Lab for TankLab {
     fn about(&self) -> &str {
-        "A tank of water on a scale. Drag things in and see how deep they float."
+        "A tank of water on a scale. Drag things in and see how deep they float. The water moves aside at once, without inertia of its own; Plots shows how much that matters."
     }
 
     fn step(&mut self) {
@@ -95,7 +95,11 @@ impl Lab for TankLab {
     }
 
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
-        vec![("Water level", self.tank.level() * 100.0, "cm"), ("Scale", self.tank.scale(), "N")]
+        vec![
+            ("Water level", self.tank.level() * 100.0, "cm"),
+            ("Scale", self.tank.scale(), "N"),
+            ("Error of ignoring the water's own inertia", self.tank.quiet_liquid().error * 100.0, "%"),
+        ]
     }
 
     fn view(&self) -> (V3, f64) {
@@ -344,7 +348,7 @@ fn neck(narrow: f64, x: f64) -> f64 {
 
 impl Lab for FlowLab {
     fn about(&self) -> &str {
-        "Oil pumped round through a channel. Red dye is fast. Pull the narrow part wider, or drop something in."
+        "Oil pumped round through a channel. Red dye is fast. Pull the narrow part wider, or drop something in. The oil here can be squeezed a little; Plots shows how much that matters."
     }
 
     fn step(&mut self) {
@@ -381,6 +385,7 @@ impl Lab for FlowLab {
             ("Mean speed in the narrow part", mean(1), "cm/s"),
             ("Pressure before the narrow part", self.flow.pressure(GATES[0], GRID[1] / 2), "Pa"),
             ("Pressure in the narrow part", self.flow.pressure(GATES[1], GRID[1] / 2), "Pa"),
+            ("Error of letting the oil be squeezed", self.flow.squeeze().error * 100.0, "%"),
         ]
     }
 
