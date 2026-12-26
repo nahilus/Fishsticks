@@ -352,19 +352,27 @@ impl Flat {
     /// The square of the size of the swing of E everywhere, row by row from the
     /// lower left. In steady light this does not change with time.
     pub fn brightness(&self) -> Vec<f64> {
+        let at = self.bright();
+        let mut all = vec![0.0; self.nx * self.ny];
+        for j in 1..self.ny - 1 {
+            let row = j * self.nx;
+            let inner = &mut all[row + 1..row + self.nx - 1];
+            inner.iter_mut().enumerate().for_each(|(i, b)| *b = at(row + 1 + i));
+        }
+        all
+    }
+
+    /// The same for one cell that is not at the very edge.
+    pub fn bright(&self) -> impl Fn(usize) -> f64 + '_ {
         let (nx, k) = (self.nx, self.nature.c * self.h / self.d);
         let turn = TAU * k * self.d / self.glow.wave;
         let (c, s) = (cos(turn), sin(turn));
-        let mut all = vec![0.0; nx * self.ny];
-        for j in 1..self.ny - 1 {
-            for i in j * nx + 1..(j + 1) * nx - 1 {
-                // E now and one step on give its size and phase, as in `swing`.
-                let curl = self.by[i] - self.by[i - 1] - self.bx[i] + self.bx[i - nx];
-                let (now, next) = (self.e[i], self.e[i] + self.scene.ease[i] * k * curl);
-                all[i] = (now * now + next * next - 2.0 * now * next * c) / (s * s);
-            }
+        move |i| {
+            // E now and one step on give its size and phase, as in `swing`.
+            let curl = self.by[i] - self.by[i - 1] - self.bx[i] + self.bx[i - nx];
+            let (now, next) = (self.e[i], self.e[i] + self.scene.ease[i] * k * curl);
+            (now * now + next * next - 2.0 * now * next * c) / (s * s)
         }
-        all
     }
 
     /// Where a watched column is.

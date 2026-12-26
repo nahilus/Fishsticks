@@ -23,5 +23,5 @@ show = ["mean"]
 until = 1.6e-13
 
 [[step]]
-say = "Now a strobe flashes once for each ring, always when the ring has come equally far. The ring seems to stand still, but every flash shows a new one. A film of a car's wheel can fool you in the same way. Let the slits take longer, and see how the ring stretches."
-show = ["still"]
+say = "Now the light is dim, and a strobe flashes each time a ring reaches the yellow line. Every flash lights a new ring, but always at the same place. Speed up time with the slider: the flashes melt together, and the ring seems to stand still. Films of car wheels can fool you in the same way."
+show = ["strobe"]

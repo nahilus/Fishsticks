@@ -5,13 +5,15 @@ use super::{CHALK, FAINT, Paper, Slide, boxed, handle, words};
 use crate::camera::Camera;
 use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
+use crate::theme;
 use crate::waves::{slide, toggle};
-use eframe::egui::{Align2, Color32, Painter, Rect, Stroke, Ui, Vec2};
-use fs_core::math::{TAU, cos, sin};
+use eframe::egui::{Align2, Color32, Painter, Rect, Shape, Stroke, Ui, Vec2};
+use fs_core::math::{TAU, cos, exp, sin};
 use fs_core::{V3, v3};
 use fs_fields::flat::{Filling, Flat, Glow};
 use fs_laws::{Verdict, check_flat};
 use fs_optics::Printer;
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -30,7 +32,7 @@ const SOFT: f64 = 0.6 * UM;
 /// once, and a wall that jumps leaves ripples as small as the grid's cells.
 const FASTEST: f64 = 0.1;
 /// Least light between one ring and the next.
-const GAP: f64 = 5.0 * UM;
+const GAP: f64 = 3.0 * UM;
 const RADII: [f64; 2] = [1.6 * UM, 2.6 * UM];
 /// The scene opens this many steps after the lamp was lit. Light then fills the
 /// view, and half of the first ring is written.
@@ -38,11 +40,61 @@ const LEAD: u64 = 560;
 /// The mean over time takes in every so many steps.
 const SAMPLE: u64 = 4;
 
+/// From this much faster on, flashes would come about a second apart.
+const HASTE: f64 = 4.0;
+/// Brightness between the flashes, over that in a flash.
+const DIM: f64 = 0.3;
+
+/// What an eye keeps of the latest flash. This is only about the picture, and runs
+/// on the watcher's clock, in seconds.
+#[derive(Clone, Copy, Debug, Default)]
+struct Afterglow {
+    flash: u32,
+    /// Since that flash, and from the one before it.
+    since: f64,
+    between: Option<f64>,
+    /// The watcher asked for fast time.
+    haste: bool,
+}
+
+impl Afterglow {
+    /// Flashes closer together than this melt into steady light. A picture that
+    /// flickers faster than about three times a second can cause a seizure, so
+    /// that is never shown.
+    const MELTS: f64 = 1.0;
+    /// The same when the watcher asked for fast time, as a slow computer may not
+    /// keep up.
+    const MELTS_IN_HASTE: f64 = 3.0;
+
+    /// Time went on, and this many flashes have been.
+    fn pass(&mut self, seconds: f64, flashes: u32) {
+        self.since += seconds;
+        if flashes > self.flash {
+            let first = self.flash == 0;
+            let between = (!first).then_some(self.since);
+            *self = Self { flash: flashes, since: 0.0, between, ..*self };
+        } else if flashes < self.flash {
+            // Someone went back in time.
+            *self = Self { flash: flashes, since: f64::INFINITY, between: None, ..*self };
+        }
+    }
+
+    fn melted(&self) -> bool {
+        let melts = if self.haste { Self::MELTS_IN_HASTE } else { Self::MELTS };
+        self.between.is_some_and(|b| b < melts) && self.since < 2.0 * melts
+    }
+
+    /// From 1 in the flash to 0 long after it.
+    fn left(&self) -> f64 {
+        if self.melted() { 1.0 } else { exp(-(self.since - 0.4).max(0.0) / 0.6) }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Shown {
-    /// The light at the latest flash of a strobe, which flashes once for each
-    /// ring. Each ring is then where the one before it was, and seems to stand.
-    Still,
+    /// Rings that fly in dim light, and a strobe that flashes once for each, when
+    /// it is where the one before it was.
+    Strobe,
     /// How bright each place is right now.
     Bright,
     /// Crests and troughs.
@@ -64,6 +116,12 @@ pub struct Ring {
     /// Brightness at the latest flash, and flashes since the last change by hand.
     flash: Rc<(Vec<f64>, u32)>,
     shown: Shown,
+    glow: Afterglow,
+    /// How much faster time runs. All copies share it, as it is about watching.
+    pace: Rc<Cell<f64>>,
+    /// Whether time runs, and when the picture was last drawn.
+    runs: bool,
+    drawn: Option<f64>,
     picture: Slide,
     held: bool,
     fresh: bool,
@@ -87,7 +145,11 @@ impl Ring {
             first,
             seen: Rc::default(),
             flash: Rc::default(),
-            shown: Shown::Still,
+            shown: Shown::Strobe,
+            glow: Afterglow::default(),
+            pace: Rc::new(Cell::new(1.0)),
+            runs: false,
+            drawn: None,
             picture: Slide::default(),
             held: false,
             fresh: false,
@@ -143,20 +205,20 @@ impl Ring {
     }
 
     /// Mean brightness on a circle around a place behind the wall.
-    fn around(&self, bright: &[f64], away: f64, radius: f64) -> f64 {
+    fn around(&self, bright: &impl Fn(usize) -> f64, away: f64, radius: f64) -> f64 {
         const SPOTS: u32 = 120;
         let one = |i: u32| {
             let turn = TAU * f64::from(i) / f64::from(SPOTS);
             let x = (WALL + away + radius * cos(turn)) / CELL;
             let y = (self.middle() + radius * sin(turn)) / CELL;
-            bright[x.round() as usize + CELLS[0] * y.round() as usize]
+            bright(x.round() as usize + CELLS[0] * y.round() as usize)
         };
         (0..SPOTS).map(one).sum::<f64>() / f64::from(SPOTS)
     }
 
     /// Brightness on the ring, over that just inside and outside. Around a place
     /// this far behind the wall.
-    fn dark(&self, bright: &[f64], away: f64) -> f64 {
+    fn dark(&self, bright: &impl Fn(usize) -> f64, away: f64) -> f64 {
         let Printer { radius, thick, .. } = self.printer;
         let (inside, outside) = (0.4 * radius, radius + thick / 2.0 + 0.3 * UM);
         let beside = (self.around(bright, away, inside) + self.around(bright, away, outside)) / 2.0;
@@ -173,19 +235,35 @@ impl Ring {
         (is_first && (round..last).contains(&away)).then_some(away)
     }
 
+    /// Where the strobe catches each ring.
+    fn draw_spot(&self, p: &Paper, painter: &Painter) {
+        let Printer { radius, thick, slower, .. } = self.printer;
+        let (at, high) = (WALL + self.flash_at(), radius + thick / 2.0);
+        let spot = |i: u32| {
+            let turn = TAU * f64::from(i) / 72.0;
+            p.at(v3(at + high * slower * cos(turn), self.middle() + high * sin(turn), 0.0))
+        };
+        let points: Vec<_> = (0..=72).map(spot).collect();
+        painter.extend(Shape::dashed_line(&points, Stroke::new(2.0, theme::YELLOW), 6.0, 5.0));
+        let top = p.at(v3(at, self.middle() + high, 0.0)) - Vec2::new(0.0, 4.0);
+        words(painter, top, Align2::CENTER_BOTTOM, "Flash when a ring is here", theme::YELLOW);
+    }
+
     fn draw_light(&mut self, p: &Paper, painter: &Painter) {
         let light = pure(self.flat.glow.wave);
         let peak = self.flat.glow.peak;
         let table: Vec<Color32> = (0..=255).map(|i| shown(light, f64::from(i) / 255.0)).collect();
         let level = |x: f64| table[(255.0 * x).clamp(0.0, 255.0) as usize];
         let values: Vec<Color32> = match self.shown {
-            // The light goes on as it is until the first flash.
-            Shown::Still if self.flash.1 > 0 => {
-                self.flash.0.iter().map(|b| level(0.75 * b / (peak * peak))).collect()
+            Shown::Strobe => {
+                let left = if self.flash.1 > 0 { self.glow.left() } else { 0.0 };
+                let scale = 0.75 / (peak * peak);
+                let live = self.flat.brightness();
+                let flash = self.flash.0.iter().copied().chain(std::iter::repeat(0.0));
+                let both = live.iter().zip(flash);
+                both.map(|(now, then)| level(scale * ((1.0 - left) * DIM * now + left * then))).collect()
             }
-            Shown::Still | Shown::Bright => {
-                self.flat.brightness().iter().map(|b| level(0.75 * b / (peak * peak))).collect()
-            }
+            Shown::Bright => self.flat.brightness().iter().map(|b| level(0.75 * b / (peak * peak))).collect(),
             Shown::Waves => self.flat.electric().iter().map(|e| level(0.3 + 0.45 * e / peak)).collect(),
             Shown::Eye => {
                 let (sum, count) = &*self.seen;
@@ -204,9 +282,9 @@ impl Ring {
 impl Lab for Ring {
     fn about(&self) -> &str {
         "The slits change in size, number and distance while the light goes through. Each moment of the wall \
-         flies on at the speed of light, so together they draw a dark ring. The ring only seems to stand \
-         still: a strobe flashes once for each new ring, when it is where the last one was. Tap the lamp to \
-         see them fly."
+         flies on at the speed of light, so together they draw a dark ring. A strobe \
+         flashes each time a ring reaches the yellow line. Speed up time below, and the flashes melt into a ring \
+         that seems to stand still."
     }
 
     fn step(&mut self) {
@@ -248,7 +326,7 @@ impl Lab for Ring {
     }
 
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
-        let dark = self.whole().map(|away| self.dark(&self.flat.brightness(), away));
+        let dark = self.whole().map(|away| self.dark(&self.flat.bright(), away));
         vec![
             ("Open slits", self.printer.slits(self.way()).len() as f64, ""),
             ("Brightness of the ring", 100.0 * dark.unwrap_or(f64::NAN), "% of beside it"),
@@ -262,17 +340,21 @@ impl Lab for Ring {
     }
 
     fn speed(&self) -> f64 {
-        0.7e-14
+        0.7e-14 * self.pace.get()
     }
 
     fn observer(&self) -> &str {
         "Wall"
     }
 
+    fn running(&mut self, on: bool) {
+        self.runs = on;
+    }
+
     fn stage(&mut self, step: &fs_session::Step) {
         for word in &step.show {
             match word.as_str() {
-                "still" => self.shown = Shown::Still,
+                "strobe" => self.shown = Shown::Strobe,
                 "flying" => self.shown = Shown::Bright,
                 "mean" => self.shown = Shown::Eye,
                 _ => {}
@@ -291,7 +373,14 @@ impl Lab for Ring {
         let (low, high) = (v3(m, m, 0.0), v3(size.x - m, size.y - m, 0.0));
         let room = p.night(low - v3(0.0, 0.7, 0.0) * UM, high + v3(0.0, 0.7, 0.0) * UM);
         let inside = p.within(Rect::from_two_pos(p.at(low), p.at(high)));
+        let now = painter.ctx().input(|i| i.time);
+        let passed = self.drawn.replace(now).map_or(0.0, |last| now - last);
+        self.glow.haste = self.pace.get() >= HASTE;
+        self.glow.pass(if self.runs { passed } else { 0.0 }, self.flash.1);
         self.draw_light(&p, &inside);
+        if self.shown == Shown::Strobe {
+            self.draw_spot(&p, &inside);
+        }
         let lamp = |y: f64| p.at(v3(LAMP, y, 0.0));
         inside.line_segment([lamp(low.y), lamp(high.y)], Stroke::new(2.0, CHALK.gamma_multiply(0.6)));
         // The wall is what the slits leave.
@@ -314,8 +403,10 @@ impl Lab for Ring {
         };
         words(&whole, p.at(v3(WALL, low.y - 0.35 * UM, 0.0)), Align2::CENTER_CENTER, count, CHALK);
         let title = match (self.shown, self.flash.1) {
-            (Shown::Still, 0) => "Waiting for the first flash".into(),
-            (Shown::Still, n) => format!("Strobe: ring {n}, at the same place"),
+            (Shown::Strobe, 0) => "Dim light, until the first flash".into(),
+            (Shown::Strobe, _) if self.glow.melted() => "So many flashes: the ring seems to stand".into(),
+            (Shown::Strobe, n) if self.glow.left() > 0.5 => format!("Flash {n} lights ring {n}"),
+            (Shown::Strobe, n) => format!("Dim light, until flash {}", n + 1),
             (Shown::Bright, _) => "Brightness now".into(),
             (Shown::Waves, _) => "Crests and troughs now".into(),
             (Shown::Eye, _) => "What an eye would see".into(),
@@ -354,8 +445,8 @@ impl Lab for Ring {
             for (icon, hint, shown) in [
                 (
                     Icon::Strobe,
-                    "Strobe: one flash for each ring, so that it seems to stand still",
-                    Shown::Still,
+                    "Strobe: dim light, and a flash each time a ring reaches the same place",
+                    Shown::Strobe,
                 ),
                 (Icon::Lamp, "Brightness now: the rings fly", Shown::Bright),
                 (Icon::Frequency, "Crests and troughs", Shown::Waves),
@@ -363,6 +454,16 @@ impl Lab for Ring {
             ] {
                 if toggle(ui, icon, hint, self.shown == shown) {
                     self.shown = shown;
+                }
+            }
+            if self.shown == Shown::Strobe {
+                let mut pace = self.pace.get();
+                let hint = "Speed up time, until the flashes melt together";
+                if slide(ui, Icon::Forward, hint, &mut pace, 1.0..=8.0, "× speed") != Edit::None {
+                    self.pace.set(pace);
+                }
+                if ui.ctx().content_rect().width() < 500.0 {
+                    ui.end_row();
                 }
             }
             let hint = "How long the slits take, over what a round ring needs";
@@ -403,7 +504,7 @@ mod tests {
             lab.step();
         }
         let away = lab.whole().unwrap();
-        let now = lab.dark(&lab.flat.brightness(), away);
+        let now = lab.dark(&lab.flat.bright(), away);
         lab.changed();
         let until = lab.gone() + lab.every();
         while lab.gone() < until {
@@ -412,7 +513,7 @@ mod tests {
         for v in lab.laws(1e-3) {
             assert_eq!(v.state(), State::Holds, "{v:?}");
         }
-        [now, lab.dark(&lab.seen.0, away)]
+        [now, lab.dark(&|c| lab.seen.0[c], away)]
     }
 
     #[test]
@@ -435,13 +536,38 @@ mod tests {
     }
 
     #[test]
+    fn flashes_fade_or_melt_but_never_flicker() {
+        let mut glow = Afterglow::default();
+        glow.pass(0.1, 1);
+        assert_eq!(glow.left(), 1.0);
+        glow.pass(3.0, 1);
+        assert!(glow.left() < 0.05);
+        glow.pass(0.1, 2);
+        assert!(glow.left() == 1.0 && !glow.melted());
+        // Five times a second.
+        for n in 0..100 {
+            glow.pass(0.02, 3 + n / 10);
+            assert!(n < 1 || glow.left() == 1.0, "{n}: {glow:?}");
+        }
+        assert!(glow.melted());
+        glow.pass(0.1, 1);
+        assert_eq!(glow.left(), 0.0);
+        // A slow computer, asked to hurry.
+        glow.haste = true;
+        glow.pass(0.1, 2);
+        glow.pass(1.5, 3);
+        glow.pass(1.4, 3);
+        assert!(glow.melted() && glow.left() == 1.0);
+    }
+
+    #[test]
     fn a_strobe_makes_the_ring_stand_still() {
         /// Brightness at a flash, and how dark the ring is there.
         fn at_flash(lab: &mut Ring, n: u32) -> (Vec<f64>, f64) {
             while lab.flash.1 < n {
                 lab.step();
             }
-            (lab.flash.0.clone(), lab.dark(&lab.flash.0, lab.flash_at()))
+            (lab.flash.0.clone(), lab.dark(&|c| lab.flash.0[c], lab.flash_at()))
         }
         // The light in the view, but not in the layers at its sides.
         let sum = |f: &dyn Fn(usize) -> f64| {

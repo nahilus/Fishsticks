@@ -199,7 +199,8 @@ pub trait Lab {
 
     /// The middle of the view and its height, in metres, to begin with.
     fn view(&self) -> (V3, f64);
-    /// Seconds of the simulation in a second of watching.
+    /// Seconds of the simulation in a second of watching. If a control changes
+    /// this, the clock follows.
     fn speed(&self) -> f64 {
         1.0
     }
@@ -485,7 +486,9 @@ impl Bench {
     /// back. `busy` is false when nothing can have happened, which saves a copy.
     pub fn alter<T>(&mut self, busy: bool, change: impl FnOnce(&mut dyn Lab) -> (T, Edit)) -> T {
         let before = busy.then(|| self.now.clone());
+        let usual = self.now.lab.speed();
         let (answer, edit) = change(&mut *self.now.lab);
+        self.speed *= self.now.lab.speed() / usual;
         if edit == Edit::None {
             return answer;
         }
