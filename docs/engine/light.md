@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Rays: `Bench` | Reflection, Snell and Fresnel at exact crossings of lines and circles | Waves: spreading, colours of films |
 | Flat grid: `flat::Flat` | Maxwell's equations with E out of the plane, on a staggered grid | Detail finer than a cell; light that swings in the plane |
+| Moving slits: `Printer` with `Flat::shutter` | Maxwell's equations, with a sheet that conducts at will | What such a sheet is made of. No solid edge moves this fast |
 | Openings: `Slits`, `Round` | Huygens' wavelets, summed | What metal edges do to the light close by |
 | Film: `Film` | All reflections between two flat faces | Curved films |
 | Filters: `Row` | Fields through ideal filters, averaged for lamps | Light that a real filter scatters |
@@ -35,3 +36,15 @@ A step of the scene's 360 × 240 cells takes about 0.5 ms on one core.
 ## Why bright places move inwards
 
 Each slit alone sends less light to the side, by the pattern of its width and by cos² θ, since E vanishes along metal. This pulls the bright places inwards. Where the pull is more than 6 % of λ/d, OPT-6 is out of scope, and must fail by that amount.
+
+## Slits that draw a ring
+
+Can slits that change in width, number and distance make the dark places form a circle?
+
+- **Switched faster than an eye, but slowly for light:** no. The patterns then add up, and a place stays dark only if it is dark in all of them. The best mix of 903 settings of the slit scene, each shown for a time of its own, leaves circles of 0.4 µm radius at 82 % of the brightness beside them, and no larger circle came out darker than what is beside it. This was a search outside the engine, at 600 nm, with wavelets and a linear programme.
+- **On a distant screen:** no. Long slits make stripes along themselves, and any sum of them is stripes. Turning the slits, or a round hole, gives rings.
+- **As fast as light goes past:** yes. This is the scene `dark-ring`. The wall writes the ring column by column, so the time for a ring is its width over c, about 20 fs. The slits then differ in width.
+
+`Flat::shutter` sets E in the wall to a part of itself at each step. What it takes is counted as soaked up, from the fields before and after, so MAG-6 covers it. The edges are soft over 0.6 µm, since a sharp one sends out waves too short for the grid. A test in `crates/app/src/optics/ring.rs` checks how dark the ring is, that slower slits do not give one, and that the mean over time does not show it.
+
+`Flat::brightness` is the size of the swing at each place, squared, from the fields of one moment.

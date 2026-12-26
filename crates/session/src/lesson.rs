@@ -106,6 +106,7 @@ const FILES: &[(&str, &str)] = lessons![
     "light/light-pushes",
     "light/one-slit",
     "light/two-slits",
+    "light/dark-ring",
     "light/lens-waves",
     "light/headlights",
     "light/soap",

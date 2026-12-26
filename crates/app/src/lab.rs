@@ -156,6 +156,7 @@ pub const LABS: &[Entry] = &[
     },
     Entry { id: "one-slit", title: "Light through a gap", topic: Topic::Light, build: optics::one_slit },
     Entry { id: "two-slits", title: "Two slits", topic: Topic::Light, build: optics::two_slits },
+    Entry { id: "dark-ring", title: "Draw a ring with slits", topic: Topic::Light, build: optics::dark_ring },
     Entry { id: "lens-waves", title: "Rays or waves?", topic: Topic::Light, build: optics::lens_waves },
     Entry { id: "headlights", title: "One light or two?", topic: Topic::Light, build: optics::headlights },
     Entry { id: "soap", title: "Colours of a soap film", topic: Topic::Light, build: optics::soap },

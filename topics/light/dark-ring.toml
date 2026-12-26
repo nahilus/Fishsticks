@@ -1,0 +1,20 @@
+title = "Can slits draw a ring?"
+sections = "36.1 and 37.2"
+scene = "dark-ring"
+
+[[step]]
+say = "A gap splits in two, then in three, and closes up again. Watch what the light behind the wall takes with it."
+until = 4e-14
+
+[[step]]
+ask = "The slits only ever cut up and down. Where does the width of the ring come from?"
+options = ["The light bends into a ring", "The light flies on while the slits move", "The slits push the light sideways"]
+answer = 1
+because = "Light that left earlier is further away. So the wall draws the ring line by line, from right to left, as a printer does."
+law = "MAG-6"
+holds = true
+note = "Drawing with moving slits"
+until = 8e-14
+
+[[step]]
+say = "Tap the eye. The ring flies past in some 40 millionths of a billionth of a second, and an eye only sees the mean of all that passes. The ring is gone. Then let the slits take longer, and see how the ring stretches."

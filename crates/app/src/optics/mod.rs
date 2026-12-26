@@ -11,6 +11,7 @@ mod lake;
 mod photo;
 mod rainbow;
 mod rays;
+mod ring;
 
 use crate::camera::Camera;
 use crate::lab::Lab;
@@ -31,6 +32,7 @@ pub use lake::lake;
 pub use photo::photo;
 pub use rainbow::rainbow;
 pub use rays::{fibre, mirror, prism, refraction, telescope};
+pub use ring::dark_ring;
 
 /// A dark room, in which light shows.
 const NIGHT: Color32 = Color32::from_rgb(0x14, 0x1A, 0x1C);

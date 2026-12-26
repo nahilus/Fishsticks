@@ -8,6 +8,7 @@
 use crate::lab::Nature;
 use fs_core::math::{TAU, asin, cos, exp, sin};
 use fs_core::{Sum, V3, v3};
+use std::ops::Range;
 use std::sync::Arc;
 
 /// What fills a place.
@@ -62,6 +63,9 @@ pub struct Flat {
     /// Where in its swing the current is, and how far it has come on.
     phase: f64,
     grown: f64,
+    /// Columns that open and close, and what part of E each step leaves there,
+    /// from the bottom up.
+    shutter: Option<(Range<usize>, Vec<f64>)>,
     /// Columns where E is remembered from one step to the next.
     watched: Vec<(usize, Vec<f64>)>,
     start: f64,
@@ -112,6 +116,7 @@ impl Flat {
             glow,
             phase: 0.0,
             grown: 0.0,
+            shutter: None,
             watched: vec![],
             start: 0.0,
             driven: Sum::default(),
@@ -175,6 +180,18 @@ impl Flat {
         self.watched.len() - 1
     }
 
+    /// Set how open these columns are at each height, from 0 to 1, until the next
+    /// call. They act as a thin sheet that conducts at will: at 0 it is metal, and
+    /// what it takes from the light counts as soaked up. This is part of the
+    /// scene's motion, not a change by hand, so the books stay open.
+    ///
+    /// The columns must be clear, and outside the layers at the left and right.
+    pub fn shutter(&mut self, columns: Range<usize>, open: Vec<f64>) {
+        assert!(columns.start >= self.layer && columns.end + self.layer <= self.nx);
+        assert_eq!(open.len(), self.ny);
+        self.shutter = Some((columns, open));
+    }
+
     pub fn step(&mut self) {
         let (nx, k) = (self.nx, self.nature.c * self.h / self.d);
         #[allow(unused_mut)]
@@ -214,8 +231,20 @@ impl Flat {
                 // The rest of the change is what B did.
                 old[lit] += ease[lit] * jump;
             }
-            sides(self.layer, [nx, self.ny], j).for_each(|i| {
-                let left = e[i] * on[0][i] * on[1][j];
+            // The shutter is outside the layers at the left and right, so only at
+            // the top and bottom does a cell lose to both, and then at once.
+            let gate = self.shutter.as_ref().map(|(columns, open)| (columns.clone(), open[j]));
+            let part = |i: usize| match &gate {
+                Some((columns, open)) if columns.contains(&i) => *open,
+                _ => 1.0,
+            };
+            let row_in_layer = j < self.layer || j + self.layer >= self.ny;
+            let between = match &gate {
+                Some((columns, _)) if !row_in_layer => columns.clone(),
+                _ => 0..0,
+            };
+            sides(self.layer, [nx, self.ny], j).chain(between).for_each(|i| {
+                let left = e[i] * on[0][i] * on[1][j] * part(i);
                 // This much leaves, counting what it no longer gives to B.
                 lost += if ease[i] > 0.0 { (e[i] - left) * (left + old[i]) / ease[i] } else { 0.0 };
                 e[i] = left;
@@ -318,6 +347,24 @@ impl Flat {
             [now, (now * c - old) / s]
         };
         old.iter().enumerate().map(one).collect()
+    }
+
+    /// The square of the size of the swing of E everywhere, row by row from the
+    /// lower left. In steady light this does not change with time.
+    pub fn brightness(&self) -> Vec<f64> {
+        let (nx, k) = (self.nx, self.nature.c * self.h / self.d);
+        let turn = TAU * k * self.d / self.glow.wave;
+        let (c, s) = (cos(turn), sin(turn));
+        let mut all = vec![0.0; nx * self.ny];
+        for j in 1..self.ny - 1 {
+            for i in j * nx + 1..(j + 1) * nx - 1 {
+                // E now and one step on give its size and phase, as in `swing`.
+                let curl = self.by[i] - self.by[i - 1] - self.bx[i] + self.bx[i - nx];
+                let (now, next) = (self.e[i], self.e[i] + self.scene.ease[i] * k * curl);
+                all[i] = (now * now + next * next - 2.0 * now * next * c) / (s * s);
+            }
+        }
+        all
     }
 
     /// Where a watched column is.
