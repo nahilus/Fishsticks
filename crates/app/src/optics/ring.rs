@@ -169,6 +169,10 @@ impl Lab for Rings {
         }
     }
 
+    fn note(&self) -> Option<&'static str> {
+        self.shown().map(|_| Round::NOTE)
+    }
+
     fn step(&mut self) {
         match self.shown_mut() {
             Some(round) => round.step(),
@@ -735,6 +739,8 @@ mod tests {
         for around in [true, false, true] {
             let before = lab.step_number();
             lab.look(around);
+            assert_eq!(lab.note().is_some(), around);
+            assert!(lab.note().is_none_or(|n| fs_session::note(n).is_some()));
             assert_eq!(lab.step_number(), before);
             assert_eq!(lab.readings().iter().map(|r| r.0).collect::<Vec<_>>(), names);
             (0..5).for_each(|_| lab.step());

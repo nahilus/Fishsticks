@@ -30,7 +30,8 @@ impl Fishsticks {
         }
     }
 
-    /// Notes that go with the open scene. The main one comes first, then
+    /// Notes that go with the open scene. The one that the lab asks for comes
+    /// first, or else the main one, then
     /// those of the scene's own topic.
     fn scene_notes(&self) -> Vec<&'static Note> {
         let id = match &self.lab {
@@ -48,7 +49,15 @@ impl Fishsticks {
         };
         let mut found: Vec<_> = notes().iter().filter(|n| n.scenes.iter().any(|s| s == id)).collect();
         let topic = self.topic();
-        found.sort_by_key(|n| (n.main_in.iter().all(|s| s != id), Some(n.topic) != topic, n.scenes.len()));
+        let asked = self.lab.as_ref().and_then(|b| b.lab().note());
+        found.sort_by_key(|n| {
+            (
+                asked != Some(n.name.as_str()),
+                n.main_in.iter().all(|s| s != id),
+                Some(n.topic) != topic,
+                n.scenes.len(),
+            )
+        });
         found
     }
 
