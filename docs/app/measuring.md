@@ -54,3 +54,11 @@ Lists the laws for this system and observer. Each shows one of:
 | Broken | A bug in Fishsticks. Offers to save a report |
 
 Each law shows its formula. Clicking one opens it in the [notebook](notebook.md). Codes such as `MOM-2` are for the code and these documents, and never shown to students.
+
+## How long an arrow is
+
+- One scale for each kind of arrow, so a longer arrow always means more.
+- The scale stays the same while things speed up, stop and turn round. An arrow that shrinks to nothing at the top of a throw grows again just as it shrank.
+- It changes only when the longest arrow has been under 45 points for 2.5 seconds, or over 240 points for 0.6 seconds. Then it glides.
+- For something that starts from rest, the velocity arrow shows where it would be after 0.3 seconds of watching.
+- No arrow is drawn longer than 300 points, so a sudden hit does not shrink all the others.

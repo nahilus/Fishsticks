@@ -29,18 +29,81 @@ pub struct Picture {
     pub targets: Vec<(Id, [f64; 2], f64)>,
 }
 
-/// Pixels per unit for each kind of arrow, kept steady between frames.
+/// Points per unit for each kind of arrow.
+///
+/// It stays the same while things speed up, slow down and turn round, so that a
+/// longer arrow always means more. Only when the arrows have been too short or
+/// too long for a while does it change, and then smoothly.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct ArrowScale(pub f64);
+pub struct ArrowScale {
+    pub now: f64,
+    /// Nothing has moved yet, so the first length seen will say little.
+    rest: bool,
+    /// For how long they have been too short or too long, and the largest value
+    /// since then.
+    wait: f64,
+    most: f64,
+    /// On its way to this scale.
+    goal: Option<f64>,
+}
+
+/// The longest arrow is made this long, and may be anything in between.
+const GOOD: f64 = 90.0;
+const FINE: std::ops::Range<f64> = 45.0..240.0;
+/// The arrow of something that starts from rest shows where it would be after
+/// this many seconds of watching.
+pub const AHEAD: f64 = 0.3;
+/// No arrow is drawn longer than this, such as the force of a sudden hit.
+const LONGEST: f64 = 300.0;
+/// Things that swing pass through rest, and most hits are over in a moment.
+const SHORT_FOR: f64 = 2.5;
+const LONG_FOR: f64 = 0.6;
 
 impl ArrowScale {
-    /// Aim for the longest arrow to be 90 points, but only change when it has
-    /// become very long or very short.
-    fn fit(&mut self, longest: f64) -> f64 {
-        if longest > 0.0 && !(22.0..240.0).contains(&(longest * self.0)) {
-            self.0 = 90.0 / longest;
+    pub fn of(now: f64) -> Self {
+        Self { now, ..Self::default() }
+    }
+
+    /// The scale for values up to `longest`, `since` seconds after the last
+    /// picture. `natural` is the scale for things that start from rest.
+    fn fit(&mut self, longest: f64, natural: Option<f64>, since: f64) -> f64 {
+        if self.now == 0.0 {
+            self.rest |= longest == 0.0;
+            if longest > 0.0 {
+                let fits = |n: &f64| self.rest || FINE.contains(&(longest * n));
+                self.now = natural.filter(fits).unwrap_or(GOOD / longest);
+            }
+            return self.now;
         }
-        self.0
+        let long = longest * self.now;
+        if FINE.contains(&long) || longest == 0.0 {
+            (self.wait, self.most) = (0.0, 0.0);
+        } else {
+            self.wait += since;
+            self.most = self.most.max(longest);
+            if self.wait > if long < FINE.start { SHORT_FOR } else { LONG_FOR } {
+                self.goal = Some(GOOD / self.most);
+            }
+        }
+        if let Some(goal) = self.goal {
+            let left = fs_core::math::ln(goal / self.now);
+            let step = (left * (1.0 - fs_core::math::exp(-5.0 * since))).clamp(-3.0 * since, 3.0 * since);
+            self.now *= fs_core::math::exp(step);
+            if left.abs() < 0.02 {
+                (self.now, self.goal, self.wait, self.most) = (goal, None, 0.0, 0.0);
+            }
+        }
+        self.now
+    }
+
+    /// Whether it needs another picture to go on.
+    pub fn busy(&self) -> bool {
+        self.wait > 0.0 || self.goal.is_some()
+    }
+
+    /// The arrow for `v`, in points.
+    pub fn arrow(&self, v: V3) -> V3 {
+        (v * self.now).clamp_length_max(LONGEST)
     }
 }
 
@@ -306,8 +369,8 @@ pub fn draw(
         let view = View { world, system: session.books().system(), observer: by, selected: Some(a.on) };
         let Some(v) = a.formula.value(&view).ok().and_then(|v| v.as_vector()) else { continue };
         let (from, colour) = (place(a.on), Colour::rgb(0xB03A78));
-        let scale = a.scale.fit(v.length());
-        if let Some(tip) = arrow(&mut b, from, v * scale, colour, false) {
+        a.scale.fit(v.length(), None, shown.since);
+        if let Some(tip) = arrow(&mut b, from, a.scale.arrow(v), colour, false) {
             b.tip(from, tip, a.text.clone(), colour);
         }
     }
@@ -439,9 +502,15 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).filter(seen).collect();
         let longest = all.iter().map(|v| v.1.length()).fold(0.0, f64::max);
         // It keeps still while someone pulls at the tip.
-        let scale = if shown.hold { shown.scales[k].0 } else { shown.scales[k].fit(longest) };
+        if !shown.hold {
+            let natural = (k == 0).then_some(AHEAD * pace);
+            shown.scales[k].fit(longest, natural, shown.since);
+        }
+        let scale = shown.scales[k];
         for (id, v) in all {
-            if let Some(tip) = arrow(b, place(id), v * scale, colour, false) {
+            if let Some(tip) =
+                arrow(b, place(id), if shown.hold { v * scale.now } else { scale.arrow(v) }, colour, false)
+            {
                 b.tip(place(id), tip, name.into(), colour);
             }
         }
@@ -452,11 +521,14 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         let real = |id: Id| world.acceleration(id).by(by.clone()).value.length();
         let largest = chosen.iter().map(|&id| real(id)).fold(0.0, f64::max);
         // Such as Earth's recoil from a ball: far too small to draw.
-        let scale =
-            if longest > 1e-9 && longest > 1e-3 * largest { shown.scales[4].fit(longest) } else { 0.0 };
+        let mut scale = ArrowScale::default();
+        if longest > 1e-9 && longest > 1e-3 * largest {
+            shown.scales[4].fit(longest, None, shown.since);
+            scale = shown.scales[4];
+        }
         for (id, terms) in all {
             for (name, a) in terms {
-                if let Some(tip) = arrow(b, place(id), a * scale, theme::ACCELERATION, true) {
+                if let Some(tip) = arrow(b, place(id), scale.arrow(a), theme::ACCELERATION, true) {
                     b.tip(place(id), tip, name.into(), theme::ACCELERATION);
                 }
             }
@@ -469,12 +541,13 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
         }
         let all: Vec<_> = chosen.iter().map(|&id| (id, world.forces_on(id))).collect();
         let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.force.length()).fold(0.0, f64::max);
-        let scale = shown.scales[3].fit(longest);
+        shown.scales[3].fit(longest, None, shown.since);
+        let scale = shown.scales[3];
         let axes = world.axes_angle(by);
         for (id, forces) in all {
             for f in forces {
                 let from = place(id) + turn(f.arm, -axes);
-                if let Some(tip) = arrow(b, from, turn(f.force, -axes) * scale, theme::FORCE, false) {
+                if let Some(tip) = arrow(b, from, scale.arrow(turn(f.force, -axes)), theme::FORCE, false) {
                     let text = match f.by {
                         Some(other) => format!("{} by {}", f.name, world.name(other)),
                         None => f.name.to_owned(),
@@ -515,5 +588,82 @@ fn coil(b: &mut Brush, from: V3, to: V3, rest: f64) {
         let next = b.point(from + along * (length * t) + side * swing);
         b.out.frame.line(last, next, b.ppp as f32 * 1.8, Colour::rgb(0x55706A));
         last = next;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Plays a value over time at 60 pictures a second. Returns the lengths.
+    fn play(scale: &mut ArrowScale, seconds: f64, value: impl Fn(f64) -> f64) -> Vec<f64> {
+        let show = |i: usize| {
+            let v = value(i as f64 / 60.0);
+            scale.fit(v, Some(20.0), 1.0 / 60.0);
+            scale.arrow(V3::X * v).length()
+        };
+        (0..(seconds * 60.0) as usize).map(show).collect()
+    }
+
+    #[test]
+    fn an_arrow_that_passes_through_nothing_does_not_jump() {
+        let mut scale = ArrowScale::default();
+        let swing = |t: f64| 3.0 * fs_core::math::cos(2.0 * t).abs();
+        let long = play(&mut scale, 30.0, swing);
+        for (i, x) in long.iter().enumerate() {
+            assert!((x - 20.0 * swing(i as f64 / 60.0)).abs() < 1e-9, "{i}: {x}");
+        }
+    }
+
+    #[test]
+    fn from_rest_an_arrow_grows_with_the_speed() {
+        let mut scale = ArrowScale::default();
+        let long = play(&mut scale, 1.0, |t| 9.8 * t);
+        assert!(long.windows(2).all(|w| w[1] > w[0]) && long[59] < 240.0);
+    }
+
+    #[test]
+    fn arrows_too_short_or_too_long_change_smoothly() {
+        for value in [0.05, 400.0] {
+            let mut scale = ArrowScale::of(20.0);
+            let long = play(&mut scale, 8.0, |_| value);
+            assert!((long[479] - GOOD).abs() < 2.0, "{value}: {}", long[479]);
+            assert!(long.windows(2).all(|w| (w[1] - w[0]).abs() < 20.0), "{value}");
+            assert!(!scale.busy());
+        }
+        // One hit does not make all other arrows vanish.
+        let mut scale = ArrowScale::of(20.0);
+        play(&mut scale, 4.0, |t| if (t - 2.0).abs() < 0.02 { 1e5 } else { 3.0 });
+        assert_eq!(scale.now, 20.0);
+    }
+
+    #[test]
+    fn no_arrow_jumps_in_any_scene() {
+        for p in fs_scene::PRESETS {
+            let mut session = Session::new((p.build)());
+            let scene = session.scene();
+            let camera = Camera {
+                observer: scene.view.clone(),
+                sight: Default::default(),
+                centre: scene.centre,
+                scale: 500.0 / scene.height,
+                size: [900.0, 600.0],
+            };
+            let mut shown =
+                Shown { momentum: true, acceleration: true, since: 1.0 / 60.0, ..Default::default() };
+            session.playing = true;
+            for i in 0..600 {
+                let before = shown.scales;
+                draw(&session, &camera, &mut shown, &mut [], &[], 1.0);
+                let world = session.world();
+                for id in world.body_ids().filter(|&id| !is_part(world, id)) {
+                    let v = Eye { session: &session, camera: &camera }.velocity(id);
+                    let (old, new) = (before[0], shown.scales[0]);
+                    let jump = (old.arrow(v) - new.arrow(v)).length();
+                    assert!(old.now == 0.0 || jump < 20.0, "{} at {i}: {jump} points", p.id);
+                }
+                session.advance(1.0 / 60.0, || false);
+            }
+        }
     }
 }
