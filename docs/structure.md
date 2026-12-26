@@ -13,6 +13,9 @@
         fields/     charges, currents, metal, induction, light on a grid (3D),
                     light waves on a flat grid
         optics/     rays, lenses, slits, films, filters
+        quantum/    matter waves, levels, atoms, photons
+        nuclei/     decay, reactions, a chain reaction
+        holes/      paths and clocks near a black hole
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas

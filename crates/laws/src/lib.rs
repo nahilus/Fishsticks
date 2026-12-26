@@ -9,7 +9,10 @@ mod fluids;
 mod gas;
 pub mod harness;
 mod heat;
+mod holes;
+mod nuclei;
 mod optics;
+mod quantum;
 mod solids;
 pub mod waves;
 
@@ -20,9 +23,15 @@ pub use fields::{Probe, check_fields, check_light};
 pub use fluids::{check_flow, check_path, check_pipe, check_tank};
 pub use gas::{DILUTE, check_gas};
 pub use heat::{PlateStart, check_cylinder, check_plate};
+pub use holes::{check_bend, check_clock, check_fall};
+pub use nuclei::{check_flight, check_pile, check_sample, check_shower};
 pub use optics::{
     check_bench, check_film, check_flat, check_focus, check_mirror, check_round, check_row, check_slits,
     far_behind, spot,
+};
+pub use quantum::{
+    Trap, check_atom, check_barrier, check_glow, check_levels, check_line, check_screen, check_sheet,
+    check_tube,
 };
 pub use solids::{Top, check_solids, check_touch, top};
 
@@ -78,6 +87,23 @@ impl Verdict {
             (Scope::DoesNotApply { .. }, true) => State::FailsAsPredicted,
         }
     }
+}
+
+/// One number that the law says is zero, and what it should be out of scope.
+fn verdict(
+    id: &str,
+    why: Option<&str>,
+    measured: f64,
+    expected: f64,
+    tolerance: f64,
+    unit: &'static str,
+) -> Verdict {
+    let scope = match why {
+        None => Scope::Applies,
+        Some(reason) => Scope::DoesNotApply { reason: reason.into() },
+    };
+    let law = law(id).unwrap();
+    Verdict { law, scope, measured: vec![measured], expected: vec![expected], tolerance, unit }
 }
 
 fn length(parts: impl Iterator<Item = f64>) -> f64 {

@@ -19,6 +19,7 @@ mod icons;
 mod lab;
 mod learn;
 mod make;
+mod modern;
 mod notebook;
 mod optics;
 mod panels;

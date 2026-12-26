@@ -24,7 +24,7 @@ An environment fixes the spacetime, the interactions on offer and the approximat
 | High speed | Minkowski | Point collisions, given E and B, light | REL-5 to 11, MOM-2 | REL-4, CON-1 | 38, 39 |
 | Quantum | Galilean | Potential U | QUA-1 to 9 | Classical path in tunnelling | 40 to 42 |
 | Decay and reactions | Minkowski | Reactions, chance | NUC-1 to 8, REL-7, QUA-10 | Rest mass alone | 39, 43, 44 |
-| Near a black hole | Curved, given | Free fall, light | REL-12 | GRA-3 | 38, beyond |
+| Near a black hole | Curved, given | Free fall, light | REL-12 to 15 | GRA-3 | 38, beyond |
 
 Chapter 1 (units) is part of every environment.
 

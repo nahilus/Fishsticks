@@ -18,11 +18,13 @@ pub enum Topic {
     Optics,
     Light,
     Relativity,
+    Quantum,
+    Nuclei,
 }
 
 impl Topic {
     /// In the order to learn them.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 17] = [
         Self::Motion,
         Self::Forces,
         Self::Energy,
@@ -38,6 +40,8 @@ impl Topic {
         Self::Optics,
         Self::Light,
         Self::Relativity,
+        Self::Quantum,
+        Self::Nuclei,
     ];
 
     /// For people.
@@ -58,6 +62,8 @@ impl Topic {
             Self::Optics => "Mirrors and lenses",
             Self::Light => "Light as waves",
             Self::Relativity => "Relativity",
+            Self::Quantum => "Quantum physics",
+            Self::Nuclei => "Nuclei and particles",
         }
     }
 
@@ -79,6 +85,8 @@ impl Topic {
             Self::Optics => "optics",
             Self::Light => "light",
             Self::Relativity => "relativity",
+            Self::Quantum => "quantum",
+            Self::Nuclei => "nuclei",
         }
     }
 

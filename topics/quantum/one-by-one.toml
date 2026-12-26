@@ -1,0 +1,24 @@
+title = "One electron at a time"
+sections = "39.4, 39.7"
+scene = "electrons"
+
+[[step]]
+say = "Electrons go one by one to a wall with two gaps. Each one makes a single dot on the screen behind it. Send some."
+note = "Wavelength of matter"
+
+[[step]]
+ask = "After thousands of dots, what do you see?"
+options = ["Two bright patches, one behind each gap", "Many stripes"]
+answer = 1
+because = "Each electron travels as a wave through both gaps, and lands as a dot. Where the two parts of its wave cancel, no electron ever lands."
+note = "Where it is found is chance"
+
+[[step]]
+ask = "You put a lamp at one gap, to see which way each electron goes. What happens to the stripes?"
+options = ["They stay", "They vanish"]
+answer = 1
+because = "Once something in the world has a record of the way, the two parts of the wave no longer add up. Try it with the switch below."
+law = "QUA-1"
+holds = true
+until = 2e-14
+note = "Where it is found is chance"

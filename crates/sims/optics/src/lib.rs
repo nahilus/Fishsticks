@@ -3,7 +3,6 @@
 //! Light as a wave in time is in `fs_fields::flat`. See docs/engine/light.md.
 
 pub mod bench;
-pub mod complex;
 pub mod film;
 pub mod image;
 pub mod material;
@@ -16,8 +15,8 @@ pub mod surface;
 #[cfg(feature = "sabotage")]
 pub use bench::Sabotage;
 pub use bench::{Bench, Colour, Fans, Hit, Kind, Polar, Ray, Thing, Trace, WHITE};
-pub use complex::Complex;
 pub use film::Film;
+pub use fs_core::complex::{self, Complex};
 pub use image::{Focus, Seen};
 pub use material::{AIR, GLASSES, Material, SILVER};
 pub use opening::{Round, Slits};

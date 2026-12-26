@@ -1,0 +1,38 @@
+title = "What can turn into what?"
+sections = "43.7, 44.2 and 44.5"
+scene = "reactions"
+
+[[step]]
+say = "In a hospital scanner, an electron meets its antimatter twin, and both turn into light. The marks below show what nature counts."
+show = ["PET scan"]
+law = "NUC-4"
+holds = true
+until = 2.0
+
+[[step]]
+ask = "Take one of the two photons away. Can it still happen?"
+options = ["Yes", "No"]
+answer = 1
+because = "Charge and energy would fit. But the two were almost at rest, and one photon cannot have no momentum. Two that fly apart can."
+show = ["PET scan"]
+note = "Every reaction keeps these"
+
+[[step]]
+ask = "A lone neutron turns into a proton and an electron. What else must come out?"
+options = ["Nothing", "An antineutrino"]
+answer = 1
+because = "The new electron counts as 1, so something must count as −1. An antineutrino does. Long before anyone saw one, energy that seemed to be lost gave it away."
+show = ["Lone neutron"]
+law = "NUC-6"
+holds = true
+until = 4.0
+
+[[step]]
+ask = "To make an antiproton from protons, a beam needs far more energy than the new mass. Why?"
+options = ["Some energy is lost as heat", "The pieces must keep moving on"]
+answer = 1
+because = "The beam brings momentum, and that must stay. So the pieces cannot be left at rest, and their motion costs energy too."
+show = ["Making antimatter"]
+law = "NUC-8"
+holds = true
+until = 6.0

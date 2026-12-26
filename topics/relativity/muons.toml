@@ -1,0 +1,26 @@
+title = "A rain you cannot see"
+sections = "38.4"
+scene = "muons"
+
+[[step]]
+say = "Muons are made 10 km up, and live for 2 µs on average. Even at the speed of light, that is time for only 660 m."
+view = "Ground"
+until = 6e-05
+
+[[step]]
+ask = "Do many of them reach the ground?"
+options = ["No, almost none", "Yes, a good part"]
+answer = 1
+because = "Moving clocks run slow, so their 2 µs are many more of ours. About one goes through your hand each second."
+view = "Ground"
+law = "REL-9"
+holds = true
+until = 0.00012
+
+[[step]]
+ask = "But for the muon, its own clock is fine. How does it explain that it gets here?"
+options = ["It cannot", "For the muon, the air is thin"]
+answer = 1
+because = "The air rushes at it, and what moves is shorter. The way is then only about a kilometre. Both agree on who arrives."
+view = "Muon"
+note = "Moving things are shorter"

@@ -1,0 +1,17 @@
+title = "Colours by size"
+sections = "40.2"
+scene = "dots"
+
+[[step]]
+say = "These grains are all made of the same stuff, and a hundred of them side by side are thinner than a hair. Drag to change the size of one."
+until = 4e-08
+
+[[step]]
+ask = "Which grain shines blue?"
+options = ["The largest", "The smallest"]
+answer = 1
+because = "In a small box, an electron needs more energy. When it gives that energy back as light, the light is bluer. Your TV may make its colours like this."
+law = "QUA-5"
+holds = true
+until = 8e-08
+note = "Light from a tiny crystal"

@@ -7,8 +7,11 @@ use fs_fields::flat::{Filling, Flat, Glow};
 use fs_fields::presets;
 use fs_fluids::{Flow, Pump};
 use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
+use fs_holes::{Hole, Path, bend};
+use fs_nuclei::{Pile, Reaction, Sample, Shower};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
+use fs_quantum::{Gaps, Tube, levels, tube::METALS};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
 const BODIES: u32 = 6;
@@ -19,7 +22,9 @@ const MATTER: u32 = 4;
 const LIGHT: u32 = 3;
 /// In three dimensions.
 const SOLID: u32 = 5;
-pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID;
+/// Quantum waves, nuclei and strong gravity.
+const MODERN: u32 = 4;
+pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID + MODERN;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn scenes() -> u32 {
@@ -28,7 +33,16 @@ pub extern "C" fn scenes() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn digest(scene: u32) -> u64 {
-    let before = BODIES + FIELDS + WAVES + MATTER + LIGHT;
+    let before = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID;
+    if scene >= before {
+        return match scene - before {
+            0 => trapped(),
+            1 => gaps(),
+            2 => nuclei(),
+            _ => falling(),
+        };
+    }
+    let before = before - SOLID;
     if scene >= before {
         return solids(scene - before);
     }
@@ -104,6 +118,65 @@ fn engine() -> u64 {
     let mut c = Cylinder::new(8.314, 20.0, cycle, 1e-3);
     c.run(20_000);
     mix([c.temperature(), c.work(), c.heat()[0], c.made()])
+}
+
+const ELECTRON: f64 = 9.109_383_7e-31;
+const JOULES: f64 = 1.602_176_634e-19;
+
+/// A packet that meets a hill between ends that swallow it, levels, and light
+/// that frees electrons.
+fn trapped() -> u64 {
+    let hill = |i: usize| if (200..216).contains(&i) { 1.5 * JOULES } else { 0.0 };
+    let energy: Vec<f64> = (0..400).map(hill).collect();
+    let found = levels(&energy, 2.5e-11, ELECTRON, 4);
+    let mut line = fs_quantum::Line::new(ELECTRON, 2.5e-11, 4e-17, energy).open_ends(60, 0.5 * JOULES);
+    line.packet(3e-9, 5e-10, (2.0 * ELECTRON * JOULES).sqrt());
+    (0..600).for_each(|_| line.step());
+    let mut tube = Tube::new(METALS[0], 4.5e-7, 5);
+    (0..2000).for_each(|_| tube.step());
+    mix(line.psi().iter().flat_map(|z| [z.re, z.im]).chain(found.iter().map(|l| l.energy)).chain([
+        line.gone()[1],
+        tube.fastest(),
+        tube.current(),
+    ]))
+}
+
+/// Both gaps, one of them watched.
+fn gaps() -> u64 {
+    let gaps = Gaps { width: 1.5e-9, apart: 5e-9, open: [true; 2], watched: true };
+    let mut sheet = fs_quantum::Sheet::new(ELECTRON, 1e-9, 8.0, gaps);
+    (0..150).for_each(|_| sheet.step());
+    mix(sheet.caught().iter().copied().chain((0..2000).map(|i| sheet.density(i * 21))))
+}
+
+fn nuclei() -> u64 {
+    let mut wood = Sample::new(500, 1.8e11, 1e9, 6);
+    (0..200).for_each(|_| wood.step());
+    let mut sky = Shower::new(1e4, 0.99, 1e6, 2e-7, 7);
+    (0..1000).for_each(|_| sky.step());
+    let mut pile = Pile::new([12, 8], 3, 8);
+    pile.add(v3(6.0, 4.0, 0.0));
+    (0..1500).for_each(|_| pile.step());
+    let decay = Reaction::of(&["neutron"], &["proton", "electron", "antineutrino"]);
+    let out = decay.happen(0.0, &mut Random::new(9)).unwrap_or_default();
+    mix([wood.left() as f64, sky.ended().1 as f64, pile.neutrons().len() as f64]
+        .into_iter()
+        .chain(pile.neutrons().iter().flat_map(|n| n.r.to_array()))
+        .chain(out.iter().flat_map(|f| f.p.to_array())))
+}
+
+/// A ship and a flash of light close to a black hole.
+fn falling() -> u64 {
+    let hole = Hole { mass: 8.5e36 };
+    let r = V3::X * hole.edge();
+    let mut ship = Path::thrown(hole, r * 6.0, V3::Y * 9e7);
+    let mut flash = Path::flash(hole, r * -9.0 + V3::Y * 3.0 * hole.edge(), V3::X);
+    for _ in 0..300 {
+        ship.advance(4.0);
+        flash.advance(4.0);
+    }
+    let end = [ship.own(), bend(hole, 4.0 * hole.edge()).unwrap_or(0.0)];
+    mix(ship.r.to_array().into_iter().chain(flash.r.to_array()).chain(end))
 }
 
 /// A ball flung at cans, dominoes pulled over, a tumble, a gyroscope and toys.
