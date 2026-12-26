@@ -1,7 +1,7 @@
 //! Nuclei that each decay by chance.
 
 use fs_core::Random;
-use fs_core::math::{Sum, expm1, exp};
+use fs_core::math::{Sum, exp, expm1};
 
 #[cfg(feature = "sabotage")]
 #[derive(Clone, Copy, Debug, PartialEq)]

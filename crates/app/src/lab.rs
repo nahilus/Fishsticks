@@ -8,7 +8,7 @@ use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::solids::SolidLab;
-use crate::{optics, theme, waves};
+use crate::{modern, optics, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -167,6 +167,50 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Relativity,
         build: || FieldLab::boxed(presets::fast_charge),
     },
+    Entry { id: "muons", title: "A rain you cannot see", topic: Topic::Relativity, build: modern::muons },
+    Entry { id: "gps", title: "Why maps need Einstein", topic: Topic::Relativity, build: modern::gps },
+    Entry {
+        id: "black-hole",
+        title: "Throw things past a black hole",
+        topic: Topic::Relativity,
+        build: modern::hole,
+    },
+    Entry {
+        id: "dark-sky",
+        title: "The sky behind a black hole",
+        topic: Topic::Relativity,
+        build: modern::sky,
+    },
+    Entry { id: "glow", title: "Why hot things glow", topic: Topic::Quantum, build: modern::glow },
+    Entry {
+        id: "photoelectric",
+        title: "Blue light does what red cannot",
+        topic: Topic::Quantum,
+        build: modern::metal,
+    },
+    Entry {
+        id: "electrons",
+        title: "One electron at a time",
+        topic: Topic::Quantum,
+        build: modern::electrons,
+    },
+    Entry { id: "trap", title: "Trap an electron", topic: Topic::Quantum, build: modern::trap },
+    Entry {
+        id: "tunnel",
+        title: "Through a hill, not over it",
+        topic: Topic::Quantum,
+        build: modern::tunnel,
+    },
+    Entry { id: "atom", title: "Make hydrogen glow", topic: Topic::Quantum, build: modern::atom },
+    Entry { id: "dots", title: "Colours by size", topic: Topic::Quantum, build: modern::dots },
+    Entry { id: "wood", title: "How old is old wood?", topic: Topic::Nuclei, build: modern::wood },
+    Entry {
+        id: "reactions",
+        title: "What can turn into what?",
+        topic: Topic::Nuclei,
+        build: modern::reactions,
+    },
+    Entry { id: "chain", title: "Hold back a chain reaction", topic: Topic::Nuclei, build: modern::chain },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {

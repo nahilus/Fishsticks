@@ -418,14 +418,7 @@ pub static CATALOGUE: &[Law] = &[
         "41.3",
         Limiting,
     ),
-    entry(
-        "QUA-8",
-        "Tunnelling",
-        "T ≈ e^(−2CL)",
-        "A thick barrier, higher than the energy",
-        "40.5",
-        Limiting,
-    ),
+    entry("QUA-8", "Tunnelling", "T ≈ e^(−2CL)", "A thick barrier, higher than the energy", "40.5", Limiting),
     entry(
         "QUA-9",
         "Where it is found is chance",

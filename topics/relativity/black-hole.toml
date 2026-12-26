@@ -1,0 +1,27 @@
+title = "Throw things past a black hole"
+sections = "38.9"
+scene = "black-hole"
+
+[[step]]
+say = "The dashed line is the orbit that Newton gives. Watch where the ship goes instead."
+until = 6000.0
+
+[[step]]
+ask = "Can light go round a black hole?"
+options = ["No, light goes straight", "Yes, at the right distance"]
+answer = 1
+because = "At one and a half radii, it can circle. Pick Light and pull right there, across. The smallest slip sends it in or away."
+law = "REL-15"
+holds = true
+until = 9000.0
+note = "Gravity bends light"
+
+[[step]]
+ask = "A ship falls in. What do you see from far away?"
+options = ["It speeds up and is gone", "It slows down and never quite gets in"]
+answer = 1
+because = "Its clock runs slower and slower for you. On board, all is normal, and it takes minutes to reach the edge."
+law = "REL-15"
+holds = true
+until = 12000.0
+note = "Clocks run slow near a mass"

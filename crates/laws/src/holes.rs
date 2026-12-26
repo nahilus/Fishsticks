@@ -49,14 +49,7 @@ pub fn check_bend(hole: Hole, aside: f64, turned: f64) -> Option<Verdict> {
     let slack = 1e-3 * exact;
     let (expected, tolerance) = if strong { (exact - weak, slack) } else { (0.0, exact - weak + slack) };
     let unit = "°";
-    Some(verdict(
-        "REL-13",
-        why,
-        (turned - weak) / DEGREE,
-        expected / DEGREE,
-        tolerance / DEGREE,
-        unit,
-    ))
+    Some(verdict("REL-13", why, (turned - weak) / DEGREE, expected / DEGREE, tolerance / DEGREE, unit))
 }
 
 /// A clock that went round, or that hovered, `behind` far ones by so much after

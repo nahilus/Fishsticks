@@ -1,0 +1,23 @@
+title = "Hold back a chain reaction"
+sections = "43.8 and 43.9"
+scene = "chain"
+
+[[step]]
+say = "One neutron splits a nucleus, which frees three more neutrons. The rods swallow neutrons. Pull the rods up a little at a time, until the meter is green."
+until = 0.0006
+
+[[step]]
+ask = "You pull the rods far out. What happens?"
+options = ["The power rises a bit, then holds", "It grows faster and faster"]
+answer = 1
+because = "If each split leads to more than one new split, the number doubles again and again. Here, the rods then drop by themselves, as in a real reactor."
+note = "Chain reaction"
+
+[[step]]
+ask = "Where does the energy come from?"
+options = ["From the neutrons that you add", "The pieces weigh less than the nucleus did"]
+answer = 1
+because = "About a thousandth of the mass is gone. One gram of uranium gives as much heat as about three tonnes of coal."
+law = "NUC-3"
+holds = true
+until = 0.0012

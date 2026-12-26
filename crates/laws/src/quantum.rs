@@ -110,9 +110,8 @@ pub fn check_barrier(
     let c = fading(height, mass, energy);
     // Per thickness, the logarithm should fall by 2C.
     let more = 2.0 * side;
-    let slope = |t: &dyn Fn(f64) -> f64| {
-        fs_core::math::ln(t(thick) / t(thick + more)) / (2.0 * c * more) - 1.0
-    };
+    let slope =
+        |t: &dyn Fn(f64) -> f64| fs_core::math::ln(t(thick) / t(thick + more)) / (2.0 * c * more) - 1.0;
     let measured = slope(&|l| through(&barrier(l), side, mass, energy));
     let expected = slope(&|l| through_flat(height, l, mass, energy));
     // On points, the wave fades a little differently.

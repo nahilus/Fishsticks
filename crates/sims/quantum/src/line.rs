@@ -345,10 +345,7 @@ impl Line {
 
     /// Change of the mean energy, and the work done by changing U.
     pub fn energy_change(&self) -> [f64; 2] {
-        [
-            self.mean_energy() - self.begun.energy + self.books.carried.get(),
-            self.books.work.get(),
-        ]
+        [self.mean_energy() - self.begun.energy + self.books.carried.get(), self.books.work.get()]
     }
 
     /// Change of the mean momentum that the mean force does not explain, and a

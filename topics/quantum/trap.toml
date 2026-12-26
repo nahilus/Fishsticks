@@ -1,0 +1,26 @@
+title = "Trap an electron"
+sections = "40.2, 40.4 and 40.7"
+scene = "trap"
+
+[[step]]
+say = "The lines are the energies that an electron can have in this trap, and the wave shows where it may be found. Drag the walls, and watch the lines move."
+until = 1.2e-14
+
+[[step]]
+ask = "You make the trap narrower. What happens to the energies?"
+options = ["They go down", "They go up and move apart", "They stay"]
+answer = 1
+because = "A narrower trap needs a shorter wave, and a shorter wave means more momentum and more energy."
+law = "QUA-2"
+holds = true
+until = 2.4e-14
+note = "Energies in a box"
+
+[[step]]
+ask = "Can you make the electron stand still at the bottom of the trap?"
+options = ["Yes, if it is cold enough", "No, never"]
+answer = 1
+because = "Then both its place and its momentum would be sharp, and no wave can do that. So even the lowest line is above the bottom."
+law = "QUA-3"
+holds = true
+until = 3.6e-14

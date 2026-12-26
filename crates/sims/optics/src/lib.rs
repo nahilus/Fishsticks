@@ -15,8 +15,8 @@ pub mod surface;
 #[cfg(feature = "sabotage")]
 pub use bench::Sabotage;
 pub use bench::{Bench, Colour, Fans, Hit, Kind, Polar, Ray, Thing, Trace, WHITE};
-pub use fs_core::complex::{self, Complex};
 pub use film::Film;
+pub use fs_core::complex::{self, Complex};
 pub use image::{Focus, Seen};
 pub use material::{AIR, GLASSES, Material, SILVER};
 pub use opening::{Round, Slits};

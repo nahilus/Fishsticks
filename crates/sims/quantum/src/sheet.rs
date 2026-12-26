@@ -75,12 +75,8 @@ impl Sheet {
             let part = (deep - i.min(deep)) as f64 / deep as f64;
             0.6 * energy * part * part
         };
-        for x in 0..SIZE[0] {
-            s.soak[0][x] = ramp(x, EDGE).max(ramp(SIZE[0] - 1 - x, SIZE[0] - SOAKS));
-        }
-        for y in 0..SIZE[1] {
-            s.soak[1][y] = ramp(y, EDGE).max(ramp(SIZE[1] - 1 - y, EDGE));
-        }
+        s.soak[0] = (0..SIZE[0]).map(|x| ramp(x, EDGE).max(ramp(SIZE[0] - 1 - x, SIZE[0] - SOAKS))).collect();
+        s.soak[1] = (0..SIZE[1]).map(|y| ramp(y, EDGE).max(ramp(SIZE[1] - 1 - y, EDGE))).collect();
         s.build();
         s.fire();
         s

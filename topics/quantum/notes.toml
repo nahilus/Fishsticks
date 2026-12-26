@@ -1,0 +1,233 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Hot things glow (Wien)"
+formulas = ['λ_{"max"} T = 2.898 "mm·K"']
+about = "Everything glows with light of many wavelengths. The hotter it is, the shorter the wavelength where it glows most. You glow too, but in infrared that eyes cannot see."
+symbols = [
+    'λ_{"max"}: wavelength where the glow is strongest (mm)',
+    'T: temperature, counted from absolute zero (K)',
+]
+holds = "A dark surface that swallows all light that hits it"
+laws = ["QUA-11"]
+scenes = ["glow"]
+main_in = ["glow"]
+
+[[note]]
+name = "Planck's law"
+formulas = ['I = frac{2πhc^2}{λ^5 (e^{hc/λkT} − 1)}']
+about = "The whole curve of the glow. Planck could only explain it by letting light carry energy in packets. That was the start of quantum physics."
+symbols = [
+    'I: power from each m², for each metre of wavelength (W/m³)',
+    'λ: wavelength (m)',
+    'T: temperature (K)',
+    'h: 6.626 × 10⁻³⁴ J·s',
+    'c: speed of light (m/s)',
+    'k: 1.381 × 10⁻²³ J/K',
+]
+holds = "A dark surface that swallows all light that hits it"
+scenes = ["glow"]
+
+[[note]]
+name = "Light comes in packets"
+formulas = ['E = hf', 'p = frac{h}{λ}']
+about = "Light arrives in packets called photons. Bluer light has a higher frequency, so each photon carries more energy. Brighter light has more photons, not stronger ones."
+symbols = [
+    'E: energy of one photon (J)',
+    'h: 6.626 × 10⁻³⁴ J·s',
+    'f: frequency of the light (Hz)',
+    'p: momentum of one photon (kg·m/s)',
+    'λ: wavelength (m)',
+]
+holds = "Always"
+laws = ["QUA-10"]
+scenes = ["photoelectric", "dots", "glow"]
+
+[[note]]
+name = "Light frees electrons"
+formulas = ['K_{"max"} = hf − φ']
+about = "One photon frees one electron. It must first pay for the way out of the metal, and what is left is the electron's energy of motion. If one photon cannot pay, a million cannot either."
+symbols = [
+    'K_{"max"}: most energy of motion that an electron can have (J)',
+    'hf: energy of one photon (J)',
+    'φ: energy it takes to leave the metal (J)',
+]
+holds = "One photon for each electron, as with all but the strongest lasers"
+scenes = ["photoelectric"]
+main_in = ["photoelectric"]
+
+[[note]]
+name = "Wavelength of matter"
+formulas = ['λ = frac{h}{p}', 'p = mv']
+about = "Everything that moves has a wavelength. For a ball it is far too small to notice. For an electron it is about the size of an atom, so electrons make stripes behind two gaps, as waves do."
+symbols = [
+    'λ: wavelength (m)',
+    'h: 6.626 × 10⁻³⁴ J·s',
+    'p: momentum (kg·m/s)',
+    'm: mass (kg)',
+    'v: speed (m/s)',
+]
+holds = "Always. The second formula is for speeds far below that of light"
+scenes = ["electrons"]
+
+[[note]]
+name = "Where it is found is chance"
+formulas = ['P = |ψ|^2 Δx']
+about = "Nobody can say where one electron will turn up. The wave gives only the chance for each place. After many electrons, the pattern of the wave appears."
+symbols = [
+    'P: chance to find it in a small space',
+    'ψ: the wave of the electron',
+    'Δx: size of the small space (m)',
+]
+holds = "Many tries, each the same"
+laws = ["QUA-9"]
+scenes = ["electrons"]
+main_in = ["electrons"]
+
+[[note]]
+name = "Probability adds up to 1"
+formulas = ['∫|ψ|^2 dx = 1']
+about = "The electron is always somewhere. As its wave moves, spreads and splits, all chances together stay at 100 %."
+symbols = ['ψ: the wave of the electron', 'x: place (m)']
+holds = "Always. What leaves the scene is counted too"
+laws = ["QUA-1"]
+scenes = ["trap", "tunnel", "electrons"]
+
+[[note]]
+name = "Schrödinger's equation"
+formulas = ['iħ frac{∂ψ}{∂t} = −frac{ħ^2}{2m} frac{∂^2ψ}{∂x^2} + Uψ']
+about = "How the wave of a particle changes with time. It does for waves of matter what F = ma does for balls. The app solves this equation as you watch."
+symbols = [
+    'ψ: the wave. It has two parts, as a point on a circle has',
+    'i: a quarter turn from one part to the other',
+    'ħ: h/2π, 1.055 × 10⁻³⁴ J·s',
+    'm: mass of the particle (kg)',
+    'U: potential energy at each place (J)',
+    'x: place (m)',
+    't: time (s)',
+]
+holds = "Speeds far below that of light"
+scenes = ["trap", "tunnel", "electrons"]
+
+[[note]]
+name = "Average energy stays"
+formulas = ['E_{"average"} "is constant"']
+about = "An electron in a trap can be a mix of several energies. Which one you would find is chance, but their average stays, as long as nobody changes the trap."
+symbols = ['E_{"average"}: average of the energies you would find, over many tries (J)']
+holds = "While the potential energy does not change with time"
+laws = ["QUA-2"]
+scenes = ["trap", "tunnel"]
+
+[[note]]
+name = "Averages follow Newton"
+formulas = ['frac{Δp_{"average"}}{Δt} = F_{"average"}']
+about = "The electron is a wave, but its average momentum changes with the average force. That is why big things, made of many small waves, follow Newton."
+symbols = [
+    'p_{"average"}: average momentum (kg·m/s)',
+    'F_{"average"}: average force (N)',
+    't: time (s)',
+]
+holds = "Always"
+laws = ["QUA-4"]
+scenes = ["trap", "tunnel"]
+
+[[note]]
+name = "Place and momentum are never both sharp"
+formulas = ['Δx Δp ≥ frac{ħ}{2}']
+about = "Squeeze an electron into a small space, and its momentum becomes less certain. This is not a fault of the instruments. It is what a wave is like. It is known as Heisenberg's uncertainty principle."
+symbols = [
+    'Δx: spread of the places where it may be found (m)',
+    'Δp: spread of its momentum (kg·m/s)',
+    'ħ: h/2π, 1.055 × 10⁻³⁴ J·s',
+]
+holds = "Always"
+laws = ["QUA-3"]
+scenes = ["trap"]
+
+[[note]]
+name = "Energies in a box"
+formulas = ['E_n = frac{n^2 h^2}{8mL^2}']
+about = "In a box, only waves that fit between the walls can last, as on a guitar string. So only certain energies are possible. A smaller box puts them higher and further apart."
+symbols = [
+    'E_n: energy of level n (J)',
+    'n: 1, 2, 3 and so on',
+    'h: 6.626 × 10⁻³⁴ J·s',
+    'm: mass of the particle (kg)',
+    'L: width of the box (m)',
+]
+holds = "Walls that nothing can enter"
+laws = ["QUA-5"]
+scenes = ["trap", "dots"]
+main_in = ["trap"]
+
+[[note]]
+name = "Light from a tiny crystal"
+formulas = ['E = E_g + frac{h^2}{8R^2}(frac{1}{m_e} + frac{1}{m_h}) − frac{1.8e^2}{4πεR}']
+about = "In a quantum dot, an electron and the hole that it left are both in a tiny box. The smaller the dot, the more energy they have, and the bluer the light. The screens of some TVs use this."
+symbols = [
+    'E: energy of one photon of its light (J)',
+    'E_g: energy of the same light from a large crystal (J)',
+    'h: 6.626 × 10⁻³⁴ J·s',
+    'R: radius of the dot (m)',
+    'm_e: mass the electron seems to have in the crystal (kg)',
+    'm_h: the same for the hole (kg)',
+    'e: charge of an electron, 1.602 × 10⁻¹⁹ C',
+    'ε: how the crystal weakens the pull between charges (F/m)',
+]
+holds = "Round dots with walls that nothing enters. Real small dots glow a little redder than this"
+scenes = ["dots"]
+main_in = ["dots"]
+
+[[note]]
+name = "Energies on a spring"
+formulas = ['E_n = (n + frac{1}{2})ħω']
+about = "For something held by a spring, the levels are all the same step apart. Even the lowest is above zero, so nothing is ever quite still."
+symbols = [
+    'E_n: energy of level n (J)',
+    'n: 0, 1, 2 and so on',
+    'ħ: h/2π, 1.055 × 10⁻³⁴ J·s',
+    'ω: how fast it would swing (rad/s)',
+]
+holds = "A force that grows evenly with distance"
+laws = ["QUA-6"]
+scenes = ["trap"]
+
+[[note]]
+name = "Tunnelling"
+formulas = ['T ≈ e^{−2CL}', 'C = frac{sqrt{2m(U − E)}}{ħ}']
+about = "A ball that is too slow for a hill rolls back. An electron may turn up on the other side. The chance falls very fast as the hill gets thicker, so it takes hills as thin as a few atoms. Memory sticks work this way."
+symbols = [
+    'T: chance to get through',
+    'C: how fast the wave dies inside the hill (1/m)',
+    'L: thickness of the hill (m)',
+    'm: mass of the particle (kg)',
+    'U: energy it would take to go over (J)',
+    'E: energy that it has (J)',
+    'ħ: h/2π, 1.055 × 10⁻³⁴ J·s',
+]
+holds = "A thick hill, higher than the energy"
+laws = ["QUA-8"]
+scenes = ["tunnel"]
+main_in = ["tunnel"]
+
+[[note]]
+name = "Energies of hydrogen"
+formulas = ['E_n = −frac{13.6 "eV"}{n^2}']
+about = "The electron of a hydrogen atom can only have these energies, like the steps of a stair. Below zero means that it is held. It takes 13.6 eV to pull it off from the lowest step."
+symbols = ['E_n: energy on step n (eV)', 'n: 1, 2, 3 and so on']
+holds = "One electron, to about 1 part in 100 000"
+laws = ["QUA-7"]
+scenes = ["atom"]
+main_in = ["atom"]
+
+[[note]]
+name = "Light from an atom"
+formulas = ['hf = E_{"high"} − E_{"low"}']
+about = "When an electron falls to a lower step, one photon takes the difference away. So each kind of atom has its own set of colours. That is how we know what stars are made of."
+symbols = [
+    'hf: energy of the photon (J)',
+    'E_{"high"}: energy before the fall (J)',
+    'E_{"low"}: energy after it (J)',
+]
+holds = "Always. The small kick back of the atom is left out"
+scenes = ["atom"]

@@ -116,6 +116,20 @@ const FILES: &[(&str, &str)] = lessons![
     "relativity/lightning",
     "relativity/crash",
     "relativity/fast-charge",
+    "relativity/muons",
+    "relativity/gps",
+    "relativity/black-hole",
+    "relativity/dark-sky",
+    "quantum/glow",
+    "quantum/photoelectric",
+    "quantum/one-by-one",
+    "quantum/trap",
+    "quantum/tunnel",
+    "quantum/atom",
+    "quantum/dots",
+    "nuclei/wood",
+    "nuclei/reactions",
+    "nuclei/chain",
 ];
 
 /// Every lesson, in the order to learn them.

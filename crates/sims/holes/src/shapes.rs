@@ -9,7 +9,13 @@ fn sum(from: f64, to: f64, f: impl Fn(f64) -> f64) -> f64 {
     const N: usize = 400;
     let gap = (to - from) / N as f64;
     let part = |i: usize| {
-        let weight = if i == 0 || i == N { 1.0 } else if i % 2 == 1 { 4.0 } else { 2.0 };
+        let weight = if i == 0 || i == N {
+            1.0
+        } else if i % 2 == 1 {
+            4.0
+        } else {
+            2.0
+        };
         weight * f(from + gap * i as f64)
     };
     (0..=N).map(part).sum::<f64>() * gap / 3.0

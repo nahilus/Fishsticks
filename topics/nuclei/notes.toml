@@ -1,0 +1,111 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Half-life"
+formulas = ['N_{"average"} = N_0 e^{−λt}', 't_{1/2} = frac{"0.693"}{λ}']
+about = "After one half-life, about half of the nuclei are left. After two, a quarter. It is only an average, and shows best with many nuclei."
+symbols = [
+    'N: number of nuclei left',
+    'N_0: number at the start',
+    'λ: chance for one nucleus to decay in a second (1/s)',
+    't: time (s)',
+    't_{1/2}: half-life, 5700 years for carbon-14 (s)',
+]
+holds = "Many nuclei, or many tries"
+laws = ["NUC-1"]
+scenes = ["wood"]
+main_in = ["wood"]
+
+[[note]]
+name = "Nuclei do not age"
+formulas = ['λ "is constant"']
+about = "An old nucleus is as good as new. Each second it has the same chance to decay, however long it has been there. Nothing tells you which one is next."
+symbols = ['λ: chance for one nucleus to decay in a second (1/s)']
+holds = "Always"
+laws = ["NUC-2"]
+scenes = ["wood"]
+
+[[note]]
+name = "Energy from mass"
+formulas = ['Q = (m_{"before"} − m_{"after"})c^2']
+about = "If the pieces after a reaction weigh less than those before, the rest has become energy. The Sun loses about 4 million tonnes in this way each second."
+symbols = [
+    'Q: energy set free, or needed if below zero (J)',
+    'm: mass at rest, all pieces together (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "Always"
+laws = ["NUC-3"]
+scenes = ["reactions", "chain"]
+main_in = ["reactions"]
+
+[[note]]
+name = "Every reaction keeps these"
+formulas = ['ΔE = 0', 'Δ vec{p} = 0', 'Δq = 0']
+about = "Energy, momentum and electric charge are the same before and after, in each single reaction ever seen."
+symbols = [
+    'E: all energy, that of the mass too (J)',
+    'p: momentum (kg·m/s)',
+    'q: charge (C)',
+]
+holds = "Always"
+laws = ["NUC-4"]
+scenes = ["reactions"]
+
+[[note]]
+name = "Baryon number"
+formulas = ['ΔB = 0']
+about = "Protons and neutrons count as 1, and their antimatter as −1. The total never changes. That is why the matter in you does not just turn into light."
+symbols = ['B: protons, neutrons and their heavy relatives, less their antimatter']
+holds = "Every reaction seen so far"
+laws = ["NUC-5"]
+scenes = ["reactions"]
+
+[[note]]
+name = "Lepton numbers"
+formulas = ['ΔL_e = 0', 'ΔL_μ = 0']
+about = "Electrons and their neutrinos count as 1, and their antimatter as −1. The total stays. Muons and their neutrinos have a count of their own. So a new electron always comes with an antineutrino."
+symbols = [
+    'L_e: electrons and electron neutrinos, less their antimatter',
+    'L_μ: muons and muon neutrinos, less their antimatter',
+]
+holds = "Every reaction here. On a long way, neutrinos can change their kind"
+laws = ["NUC-6"]
+scenes = ["reactions"]
+
+[[note]]
+name = "Strangeness"
+formulas = ['ΔS = 0']
+about = "Some particles, such as the lambda, have a property called strangeness. They are always made in pairs, so that the total stays zero. When they decay, slowly, it may change by one."
+symbols = ['S: −1 for a lambda, +1 for a K⁰ or K⁺, 0 for ordinary matter']
+holds = "Strong and electric forces. The weak force may change it by 1"
+laws = ["NUC-7"]
+scenes = ["reactions"]
+
+[[note]]
+name = "Least energy for a reaction"
+formulas = ['K_{"min"} = −frac{Q("sum of all" m)}{2m_{"target"}}']
+about = "To make something heavier than you started with, a beam must bring energy. It needs more than the missing part, since the pieces must also carry on the momentum of the beam."
+symbols = [
+    'K_{"min"}: least energy of motion of the beam (J)',
+    'Q: energy from mass, below zero here (J)',
+    'm: masses of all particles, before and after (kg)',
+    'm_{"target"}: mass of what is hit (kg)',
+]
+holds = "A target at rest"
+laws = ["NUC-8"]
+scenes = ["reactions"]
+
+[[note]]
+name = "Chain reaction"
+formulas = ['N = N_0 k^g']
+about = "Each split frees neutrons that can split more nuclei. If on average more than one of them does, the number grows without end. If less than one does, it dies out. A reactor is held right at one."
+symbols = [
+    'N: neutrons after g rounds',
+    'N_0: neutrons at the start',
+    'k: neutrons from each split that go on to split another nucleus',
+    'g: number of rounds',
+]
+holds = "On average, for many neutrons"
+scenes = ["chain"]
+main_in = ["chain"]

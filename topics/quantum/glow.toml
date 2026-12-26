@@ -1,0 +1,25 @@
+title = "Red hot, white hot"
+sections = "39.1"
+scene = "glow"
+
+[[step]]
+say = "A blacksmith can tell how hot iron is from its colour. Slide the temperature up and watch it go from dark to red, to yellow, to white."
+until = 4.0
+
+[[step]]
+ask = "You are at 310 K. Do you glow?"
+options = ["No, only hot things do", "Yes, but in light that eyes cannot see"]
+answer = 1
+because = "Everything glows. At your temperature the glow is infrared, with a wavelength near 0.01 mm. A heat camera sees it."
+law = "QUA-11"
+holds = true
+until = 6.0
+
+[[step]]
+ask = "You heat something to twice the temperature. What happens to its brightest wavelength?"
+options = ["It becomes half as long", "It becomes twice as long", "It stays"]
+answer = 0
+because = "Wavelength times temperature stays the same. So hotter means shorter waves, which are bluer. Blue stars are hotter than red ones."
+law = "QUA-11"
+holds = true
+until = 8.0

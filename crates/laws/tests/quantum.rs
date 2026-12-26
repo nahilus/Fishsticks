@@ -147,8 +147,8 @@ fn steps_are_of_the_second_order() {
         line.set(|x| level.wave[(x / side).round() as usize - 1].into());
         (0..steps).for_each(|_| line.step());
         let says = Complex::turned(-level.energy * time / HBAR);
-        let sum: Complex = (line.psi().iter().zip(&level.wave))
-            .fold(Complex::default(), |a, (z, w)| a + *z * *w * side);
+        let sum: Complex =
+            (line.psi().iter().zip(&level.wave)).fold(Complex::default(), |a, (z, w)| a + *z * *w * side);
         (sum - says).square().sqrt()
     });
 }
@@ -174,11 +174,9 @@ fn a_moving_observer_finds_the_same_chances() {
 
 #[test]
 fn sabotage_is_caught() {
-    for (bug, id) in [
-        (Sabotage::Forward, "QUA-1"),
-        (Sabotage::Forward, "QUA-2"),
-        (Sabotage::Shifted, "QUA-4"),
-    ] {
+    for (bug, id) in
+        [(Sabotage::Forward, "QUA-1"), (Sabotage::Forward, "QUA-2"), (Sabotage::Shifted, "QUA-4")]
+    {
         let hill = |i: usize| if (150..160).contains(&i) { 2.0 * EV } else { 0.0 };
         let mut line = Line::new(M, 0.02 * NM, 0.002 * FS, (0..300).map(hill).collect());
         line.packet(2.0 * NM, 0.3 * NM, momentum(2.0));

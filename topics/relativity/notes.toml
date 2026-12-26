@@ -21,7 +21,9 @@ symbols = [
     'γ: 1 at rest, 1.25 at 0.6c, 1.67 at 0.8c',
 ]
 holds = "Steady speed"
-scenes = ["light-clock"]
+laws = ["REL-9"]
+scenes = ["light-clock", "muons"]
+main_in = ["light-clock", "muons"]
 
 [[note]]
 name = "Own time"
@@ -119,3 +121,81 @@ symbols = [
 ]
 holds = "Steady speed"
 scenes = ["fast-charge"]
+
+[[note]]
+name = "Clocks run slow near a mass"
+formulas = ['Δτ = Δt sqrt{1 − frac{2GM}{rc^2} − frac{v^2}{c^2}}']
+about = "Low down, clocks run slower than high up. Your head ages a little faster than your feet. The effect is tiny on Earth, but the maps in your phone would be useless without it."
+symbols = [
+    'Δτ: time on the clock (s)',
+    'Δt: time on a clock at rest, far away (s)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: mass of the planet, star or black hole (kg)',
+    'r: distance from its middle (m)',
+    'v: speed of the clock (m/s)',
+    'c: speed of light (m/s)',
+]
+holds = "At rest or moving across, near one round mass"
+laws = ["REL-14"]
+scenes = ["gps", "black-hole"]
+main_in = ["gps"]
+
+[[note]]
+name = "Edge of a black hole"
+formulas = ['r_s = frac{2GM}{c^2}']
+about = "Once inside this distance, nothing comes back, not even light. For the Sun it would be 3 km, and for Earth 9 mm. The one in the middle of our galaxy is as wide as 18 Suns side by side."
+symbols = [
+    'r_s: radius of the black hole (m)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: its mass (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "A black hole that does not spin"
+scenes = ["black-hole", "dark-sky"]
+
+[[note]]
+name = "Energy in free fall"
+formulas = ['(1 − frac{r_s}{r}) frac{Δt}{Δτ} "is constant"']
+about = "While something falls or orbits freely, this stays the same all the way. It is its energy, divided by mc². The app follows the path without using this, and then checks it."
+symbols = [
+    'r_s: radius of the black hole (m)',
+    'r: distance from its middle (m)',
+    't: time on far clocks (s)',
+    'τ: time on its own clock (s)',
+]
+holds = "Only gravity, near one round mass"
+laws = ["REL-15"]
+scenes = ["black-hole"]
+
+[[note]]
+name = "Orbits turn"
+formulas = ['Δφ = frac{6πGM}{c^2 a(1 − e^2)}']
+about = "Newton's orbits close: they come back to the same place. With Einstein, each round ends a little further on. For Mercury this is far less than a degree in a century, and near a black hole it draws a flower."
+symbols = [
+    'Δφ: extra turn in each round (rad)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: mass in the middle (kg)',
+    'c: speed of light (m/s)',
+    'a: half of the length of the orbit (m)',
+    'e: 0 for a circle, near 1 for a long orbit',
+]
+holds = "Weak gravity. Close to a black hole the turn is larger than this"
+laws = ["REL-12"]
+scenes = ["black-hole"]
+main_in = ["black-hole"]
+
+[[note]]
+name = "Gravity bends light"
+formulas = ['θ = frac{4GM}{c^2 b}']
+about = "Light that passes a mass turns towards it. A black hole, or a whole galaxy, works as a lens. If a star is right behind it, you see the star as a ring."
+symbols = [
+    'θ: how far the light turns (rad)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: mass it passes (kg)',
+    'c: speed of light (m/s)',
+    'b: how far aside of the middle it was aimed (m)',
+]
+holds = "Light that passes far from one round mass"
+laws = ["REL-13"]
+scenes = ["dark-sky", "black-hole"]
+main_in = ["dark-sky"]
