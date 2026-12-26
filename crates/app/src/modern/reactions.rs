@@ -173,7 +173,7 @@ impl Reactions {
             all.push(row("Strangeness", &|p| p.strange, Wrong::Strangeness));
         }
         if wrong.contains(&Wrong::Spin) {
-            all.push(("Spin", "a half is left over".into(), false));
+            all.push(("Spin", "½ left over".into(), false));
         }
         if wrong.contains(&Wrong::Momentum) {
             all.push(("Momentum", "cannot stay".into(), false));
@@ -181,11 +181,8 @@ impl Reactions {
         let q = self.reaction.q();
         let least = self.reaction.threshold();
         let enough = !wrong.contains(&Wrong::Energy) && self.kinetic >= least;
-        let text = if q >= 0.0 {
-            format!("{} MeV free", number(q))
-        } else {
-            format!("needs a beam of {} MeV", number(least))
-        };
+        let text =
+            if q >= 0.0 { format!("{} MeV free", number(q)) } else { format!("needs {} MeV", number(least)) };
         all.push(("Energy from mass", text, enough));
         all
     }

@@ -25,6 +25,8 @@ const LADDER: [f64; 4] = [1.6, 5.2, -1.9, 3.9];
 const STRIP: [f64; 3] = [-6.2, 6.2, -3.4];
 /// Steps that it waits above the lowest level, and then below.
 const WAIT: u64 = 24;
+/// Another atom of the tube shines after so many steps.
+const OTHERS: u64 = 12;
 /// A flash is seen for so many steps.
 const LASTS: u64 = 26;
 
@@ -98,11 +100,25 @@ impl Atom {
     fn fall(&mut self, low: u32) {
         let high = self.n;
         self.flash = Some(Flash { high, low, step: self.step });
-        let seen = Rc::make_mut(&mut self.seen);
-        if !seen.contains(&[high, low]) {
-            seen.push([high, low]);
-        }
+        self.note([high, low]);
         (self.n, self.since) = (low, self.step);
+    }
+
+    /// Keep a colour on the strip.
+    fn note(&mut self, fall: [u32; 2]) {
+        if !self.seen.contains(&fall) {
+            Rc::make_mut(&mut self.seen).push(fall);
+        }
+    }
+
+    /// A tube is full of atoms. Now and then another one does the same as this one.
+    fn others(&mut self) {
+        let mut n = self.dice.range(2.0, f64::from(TOP) + 0.999) as u32;
+        while n > 1 {
+            let low = self.dice.range(1.0, f64::from(n)) as u32;
+            self.note([n, low]);
+            n = low;
+        }
     }
 
     fn cloud(&self) -> Vec<Color32> {
@@ -140,6 +156,9 @@ impl Lab for Atom {
         if self.hand.held.is_some() {
             self.since = self.step;
             return;
+        }
+        if self.sparks && self.step.is_multiple_of(OTHERS) {
+            self.others();
         }
         let waited = self.step - self.since;
         if self.n > 1 && waited >= WAIT {
@@ -263,7 +282,8 @@ impl Lab for Atom {
             }
         }
         let under = strip.center_bottom() + Vec2::new(0.0, 4.0);
-        let mut text = "Colours that you can see".to_owned();
+        let whose = if self.sparks { "From a tube full of atoms: colours" } else { "Colours" };
+        let mut text = format!("{whose} that you can see");
         if short + long > 0 {
             text += &format!(", and {} that you cannot", short + long);
         }
