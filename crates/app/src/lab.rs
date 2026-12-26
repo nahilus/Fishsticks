@@ -221,6 +221,11 @@ pub fn find(id: &str) -> Option<&'static Entry> {
 pub trait Lab {
     /// What to notice, in a sentence or two.
     fn about(&self) -> &str;
+    /// The note whose formula goes with what is shown now, if that is another
+    /// than the main one of the scene.
+    fn note(&self) -> Option<&'static str> {
+        None
+    }
 
     // ---- the simulation
 

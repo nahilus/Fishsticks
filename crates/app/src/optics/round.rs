@@ -50,7 +50,16 @@ pub struct Round {
     fresh: bool,
 }
 
+/// The upper half of the brightness makes room for what is brighter still, so
+/// that crowded light keeps its pattern.
+fn eased(x: f64) -> f64 {
+    if x < 0.5 { x } else { 1.0 - 0.25 / x }
+}
+
 impl Round {
+    /// The note whose formula goes with this.
+    pub const NOTE: &str = "Rings that stand still";
+
     pub fn new() -> Self {
         let glow = Glow { at: 0.0, wave: 0.6 * UM, peak: 1.0 };
         let mut flat = Flat::new(CELLS, CELL, LAYER, glow);
@@ -165,12 +174,14 @@ impl Round {
     fn draw_light(&mut self, p: &Paper, painter: &Painter) {
         let light = pure(self.flat.glow.wave);
         let table: Vec<Color32> = (0..=255).map(|i| shown(light, f64::from(i) / 255.0)).collect();
-        let level = |x: f64| table[(255.0 * x).clamp(0.0, 255.0) as usize];
+        let level = |x: f64| table[(255.0 * eased(x)).clamp(0.0, 255.0) as usize];
         // The middle is far brighter than the rest, so expose for a ring halfway
-        // out, but not while there is hardly any light.
+        // out, but not while there is hardly any light. Slits narrower than half a
+        // wave keep most light out, and then the rings outside count too.
         let expose = |bright: &dyn Fn(usize) -> f64| {
             let some = [0.35, 0.4, 0.45, 0.5, 0.55].map(|part| self.around(&bright, part * WALL));
-            (some.iter().sum::<f64>() / 5.0).max(0.5)
+            let outside = [0.3, 0.5, 0.7].map(|part| self.around(&bright, WALL + part * (LAMP - WALL)));
+            (some.iter().sum::<f64>() / 5.0).max(outside.iter().sum::<f64>() / 3.0).max(0.5)
         };
         let live = self.flat.bright();
         let values: Vec<Color32> = match self.shown {
