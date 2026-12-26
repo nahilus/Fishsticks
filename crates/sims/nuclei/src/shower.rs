@@ -48,6 +48,9 @@ pub struct Shower {
     /// How many ended, how many of them on the ground, how many there should be
     /// on average, and the variance of that.
     ended: (u64, u64, f64, f64),
+    /// Those that wait to be counted: the time at which each would land, whether
+    /// it did, and its chance.
+    due: Vec<(f64, bool, f64)>,
 }
 
 impl Shower {
@@ -63,6 +66,7 @@ impl Shower {
             owed: 1.0,
             made: 0,
             ended: (0, 0, 0.0, 0.0),
+            due: vec![],
         }
     }
 
@@ -84,6 +88,7 @@ impl Shower {
     pub fn afresh(&mut self) {
         self.muons.clear();
         self.ended = (0, 0, 0.0, 0.0);
+        self.due.clear();
         self.owed = 1.0;
     }
 
@@ -104,11 +109,21 @@ impl Shower {
             m.state = if ends < lands { State::Decayed } else { State::Landed };
             (m.age, m.own) = (lands.min(ends), lands.min(ends) * slow);
             let p = exp(-lands * slow / LIFE);
-            self.ended.0 += 1;
-            self.ended.1 += u64::from(m.state == State::Landed);
-            self.ended.2 += p;
-            self.ended.3 += p * (1.0 - p);
+            // Those that decay end sooner. Counted right away, they would make the
+            // part that lands look too small at first.
+            let now = self.steps as f64 * self.step;
+            self.due.push((now + (lands - m.age).max(0.0), m.state == State::Landed, p));
         }
+        let (now, ended) = (self.steps as f64 * self.step, &mut self.ended);
+        self.due.retain(|&(at, landed, p)| {
+            if at <= now {
+                ended.0 += 1;
+                ended.1 += u64::from(landed);
+                ended.2 += p;
+                ended.3 += p * (1.0 - p);
+            }
+            at > now
+        });
         self.owed += self.often * self.step;
         while self.owed >= 1.0 {
             self.owed -= 1.0;

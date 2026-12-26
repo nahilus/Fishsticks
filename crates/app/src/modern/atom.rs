@@ -108,7 +108,7 @@ impl Atom {
     fn cloud(&self) -> Vec<Color32> {
         let l = self.shape.min(self.n - 1);
         // Wide enough for nearly all of it.
-        let wide = HYDROGEN.radius() * [4.5, 13.0, 27.0, 45.0, 68.0, 95.0][self.n as usize - 1];
+        let wide = HYDROGEN.radius() * [6.0, 16.0, 33.0, 55.0, 82.0, 114.0][self.n as usize - 1];
         let part: Vec<f64> = (0..DOTS * DOTS)
             .map(|i| {
                 let x = wide * (2.0 * ((i % DOTS) as f64 + 0.5) / DOTS as f64 - 1.0);
@@ -205,7 +205,7 @@ impl Lab for Atom {
         self.drawn = Some((key, dots.clone()));
         self.picture.show(&inside, onto, [DOTS, DOTS], dots.to_vec());
         inside.circle_filled(p.at(CLOUD), 3.0, Color32::from_rgb(0xFF, 0x7B, 0x72));
-        let nm = [0.24, 0.69, 1.4, 2.4, 3.6, 5.0][self.n as usize - 1];
+        let nm = [0.32, 0.85, 1.7, 2.9, 4.3, 6.0][self.n as usize - 1];
         let at = onto.center_bottom() + Vec2::new(0.0, 4.0);
         let text = format!("Where the electron may be. {nm:.1} nm to each side");
         words(&inside, at, Align2::CENTER_TOP, text, FAINT);
@@ -295,8 +295,10 @@ impl Lab for Atom {
             Phase::Down => {
                 let [left, right, ..] = LADDER;
                 let on = (left - 0.2..right + 0.2).contains(&touch.at.x)
-                    && (touch.at.y - high(self.n)).abs() < 0.35 + touch.reach;
-                self.hand.down(on.then_some(touch.at.y))
+                    && (high(1) - 0.4..high(TOP) + 0.4).contains(&touch.at.y);
+                // It falls by itself, so any step may be touched to catch it.
+                self.hand.down(on.then_some(touch.at.y))?;
+                self.touch(Touch { phase: Phase::Move, ..touch })
             }
             Phase::Move => {
                 self.hand.held?;

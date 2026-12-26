@@ -832,7 +832,9 @@ impl Fishsticks {
         let bar = egui::Area::new(egui::Id::unique("lab")).pivot(Align2::CENTER_BOTTOM).fixed_pos(foot);
         let bar = bar.show(ui.ctx(), |ui| {
             ui.set_max_width(rect.width() - 20.0);
-            crate::panels::card().inner_margin(5).show(ui, |ui| {
+            let mut card = crate::panels::card().inner_margin(5).begin(ui);
+            {
+                let ui = &mut card.content_ui;
                 if !slots.is_empty() {
                     let side = ((rect.width() - 42.0) / slots.len() as f32).clamp(28.0, 50.0);
                     ui.spacing_mut().item_spacing.x = 0.0;
@@ -860,7 +862,11 @@ impl Fishsticks {
                     ui.spacing_mut().slider_width = 55.0;
                 }
                 bench.alter(busy, |l| ((), l.controls(ui)));
-            });
+            }
+            // Some labs are all in the scene, and need no bar.
+            if card.content_ui.min_rect().width() > 1.0 {
+                card.end(ui);
+            }
         });
         self.bar = bar.response.rect;
         if let Some(i) = self.lab_drag {

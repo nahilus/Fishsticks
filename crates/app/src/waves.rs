@@ -54,13 +54,37 @@ pub fn slide(
     range: std::ops::RangeInclusive<f64>,
     unit: &str,
 ) -> Edit {
+    sliding(ui, icon, hint, value, |v| egui::Slider::new(v, range).suffix(format!(" {unit}")).max_decimals(2))
+}
+
+/// The same for what spans many powers of ten.
+pub fn slide_far(
+    ui: &mut Ui,
+    icon: Icon,
+    hint: &str,
+    value: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    unit: &'static str,
+) -> Edit {
+    sliding(ui, icon, hint, value, |v| {
+        let shown = move |x: f64, _| format!("{} {unit}", crate::format::number(x));
+        egui::Slider::new(v, range).logarithmic(true).custom_formatter(shown)
+    })
+}
+
+fn sliding(
+    ui: &mut Ui,
+    icon: Icon,
+    hint: &str,
+    value: &mut f64,
+    slider: impl FnOnce(&mut f64) -> egui::Slider<'_>,
+) -> Edit {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::hover());
     icon.paint(ui.painter(), rect.shrink(2.5), theme::INK, theme::YELLOW);
     response.on_hover_text(hint);
     ui.spacing_mut().slider_width = ui.spacing().slider_width.min(90.0);
     let before = *value;
-    let slider = egui::Slider::new(value, range).suffix(format!(" {unit}")).max_decimals(2);
-    let moved = ui.add(slider);
+    let moved = ui.add(slider(value));
     // The first change of a drag may come after its first moment.
     let begun = moved.id.with("begun");
     if moved.drag_started() || !moved.dragged() {

@@ -1,6 +1,6 @@
 //! Light knocks electrons out of metal, if its colour is right.
 
-use super::{BAD, BLUE, GOOD, HALF, HIGH, Hand, big, choose, either};
+use super::{BAD, BLUE, GOOD, HALF, HIGH, Hand, big, choose, either, new_row_if_narrow};
 use crate::camera::Camera;
 use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
@@ -229,6 +229,7 @@ impl Lab for Metal {
                 self.tube.metal = *METALS.iter().find(|m| m.name == metal).expect("one of them");
                 self.tube.afresh();
             }
+            new_row_if_narrow(ui);
             let mut bright = self.tube.bright / 1e9;
             let slid = slide(ui, Icon::Bulb, "Brightness: photons each ns", &mut bright, 0.2..=6.0, "/ns");
             if slid != Edit::None {

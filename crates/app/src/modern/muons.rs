@@ -193,7 +193,12 @@ impl Lab for Muons {
         let up = at - Vec2::new(0.0, 14.0);
         big(&inside, up, Align2::CENTER_BOTTOM, format!("{:.4} c", self.shower.speed), 18.0, SUN);
         let text = format!("Their clocks run {:.1} times slower", self.shower.gamma());
-        let galley = inside.layout(text, FontId::proportional(13.0), CHALK, 3.3 * camera.scale as f32);
+        let galley = inside.layout(
+            text,
+            FontId::proportional(13.0 * crate::optics::letters(&inside)),
+            CHALK,
+            3.3 * camera.scale as f32,
+        );
         inside.galley(at + Vec2::new(-galley.size().x / 2.0, 14.0), galley, CHALK);
         let (ended, landed) = self.shower.ended();
         let part = if ended > 0 { 100.0 * landed as f64 / ended as f64 } else { 0.0 };
@@ -211,7 +216,7 @@ impl Lab for Muons {
             // As γ, since everything happens close to c.
             let mut gamma = self.shower.gamma();
             let edit =
-                slide(ui, Icon::Fine, "How much slower their clocks run, γ", &mut gamma, 1.2..=30.0, "×");
+                slide(ui, Icon::Energy, "How much slower their clocks run, γ", &mut gamma, 1.2..=30.0, "×");
             if edit != Edit::None {
                 self.go(gamma);
             }

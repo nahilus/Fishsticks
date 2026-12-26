@@ -70,7 +70,13 @@ impl Paper<'_> {
 }
 
 pub(crate) fn words(painter: &Painter, at: Pos2, anchor: Align2, text: impl Into<String>, colour: Color32) {
-    painter.text(at, anchor, text.into(), FontId::proportional(13.0), colour);
+    painter.text(at, anchor, text.into(), FontId::proportional(13.0 * letters(painter)), colour);
+}
+
+/// Letters shrink a little where the paper is small, as on a phone, so that fewer
+/// of them run into each other.
+pub(crate) fn letters(painter: &Painter) -> f32 {
+    (painter.clip_rect().width() / 520.0).clamp(0.65, 1.0)
 }
 
 /// A broken line.

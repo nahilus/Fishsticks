@@ -25,7 +25,7 @@ const RANGE: [f64; 2] = [1.75 * NM, 4.5 * NM];
 const SCALE: f64 = 0.62;
 const CENTRE: V3 = v3(-2.6, -0.4, 0.0);
 /// The levels: left, right, foot, and units for an eV.
-const LADDER: [f64; 4] = [2.2, 4.6, -2.4, 1.55];
+const LADDER: [f64; 4] = [2.2, 4.6, -2.4, 1.42];
 const LAMP: f64 = 450e-9;
 const STEP: f64 = 2e-10;
 /// It takes about 20 ns to shine, so this many steps go by between flashes.
@@ -209,7 +209,14 @@ impl Lab for Dots {
         handle(&inside, grip);
         let nm = wave(self.radius) / NM;
         let at = p.at(CENTRE + v3(0.0, 2.75, 0.0));
-        big(&inside, at, Align2::CENTER_BOTTOM, name(wave(self.radius)), 20.0, ink);
+        big(
+            &inside,
+            at,
+            Align2::CENTER_BOTTOM,
+            name(wave(self.radius)),
+            20.0,
+            ink.lerp_to_gamma(Color32::WHITE, 0.35),
+        );
         let under = p.at(CENTRE - v3(0.0, 2.85, 0.0));
         words(
             &inside,

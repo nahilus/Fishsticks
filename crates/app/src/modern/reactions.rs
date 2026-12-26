@@ -6,9 +6,9 @@ use crate::format::number;
 use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
 use crate::optics::{CHALK, FAINT, Paper, words};
-use crate::waves::slide;
+use crate::waves::slide_far;
 use eframe::egui::{Align2, Color32, FontId, Painter, Rect, Stroke, StrokeKind, Ui, Vec2};
-use fs_core::math::{ln, pow};
+use fs_core::math::pow;
 use fs_core::{Random, V3, v3};
 use fs_laws::{Verdict, check_flight};
 use fs_nuclei::{Flying, Particle, Reaction, Wrong, find};
@@ -116,9 +116,14 @@ fn ball(p: &Paper, painter: &Painter, what: &Particle, at: V3, size: f64) {
     let long = what.symbol.chars().count() as f32;
     let letters = (1.15 * r).min(3.0 * r / long).clamp(6.0, 22.0);
     // Two lines for what would be too small in one.
-    let text = what.symbol.replacen("anti-", "anti\n", 1);
-    let letters = if text.contains('\n') { (0.72 * r).clamp(6.0, 15.0) } else { letters };
-    painter.text(at, Align2::CENTER_CENTER, text, FontId::proportional(letters), Color32::BLACK);
+    if let Some(rest) = what.symbol.strip_prefix("anti-") {
+        for (text, up, size) in [("anti", 0.36, 0.55), (rest, -0.24, 0.9)] {
+            let at = at - Vec2::new(0.0, up * r);
+            painter.text(at, Align2::CENTER_CENTER, text, FontId::proportional(size * r), Color32::BLACK);
+        }
+        return;
+    }
+    painter.text(at, Align2::CENTER_CENTER, what.symbol, FontId::proportional(letters), Color32::BLACK);
 }
 
 impl Reactions {
@@ -167,11 +172,20 @@ impl Reactions {
         if any(&|p| p.strange != 0) {
             all.push(row("Strangeness", &|p| p.strange, Wrong::Strangeness));
         }
+        if wrong.contains(&Wrong::Spin) {
+            all.push(("Spin", "a half is left over".into(), false));
+        }
+        if wrong.contains(&Wrong::Momentum) {
+            all.push(("Momentum", "cannot stay".into(), false));
+        }
         let q = self.reaction.q();
         let least = self.reaction.threshold();
         let enough = !wrong.contains(&Wrong::Energy) && self.kinetic >= least;
-        let text =
-            if q >= 0.0 { format!("{} MeV free", number(q)) } else { format!("{} MeV short", number(-q)) };
+        let text = if q >= 0.0 {
+            format!("{} MeV free", number(q))
+        } else {
+            format!("needs a beam of {} MeV", number(least))
+        };
         all.push(("Energy from mass", text, enough));
         all
     }
@@ -305,9 +319,8 @@ impl Lab for Reactions {
             let at = p.at(v3(x, -1.02, 0.0));
             let ink = if *fits { GOOD } else { BAD };
             let small = camera.scale < 45.0;
-            let text = if *fits { text.clone() } else { format!("{text}  ✗") };
             let size = if small { 9.0 } else { 15.0 };
-            big(&inside, at, Align2::CENTER_CENTER, text, size, ink);
+            big(&inside, at, Align2::CENTER_CENTER, text.clone(), size, ink);
             let size = if small { 6.5 } else { 11.5 };
             big(
                 &inside,
@@ -343,13 +356,9 @@ impl Lab for Reactions {
                 edit = Edit::New;
             }
             if self.reaction.before.len() > 1 {
-                // From 1 keV to 10 GeV, by powers of ten.
-                let ten = std::f64::consts::LN_10;
-                let mut power = ln(self.kinetic.max(1e-3)) / ten;
-                let slid = slide(ui, Icon::Fine, "Energy of the beam", &mut power, -3.0..=4.0, "");
-                ui.label(format!("{} MeV", number(self.kinetic)));
+                let beam = &mut self.kinetic;
+                let slid = slide_far(ui, Icon::Energy, "Energy of the beam", beam, 1e-3..=1e4, "MeV");
                 if slid != Edit::None {
-                    self.kinetic = pow(10.0, power);
                     self.again();
                 }
                 edit = either(edit, slid);

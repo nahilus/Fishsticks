@@ -16,7 +16,7 @@ The engine comes first. A stage is finished when its laws pass on desktop and in
 | **10. Objects in 3D** | 3D shapes, spin, contact, editing | ROT-3 and ROT-7; CON laws again in 3D |
 | **11. Circuits** (on hold, light goes first) | Network solver and builder | CIR laws |
 | **12. Light** | Rays, and Maxwell on the grid | OPT laws |
-| **13. Modern physics** | Quantum grid, decay, reactions, orbits near a black hole | QUA and NUC laws, REL-12 |
+| **13. Modern physics** | Quantum grid, decay, reactions, orbits near a black hole | QUA and NUC laws, REL-12 to REL-15 |
 
 Relativity is stage 4 rather than last on purpose. Building contact, plots and lessons on top of observers is easy; adding observers underneath them later is not.
 
@@ -34,7 +34,9 @@ Stage 10: solids in 3D that spin, hit, slide, roll and stack, with ROT-3, ROT-7 
 
 Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, with OPT-1 to OPT-12, 15 scenes and 15 lessons. Most scenes start from daily life, such as a fish in a pond, a camera or a rainbow.
 
-Topics and notebook: scenes and lessons are sorted into 15 named topics. The [notebook](app/notebook.md) holds 141 laws and equations. Nothing in the app needs the textbook.
+Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Two particles that share one wave, and black holes that spin, are not built.
+
+Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 172 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 

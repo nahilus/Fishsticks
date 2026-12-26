@@ -310,7 +310,8 @@ impl Lab for Trap {
                 let (from, old) = self.hand.held?;
                 let (to, new) = spot(touch.at);
                 let mut energy = self.line.energy().to_vec();
-                let (a, b) = (from.min(to) - 2.5, from.max(to) + 2.5);
+                // Some points beyond the finger, and none behind, where the line is drawn.
+                let (a, b) = if to < from { (to - 2.5, from) } else { (from, to + 2.5) };
                 for (i, u) in energy.iter_mut().enumerate() {
                     let i = i as f64;
                     if (a..=b).contains(&i) {

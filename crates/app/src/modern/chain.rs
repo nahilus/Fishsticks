@@ -74,6 +74,12 @@ impl Lab for Chain {
             *r += (self.aim - *r).clamp(-speed, speed);
         }
         self.pile.step();
+        // Real reactors have a small source too, so that there is always one to begin with.
+        if self.pile.step_number().is_multiple_of(180) && self.pile.neutrons().len() < 6 {
+            let k = (self.pile.step_number() / 180) as f64;
+            let part = |x: f64| 0.1 + 0.8 * (k * x).fract();
+            self.pile.add(v3(self.pile.wide() * part(0.618), self.pile.high() * part(0.414), 0.0));
+        }
         let splits = (self.pile.used - self.last) as f64 / self.pile.step_size();
         self.last = self.pile.used;
         self.power += (splits / FULL - self.power) * 0.012;

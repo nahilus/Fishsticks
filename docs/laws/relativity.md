@@ -15,7 +15,10 @@ Book sections 4.6, 6.3 and chapter 38. The method is in [frames.md](../engine/fr
 | REL-9 | Time dilation | Δt = γ Δt_p (38.7) | Clock at rest in one inertial frame | Accelerated clock: add up dτ = dt/γ along its path | Rounding |
 | REL-10 | Length contraction | L = L_p/γ (38.9) | Both ends measured at once by the observer; rod not accelerating | What the observer *sees* differs, from light travel time | Rounding |
 | REL-11 | Newton's limit | Minkowski results approach Galilean ones | u ≪ c | Difference grows as (u/c)² | Limiting |
-| REL-12 | Curved spacetime | Shift per orbit 6πGM/(c²a(1 − e²)); light bends 4GM/(c²b) | Small body near one spherical mass, weak field | Follow the geodesic without the formula | Limiting |
+| REL-12 | Orbits turn | 6πGM/(c²a(1 − e²)) each time round | Small body, one round mass, weak field | Larger: the integral over the orbit | Limiting |
+| REL-13 | Gravity bends light | 4GM/(c²b) | Light that passes far away | Larger: the integral along the path; none returns below b = 2.6 radii | Limiting |
+| REL-14 | Clocks near a mass | Δτ = Δt √(1 − 2GM/rc² − v²/c²) | At rest or moving across | Moving in or out: add up along the path | Limiting |
+| REL-15 | Energy in free fall | (1 − r_s/r) dt/dτ is constant | Only gravity, one round mass | Changes by the work of other forces | Converging |
 
 ## Must-have scenes
 

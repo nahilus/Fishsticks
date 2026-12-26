@@ -265,7 +265,10 @@ impl Lab for Gps {
         match touch.phase {
             Phase::Down => {
                 let off = touch.at - MIDDLE - self.path.r * (UNIT / EARTH_RADIUS);
-                self.hand.down((off.length() < 0.4 + touch.reach).then_some(()))
+                // It moves fast, so its orbit can be taken too.
+                let orbit = ((touch.at - MIDDLE).length() - self.far * UNIT).abs();
+                let on = off.length() < 0.7 + touch.reach || orbit < 0.2 + touch.reach;
+                self.hand.down(on.then_some(()))
             }
             Phase::Move => {
                 self.hand.held?;

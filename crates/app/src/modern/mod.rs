@@ -92,7 +92,15 @@ fn either(a: Edit, b: Edit) -> Edit {
 
 /// Larger letters, for what matters most.
 fn big(painter: &Painter, at: Pos2, anchor: Align2, text: impl Into<String>, size: f32, colour: Color32) {
+    let size = (size * crate::optics::letters(painter)).max(size.min(8.0));
     painter.text(at, anchor, text.into(), FontId::proportional(size), colour);
+}
+
+/// On a phone, what follows starts a new row of the bar.
+fn new_row_if_narrow(ui: &mut Ui) {
+    if ui.max_rect().width() < 480.0 {
+        ui.end_row();
+    }
 }
 
 /// A straight arrow.

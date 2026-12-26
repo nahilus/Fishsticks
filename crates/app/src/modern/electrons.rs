@@ -1,6 +1,6 @@
 //! Electrons go through two gaps, one at a time.
 
-use super::{BLUE, HALF, HIGH, Hand, big, choose};
+use super::{BLUE, HALF, HIGH, Hand, big, choose, new_row_if_narrow};
 use crate::camera::Camera;
 use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
@@ -305,6 +305,7 @@ impl Lab for Electrons {
             let ways =
                 [(Way::Both, "Two gaps"), (Way::Watched, "Watch the upper gap"), (Way::One, "One gap")];
             let mut edit = choose(ui, &mut self.way, &ways);
+            new_row_if_narrow(ui);
             let mut nm = self.gaps.width / NM;
             let slid = slide(ui, Icon::SlitWidth, "Width of each gap", &mut nm, 0.8..=2.0, "nm");
             if slid != Edit::None {
