@@ -49,4 +49,10 @@ Can slits that change in width, number and distance make the dark places form a 
 
 The scene opens with a strobe. Rings fly in dim light, and a flash lights each one when it is just clear of the wall, at the yellow line. The flash fades on the watcher's clock. A slider speeds up time. When flashes come less than 1 s apart they are shown as steady light, both because an eye melts them and because fast flicker can cause a seizure. The ring then seems to stand still. The slits repeat after a whole number of steps that is also close to a whole number of waves, so ring after ring looks the same there and seems to stand still. A test checks that rings differ by less than 1 % of the light, from the third on: until then, light from before the change is in view. Nothing stands still: the ring flies on at c, and an eye without such a flash sees the mean.
 
+### A ring that really stands still
+
+The same scene has a second wall, `crates/app/src/optics/round.rs`: slits all the way around a circle, inside a round lamp (`Flat::light_round`). Waves from all sides add up to E ∝ J₀(2πr/λ), which is dark at every moment where J₀ is zero: at r = 0.38 λ, 0.88 λ, 1.38 λ and so on. N slits in step add only waves of order N, which are weak where 2πr/λ is well below N, so more slits make more round rings. Reflections inside the wall keep the same shape.
+
+A test finds the fifth dark ring within 2 % of its place from 450 to 750 nm with 36 or 40 slits, at one moment and in the mean over time, and finds none with 8 slits. The ring is 6 to 13 % as bright as the next bright one. Rings are only 5 to 8 cells apart, which fills them in a little. Where slits are narrower than half a wave, the inside takes longer to fill.
+
 `Flat::brightness` is the size of the swing at each place, squared, from the fields of one moment.

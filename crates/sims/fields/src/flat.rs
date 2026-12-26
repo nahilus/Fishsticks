@@ -66,6 +66,8 @@ pub struct Flat {
     /// Columns that open and close, and what part of E each step leaves there,
     /// from the bottom up.
     shutter: Option<(Range<usize>, Vec<f64>)>,
+    /// A lamp of another shape than a line.
+    lamp: Option<Arc<Lamp>>,
     /// Columns where E is remembered from one step to the next.
     watched: Vec<(usize, Vec<f64>)>,
     start: f64,
@@ -77,6 +79,9 @@ pub struct Flat {
     #[cfg(feature = "sabotage")]
     pub sabotage: bool,
 }
+
+/// For each row, the cells of a lamp and how much of the current each has.
+type Lamp = Vec<Vec<(usize, f64)>>;
 
 /// Swings until the current has its full strength.
 const GROWS: f64 = 3.0;
@@ -117,6 +122,7 @@ impl Flat {
             phase: 0.0,
             grown: 0.0,
             shutter: None,
+            lamp: None,
             watched: vec![],
             start: 0.0,
             driven: Sum::default(),
@@ -180,6 +186,20 @@ impl Flat {
         self.watched.len() - 1
     }
 
+    /// Put the lamp around a circle instead of on a line. It then sends round waves
+    /// inwards and outwards.
+    pub fn light_round(&mut self, middle: V3, radius: f64) {
+        // The sheet is about a cell thick, and its parts add up to one sheet.
+        let share = |i: usize, j: usize| {
+            let r = v3(i as f64, j as f64, 0.0) * self.d - middle;
+            let off = (r.length() - radius) / self.d;
+            exp(-off * off) / (TAU / 2.0).sqrt()
+        };
+        let row = |j| (1..self.nx - 1).map(|i| (i, share(i, j))).filter(|c| c.1 > 1e-6).collect();
+        self.lamp = Some(Arc::new((0..self.ny).map(row).collect()));
+        self.open_books();
+    }
+
     /// Set how open these columns are at each height, from 0 to 1, until the next
     /// call. They act as a thin sheet that conducts at will: at 0 it is metal, and
     /// what it takes from the light counts as soaked up. This is part of the
@@ -225,11 +245,17 @@ impl Flat {
             for i in 1..nx - 1 {
                 e[i] += ease[i] * (across * (by[i] - by[i - 1]) - k * (up[i] - down[i]));
             }
-            if ease[lit] > 0.0 {
-                e[lit] += ease[lit] * jump;
-                given += jump * (e[lit] + old[lit]) / 2.0;
-                // The rest of the change is what B did.
-                old[lit] += ease[lit] * jump;
+            let mut shine = |i: usize, jump: f64| {
+                if ease[i] > 0.0 {
+                    e[i] += ease[i] * jump;
+                    given += jump * (e[i] + old[i]) / 2.0;
+                    // The rest of the change is what B did.
+                    old[i] += ease[i] * jump;
+                }
+            };
+            match &self.lamp {
+                Some(rows) => rows[j].iter().for_each(|&(i, part)| shine(i, jump * part)),
+                None => shine(lit, jump),
             }
             // The shutter is outside the layers at the left and right, so only at
             // the top and bottom does a cell lose to both, and then at once.

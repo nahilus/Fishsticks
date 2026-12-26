@@ -1,6 +1,7 @@
 //! Slits that move while light goes through, so that it carries a dark ring.
 
 use super::colour::{name, pure, shown};
+use super::round::Round;
 use super::{CHALK, FAINT, Paper, Slide, boxed, handle, words};
 use crate::camera::Camera;
 use crate::icons::Icon;
@@ -91,7 +92,7 @@ impl Afterglow {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Shown {
+pub enum Shown {
     /// Rings that fly in dim light, and a strobe that flashes once for each, when
     /// it is where the one before it was.
     Strobe,
@@ -128,7 +129,138 @@ pub struct Ring {
 }
 
 pub fn dark_ring() -> Box<dyn Lab> {
-    boxed(Ring::new())
+    boxed(Rings { wall: Ring::new(), round: None, around: false, steps: 0 })
+}
+
+/// The scene: one wall whose slits move, or slits all around that do not. The
+/// one that is not shown waits.
+#[derive(Clone)]
+struct Rings {
+    wall: Ring,
+    round: Option<Round>,
+    around: bool,
+    /// Of either, since the scene was opened.
+    steps: u64,
+}
+
+impl Rings {
+    fn look(&mut self, around: bool) {
+        self.around = around;
+        if around {
+            self.round.get_or_insert_with(Round::new);
+        }
+    }
+
+    /// What is shown, if that is the slits all around.
+    fn shown(&self) -> Option<&Round> {
+        self.round.as_ref().filter(|_| self.around)
+    }
+
+    fn shown_mut(&mut self) -> Option<&mut Round> {
+        self.round.as_mut().filter(|_| self.around)
+    }
+}
+
+impl Lab for Rings {
+    fn about(&self) -> &str {
+        match self.shown() {
+            Some(round) => round.about(),
+            None => self.wall.about(),
+        }
+    }
+
+    fn step(&mut self) {
+        match self.shown_mut() {
+            Some(round) => round.step(),
+            None => self.wall.step(),
+        }
+        self.steps += 1;
+    }
+
+    fn step_size(&self) -> f64 {
+        // Both grids have the same cells, and so the same step.
+        self.wall.step_size()
+    }
+
+    fn step_number(&self) -> u64 {
+        self.steps
+    }
+
+    fn copy(&self) -> Box<dyn Lab> {
+        Box::new(self.clone())
+    }
+
+    fn laws(&self, accuracy: f64) -> Vec<Verdict> {
+        self.shown().map_or_else(|| self.wall.laws(accuracy), Round::laws)
+    }
+
+    fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
+        let mut all = self.wall.readings();
+        if let Some(round) = self.shown() {
+            all.iter_mut().zip(round.readings()).for_each(|(line, value)| line.1 = value);
+        }
+        all
+    }
+
+    fn view(&self) -> (V3, f64) {
+        self.wall.view()
+    }
+
+    fn speed(&self) -> f64 {
+        self.wall.speed()
+    }
+
+    fn observer(&self) -> &str {
+        "Wall"
+    }
+
+    fn running(&mut self, on: bool) {
+        self.wall.running(on);
+    }
+
+    fn stage(&mut self, step: &fs_session::Step) {
+        for word in &step.show {
+            match word.as_str() {
+                "around" => self.look(true),
+                "strobe" | "flying" | "mean" => self.look(false),
+                _ => {}
+            }
+        }
+        self.wall.stage(step);
+    }
+
+    fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
+        self.shown().map_or_else(|| self.wall.hint(camera), |r| r.hint(camera))
+    }
+
+    fn draw(&mut self, painter: &Painter, rect: Rect, camera: &Camera) {
+        match self.shown_mut() {
+            Some(round) => round.draw(painter, rect, camera),
+            None => self.wall.draw(painter, rect, camera),
+        }
+    }
+
+    fn touch(&mut self, touch: Touch) -> Option<Edit> {
+        match self.shown_mut() {
+            Some(round) => round.touch(touch),
+            None => self.wall.touch(touch),
+        }
+    }
+
+    fn controls(&mut self, ui: &mut Ui) -> Edit {
+        ui.horizontal_wrapped(|ui| {
+            let hint = "Slits all around: rings that really stand still";
+            if toggle(ui, Icon::Around, hint, self.around) {
+                self.look(!self.around);
+                return Edit::New;
+            }
+            match self.shown_mut() {
+                Some(round) => round.controls(ui),
+                None => self.wall.controls(ui),
+            }
+        })
+        .inner
+    }
 }
 
 impl Ring {
@@ -441,50 +573,51 @@ impl Lab for Ring {
 
     fn controls(&mut self, ui: &mut Ui) -> Edit {
         let mut edit = Edit::None;
-        ui.horizontal_wrapped(|ui| {
-            for (icon, hint, shown) in [
-                (
-                    Icon::Strobe,
-                    "Strobe: dim light, and a flash each time a ring reaches the same place",
-                    Shown::Strobe,
-                ),
-                (Icon::Lamp, "Brightness now: the rings fly", Shown::Bright),
-                (Icon::Frequency, "Crests and troughs", Shown::Waves),
-                (Icon::Eye, "What an eye would see: the mean over time", Shown::Eye),
-            ] {
-                if toggle(ui, icon, hint, self.shown == shown) {
-                    self.shown = shown;
-                }
+        for (icon, hint, shown) in [
+            (
+                Icon::Strobe,
+                "Strobe: dim light, and a flash each time a ring reaches the same place",
+                Shown::Strobe,
+            ),
+            (Icon::Lamp, "Brightness now: the rings fly", Shown::Bright),
+            (Icon::Frequency, "Crests and troughs", Shown::Waves),
+            (Icon::Eye, "What an eye would see: the mean over time", Shown::Eye),
+        ] {
+            if toggle(ui, icon, hint, self.shown == shown) {
+                self.shown = shown;
             }
-            if self.shown == Shown::Strobe {
-                let mut pace = self.pace.get();
-                let hint = "Speed up time, until the flashes melt together";
-                if slide(ui, Icon::Forward, hint, &mut pace, 1.0..=8.0, "× speed") != Edit::None {
-                    self.pace.set(pace);
-                }
-                if ui.ctx().content_rect().width() < 500.0 {
-                    ui.end_row();
-                }
+        }
+        if self.shown == Shown::Strobe {
+            if ui.ctx().content_rect().width() < 500.0 {
+                ui.end_row();
             }
-            let hint = "How long the slits take, over what a round ring needs";
-            let slid = slide(ui, Icon::Slits, hint, &mut self.printer.slower, 0.5..=4.0, "× as long");
-            if slid != Edit::None {
-                self.restart();
-                edit = slid;
+            let mut pace = self.pace.get();
+            let hint = "Speed up time, until the flashes melt together";
+            if slide(ui, Icon::Forward, hint, &mut pace, 1.0..=8.0, "× speed") != Edit::None {
+                self.pace.set(pace);
             }
             if ui.ctx().content_rect().width() < 500.0 {
                 ui.end_row();
             }
-            let mut nm = self.flat.glow.wave * 1e9;
-            let hint = format!("Wavelength: {}", name(self.flat.glow.wave));
-            let slid = slide(ui, Icon::Wavelength, &hint, &mut nm, 400.0..=700.0, "nm");
-            if slid != Edit::None {
-                let glow = Glow { wave: nm.round() * 1e-9, ..self.flat.glow };
-                Rc::make_mut(&mut self.flat).shine(glow);
-                self.changed();
-                edit = slid;
-            }
-        });
+        }
+        let hint = "How long the slits take, over what a round ring needs";
+        let slid = slide(ui, Icon::Slits, hint, &mut self.printer.slower, 0.5..=4.0, "× as long");
+        if slid != Edit::None {
+            self.restart();
+            edit = slid;
+        }
+        if ui.ctx().content_rect().width() < 500.0 {
+            ui.end_row();
+        }
+        let mut nm = self.flat.glow.wave * 1e9;
+        let hint = format!("Wavelength: {}", name(self.flat.glow.wave));
+        let slid = slide(ui, Icon::Wavelength, &hint, &mut nm, 400.0..=700.0, "nm");
+        if slid != Edit::None {
+            let glow = Glow { wave: nm.round() * 1e-9, ..self.flat.glow };
+            Rc::make_mut(&mut self.flat).shine(glow);
+            self.changed();
+            edit = slid;
+        }
         edit
     }
 }
@@ -593,5 +726,21 @@ mod tests {
                 });
             }
         });
+    }
+
+    #[test]
+    fn time_goes_on_when_the_wall_changes() {
+        let mut lab = Rings { wall: Ring::new(), round: None, around: false, steps: 0 };
+        let names: Vec<_> = lab.readings().iter().map(|r| r.0).collect();
+        for around in [true, false, true] {
+            let before = lab.step_number();
+            lab.look(around);
+            assert_eq!(lab.step_number(), before);
+            assert_eq!(lab.readings().iter().map(|r| r.0).collect::<Vec<_>>(), names);
+            (0..5).for_each(|_| lab.step());
+            assert_eq!(lab.step_number(), before + 5);
+        }
+        let round = Round::new();
+        assert_eq!(round.step_size(), lab.step_size());
     }
 }

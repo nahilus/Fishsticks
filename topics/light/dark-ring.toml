@@ -25,3 +25,19 @@ until = 1.6e-13
 [[step]]
 say = "Now the light is dim, and a strobe flashes each time a ring reaches the yellow line. Every flash lights a new ring, but always at the same place. Speed up time with the slider: the flashes melt together, and the ring seems to stand still. Films of car wheels can fool you in the same way."
 show = ["strobe"]
+until = 2.4e-13
+
+[[step]]
+ask = "Now slits go all around, with light from every side. Nothing moves. Where the waves cross, what will there be?"
+options = ["Light everywhere", "Dark rings that fly outwards", "Dark rings that stand still"]
+answer = 2
+because = "Waves that come from opposite sides pass through each other. At some distances from the middle they always cancel, so it is dark there at every moment. An eye would see these rings without a strobe."
+law = "MAG-6"
+holds = true
+show = ["around"]
+note = "Rings that stand still"
+until = 3.4e-13
+
+[[step]]
+say = "Take away slits one by one. The outer rings break up first, and with few slits a flower is left. The more slits there are, the more the light comes from everywhere, and the rounder the rings."
+show = ["around"]
