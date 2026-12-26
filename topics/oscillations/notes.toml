@@ -1,0 +1,68 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Simple oscillation"
+formulas = ['x = A cos(ωt + φ)', 'a = −ω^2x']
+about = "When the pull back is in proportion to the distance, things swing in a smooth, even wave. How long a swing takes does not depend on how wide it is."
+symbols = [
+    'x: distance from the middle (m)',
+    'A: widest swing (m)',
+    'ω: 2π times the swings per second (rad/s)',
+    'φ: where in the swing it starts (rad)',
+]
+holds = "The pull back is in proportion to the distance"
+scenes = ["spring", "resonance"]
+
+[[note]]
+name = "Mass on a spring"
+formulas = ['ω = sqrt{frac{k}{m}}', 'T = 2πsqrt{frac{m}{k}}', 'f = frac{1}{T}']
+about = "Stiffer springs swing faster, and heavier masses slower."
+symbols = [
+    'k: stiffness (N/m)',
+    'm: mass (kg)',
+    'T: time for one swing (s)',
+    'f: swings per second (Hz)',
+]
+holds = "The spring obeys Hooke's law"
+scenes = ["spring", "bouncing", "resonance"]
+main_in = ["spring"]
+
+[[note]]
+name = "Pendulum"
+formulas = ['T ≈ 2πsqrt{frac{L}{g}}']
+about = "The time depends on the length, not on the mass. It is a formula for small swings: wide ones take longer."
+symbols = [
+    'T: time for one swing (s)',
+    'L: length (m)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+]
+holds = "Small swings. At 45° it is about 4% off"
+scenes = ["pendulum"]
+
+[[note]]
+name = "Swings that die away"
+formulas = ['x = Ae^{−bt/2m}cos(ωt + φ)', 'ω = sqrt{frac{k}{m} − (frac{b}{2m})^2}']
+about = "Drag shrinks each swing by the same part, and makes it a little slower."
+symbols = [
+    'b: drag constant (kg/s)',
+    'k: stiffness (N/m)',
+    'm: mass (kg)',
+]
+holds = "Drag grows with the speed itself"
+scenes = ["resonance"]
+
+[[note]]
+name = "Resonance"
+formulas = ['A = frac{F_0/m}{sqrt{(ω^2 − ω_0^2)^2 + (bω/m)^2}}']
+about = "Push at the natural rhythm and every push helps, so the swing grows large. Drag sets how large."
+symbols = [
+    'A: widest swing (m)',
+    'F_0: largest push (N)',
+    'ω: rhythm of the push (rad/s)',
+    'ω_0: natural rhythm, sqrt{k/m} (rad/s)',
+    'b: drag constant (kg/s)',
+]
+holds = "The start has died away"
+laws = ["OSC-5"]
+scenes = ["resonance"]
+main_in = ["resonance"]

@@ -1,0 +1,128 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Work"
+formulas = ['W = F d cos θ', 'W = ∫vec{F}·d vec{r}']
+about = "A force does work when the thing it acts on moves along with it. Across the motion it does none, and against the motion it takes energy away. Observers who move differently find different work."
+symbols = [
+    'W: work (J)',
+    'F: force (N)',
+    'd: distance moved (m)',
+    'θ: angle between force and motion',
+]
+holds = "The first form is for a steady force"
+scenes = ["towed", "belt"]
+main_in = ["towed"]
+
+[[note]]
+name = "Kinetic energy"
+formulas = ['K = frac{1}{2}mv^2']
+about = "The energy of motion. Twice the speed means four times the energy. It depends on who measures the speed."
+symbols = [
+    'K: kinetic energy (J)',
+    'm: mass (kg)',
+    'v: speed (m/s)',
+]
+holds = "Speeds far below that of light"
+scenes = ["towed", "bump"]
+
+[[note]]
+name = "Work and kinetic energy"
+formulas = ['W_{"net"} = ΔK']
+about = "The work of all forces together is exactly the change in kinetic energy."
+symbols = [
+    'W_{"net"}: work of all forces (J)',
+    'ΔK: change in kinetic energy (J)',
+]
+holds = "A single point, or a rigid body"
+laws = ["ENE-4"]
+scenes = ["towed"]
+
+[[note]]
+name = "Height energy"
+formulas = ['U_g = mgy']
+about = "Energy stored by lifting. The zero can be put at any height, since only changes matter."
+symbols = [
+    'U_g: energy of the thing and Earth together (J)',
+    'm: mass (kg)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+    'y: height (m)',
+]
+holds = "Near the ground"
+scenes = ["bouncing", "race", "dominoes"]
+main_in = ["dominoes"]
+
+[[note]]
+name = "Spring energy"
+formulas = ['F = −kx', 'U_s = frac{1}{2}kx^2']
+about = "A spring pulls back in proportion to how far it is stretched or squeezed (Hooke's law), and stores the work done on it."
+symbols = [
+    'k: stiffness (N/m)',
+    'x: stretch from its natural length (m)',
+    'U_s: energy in the spring (J)',
+]
+holds = "The stretch is not too large"
+scenes = ["spring", "towed", "bouncing"]
+main_in = ["bouncing"]
+
+[[note]]
+name = "Energy balance"
+formulas = ['ΔK + ΔU + ΔE_{"int"} = W + Q']
+about = "Energy is never made or lost. If a system has more, it came in through the boundary: as work, heat, light, sound or matter. This is the full account, and it always holds."
+symbols = [
+    'ΔK: change in kinetic energy (J)',
+    'ΔU: change in stored energy (J)',
+    'ΔE_{"int"}: change in internal energy, felt as warmth (J)',
+    'W: work done on the system (J)',
+    'Q: heat that came in (J)',
+]
+holds = "Always"
+laws = ["ENE-1"]
+scenes = ["towed", "belt", "falling-magnet"]
+
+[[note]]
+name = "Energy is conserved"
+formulas = ['ΔE = 0']
+about = "Nothing comes in and nothing goes out, so the total stays the same. It may still change from one kind into another."
+symbols = [
+    'E: all energy of the system together (J)',
+]
+holds = "Nothing crosses the boundary of the system"
+laws = ["ENE-2"]
+scenes = ["skydiver", "bouncing", "bump", "dominoes", "cans"]
+
+[[note]]
+name = "Mechanical energy is conserved"
+formulas = ['ΔK + ΔU = 0']
+about = "Motion and stored energy trade with each other and nothing else. With friction, drag or a dull bump, some of it turns into warmth, and this no longer holds."
+symbols = [
+    'ΔK: change in kinetic energy (J)',
+    'ΔU: change in energy stored by height and springs (J)',
+]
+holds = "No friction, drag or outside work"
+laws = ["ENE-3"]
+scenes = ["slope", "bouncing", "race"]
+
+[[note]]
+name = "Heat from friction"
+formulas = ['ΔE_{"int"} = f_kd']
+about = "Sliding surfaces warm up. What counts is how far they slip over each other, not how far they travel."
+symbols = [
+    'f_k: friction while sliding (N)',
+    'd: distance the surfaces slip over each other (m)',
+]
+holds = "The surfaces slide"
+laws = ["ENE-5"]
+scenes = ["belt", "slope"]
+main_in = ["belt"]
+
+[[note]]
+name = "Power"
+formulas = ['P = frac{dE}{dt}', 'P = vec{F}·vec{v}']
+about = "How fast energy is passed on. One watt is one joule each second."
+symbols = [
+    'P: power (W)',
+    'vec{F}: force (N)',
+    'vec{v}: velocity (m/s)',
+]
+holds = "Always"

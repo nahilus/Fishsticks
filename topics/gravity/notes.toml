@@ -1,0 +1,59 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Gravity"
+formulas = ['F = frac{Gm_1m_2}{r^2}']
+about = "Every two masses pull on each other. Twice as far apart, the pull is four times weaker. It is the same law for an apple and for the Moon."
+symbols = [
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'm_1, m_2: the two masses (kg)',
+    'r: distance between their centres (m)',
+]
+holds = "Round bodies, and gravity that is not extreme"
+scenes = ["orbit", "drop", "solar-system"]
+main_in = ["orbit"]
+
+[[note]]
+name = "Free-fall acceleration"
+formulas = ['g = frac{GM}{r^2}']
+about = "Where g comes from: the pull of the whole Earth on each kilogram. It gets weaker as you go up."
+symbols = [
+    'M: mass of the planet (kg)',
+    'r: distance from its centre (m)',
+]
+holds = "Outside a round planet"
+scenes = ["drop"]
+
+[[note]]
+name = "Gravity's stored energy"
+formulas = ['U = −frac{Gm_1m_2}{r}']
+about = "Zero is far away, so near a mass the energy is negative: you would have to put energy in to get out."
+symbols = [
+    'U: energy of the pair (J)',
+    'r: distance between centres (m)',
+]
+holds = "Outside round bodies"
+scenes = ["orbit"]
+
+[[note]]
+name = "Orbits (Kepler's laws)"
+formulas = ['T^2 = frac{4π^2}{GM}a^3', 'v = sqrt{frac{GM}{r}}']
+about = "Planets move on ellipses, faster when they are closer. The wider the orbit, the longer the year. The speed is for a circle."
+symbols = [
+    'T: time for one orbit (s)',
+    'a: half the long axis of the ellipse (m)',
+    'M: mass in the middle (kg)',
+    'r: radius of a circular orbit (m)',
+]
+holds = "One body is much heavier than the other"
+scenes = ["orbit", "solar-system"]
+main_in = ["solar-system"]
+
+[[note]]
+name = "Escape speed"
+formulas = ['v_{"esc"} = sqrt{frac{2GM}{R}}']
+about = "Thrown faster than this, a thing never comes back. From Earth it is 11.2 km/s, without air."
+symbols = [
+    'M, R: mass and radius of the planet',
+]
+holds = "No air"

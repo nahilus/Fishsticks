@@ -2,7 +2,15 @@
 
 An interactive physics lab in Rust, wgpu, WGSL and WebAssembly, for desktop and browser. Topics follow Serway, Jewett and Peroomian, *Physics for Scientists and Engineers*, 11th edition.
 
-Nothing is built yet. These documents are the plan.
+These documents are the plan. [roadmap.md](docs/roadmap.md) says how much of it is built.
+
+## Commands
+
+    cargo test --workspace              every law
+    cargo test -p fs-laws --test NAME   one group of laws
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo run --release -p fishsticks   the app, on desktop
+    tools/replay/compare.sh             same bits on desktop and in WebAssembly
 
 ## Read only what the task needs
 
@@ -19,8 +27,18 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Time stepping | [engine/integration.md](docs/engine/integration.md) |
 | Collisions, friction, stacking | [engine/contact.md](docs/engine/contact.md) |
 | Rotation and shapes, 2D and 3D | [engine/rigid-bodies.md](docs/engine/rigid-bodies.md) |
+| Solids in 3D: spin, contact, limits | [engine/solids.md](docs/engine/solids.md) |
+| Oscillators, strings, sound | [engine/waves.md](docs/engine/waves.md) |
 | Gases, waves, fields, circuits, rays, quantum | [engine/other-simulations.md](docs/engine/other-simulations.md) |
+| Gases made of molecules, on both processors | [engine/gas.md](docs/engine/gas.md) |
+| Conduction, engines, floating, flowing liquid | [engine/heat-and-fluids.md](docs/engine/heat-and-fluids.md) |
+| Charges, currents, metal, induction, light on a grid | [engine/fields.md](docs/engine/fields.md) |
+| Rays, lenses, films, filters, light waves on a flat grid | [engine/light.md](docs/engine/light.md) |
+| Waves of matter, levels, atoms, photons | [engine/quantum.md](docs/engine/quantum.md) |
+| Decay, reactions, particles | [engine/nuclei.md](docs/engine/nuclei.md) |
+| Black holes, bent light, clocks in gravity | [engine/holes.md](docs/engine/holes.md) |
 | Saving, rewinding, replaying | [engine/time-and-replay.md](docs/engine/time-and-replay.md) |
+| Work on the graphics card | [engine/compute.md](docs/engine/compute.md) |
 | Rust types and traits | [engine/api.md](docs/engine/api.md) |
 | Writing or running law tests | [engine/testing.md](docs/engine/testing.md) |
 | Which laws apply where | [laws/README.md](docs/laws/README.md), then one law file |
@@ -28,6 +46,8 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Crates and folders | [structure.md](docs/structure.md) |
 | What to build next | [roadmap.md](docs/roadmap.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
+| Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
+| Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
 | Numbers behind the engine choices | [engine/experiments.md](docs/engine/experiments.md) |
 
 ## Rules that always hold

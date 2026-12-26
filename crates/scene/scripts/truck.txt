@@ -1,0 +1,34 @@
+scene "Ball in a moving truck" -step 1 ms
+topic motion
+about "The passenger throws a ball straight up. Watch it from the truck, then from the ground. \
+    Both descriptions are right."
+
+create earth
+# The top of the bed is one metre up.
+create box Truck at (0, 0.88) m @ Ground -v (8, 0) m/s @ Ground -m 900 kg -width 4 m -height 24 cm
+create plate "Truck cab" at (2.75, 0.7) m @ Truck -m 700 kg -corners (-0.7, -0.8) m, (0.7, -0.8) m, (0.7, 0.1) m, (0.3, 0.9) m, (-0.7, 0.9) m
+# A pin and a rod together hold the cab still on the bed.
+create point "Truck cab foot" on "Truck cab" at (-0.75, -0.7) m
+create point "Truck cab seat" on Truck at (2, 0) m
+pivot "Truck cab foot" to "Truck cab seat"
+create point "Truck cab back" on "Truck cab" at (-0.75, -0.1) m
+create point "Truck cab stay" on Truck at (1.4, 0) m
+rod "Truck cab back" to "Truck cab stay" -length sqrt(0.72 m^2)
+create point "Truck back wheel axle" on Truck at (-1.3, -0.44) m
+create disk "Truck back wheel" at (0, 0) m @ "Truck back wheel axle" -m 40 kg -r 44 cm -omega (-8/0.44) rad/s
+pivot "Truck back wheel" to "Truck back wheel axle"
+create point "Truck front wheel axle" on "Truck cab" at (0.1, -1.14) m
+create disk "Truck front wheel" at (0, 0) m @ "Truck front wheel axle" -m 40 kg -r 44 cm -omega (-8/0.44) rad/s
+pivot "Truck front wheel" to "Truck front wheel axle"
+create ball Ball at (0, 1.12) m @ Truck -v (0, 9) m/s @ Truck -m 0.5 kg -r 12 cm
+gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.5 -stick 0.6 -slide 0.5
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+view Truck -centre (0.6, 2.6) m -height 9 m
+observers Truck, Ground, Ball
+trace Ball
+system Ball, Earth
+speed 0.5

@@ -1,0 +1,57 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/holes", "crates/sims/nuclei", "crates/sims/optics", "crates/sims/particles", "crates/sims/quantum", "crates/sims/solids", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "tools/replay"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+fs-compute = { path = "crates/compute" }
+fs-core = { path = "crates/core" }
+fs-bodies = { path = "crates/sims/bodies" }
+fs-holes = { path = "crates/sims/holes" }
+fs-nuclei = { path = "crates/sims/nuclei" }
+fs-quantum = { path = "crates/sims/quantum" }
+fs-heat = { path = "crates/sims/heat" }
+fs-fluids = { path = "crates/sims/fluids" }
+fs-fields = { path = "crates/sims/fields" }
+fs-expr = { path = "crates/expr" }
+fs-laws = { path = "crates/laws" }
+fs-optics = { path = "crates/sims/optics" }
+fs-particles = { path = "crates/sims/particles" }
+fs-render = { path = "crates/render" }
+fs-scene = { path = "crates/scene" }
+fs-session = { path = "crates/session" }
+fs-solids = { path = "crates/sims/solids" }
+fs-waves = { path = "crates/sims/waves" }
+bytemuck = { version = "1", features = ["derive"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "accesskit"] }
+egui-wgpu = "0.38"
+egui_plot = "0.39"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+web-time = "1"
+# egui-wgpu 0.38 needs 30, although 31 is out.
+wgpu = { version = "30", features = ["webgl", "webgpu", "wgsl"] }
+glam = { version = "0.34", default-features = false, features = ["libm", "serde", "f64"] }
+libm = "0.2"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+serde = { version = "1", features = ["derive"] }
+
+[workspace.lints.clippy]
+disallowed_methods = "deny"
+
+# Physics needs optimised arithmetic even while developing.
+[profile.dev]
+opt-level = 1
+# These take millions of small steps in one test.
+[profile.dev.package.fs-particles]
+opt-level = 3
+[profile.dev.package.fs-solids]
+opt-level = 3
+[profile.dev.package."*"]
+opt-level = 2
+[profile.release]
+lto = "thin"

@@ -1,0 +1,26 @@
+title = "Why red light fails"
+sections = "39.2"
+scene = "photoelectric"
+
+[[step]]
+say = "Light hits a piece of metal, and electrons may fly off. Solar panels and cameras begin with something like this. Try each colour, and try making the light brighter."
+until = 3e-08
+
+[[step]]
+ask = "Red light frees no electrons from this metal. What if you make it much brighter?"
+options = ["Then electrons come off", "Still none"]
+answer = 1
+because = "Light comes in packets. Brighter light has more packets, but each red one is too weak to free an electron."
+show = ["red"]
+note = "Light frees electrons"
+
+[[step]]
+ask = "Now with blue light, you make it twice as bright. What changes?"
+options = ["The electrons fly faster", "More electrons come off, just as fast"]
+answer = 1
+because = "One packet frees one electron. More packets free more electrons, but the energy of each is set by the colour."
+show = ["blue"]
+law = "QUA-10"
+holds = true
+until = 9e-08
+note = "Light comes in packets"

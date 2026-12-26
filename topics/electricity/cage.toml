@@ -1,0 +1,20 @@
+title = "Why a car is safe in a storm"
+sections = "24.6"
+scene = "cage"
+
+[[step]]
+say = "A charged storm cloud hangs over a metal car, which has no charge of its own. Red shows where positive charge gathers on it, and blue where negative charge does."
+show = ["electric"]
+
+[[step]]
+ask = "What is the electric field inside the car?"
+options = ["Weaker than outside", "Zero", "The same as without the car"]
+answer = 1
+because = "Charge in the metal moves until nothing pushes it any more. Its own field then cancels the outside field everywhere inside."
+law = "ELE-5"
+holds = true
+until = 2.0
+
+[[step]]
+say = "Drag the cloud around, and read the field inside. Then turn on the map of potential. The metal is one colour throughout: it is all at one potential."
+show = ["electric", "map"]

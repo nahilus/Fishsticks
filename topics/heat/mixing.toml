@@ -1,0 +1,18 @@
+title = "Why a smell never goes back"
+sections = "21.6 and 21.7"
+scene = "mixing"
+
+[[step]]
+say = "A smell is shut in on the left, with clean air on the right. The wall is about to go."
+
+[[step]]
+ask = "Will the smell ever go back to its own side?"
+options = ["Yes, soon", "It is possible, but it never happens in practice"]
+answer = 1
+because = "Every collision could run backwards. But there are vastly more ways to be mixed than to be sorted, so with this many molecules nobody will live to see it. Entropy counts those ways."
+until = 1.0e-9
+law = "THE-2"
+holds = true
+
+[[step]]
+say = "Tap the middle to put the wall back. Does that sort them?"

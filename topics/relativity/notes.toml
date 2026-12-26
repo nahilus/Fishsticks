@@ -1,0 +1,201 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Two starting points"
+formulas = ['c "is the same for everyone"']
+about = "The laws of physics are the same for everyone who moves steadily. And everyone finds the same speed for light in empty space, however they move. All the rest of relativity follows."
+symbols = [
+    'c: 299 792 458 m/s',
+]
+holds = "Observers who do not accelerate, without strong gravity"
+scenes = ["light-clock", "lightning"]
+
+[[note]]
+name = "Moving clocks run slow"
+formulas = ['Δt = γΔt_0', 'γ = frac{1}{sqrt{1 − v^2/c^2}}']
+about = "For you, a clock that moves past ticks slowly. For someone riding with it, yours does. At everyday speeds the difference is far too small to notice."
+symbols = [
+    'Δt_0: time between ticks on the clock itself (s)',
+    'Δt: time between them for someone it moves past (s)',
+    'v: speed of the clock (m/s)',
+    'γ: 1 at rest, 1.25 at 0.6c, 1.67 at 0.8c',
+]
+holds = "Steady speed"
+laws = ["REL-9"]
+scenes = ["light-clock", "muons"]
+main_in = ["light-clock", "muons"]
+
+[[note]]
+name = "Own time"
+formulas = ['Δτ = ∫sqrt{1 − frac{v^2}{c^2}} dt']
+about = "A clock records the length of its own path through space and time. The twin who travels and returns has aged less, and both agree on that."
+symbols = [
+    'τ: time on a clock that comes along (s)',
+    'v: its speed, for an observer who does not accelerate (m/s)',
+]
+holds = "No strong gravity"
+scenes = ["twins"]
+
+[[note]]
+name = "Moving things are shorter"
+formulas = ['L = frac{L_0}{γ}']
+about = "Along the direction of motion only. To measure a length, you need both ends at one moment, and observers disagree about that."
+symbols = [
+    'L_0: length for someone who comes along (m)',
+    'L: length for someone it moves past (m)',
+    'γ: see "Moving clocks run slow"',
+]
+holds = "Steady speed"
+scenes = ["light-clock", "fast-charge"]
+
+[[note]]
+name = "At the same time, for whom?"
+formulas = ['t′ = γ(t − frac{vx}{c^2})', 'x′ = γ(x − vt)']
+about = "Two events far apart that happen together for one observer do not for another who moves. These turn one observer's place and time into the other's."
+symbols = [
+    'x, t: place and time for one observer',
+    'x′, t′: the same event for one who moves at v',
+    'γ: see "Moving clocks run slow"',
+]
+holds = "Steady speed along x"
+scenes = ["lightning"]
+
+[[note]]
+name = "Adding speeds"
+formulas = ['u′ = frac{u − v}{1 − uv/c^2}']
+about = "Speeds do not simply add up. However you combine them, nothing passes light."
+symbols = [
+    'u: velocity for one observer (m/s)',
+    'u′: velocity for one who moves at v (m/s)',
+]
+holds = "All along one line"
+scenes = ["crash"]
+
+[[note]]
+name = "Momentum near light speed"
+formulas = ['vec{p} = γm vec{v}']
+about = "Momentum grows without limit as the speed nears that of light. That is why no push gets anything there."
+symbols = [
+    'm: mass (kg)',
+    'vec{v}: velocity (m/s)',
+    'γ: see "Moving clocks run slow"',
+]
+holds = "Always"
+scenes = ["crash"]
+
+[[note]]
+name = "Mass and energy"
+formulas = ['E = γmc^2', 'E_0 = mc^2', 'E^2 = (pc)^2 + (mc^2)^2']
+about = "Even at rest, mass is energy. Motion that is lost in a crash shows up as extra mass."
+symbols = [
+    'E: energy (J)',
+    'E_0: energy at rest (J)',
+    'm: mass (kg)',
+    'p: momentum (kg·m/s)',
+]
+holds = "Always"
+scenes = ["crash"]
+main_in = ["crash"]
+
+[[note]]
+name = "Doppler effect of light"
+formulas = ['f′ = f sqrt{frac{1 + v/c}{1 − v/c}}']
+about = "Light has no medium, so only the speed of one toward the other counts. Galaxies that move away look redder."
+symbols = [
+    'f′: frequency seen (Hz)',
+    'f: frequency sent (Hz)',
+    'v: speed at which they approach (m/s)',
+]
+holds = "Empty space"
+laws = ["WAV-7"]
+scenes = ["siren"]
+
+[[note]]
+name = "Field of a fast charge"
+formulas = ['E′_{"side"} = γE_{"side"}', 'vec{B} = frac{1}{c^2}vec{v} × vec{E}']
+about = "The field of a moving charge is squeezed: stronger at the sides, weaker ahead. A magnetic field appears with it. For someone who rides along, there is none."
+symbols = [
+    'E_{"side"}: field across the motion, for the charge itself (N/C)',
+    'E′_{"side"}: the same for someone it moves past',
+    'vec{v}: velocity of the charge (m/s)',
+]
+holds = "Steady speed"
+scenes = ["fast-charge"]
+
+[[note]]
+name = "Clocks run slow near a mass"
+formulas = ['Δτ = Δt sqrt{1 − frac{2GM}{rc^2} − frac{v^2}{c^2}}']
+about = "Low down, clocks run slower than high up. Your head ages a little faster than your feet. The effect is tiny on Earth, but the maps in your phone would be useless without it."
+symbols = [
+    'Δτ: time on the clock (s)',
+    'Δt: time on a clock at rest, far away (s)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: mass of the planet, star or black hole (kg)',
+    'r: distance from its middle (m)',
+    'v: speed of the clock (m/s)',
+    'c: speed of light (m/s)',
+]
+holds = "At rest or moving across, near one round mass"
+laws = ["REL-14"]
+scenes = ["gps", "black-hole"]
+main_in = ["gps"]
+
+[[note]]
+name = "Edge of a black hole"
+formulas = ['r_s = frac{2GM}{c^2}']
+about = "Once inside this distance, nothing comes back, not even light. For the Sun it would be 3 km, and for Earth 9 mm. The one in the middle of our galaxy is as wide as 18 Suns side by side."
+symbols = [
+    'r_s: radius of the black hole (m)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: its mass (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "A black hole that does not spin"
+scenes = ["black-hole", "dark-sky"]
+
+[[note]]
+name = "Energy in free fall"
+formulas = ['(1 − frac{r_s}{r}) frac{Δt}{Δτ} "is constant"']
+about = "While something falls or orbits freely, this stays the same all the way. It is its energy, divided by mc². The app follows the path without using this, and then checks it."
+symbols = [
+    'r_s: radius of the black hole (m)',
+    'r: distance from its middle (m)',
+    't: time on far clocks (s)',
+    'τ: time on its own clock (s)',
+]
+holds = "Only gravity, near one round mass"
+laws = ["REL-15"]
+scenes = ["black-hole"]
+
+[[note]]
+name = "Orbits turn"
+formulas = ['Δφ = frac{6πGM}{c^2 a(1 − e^2)}']
+about = "Newton's orbits close: they come back to the same place. With Einstein, each round ends a little further on. For Mercury this is far less than a degree in a century, and near a black hole it draws a flower."
+symbols = [
+    'Δφ: extra turn in each round (rad)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: mass in the middle (kg)',
+    'c: speed of light (m/s)',
+    'a: half of the length of the orbit (m)',
+    'e: 0 for a circle, near 1 for a long orbit',
+]
+holds = "Weak gravity. Close to a black hole the turn is larger than this"
+laws = ["REL-12"]
+scenes = ["black-hole"]
+main_in = ["black-hole"]
+
+[[note]]
+name = "Gravity bends light"
+formulas = ['θ = frac{4GM}{c^2 b}']
+about = "Light that passes a mass turns towards it. A black hole, or a whole galaxy, works as a lens. If a star is right behind it, you see the star as a ring."
+symbols = [
+    'θ: how far the light turns (rad)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'M: mass it passes (kg)',
+    'c: speed of light (m/s)',
+    'b: how far aside of the middle it was aimed (m)',
+]
+holds = "Light that passes far from one round mass"
+laws = ["REL-13"]
+scenes = ["dark-sky", "black-hole"]
+main_in = ["dark-sky"]

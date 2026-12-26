@@ -1,0 +1,28 @@
+scene "The solar system, to scale" -step 7200 s
+topic gravity
+about "Real masses, sizes and distances. The planets start where they were at noon on 1 January 2027, and gravity \
+    alone moves them from there. The dots are drawn far too large: zoom in on one to see how small it really is. \
+    Everything is laid flat, though the real orbits tilt by up to 7 degrees. Pull on a planet, or change the Sun's mass."
+
+create ball Sun at (0, 0) m @ Start -m 1.98841e30 kg -r 6.957e8 m
+create ball Mercury at (1.222120e10, -6.733507e10) m @ Sun -v (38310.145, 10912.799) m/s @ Sun -m 3.30103e23 kg -r 2.4394e6 m
+create ball Venus at (-8.508706e10, 6.568352e10) m @ Sun -v (-21577.536, -27879.552) m/s @ Sun -m 4.86731e24 kg -r 6.0518e6 m
+create ball Earth at (-2.669429e10, 1.446620e11) m @ Sun -v (-29784.310, -5507.930) m/s @ Sun -m 5.97217e24 kg -r 6.371e6 m
+create ball Mars at (-1.541086e11, 1.922311e11) m @ Sun -v (-17994.424, -13087.918) m/s @ Sun -m 6.41691e23 kg -r 3.3895e6 m
+create ball Jupiter at (-5.976199e11, 5.287193e11) m @ Sun -v (-8827.968, -9184.517) m/s @ Sun -m 1.898125e27 kg -r 6.9911e7 m
+create ball Saturn at (1.365198e12, 3.417947e11) m @ Sun -v (-2864.678, 9348.588) m/s @ Sun -m 5.68317e26 kg -r 5.8232e7 m
+create ball Uranus at (1.286701e12, 2.604625e12) m @ Sun -v (-6153.021, 2697.250) m/s @ Sun -m 8.68099e25 kg -r 2.5362e7 m
+create ball Neptune at (4.462319e12, 2.505155e11) m @ Sun -v (-337.448, 5456.503) m/s @ Sun -m 1.024092e26 kg -r 2.4622e7 m
+create ball Moon at (-3.392891e8, -2.001575e8) m @ Earth -v (457.680, -881.353) m/s @ Earth -m 7.346e22 kg -r 1.7374e6 m
+gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+settle
+
+view Sun -height 5.8e11 m
+observers Sun, Earth, Mars, Moon
+trace Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, Moon
+speed 2.5e6
+look "Sun to Mars" at Sun -height 5.8e11 m -speed 2.5e6
+look "All planets" at Sun -height 9.4e12 m -speed 3e7
+look "Earth and Moon" at Earth -height 1e9 m -speed 2.5e5 -trail 5e6 s
+look "Sky from Earth" at Earth -height 8e11 m -speed 5e6 -trail 7e7 s

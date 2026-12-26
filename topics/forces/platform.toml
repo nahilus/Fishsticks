@@ -1,0 +1,27 @@
+title = "Accelerations nobody causes"
+sections = "6.3"
+scene = "platform"
+
+[[step]]
+say = "A ball glides over a turning platform without touching it. You are riding on the platform."
+view = "Platform"
+turning = true
+
+[[step]]
+ask = "What force makes the ball curve?"
+options = ["Friction with the platform", "Gravity", "No force at all"]
+answer = 2
+because = "Turn on Forces under the arrow button: none appears. The dashed arrows are accelerations you need only because you are turning."
+until = 2.0
+law = "MOT-1"
+system = ["Ball"]
+holds = false
+note = "Turning observers"
+
+[[step]]
+say = "From the start marker, which does not turn, the ball moves in a straight line at a steady speed."
+view = "Start"
+law = "MOT-1"
+system = ["Ball"]
+holds = true
+until = 2.0

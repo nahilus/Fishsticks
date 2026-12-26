@@ -1,0 +1,39 @@
+title = "Who does the work?"
+sections = "7.2 and 7.4"
+scene = "towed"
+
+[[step]]
+say = "A truck starts towing a sled across ice with a spring. The system is the sled and its spring."
+view = "Ice"
+system = ["Sled"]
+show = ["velocity"]
+
+[[step]]
+ask = "From the ice, is the energy of this system conserved?"
+options = ["Yes", "No"]
+answer = 1
+because = "The truck pulls one end of the spring forward, so force and movement go together. That is work, and it comes from outside."
+view = "Ice"
+law = "ENE-2"
+system = ["Sled"]
+holds = false
+until = 1.2
+
+[[step]]
+ask = "Now sit in the truck and watch the same sled. Is its energy conserved?"
+options = ["Yes", "No"]
+answer = 0
+because = "From the truck, the hook never moves, so the pull on it does no work. The sled only swings back and forth on a spring."
+view = "Truck"
+law = "ENE-2"
+system = ["Sled"]
+holds = true
+until = 1.2
+
+[[step]]
+say = "Work and kinetic energy depend on who measures them. The energy balance closes for both."
+view = "Ice"
+law = "ENE-1"
+system = ["Sled"]
+holds = true
+until = 2.0

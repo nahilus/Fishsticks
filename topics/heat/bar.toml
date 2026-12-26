@@ -1,0 +1,27 @@
+title = "Why a pan has a wooden handle"
+sections = "19.6"
+scene = "bar"
+
+[[step]]
+say = "Three bars reach from boiling water to a block of ice: copper, iron and wood. The ice that melts at each end runs into a cup."
+until = 100.0
+
+[[step]]
+ask = "Copper lets heat through five times as well as iron. What will the cups show after ten minutes?"
+options = ["Far more water under the copper", "Equal amounts, since all touch boiling water", "Most water under the wood"]
+answer = 0
+because = "The power that gets through is P = kA ΔT/L. The bars have the same size and the same two temperatures, so only the material counts. Wood hardly lets any through, and so it makes good handles."
+until = 600.0
+note = "Conduction"
+
+[[step]]
+ask = "Does as much heat leave each bar at the ice as enters at the hot end?"
+options = ["Yes, from the start", "Not yet: some still warms the bars"]
+answer = 1
+because = "The rule is about a steady flow. As long as a bar is still warming up, some of the heat stays on the way."
+until = 600.0
+law = "THE-4"
+holds = false
+
+[[step]]
+say = "Tap a bar to try aluminium or glass. Rub along a bar to feel how its temperature falls from end to end."

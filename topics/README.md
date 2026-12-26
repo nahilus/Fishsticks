@@ -1,0 +1,59 @@
+# Topics
+
+One folder per topic, each with lessons as `.toml` files and the topic's part of the notebook in `notes.toml`.
+
+## Lessons
+
+A lesson belongs to a scene and has steps:
+
+| Key | Meaning |
+| --- | --- |
+| `say` | Text, always shown |
+| `view` | Name of the anchor to look from |
+| `look` | Name of a view that the scene offers as a button, such as `All planets`. With `view` as well, only its zoom and speed are used |
+| `system` | Names of the bodies in the system |
+| `show` | Arrows: `velocity`, `momentum`, `acceleration`, `forces` |
+| `until` | Play until this time, in seconds |
+| `ask`, `options`, `answer`, `because` | A prediction. `answer` counts from 0 |
+| `note` | Name of the note whose formulas are shown after this step. Without it, that of `law` |
+| `law`, `holds` | What the engine must find at `until`, for this view and system |
+
+`tests/lessons.rs` in `crates/session` plays every lesson and checks each `law`. A lesson cannot teach something the engine contradicts. Add new lessons to the list in `crates/session/src/lesson.rs`.
+
+A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. Labs of solids know `spin`, `forces` and `velocity` for `show`. At the lake, `glasses` puts the sunglasses on and `bare` takes them off. The ring from slits knows `strobe`, `flying`, `mean` and `around`. In the scenes of modern physics, `red` and `blue` set the colour of the lamp, `thick` the hill, `cut` cuts the tree, and the name of an example, such as `PET scan`, sets up that reaction. Those lessons are played by the tests of `crates/app`.
+
+## Notes
+
+    [[note]]
+    name = "Kinetic energy"
+    formulas = ['K = frac{1}{2}mv^2']
+    about = "The energy of motion. Twice the speed means four times the energy."
+    symbols = ['K: kinetic energy (J)', 'm: mass (kg)', 'v: speed (m/s)']
+    holds = "Speeds far below that of light"
+    laws = ["ENE-4"]
+    scenes = ["towed"]
+
+| Key | Meaning |
+| --- | --- |
+| `name` | What people see. A law in the catalogue has the same name as its note |
+| `formulas` | The main one first, in the notation below |
+| `about` | Two or three short sentences |
+| `symbols` | `letter: meaning (unit)`, for every letter in the formulas |
+| `holds` | When it may be used |
+| `laws` | IDs from the catalogue. Every law has exactly one note |
+| `scenes` | IDs of scenes and labs that show it. Every scene has at least one note |
+| `main_in` | Those of `scenes` that show this formula first. Without it, the note of the scene's own topic that goes with the fewest scenes comes first |
+
+A new file of notes also needs a line in `crates/session/src/note.rs`.
+
+| Notation | Gives |
+| --- | --- |
+| `v_x`, `v_{"avg"}`, `v^2` | Lowered and raised |
+| `frac{a}{b}`, `sqrt{a}` | A fraction, a root |
+| `vec{F}`, `hat{r}` | An arrow, a hat |
+| `"is constant"` | Upright text |
+| `sin`, `cos` | Upright. Other letters slant |
+
+## Text
+
+Text is our own, and stands without the book: students do not have it. `sections` in a lesson cites the book by section number, for us only.

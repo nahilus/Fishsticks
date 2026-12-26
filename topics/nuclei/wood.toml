@@ -1,0 +1,25 @@
+title = "How old is old wood?"
+sections = "43.4 and 43.6"
+scene = "wood"
+
+[[step]]
+say = "A living tree takes in new carbon all the time. A tiny part of it is carbon-14, which decays. Cut the tree, and no more comes in."
+
+[[step]]
+ask = "After 5700 years, half of its carbon-14 is left. How much is left after 11 400 years?"
+options = ["Nothing", "A quarter", "Still half"]
+answer = 1
+because = "Each half-life takes half of what is left, not half of what was there at first."
+show = ["cut"]
+law = "NUC-1"
+holds = true
+until = 360000000000.0
+
+[[step]]
+ask = "One of these atoms has been there for 10 000 years. Is it more likely to go soon than a new one?"
+options = ["Yes, it is old", "No, just as likely"]
+answer = 1
+because = "A nucleus does not age. Nobody can tell which goes next, yet for a great many the total can be foretold very well."
+law = "NUC-2"
+holds = true
+until = 540000000000.0

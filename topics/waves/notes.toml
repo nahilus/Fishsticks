@@ -1,0 +1,112 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Travelling wave"
+formulas = ['v = fλ', 'y = A sin(kx − ωt)']
+about = "The shape moves on, while the stuff it moves through only swings to and fro."
+symbols = [
+    'v: speed of the wave (m/s)',
+    'f: swings per second (Hz)',
+    'λ: length of one wave (m)',
+    'A: height (m)',
+    'k: 2π/λ (rad/m)',
+    'ω: 2πf (rad/s)',
+]
+holds = "The speed is the same for all wavelengths"
+scenes = ["pulse", "siren"]
+
+[[note]]
+name = "Speed of a wave"
+formulas = ['v = sqrt{frac{T}{μ}}', 'v = sqrt{frac{B}{ρ}}']
+about = "The medium sets the speed: tight and light is fast. The first is for a string, the second for sound."
+symbols = [
+    'T: tension of the string (N)',
+    'μ: mass of each metre (kg/m)',
+    'B: stiffness of the gas or liquid (Pa)',
+    'ρ: density (kg/m³)',
+]
+holds = "Relative to the medium"
+laws = ["WAV-1"]
+scenes = ["pulse", "joined"]
+main_in = ["pulse"]
+
+[[note]]
+name = "Superposition"
+formulas = ['y = y_1 + y_2']
+about = "Waves pass through each other. Where they meet they simply add, so two sounds can make silence."
+symbols = [
+    'y_1, y_2: what each wave alone would do (m)',
+]
+holds = "Waves that are not too strong"
+laws = ["WAV-2"]
+scenes = ["speakers", "harmonics", "pipe"]
+
+[[note]]
+name = "Loud and quiet places"
+formulas = ['ΔL = nλ', 'ΔL = (n + frac{1}{2})λ']
+about = "Two sources in step: where the paths differ by whole waves they help each other, and where they differ by half a wave more they cancel."
+symbols = [
+    'ΔL: difference between the two paths (m)',
+    'n: a whole number',
+    'λ: length of one wave (m)',
+]
+holds = "The sources are in step"
+scenes = ["speakers"]
+
+[[note]]
+name = "Energy of a wave"
+formulas = ['ΔE + E_{"out"} = W', 'P = frac{1}{2}μω^2A^2v']
+about = "A wave carries energy, not matter. What the source puts in is in the wave, or has left. The second is the power of a wave on a string."
+symbols = [
+    'ΔE: change in the energy of the medium (J)',
+    'E_{"out"}: energy that left at the ends (J)',
+    'W: work done by the source (J)',
+    'A: height (m)',
+    'v: speed of the wave (m/s)',
+]
+holds = "Nothing absorbs the wave"
+laws = ["WAV-3"]
+scenes = ["pulse", "speakers"]
+
+[[note]]
+name = "Reflection where strings join"
+formulas = ['frac{E_{"back"}}{E} = (frac{sqrt{μ_1} − sqrt{μ_2}}{sqrt{μ_1} + sqrt{μ_2}})^2']
+about = "Part of a wave turns back where the string changes. From a fixed end it comes back upside down, and from a loose end the right way up."
+symbols = [
+    'E: energy that came in (J)',
+    'E_{"back"}: energy that turned back (J)',
+    'μ_1, μ_2: mass of each metre of the two strings (kg/m)',
+]
+holds = "The same tension in both"
+laws = ["WAV-4"]
+scenes = ["joined", "pulse"]
+main_in = ["joined"]
+
+[[note]]
+name = "Standing waves"
+formulas = ['f_n = n frac{v}{2L}', 'f_n = n frac{v}{4L}, n "odd"']
+about = "Only waves that fit between the ends last, which is why strings and pipes have notes. The first is for two ends alike, the second for one closed and one open end."
+symbols = [
+    'f_n: frequency of the note (Hz)',
+    'n: 1, 2, 3 and so on',
+    'v: speed of the wave (m/s)',
+    'L: length (m)',
+]
+holds = "Ideal ends"
+laws = ["WAV-5"]
+scenes = ["harmonics", "pipe"]
+
+[[note]]
+name = "Doppler effect"
+formulas = ['f′ = f frac{v + v_O}{v − v_S}']
+about = "Coming closer, a siren sounds higher, and going away lower. For sound it matters who moves through the air."
+symbols = [
+    'f′: frequency heard (Hz)',
+    'f: frequency sent (Hz)',
+    'v: speed of sound (m/s)',
+    'v_O: speed of the listener toward the source (m/s)',
+    'v_S: speed of the source toward the listener (m/s)',
+]
+holds = "Speeds through the air, below that of sound"
+laws = ["WAV-6"]
+scenes = ["siren"]

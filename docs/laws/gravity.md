@@ -4,7 +4,7 @@ Book chapter 13.
 
 | ID | Law | Equation | Holds when | Outside that | Kind |
 | --- | --- | --- | --- | --- | --- |
-| GRA-1 | Universal gravitation | F = G m₁m₂/r² | Points or spheres that do not overlap, weak fields, slow motion | Inside a uniform sphere the pull grows with r; see `REL-12` for strong fields | Rounding |
+| GRA-1 | Universal gravitation | F = G m₁m₂/r² | Points or spheres that do not overlap, weak fields, slow motion | Inside a uniform sphere the pull grows with r; see `REL-15` for strong fields | Rounding |
 | GRA-2 | Free fall | Acceleration does not depend on the falling mass | Gravity only, relative to an inertial observer | Relative to the other body it is G(M + m)/r² | Converging |
 | GRA-3 | First Kepler law | Closed ellipse, focus at the centre of mass | Two bodies, 1/r² | A third body, drag or relativity turns the ellipse | Converging |
 | GRA-4 | Second Kepler law | dA/dt = L/2m, constant | Any central force | Outside torque | Rounding |

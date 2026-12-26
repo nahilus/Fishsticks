@@ -1,0 +1,27 @@
+title = "What does a wave carry?"
+sections = "16.1, 16.3 and 17.3"
+scene = "pulse"
+
+[[step]]
+say = "Someone has flicked a rope, and a pulse is on its way to the post. One piece of the rope is painted yellow."
+
+[[step]]
+ask = "What will the yellow piece do when the pulse passes?"
+options = ["Travel along with the pulse", "Move aside and come back", "Stay where it is"]
+answer = 1
+because = "The rope itself only moves sideways. What travels is the shape, and energy with it, at a speed set by the tension and the mass of each metre."
+law = "WAV-1"
+holds = true
+until = 0.4
+
+[[step]]
+ask = "The rope is tied to a post. How will the pulse come back?"
+options = ["On the same side", "On the other side", "It will not come back"]
+answer = 1
+because = "The rope pulls on the post, and the post pulls back the other way. That pull sends back an inverted pulse."
+law = "WAV-3"
+holds = true
+until = 1.2
+
+[[step]]
+say = "Tap the post to change it into a ring that slides freely, then flick the green hand. Which way does the pulse come back now?"

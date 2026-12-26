@@ -1,0 +1,18 @@
+title = "Which tower falls first?"
+sections = "15.6 and 15.7"
+scene = "resonance"
+
+[[step]]
+say = "Five model towers stand on a table that shakes once a second, as if in an earthquake. Under each stands how often it sways by itself."
+
+[[step]]
+ask = "All five are shaken in the same way. Which will sway the most?"
+options = ["The tallest one", "The one that sways once a second by itself", "The lowest one", "All the same"]
+answer = 1
+because = "Only there does each push come when the tower already moves that way, so every push adds energy. For the others, pushes help half the time and hinder the other half."
+law = "OSC-5"
+holds = true
+until = 32.0
+
+[[step]]
+say = "Tap another tower to shake the table in its rhythm. Real buildings are planned so that their own rhythm is not that of the ground."

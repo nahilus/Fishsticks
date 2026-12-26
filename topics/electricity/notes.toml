@@ -1,0 +1,117 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Charge is conserved"
+formulas = ['ΔQ = Q_{"in"}']
+about = "Charge is never made or lost, only moved. All observers count the same charge."
+symbols = [
+    'Q: charge (C)',
+    'Q_{"in"}: charge that came in (C)',
+]
+holds = "Always, for every observer"
+laws = ["ELE-1"]
+scenes = ["cage"]
+
+[[note]]
+name = "Force between charges (Coulomb)"
+formulas = ['F = frac{k_e|q_1q_2|}{r^2}', 'k_e = frac{1}{4πε_0}']
+about = "Like charges push apart, unlike ones pull together. Twice the distance, a quarter of the force."
+symbols = [
+    'k_e: 8.988 × 10⁹ N·m²/C²',
+    'q_1, q_2: the charges (C)',
+    'r: distance between them (m)',
+    'ε_0: 8.854 × 10⁻¹² C²/(N·m²)',
+]
+holds = "Small charges at rest, in empty space"
+laws = ["ELE-2"]
+scenes = ["charges"]
+
+[[note]]
+name = "Electric field"
+formulas = ['vec{E} = frac{vec{F}}{q}', 'E = frac{k_e|q|}{r^2}']
+about = "What a small charge would feel at each place. Field lines show which way, and lie closer where it is stronger. The second is for one point charge."
+symbols = [
+    'vec{E}: electric field (N/C)',
+    'q: the charge (C)',
+    'r: distance from it (m)',
+]
+holds = "The charge that tests it is small"
+scenes = ["charges"]
+
+[[note]]
+name = "Counting field lines (Gauss)"
+formulas = ['∮vec{E}·d vec{A} = frac{q_{"in"}}{ε_0}']
+about = "The field coming out of a closed surface tells how much charge is inside, whatever its shape, and wherever the charge sits."
+symbols = [
+    'd vec{A}: a small piece of the surface (m²)',
+    'q_{"in"}: charge inside (C)',
+    'ε_0: 8.854 × 10⁻¹² C²/(N·m²)',
+]
+holds = "Always, for any closed surface"
+laws = ["ELE-3"]
+scenes = ["bubble", "fast-charge"]
+
+[[note]]
+name = "Electric potential"
+formulas = ['ΔV = −∫vec{E}·d vec{s}', '∮vec{E}·d vec{s} = 0', 'U = qV']
+about = "Height for charges. A volt is a joule for each coulomb. All the way round a loop you come back to the same height, unless a magnetic field is changing."
+symbols = [
+    'V: potential (V)',
+    'd vec{s}: a small step along the way (m)',
+    'U: energy of the charge q (J)',
+]
+holds = "No magnetic field is changing"
+laws = ["ELE-4"]
+scenes = ["charges", "magnet-and-coil"]
+
+[[note]]
+name = "Potential of a point charge"
+formulas = ['V = frac{k_eq}{r}']
+about = "High near a positive charge, low near a negative one, zero far away. For several charges, just add."
+symbols = [
+    'V: potential (V)',
+    'q: the charge (C)',
+    'r: distance from it (m)',
+]
+holds = "The charge is at rest"
+scenes = ["charges"]
+
+[[note]]
+name = "Inside metal"
+formulas = ['vec{E} = 0']
+about = "Charge in metal moves until nothing pushes it any more. Then there is no field inside, which is why a metal box protects from lightning."
+symbols = [
+    'vec{E}: electric field (N/C)',
+]
+holds = "The charge has settled"
+laws = ["ELE-5"]
+scenes = ["cage"]
+main_in = ["cage"]
+
+[[note]]
+name = "Capacitor"
+formulas = ['Q = CV', 'C = frac{ε_0A}{d}']
+about = "Two plates hold charge apart. Large plates close together hold more for the same voltage."
+symbols = [
+    'C: capacitance (F)',
+    'Q: charge on each plate (C)',
+    'V: voltage between them (V)',
+    'A: area of a plate (m²)',
+    'd: gap (m)',
+]
+holds = "The plates are wide against the gap"
+scenes = ["capacitor"]
+
+[[note]]
+name = "Energy in a capacitor"
+formulas = ['U = frac{1}{2}CV^2', 'u = frac{1}{2}ε_0E^2']
+about = "The energy sits in the field between the plates. The second is the energy in each cubic metre."
+symbols = [
+    'U: energy (J)',
+    'C: capacitance (F)',
+    'V: voltage (V)',
+    'u: energy for each cubic metre (J/m³)',
+]
+holds = "The plates are wide against the gap"
+laws = ["ELE-6"]
+scenes = ["capacitor"]

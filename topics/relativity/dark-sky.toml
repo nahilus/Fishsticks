@@ -1,0 +1,16 @@
+title = "The sky behind a black hole"
+sections = "38.9"
+scene = "dark-sky"
+
+[[step]]
+say = "The hole itself is dark. But light from behind it bends round, so the sky near it is drawn out of shape. Drag the hole across the galaxy."
+until = 2.0
+
+[[step]]
+ask = "What do you see when the galaxy is right behind the hole?"
+options = ["Nothing, the hole hides it", "A ring of light"]
+answer = 1
+because = "Light goes round on every side and is bent towards you. This close to the hole, it bends even more than the simple formula says. Telescopes have found many such rings, with whole galaxies as the lens."
+law = "REL-13"
+holds = false
+until = 4.0

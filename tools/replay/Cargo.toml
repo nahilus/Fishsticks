@@ -1,0 +1,26 @@
+[package]
+name = "replay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fs-bodies.workspace = true
+fs-core.workspace = true
+fs-waves.workspace = true
+fs-fluids.workspace = true
+fs-heat.workspace = true
+fs-holes.workspace = true
+fs-nuclei.workspace = true
+fs-quantum.workspace = true
+fs-particles.workspace = true
+fs-fields.workspace = true
+fs-optics.workspace = true
+fs-solids.workspace = true
+
+[lints]
+workspace = true

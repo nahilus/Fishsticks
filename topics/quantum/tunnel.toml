@@ -1,0 +1,27 @@
+title = "Through a hill"
+sections = "40.5"
+scene = "tunnel"
+
+[[step]]
+say = "This electron has less energy than it takes to get over the hill. A ball would roll back each time."
+until = 1.2e-14
+
+[[step]]
+ask = "What does the electron do?"
+options = ["It always turns back", "A small part of its wave gets through"]
+answer = 1
+because = "The wave dies away inside the hill, but not at once. If the hill is thin, some is left at the far side, and there the electron may be found."
+law = "QUA-1"
+holds = true
+until = 2.4e-14
+note = "Tunnelling"
+
+[[step]]
+ask = "You make the hill twice as thick. What happens to the chance?"
+options = ["It halves", "It falls far more than that"]
+answer = 1
+because = "Each extra bit of hill takes the same share of what is left. A microscope uses this to feel single atoms: a move of one atom's width changes the current a thousand times."
+show = ["thick"]
+law = "QUA-8"
+holds = true
+until = 2.6e-14

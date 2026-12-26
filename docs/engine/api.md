@@ -20,15 +20,15 @@ world.kinetic_energy(system).by(centre_of_mass)
 world.relative(ball, bat)    // no frame needed
 ```
 
-Inside a simulation, plain vectors in the solver frame are used for speed. They are a separate type, `SolverVec`, that cannot leave the crate.
+Inside a simulation, plain vectors in the solver frame are used for speed. They are private to the crate.
 
 ## Spacetime
 
 ```rust
 pub trait Spacetime {
-    fn velocity(&self, p: SolverVec, m: f64) -> SolverVec;
-    fn kinetic_energy(&self, p: SolverVec, m: f64) -> f64;
-    fn clock_rate(&self, p: SolverVec, m: f64) -> f64;
+    fn velocity(&self, p: V3, m: f64) -> V3;
+    fn kinetic_energy(&self, p: V3, m: f64) -> f64;
+    fn clock_rate(&self, p: V3, m: f64) -> f64;
     fn change_observer(&self, event: Event, to: &Observer) -> Event;
 }
 ```

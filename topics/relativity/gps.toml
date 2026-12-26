@@ -1,0 +1,25 @@
+title = "Why maps need Einstein"
+sections = "38.9"
+scene = "gps"
+
+[[step]]
+say = "A phone finds its place from the time that signals take from satellites. In one millionth of a second, light goes 300 m. So the clocks must be right."
+until = 20000.0
+
+[[step]]
+ask = "The satellite is high up and moves fast. Is its clock ahead or behind after a day?"
+options = ["Ahead", "Behind", "The same"]
+answer = 0
+because = "Weaker gravity puts it 46 µs ahead, and its speed 7 µs back. Together it gains 38 µs each day, which is 11 km on the map."
+law = "REL-14"
+holds = true
+until = 86400.0
+
+[[step]]
+ask = "And the space station, which is low and faster?"
+options = ["Ahead", "Behind"]
+answer = 1
+because = "There the speed wins. Drag the satellite down to the station. Astronauts come home a little younger, by about 25 µs each day."
+law = "REL-14"
+holds = true
+until = 95000.0

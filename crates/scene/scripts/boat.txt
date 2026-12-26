@@ -1,0 +1,17 @@
+scene "Boat on a river" -step 2 ms
+topic motion
+about "Seen from above. The boat heads straight across the water, but the bank sees it carried \
+    along. The raft starts at rest beside the bank and is dragged up to the river's speed."
+
+# Seen from above, so gravity plays no part.
+create observer Bank at (0, 0) m @ Start
+create observer River at (0, 0) m @ Bank -v (2, 0) m/s @ Bank
+create ball Boat at (-8, -9) m @ River -v (0, 3) m/s @ River -m 300 kg -r 0.8 m
+create ball Raft at (-8, 0) m @ Bank -m 80 kg -r 0.6 m
+drag on Raft in River -b 60 kg/s
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+
+for i in -20 to 20: for y in -10, 10: decorate post at (4*i, y) m @ Bank -height 0 m
+view Bank -height 26 m
+observers Bank, River, Boat
+trace Boat, Raft

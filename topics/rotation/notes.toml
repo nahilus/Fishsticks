@@ -1,0 +1,175 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Turning motion"
+formulas = ['ω = frac{dθ}{dt}', 'α = frac{dω}{dt}', 'v = rω']
+about = "Angle, turning rate and angular acceleration work like position, velocity and acceleration. A point far from the axis moves faster than one close to it."
+symbols = [
+    'θ: angle (rad)',
+    'ω: turning rate (rad/s)',
+    'α: angular acceleration (rad/s²)',
+    'r: distance from the axis (m)',
+]
+holds = "The body is rigid"
+scenes = ["disc-and-hoop", "race"]
+
+[[note]]
+name = "Torque"
+formulas = ['τ = rF sin φ']
+about = "The turning effect of a force. Pushing farther from the axis, or more squarely, turns more. That is why door handles are far from the hinge."
+symbols = [
+    'τ: torque (N·m)',
+    'r: distance from the axis to the push (m)',
+    'F: force (N)',
+    'φ: angle between the two',
+]
+holds = "About a named axis"
+scenes = ["beams"]
+
+[[note]]
+name = "Moment of inertia"
+formulas = ['I = Σm_ir_i^2', 'I_{"disc"} = frac{1}{2}MR^2', 'I_{"hoop"} = MR^2', 'I_{"ball"} = frac{2}{5}MR^2']
+about = "How hard a body is to turn. Mass far from the axis counts for much more than mass close to it."
+symbols = [
+    'I: moment of inertia (kg·m²)',
+    'r_i: distance of each part from the axis (m)',
+    'M, R: mass and radius of the body',
+]
+holds = "The last three are about the middle, for even material"
+scenes = ["race", "disc-and-hoop", "phones"]
+
+[[note]]
+name = "Parallel axis"
+formulas = ['I = I_{"CM"} + MD^2']
+about = "To find how hard a body is to turn about any axis, start with the one through its centre of mass and add this."
+symbols = [
+    'I_{"CM"}: about the centre of mass (kg·m²)',
+    'M: mass (kg)',
+    'D: distance between the two axes (m)',
+]
+holds = "Rigid body, and the axes are parallel"
+laws = ["ROT-4"]
+scenes = ["disc-and-hoop"]
+
+[[note]]
+name = "Turning about a fixed axis"
+formulas = ['Στ = Iα']
+about = "Force and acceleration, for turning: torque takes the place of force, and moment of inertia that of mass."
+symbols = [
+    'Στ: sum of all torques (N·m)',
+    'I: moment of inertia (kg·m²)',
+    'α: angular acceleration (rad/s²)',
+]
+holds = "The axis keeps its direction, and I does not change"
+laws = ["ROT-6"]
+scenes = ["disc-and-hoop"]
+main_in = ["disc-and-hoop"]
+
+[[note]]
+name = "Energy of turning"
+formulas = ['K = frac{1}{2}Iω^2 + frac{1}{2}Mv_{"CM"}^2']
+about = "A rolling thing has energy in its spin as well as in moving along. The more in the spin, the slower it rolls down a slope."
+symbols = [
+    'I: moment of inertia about the middle (kg·m²)',
+    'ω: turning rate (rad/s)',
+    'M: mass (kg)',
+    'v_{"CM"}: speed of the centre (m/s)',
+]
+holds = "The body is rigid"
+scenes = ["race"]
+
+[[note]]
+name = "Rolling"
+formulas = ['v_{"CM"} = Rω']
+about = "The point that touches the ground is at rest for that moment. Nothing slides, so there is no heat from friction."
+symbols = [
+    'v_{"CM"}: speed of the centre (m/s)',
+    'R: radius (m)',
+    'ω: turning rate (rad/s)',
+]
+holds = "Friction is strong enough to grip"
+laws = ["ROT-5"]
+scenes = ["race"]
+
+[[note]]
+name = "Angular momentum"
+formulas = ['vec{L} = vec{r} × vec{p}', 'L = Iω']
+about = "Momentum of going round. It depends on the point you measure from, so always name that point."
+symbols = [
+    'L: angular momentum (kg·m²/s)',
+    'vec{r}: position from the point (m)',
+    'vec{p}: momentum (kg·m/s)',
+    'I, ω: moment of inertia and turning rate',
+]
+holds = "The second form is for a rigid body about a fixed axis"
+scenes = ["skaters"]
+
+[[note]]
+name = "Angular momentum balance"
+formulas = ['Δvec{L} = ∫vec{τ} dt']
+about = "It changes only by torques from outside, times how long they last."
+symbols = [
+    'Δvec{L}: change in angular momentum (kg·m²/s)',
+    'vec{τ}: torque from outside (N·m)',
+]
+holds = "Always, about the observer's own point"
+laws = ["ROT-1"]
+scenes = ["skaters"]
+
+[[note]]
+name = "Angular momentum is conserved"
+formulas = ['Δvec{L} = 0', 'I_1ω_1 = I_2ω_2']
+about = "With no torque from outside, pulling in makes things spin faster. Skaters, divers and collapsing stars all do this."
+symbols = [
+    'L: angular momentum of the whole system (kg·m²/s)',
+    'I, ω: moment of inertia and turning rate, before and after',
+]
+holds = "No torque from outside about this point"
+laws = ["ROT-2"]
+scenes = ["skaters", "orbit"]
+main_in = ["skaters"]
+
+[[note]]
+name = "Balance"
+formulas = ['Στ = 0', 'Σvec{F} = 0']
+about = "To stay at rest, forces must cancel and so must their turning effects, about any point you like. For a beam: mass times distance is the same on both sides."
+symbols = [
+    'Σvec{F}: sum of all forces (N)',
+    'Στ: sum of all torques (N·m)',
+]
+holds = "At rest, for an observer who does not accelerate"
+laws = ["ROT-8"]
+scenes = ["beams", "stack", "toys", "dominoes"]
+main_in = ["beams"]
+
+[[note]]
+name = "Free spin"
+formulas = ['Δvec{S} = 0', 'vec{S} = I_1ω_1hat{e}_1 + I_2ω_2hat{e}_2 + I_3ω_3hat{e}_3']
+about = "With nothing to twist it, a thrown object keeps its spin, however wildly it tumbles. Spun about its easiest or its hardest axis it stays steady. Spun about the middle one it keeps turning over, as a phone does."
+symbols = [
+    'vec{S}: angular momentum about the centre of mass (kg·m²/s)',
+    'I_1, I_2, I_3: moments of inertia about its three own axes (kg·m²)',
+    'ω_1, ω_2, ω_3: turning rate about each of them (rad/s)',
+    'hat{e}_1, hat{e}_2, hat{e}_3: directions of those axes, which turn with it',
+]
+holds = "No torque about the centre of mass"
+laws = ["ROT-3"]
+scenes = ["phones", "toys"]
+main_in = ["phones", "toys"]
+
+[[note]]
+name = "Gyroscope"
+formulas = ['ω_p = frac{MgR}{Iω}']
+about = "Gravity tries to tip a spinning wheel over, and turns the direction of its spin sideways instead. The faster it spins, the more slowly it goes round. That is what steadies a spinning top."
+symbols = [
+    'ω_p: how fast the axle goes round (rad/s)',
+    'M: mass (kg)',
+    'g: strength of gravity (m/s²)',
+    'R: distance from the support to the centre of mass (m)',
+    'I: moment of inertia about the axle (kg·m²)',
+    'ω: turning rate about the axle (rad/s)',
+]
+holds = "It spins much faster than it goes round. A slow one also nods up and down"
+laws = ["ROT-7"]
+scenes = ["wheel", "toys"]
+main_in = ["wheel"]

@@ -1,0 +1,31 @@
+scene "A disc and a hoop, swinging" -step 1 ms
+topic rotation
+about "Same mass, same size, hung by the rim. The hoop has its mass farther from the middle, so it is \
+    harder to turn and swings more slowly."
+
+create earth
+let top = radius(Earth) + 3.5 m
+let rim = (0, 0.8) m
+let tilt = 0.35 rad
+
+create point "Disc hook" on Earth at (-1.8 m, top)
+create disk Disc at -turn(rim, tilt) @ "Disc hook" -m 1 kg -r 0.8 m -angle tilt
+anchor Disc to Ground
+create point "Disc rim" on Disc at rim
+pivot "Disc rim" to "Disc hook"
+
+create point "Hoop hook" on Earth at (1.8 m, top)
+create hoop Hoop at -turn(rim, tilt) @ "Hoop hook" -m 1 kg -r 0.8 m -angle tilt
+anchor Hoop to Ground
+create point "Hoop rim" on Hoop at rim
+pivot "Hoop rim" to "Hoop hook"
+
+gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.5 -stick 0.6 -slide 0.5
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+view Ground -centre (0, 2.6) m -height 5 m
+observers Ground, Disc, Hoop
+trace Disc, Hoop

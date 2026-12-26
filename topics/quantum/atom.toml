@@ -1,0 +1,27 @@
+title = "The colours of hydrogen"
+sections = "41.3 and 41.4"
+scene = "atom"
+
+[[step]]
+say = "The electron of a hydrogen atom can only stand on certain steps. Lift it, let it fall, and it gives off light."
+until = 1e-08
+
+[[step]]
+ask = "Which colours does glowing hydrogen give?"
+options = ["All colours of the rainbow", "Only a few"]
+answer = 1
+because = "The steps have certain heights, so the falls have certain energies, and each energy is one colour. The red one gives pink clouds in space their colour."
+law = "QUA-7"
+holds = true
+until = 1.6e-08
+note = "Light from an atom"
+
+[[step]]
+ask = "Where is the electron, on one step?"
+options = ["On a circle round the nucleus", "It has no one place, only chances"]
+answer = 1
+because = "The dots of the cloud show where you may find it. The steps are sure, but the place is not."
+law = "QUA-7"
+holds = true
+until = 2e-08
+note = "Energies of hydrogen"

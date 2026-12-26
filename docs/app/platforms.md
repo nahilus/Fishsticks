@@ -9,7 +9,7 @@
 | Target: gas particles at 60 fps | 1,000,000 | 100,000 | 5,000 |
 | Target: wave grid | 4096² | 1024² | 256² |
 
-Targets are goals, not measurements.
+Targets are goals, not measurements. `cargo run --release -p fs-compute --example speed` measures the wave grid. In the app, sound is drawn from a grid of 960 × 600 with compute shaders, and 240 × 150 without.
 
 - Desktop builds for Windows, macOS and Linux from the first stage with a window.
 - The browser runs on one core because GitHub Pages cannot send the headers that threads need.

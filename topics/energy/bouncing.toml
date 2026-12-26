@@ -1,0 +1,28 @@
+title = "Where does the bounce go?"
+sections = "8.2 and 8.3"
+scene = "bouncing"
+
+[[step]]
+say = "A 2 kg weight is let go on a spring. Watch the Energy panel later, too."
+view = "Ground"
+show = ["velocity"]
+
+[[step]]
+ask = "After many bounces it moves less. Is the mechanical energy of the weight and Earth conserved?"
+options = ["Yes", "No"]
+answer = 1
+because = "The air resists every bounce. Motion, height and spring energy together shrink."
+law = "ENE-3"
+system = ["Weight", "Earth"]
+holds = false
+until = 8.0
+
+[[step]]
+ask = "And the total energy, with heat counted?"
+options = ["Yes, it is conserved", "No, some is gone"]
+answer = 0
+because = "Everything the bounce lost is now heat. Fishsticks works that heat out from the drag itself, not from what is missing."
+law = "ENE-2"
+system = ["Weight", "Earth"]
+holds = true
+until = 8.0

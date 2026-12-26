@@ -1,0 +1,36 @@
+[package]
+name = "fs-laws"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fs-bodies.workspace = true
+fs-core.workspace = true
+fs-fields.workspace = true
+fs-waves.workspace = true
+fs-fluids.workspace = true
+fs-heat.workspace = true
+fs-holes.workspace = true
+fs-nuclei.workspace = true
+fs-quantum.workspace = true
+fs-optics.workspace = true
+fs-particles.workspace = true
+fs-solids.workspace = true
+
+[dev-dependencies]
+fs-bodies = { workspace = true, features = ["sabotage"] }
+fs-fields = { workspace = true, features = ["sabotage"] }
+fs-waves = { workspace = true, features = ["sabotage"] }
+fs-fluids = { workspace = true, features = ["sabotage"] }
+fs-heat = { workspace = true, features = ["sabotage"] }
+fs-holes = { workspace = true, features = ["sabotage"] }
+fs-nuclei = { workspace = true, features = ["sabotage"] }
+fs-quantum = { workspace = true, features = ["sabotage"] }
+fs-optics = { workspace = true, features = ["sabotage"] }
+fs-solids = { workspace = true, features = ["sabotage"] }
+fs-particles = { workspace = true, features = ["sabotage"] }
+
+[lints]
+workspace = true

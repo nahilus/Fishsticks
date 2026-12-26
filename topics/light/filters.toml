@@ -1,0 +1,22 @@
+title = "Three filters let through more than two"
+sections = "37.6"
+scene = "filters"
+
+[[step]]
+say = "The field of the light swings across its path. The lines on a filter show which swing it lets through. The first filter stops half of the light of the lamp."
+until = 5e-15
+
+[[step]]
+ask = "The second filter is turned by 60°. How much light gets through it, out of what reaches it?"
+options = ["All", "Half", "A quarter", "None"]
+answer = 2
+because = "It passes the part of the swing along its lines, cos 60° or one half. Brightness goes with the square of the swing, so one quarter is left."
+law = "OPT-9"
+holds = true
+until = 1e-14
+
+[[step]]
+ask = "Turn the second filter to 90°, and nothing gets through. What if you put a third one between them, at 45°?"
+options = ["Still nothing", "Light gets through again"]
+answer = 1
+because = "The one in the middle does not only take light away. What passes it swings along its lines, and part of that gets through the last one. Try it: tap the filter below."

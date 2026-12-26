@@ -1,0 +1,48 @@
+[package]
+name = "fishsticks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = "0.23"
+bytemuck.workspace = true
+eframe.workspace = true
+egui-wgpu.workspace = true
+egui_plot.workspace = true
+fs-bodies.workspace = true
+fs-compute.workspace = true
+fs-core.workspace = true
+fs-fluids.workspace = true
+fs-heat.workspace = true
+fs-holes.workspace = true
+fs-nuclei.workspace = true
+fs-quantum.workspace = true
+fs-fields.workspace = true
+fs-laws.workspace = true
+fs-optics.workspace = true
+fs-solids.workspace = true
+fs-particles.workspace = true
+fs-render.workspace = true
+fs-scene.workspace = true
+fs-session.workspace = true
+fs-waves.workspace = true
+miniz_oxide = "0.9"
+rfd = "0.18"
+web-time.workspace = true
+wgpu.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["x11", "wayland"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pollster = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Location", "Window"] }
+
+[lints]
+workspace = true

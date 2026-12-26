@@ -1,0 +1,26 @@
+title = "How a trombone finds its notes"
+sections = "17.6"
+scene = "pipe"
+
+[[step]]
+say = "Lips buzz at the left end of a pipe, always at 343 Hz. The right end is open, and can be pulled in and out. Red is higher pressure, blue is lower."
+
+[[step]]
+ask = "Where will the air move the most?"
+options = ["At the open end", "At the lips", "The same everywhere"]
+answer = 0
+because = "At the open end nothing holds the air, so it moves freely while the pressure stays that of the room. The yellow dot shows one piece of air, which only swings to and fro."
+law = "WAV-2"
+holds = true
+until = 0.03
+note = "Standing waves"
+
+[[step]]
+ask = "Sound of 343 Hz has a wave one metre long. At which length will the pipe sing?"
+options = ["At 25 cm, a quarter of a wave", "At 50 cm, half a wave", "At any length"]
+answer = 0
+because = "The sound must come back to the lips in step with the next buzz. With one closed and one open end, that takes a quarter of a wave, or three quarters."
+until = 0.03
+
+[[step]]
+say = "Pull the slide to 25 cm and listen with your eyes. Then find the second length that sings."

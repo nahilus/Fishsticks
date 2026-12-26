@@ -11,11 +11,35 @@ One small language drives arrows, plots and commands. Units and vectors are chec
 
 `@` names the observer. Leaving it out uses the camera's, and the result is labelled so. In relativistic scenes `p` is the actual momentum and `m*v` is not; the panel points out the difference.
 
+| Written | Means |
+| --- | --- |
+| `r v a p F K L angle omega` | Position, velocity, acceleration, momentum, net force, kinetic energy, angular momentum, angle, turning rate. These depend on the observer |
+| `m q I radius heat tau U` | Mass, charge, moment of inertia, radius, internal energy gained, own clock, potential energy. These do not |
+| `t @ ball` | The time on an observer's clock |
+| `v(ball)`, `K(ball, earth)` | Of one object; of a system |
+| `r(a, b)`, `v(a, b)`, `a(a, b)` | Of `a` measured by `b` |
+| `F(a, b)` | The force on `a` by `b` |
+| `system`, `system(a, b)`, `everything`, `cm(a, b)` | The chosen system, another one, every body, a centre of mass |
+| `@ turning(platform)` | Axes that turn with a body |
+| `(3, 4) m/s`, `v.x`, `abs(v)`, `dot`, `cross`, `unit`, `turn(v, 30 deg)` | Vectors |
+| `sqrt cbrt sin cos tan asin acos atan atan2 exp ln min max mod rem floor` | Functions |
+| `G c h e kB pi` | Constants, as the scene has them |
+
+Where the usual notation could be read two ways, the language asks instead of guessing:
+
+- `@` covers everything before it, so `v @ truck - v @ ground` needs brackets around each part.
+- A unit stands right after a number or bracket, with no space around its slash. `6 N/m` is a stiffness, and `6 N / m` divides by a mass. Units multiply with a space or `·`, as in `N m`.
+- `v*v` is refused in favour of `dot(v, v)` or `v^2`.
+- Potential energy belongs to a set of bodies. So far it is known only for `U(everything)`.
+- `F` and `a` are not worked out in Minkowski scenes yet.
+
+The code is the crate `fs-expr`, which knows the language, and `fs_scene::command::Formula`, which ties it to a world. A formula is parsed once, which finds its objects and checks its units, and can then be evaluated at any moment.
+
 ## Views
 
 - **Forces:** each force on a body, by cause and by the other body. Fictitious ones dashed.
 - **Energy:** the terms of Eq. 8.2 for the chosen system, with numerical error on its own line.
-- **Solver:** the same scene under different methods and step sizes.
+- **Solver** (planned): the same scene under different methods and step sizes.
 - **Approximations:** each one in use, what it replaces and its error now.
 
 ## Law panel
@@ -29,4 +53,12 @@ Lists the laws for this system and observer. Each shows one of:
 | Does not apply | Mechanical energy: friction made 9.4 J of heat |
 | Broken | A bug in Fishsticks. Offers to save a report |
 
-Clicking a law opens its equation, its conditions with a tick or cross, and a plot of the residual.
+Each law shows its formula. Clicking one opens it in the [notebook](notebook.md). Codes such as `MOM-2` are for the code and these documents, and never shown to students.
+
+## How long an arrow is
+
+- One scale for each kind of arrow, so a longer arrow always means more.
+- The scale stays the same while things speed up, stop and turn round. An arrow that shrinks to nothing at the top of a throw grows again just as it shrank.
+- It changes only when the longest arrow has been under 45 points for 2.5 seconds, or over 240 points for 0.6 seconds. Then it glides.
+- For something that starts from rest, the velocity arrow shows where it would be after 0.3 seconds of watching.
+- No arrow is drawn longer than 300 points, so a sudden hit does not shrink all the others.
