@@ -1,7 +1,7 @@
 //! Laws of light: rays, images, openings, films and filters. See
 //! docs/laws/light.md.
 
-use crate::{Scope, Verdict, law};
+use crate::{Scope, Verdict, verdict};
 use fs_core::math::{TAU, asin, atan, cos};
 use fs_fields::flat::Flat;
 use fs_optics::bench::angle_to;
@@ -10,22 +10,6 @@ use fs_optics::opening::far_from;
 use fs_optics::{Bench, Complex, Film, Kind, Round, Row, Slits, Trace, complex::complex, split};
 
 const DEGREE: f64 = TAU / 360.0;
-
-fn verdict(
-    id: &str,
-    why: Option<&str>,
-    measured: f64,
-    expected: f64,
-    tolerance: f64,
-    unit: &'static str,
-) -> Verdict {
-    let scope = match why {
-        None => Scope::Applies,
-        Some(reason) => Scope::DoesNotApply { reason: reason.into() },
-    };
-    let law = law(id).unwrap();
-    Verdict { law, scope, measured: vec![measured], expected: vec![expected], tolerance, unit }
-}
 
 /// Keep only the worst case of each law.
 fn enter(out: &mut Vec<Verdict>, new: Verdict) {

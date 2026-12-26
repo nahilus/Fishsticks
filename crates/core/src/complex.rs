@@ -1,6 +1,6 @@
 //! Numbers with a size and a phase.
 
-use fs_core::math::{cos, sin};
+use crate::math::{cos, sin};
 use std::ops::{Add, Div, Mul, Sub};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -15,6 +15,8 @@ pub const fn complex(re: f64, im: f64) -> Complex {
 
 impl Complex {
     pub const ONE: Self = complex(1.0, 0.0);
+
+    pub const I: Self = complex(0.0, 1.0);
 
     /// e^(i·phase)
     pub fn turned(phase: f64) -> Self {
