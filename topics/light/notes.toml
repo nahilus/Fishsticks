@@ -127,6 +127,22 @@ scenes = ["dark-ring"]
 main_in = ["dark-ring"]
 
 [[note]]
+name = "Rings that stand still"
+formulas = ['r_{"dark"} = 0.38λ, 0.88λ, 1.38λ, …', 'E = E_0 J_0(frac{2πr}{λ})', 'N > frac{2πr}{λ}']
+about = "Light that comes from all around makes rings that stay in place. At the dark ones, waves from all sides always cancel. They are about half a wavelength apart. With N slits instead of light from everywhere, only the rings near the middle are round."
+symbols = [
+    'r_{"dark"}: radius of a dark ring (m)',
+    "r: distance from the middle (m)",
+    "λ: wavelength (m)",
+    "E: size of the swing of the electric field (V/m)",
+    "E_0: the same in the middle (V/m)",
+    "J_0: Bessel's function, a wave that gets weaker outwards",
+    "N: number of slits",
+]
+holds = "Light in step from every side, with its electric field along the slits"
+scenes = ["dark-ring"]
+
+[[note]]
 name = "Finest detail (Rayleigh)"
 formulas = ['θ_{"min"} = 1.22 frac{λ}{D}']
 about = "Light spreads at the opening of an eye, a camera or a telescope, so each point becomes a small disc. Two points closer than this angle melt into one."

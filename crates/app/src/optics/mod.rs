@@ -12,6 +12,7 @@ mod photo;
 mod rainbow;
 mod rays;
 mod ring;
+mod round;
 
 use crate::camera::Camera;
 use crate::lab::Lab;
