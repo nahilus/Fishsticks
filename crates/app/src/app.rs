@@ -34,8 +34,30 @@ pub struct Shown {
     pub fictitious: bool,
     pub clocks: bool,
     pub scales: [ArrowScale; 5],
+    /// Seconds since the last picture, for changes that take a moment.
+    pub since: f64,
     /// Keep the scales as they are, while an arrow is being pulled.
     pub hold: bool,
+}
+
+impl Default for Shown {
+    fn default() -> Self {
+        Self {
+            grid: true,
+            names: true,
+            paths: true,
+            trail: None,
+            velocity: true,
+            momentum: false,
+            acceleration: false,
+            forces: false,
+            fictitious: true,
+            clocks: true,
+            scales: Default::default(),
+            since: 0.0,
+            hold: false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,20 +142,7 @@ impl Fishsticks {
                 scale: 50.0,
                 size: [1.0, 1.0],
             },
-            shown: Shown {
-                grid: true,
-                names: true,
-                paths: true,
-                trail: None,
-                velocity: true,
-                momentum: false,
-                acceleration: false,
-                forces: false,
-                fictitious: true,
-                clocks: true,
-                scales: Default::default(),
-                hold: false,
-            },
+            shown: Default::default(),
             selected: vec![],
             tool: Tool::Select,
             grip: None,
@@ -372,10 +381,14 @@ impl Fishsticks {
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.fit_view(rect);
         let ppp = f64::from(ui.ctx().pixels_per_point());
+        self.shown.since = ui.input(|i| f64::from(i.stable_dt)).min(0.1);
         let picture =
             draw(&self.session, &self.camera, &mut self.shown, &mut self.arrows, &self.selected, ppp);
         (self.targets, self.canvas) = (picture.targets, rect);
         self.pointer(ui, rect, &response);
+        if self.shown.scales.iter().chain(self.arrows.iter().map(|a| &a.scale)).any(ArrowScale::busy) {
+            ui.ctx().request_repaint();
+        }
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(rect, Shapes(picture.frame)));
         let painter = ui.painter_at(rect);
         for l in &picture.labels {

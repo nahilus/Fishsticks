@@ -4,6 +4,7 @@
 //! See docs/app/scene-editing.md.
 
 use crate::app::Fishsticks;
+use crate::canvas::{AHEAD, ArrowScale};
 use crate::icons::Icon;
 use crate::sight::Eye;
 use crate::{format, theme};
@@ -144,7 +145,8 @@ impl Fishsticks {
         }
         let scale = self.camera.scale;
         let v = Eye { session: &self.session, camera: &self.camera }.velocity(id);
-        let tip = v * (self.shown.scales[0].0 / scale);
+        let arrows = &self.shown.scales[0];
+        let tip = if self.shown.hold { v * arrows.now } else { arrows.arrow(v) } / scale;
         let side = turn(V3::X, f.angle);
         let reach = half.x * side.x.abs() + half.y * side.y.abs();
         if self.shown.velocity && tip.length() > reach + 14.0 / scale {
@@ -173,11 +175,11 @@ impl Fishsticks {
         let start = self.session.world().clone();
         if kind == Kind::Throw {
             self.shown.velocity = true;
-            if self.shown.scales[0].0 == 0.0
+            if self.shown.scales[0].now == 0.0
                 || start.velocity(id).by(self.camera.observer.clone()).value == V3::ZERO
             {
-                // An arrow as long as the way it goes in half a second.
-                self.shown.scales[0].0 = self.camera.scale * 0.5 * self.session.speed;
+                let natural = AHEAD * self.camera.scale * self.session.speed;
+                self.shown.scales[0] = ArrowScale::of(natural);
             }
             self.shown.hold = true;
         }
@@ -224,9 +226,9 @@ impl Fishsticks {
             }
             Kind::Throw => {
                 let Anchor::At(anchor) = by.anchor else { return false };
-                let per = self.shown.scales[0].0 / self.camera.scale;
+                let per = self.shown.scales[0].now / self.camera.scale;
                 let mut v = w.velocity(id).by(by.clone()).value + shift / per;
-                let step = neat(5.0 / self.shown.scales[0].0);
+                let step = neat(5.0 / self.shown.scales[0].now);
                 let speed = snapped(v.length(), step);
                 v = if speed < 2.0 * step { V3::ZERO } else { v.normalize() * speed };
                 if let Spacetime::Minkowski { c } = w.spacetime()
