@@ -47,4 +47,6 @@ Can slits that change in width, number and distance make the dark places form a 
 
 `Flat::shutter` sets E in the wall to a part of itself at each step. What it takes is counted as soaked up, from the fields before and after, so MAG-6 covers it. The edges are soft over 0.6 µm, since a sharp one sends out waves too short for the grid. A test in `crates/app/src/optics/ring.rs` checks how dark the ring is, that slower slits do not give one, and that the mean over time does not show it.
 
+The scene opens with a strobe: it keeps the brightness of one moment for each ring, always when the ring is just clear of the wall. The slits repeat after a whole number of steps that is also close to a whole number of waves, so ring after ring looks the same there and seems to stand still. A test checks that rings differ by less than 1 % of the light, from the third on: until then, light from before the change is in view. Nothing stands still: the ring flies on at c, and an eye without such a flash sees the mean.
+
 `Flat::brightness` is the size of the swing at each place, squared, from the fields of one moment.

@@ -104,6 +104,7 @@ pub enum Icon {
     Resize,
     Spin,
     Press,
+    Strobe,
 }
 
 impl Icon {
@@ -213,6 +214,7 @@ impl Icon {
             Self::Boat => "M 2 12 22 12 18 19 6 19 F M 12 12 12 3 18 9 12 9",
             Self::Map => "M 4 4 20 4 20 20 4 20 Z M 4 12 A 4 20 8 -90 0 M 4 7 A 4 20 13 -90 0",
             Self::Laser => "M 2.5 9 12 9 12 15 2.5 15 F M 12 12 22 12",
+            Self::Strobe => "M 13 2.5 5 13.5 11 13.5 10 21.5 19 9.5 12.5 9.5 Z",
             Self::Lamp => "D 6 12 3 M 10.5 12 21.5 12 M 10 9.5 20 4 M 10 14.5 20 20",
             Self::Beams => "M 3 4 3 20 M 6.5 6 21 6 M 6.5 12 21 12 M 6.5 18 21 18",
             Self::Prism => "M 12 4 21 19 3 19 Z M 1 14 7 12 M 17 12 23 14.5 M 16.5 11 23 12",
@@ -417,6 +419,7 @@ mod tests {
             Icon::Resize,
             Icon::Spin,
             Icon::Press,
+            Icon::Strobe,
             Icon::Angle,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
