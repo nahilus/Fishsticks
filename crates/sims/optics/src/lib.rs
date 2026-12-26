@@ -19,6 +19,6 @@ pub use film::Film;
 pub use fs_core::complex::{self, Complex};
 pub use image::{Focus, Seen};
 pub use material::{AIR, GLASSES, Material, SILVER};
-pub use opening::{Round, Slits};
+pub use opening::{Printer, Round, Slits};
 pub use polar::{Filter, Mean, Row};
 pub use surface::{Split, split};

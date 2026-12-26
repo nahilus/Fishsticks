@@ -273,6 +273,42 @@ fn opt_6_and_7_hold_for_maxwells_equations() {
 }
 
 #[test]
+fn mag_6_holds_while_a_shutter_opens_and_closes() {
+    // As high as the grid, so it also closes inside the layers at the top and
+    // bottom.
+    let glow = Glow { at: 1.2 * UM, wave: 0.6 * UM, peak: 1.0 };
+    let mut flat = Flat::new([120, 80], 0.05 * UM, 15, glow);
+    let mut dice = Random::new(7);
+    for _ in 0..60 {
+        flat.shutter(50..53, (0..80).map(|_| dice.range(-0.5, 1.5).clamp(0.0, 1.0)).collect());
+        flat.run(10);
+    }
+    let through = flat.brightness();
+    assert!(through[90 + 120 * 40] > 1e-3);
+    let books = check_flat(&flat);
+    is(&books, "MAG-2", State::Holds);
+    is(&books, "MAG-6", State::Holds);
+}
+
+#[test]
+fn brightness_of_steady_light_is_steady_and_agrees_with_its_swing() {
+    let glow = Glow { at: 1.2 * UM, wave: 0.6 * UM, peak: 1.0 };
+    let mut flat = Flat::new([160, 160], 0.05 * UM, 25, glow);
+    let watched = flat.watch(90.0 * 0.05 * UM);
+    flat.run(900);
+    let before = flat.brightness();
+    for _ in 0..12 {
+        flat.step();
+        let bright = flat.brightness();
+        for (j, [a, b]) in flat.swing(watched).into_iter().enumerate().skip(30).take(100) {
+            let here = bright[90 + 160 * j];
+            assert!((here - before[90 + 160 * j]).abs() < 0.01, "{j}: {here}");
+            assert!((here - (a * a + b * b)).abs() < 0.01, "{j}: {here}");
+        }
+    }
+}
+
+#[test]
 fn mag_6_catches_light_that_runs_too_fast_one_way() {
     let mut flat = Flat::new([80, 60], 0.05 * UM, 15, Glow { at: 1.2 * UM, wave: 0.6 * UM, peak: 1.0 });
     flat.sabotage = true;

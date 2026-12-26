@@ -156,6 +156,7 @@ pub const LABS: &[Entry] = &[
     },
     Entry { id: "one-slit", title: "Light through a gap", topic: Topic::Light, build: optics::one_slit },
     Entry { id: "two-slits", title: "Two slits", topic: Topic::Light, build: optics::two_slits },
+    Entry { id: "dark-ring", title: "Draw a ring with slits", topic: Topic::Light, build: optics::dark_ring },
     Entry { id: "lens-waves", title: "Rays or waves?", topic: Topic::Light, build: optics::lens_waves },
     Entry { id: "headlights", title: "One light or two?", topic: Topic::Light, build: optics::headlights },
     Entry { id: "soap", title: "Colours of a soap film", topic: Topic::Light, build: optics::soap },
@@ -242,7 +243,8 @@ pub trait Lab {
 
     /// The middle of the view and its height, in metres, to begin with.
     fn view(&self) -> (V3, f64);
-    /// Seconds of the simulation in a second of watching.
+    /// Seconds of the simulation in a second of watching. If a control changes
+    /// this, the clock follows.
     fn speed(&self) -> f64 {
         1.0
     }
@@ -528,7 +530,9 @@ impl Bench {
     /// back. `busy` is false when nothing can have happened, which saves a copy.
     pub fn alter<T>(&mut self, busy: bool, change: impl FnOnce(&mut dyn Lab) -> (T, Edit)) -> T {
         let before = busy.then(|| self.now.clone());
+        let usual = self.now.lab.speed();
         let (answer, edit) = change(&mut *self.now.lab);
+        self.speed *= self.now.lab.speed() / usual;
         if edit == Edit::None {
             return answer;
         }
@@ -671,11 +675,13 @@ impl Clock for Bench {
     }
     fn undo(&mut self) {
         if let Some(old) = self.undo.pop() {
+            self.speed *= old.lab.speed() / self.now.lab.speed();
             self.redo.push(std::mem::replace(&mut self.now, old));
         }
     }
     fn redo(&mut self) {
         if let Some(new) = self.redo.pop() {
+            self.speed *= new.lab.speed() / self.now.lab.speed();
             self.undo.push(std::mem::replace(&mut self.now, new));
         }
     }

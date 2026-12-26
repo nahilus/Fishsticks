@@ -111,6 +111,22 @@ holds = "Light in step at all slits, and a distant screen"
 scenes = ["two-slits"]
 
 [[note]]
+name = "Drawing with moving slits"
+formulas = ['x = c(t − t_0)', 'y = ±sqrt{r^2 − c^2(t − t_0)^2}']
+about = "Light keeps what a slit did to it and carries it away. Move the edges of the slits by the second formula, and the light behind them holds a circle. Slits that only change slowly make stripes that point away from them."
+symbols = [
+    "x: how far light has gone since the middle of the circle left the wall (m)",
+    "y: height of the edge of a slit (m)",
+    "r: radius of the circle (m)",
+    "c: speed of light, 299 792 458 m/s",
+    "t: time at the wall (s)",
+    "t_0: when the middle of the circle leaves the wall (s)",
+]
+holds = "A circle many waves wide, close to the wall. Further on, the light spreads and blurs it"
+scenes = ["dark-ring"]
+main_in = ["dark-ring"]
+
+[[note]]
 name = "Finest detail (Rayleigh)"
 formulas = ['θ_{"min"} = 1.22 frac{λ}{D}']
 about = "Light spreads at the opening of an eye, a camera or a telescope, so each point becomes a small disc. Two points closer than this angle melt into one."
