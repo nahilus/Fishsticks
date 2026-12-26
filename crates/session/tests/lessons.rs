@@ -18,6 +18,10 @@ fn the_engine_agrees_with_every_lesson() {
             assert!(step.ask.is_none() || step.answer < step.options.len(), "{title}: no such option");
             assert_eq!(step.ask.is_some(), step.because.is_some(), "{title}: a question needs a reason");
             let find = |name: &String| s.world().find(name).unwrap_or_else(|| panic!("{title}: no {name}"));
+            if let Some(name) = &step.look {
+                let look = s.scene().looks.iter().find(|l| l.name == *name);
+                observer = look.unwrap_or_else(|| panic!("{title}: no view called {name}")).view.clone();
+            }
             if let Some(view) = &step.view {
                 let id = find(view);
                 observer = if step.turning { Observer::turning_with(id) } else { Observer::at(id) };

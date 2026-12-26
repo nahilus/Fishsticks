@@ -1,6 +1,7 @@
 //! Where everything has been. Kept as events measured by the start marker, so
 //! that any observer can be asked about any past moment, even one chosen later.
 
+use crate::force::Force;
 use crate::world::World;
 use fs_core::math::turn;
 use fs_core::spacetime::Event;
@@ -74,17 +75,55 @@ impl History {
     }
 
     /// The path of `of` as this observer sees it traced out, up to `step`, in
-    /// the observer's own axes. Galilean: one shared time.
-    pub fn path(&self, world: &World, of: Id, by: &Observer, step: u64) -> Vec<(u64, V3)> {
+    /// the observer's own axes. Galilean: one shared time. Where samples have
+    /// become too sparse to tell the way it went, there is a gap: `None`.
+    pub fn path(&self, world: &World, of: Id, by: &Observer, step: u64) -> Vec<(u64, Option<V3>)> {
         if let (Spacetime::Minkowski { .. }, Anchor::At(eye)) = (world.spacetime(), &by.anchor) {
-            return self.events(world, of, *eye, step as f64 * world.step_size());
+            let events = self.events(world, of, *eye, step as f64 * world.step_size());
+            return events.into_iter().map(|(n, r)| (n, Some(r))).collect();
         }
         let end = self.steps.partition_point(|&s| s <= step);
         let mut out = Vec::with_capacity(end);
         for i in 0..end {
             let Some(target) = self.sample(i, of) else { continue };
             let Some((origin, angle)) = self.place(world, i, by) else { continue };
-            out.push((self.steps[i], turn(target.event.r - origin, -angle)));
+            out.push((self.steps[i], Some(turn(target.event.r - origin, -angle))));
+        }
+        let free = |f: &Force| matches!(f, Force::Gravity | Force::Contact { .. });
+        let orbits = world.forces().contains(&Force::Gravity) && world.forces().iter().all(free);
+        match by.anchor {
+            Anchor::At(eye) if by.axes == Axes::Fixed && orbits => {
+                self.orbit(of, eye, world.step_size(), &out)
+            }
+            _ => out,
+        }
+    }
+
+    /// Bend the path between samples as the velocities at both ends say. After
+    /// a long run a planet may go a quarter round between two samples.
+    fn orbit(&self, of: Id, eye: Id, h: f64, path: &[(u64, Option<V3>)]) -> Vec<(u64, Option<V3>)> {
+        let velocity = |step: u64| {
+            let i = self.steps.binary_search(&step).ok()?;
+            Some(self.sample(i, of)?.u - self.sample(i, eye)?.u)
+        };
+        let mut out = Vec::with_capacity(path.len());
+        for (k, &(step, r)) in path.iter().enumerate() {
+            out.push((step, r));
+            let Some(&(next, Some(end))) = path.get(k + 1) else { continue };
+            let (Some(r), Some(u), Some(w)) = (r, velocity(step), velocity(next)) else { continue };
+            let dt = (next - step) as f64 * h;
+            let way = (u.length() + w.length()) * 0.5 * dt;
+            // Half way round, the straight line is 0.64 of the way.
+            if (end - r).length() < 0.5 * way {
+                out.push((step, None));
+                continue;
+            }
+            let bend = 1.0 - u.dot(w) / (u.length() * w.length());
+            let parts = if bend > 0.01 { 8 } else { 1 };
+            for j in 1..parts {
+                let s = f64::from(j) / f64::from(parts);
+                out.push((step, Some(between(r, u * dt, end, w * dt, s))));
+            }
         }
         out
     }
@@ -125,6 +164,13 @@ impl History {
             }
         }
     }
+}
+
+/// A smooth curve from `a` to `b` that leaves by `u` and arrives by `w`, both
+/// over the whole time between. `s` goes from 0 to 1.
+fn between(a: V3, u: V3, b: V3, w: V3, s: f64) -> V3 {
+    let (s2, s3) = (s * s, s * s * s);
+    a * (2.0 * s3 - 3.0 * s2 + 1.0) + u * (s3 - 2.0 * s2 + s) + b * (3.0 * s2 - 2.0 * s3) + w * (s3 - s2)
 }
 
 /// Which events of the past count as the present.
@@ -181,11 +227,7 @@ impl History {
         let b = self.sample(after, id)?;
         let h = b.event.t - a.event.t;
         let s = (t - a.event.t) / h;
-        let (s2, s3) = (s * s, s * s * s);
-        let r = a.event.r * (2.0 * s3 - 3.0 * s2 + 1.0)
-            + a.u * (h * (s3 - 2.0 * s2 + s))
-            + b.event.r * (3.0 * s2 - 2.0 * s3)
-            + b.u * (h * (s3 - s2));
+        let r = between(a.event.r, a.u * h, b.event.r, b.u * h, s);
         Some(Sample {
             event: Event { t, r },
             u: a.u + (b.u - a.u) * s,

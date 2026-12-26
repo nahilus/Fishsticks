@@ -15,7 +15,7 @@ use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, 
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
 use fs_core::{Anchor, Id, Observer, System, V3};
 use fs_render::{Frame, Renderer};
-use fs_scene::{PRESETS, Scene, preset};
+use fs_scene::{Look, PRESETS, Scene, preset};
 use fs_session::Session;
 use web_time::{Duration, Instant};
 
@@ -236,6 +236,13 @@ impl Fishsticks {
         self.session.watch(system, observer);
     }
 
+    /// A view that the scene offers.
+    pub fn show_look(&mut self, look: &Look) {
+        self.look_from(look.view.clone());
+        self.frame(V3::ZERO, look.height);
+        self.session.speed = look.speed;
+    }
+
     pub fn set_system(&mut self, system: System) {
         self.session.watch(system, self.camera.observer.clone());
     }
@@ -257,6 +264,7 @@ impl Fishsticks {
             s.decor.retain(|d| !doomed.contains(&d.anchor));
             s.observers.retain(|o| !doomed.contains(o));
             s.traced.retain(|o| !doomed.contains(o));
+            s.looks.retain(|l| !sees(&l.view));
         });
     }
 

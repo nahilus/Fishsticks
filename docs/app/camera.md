@@ -18,6 +18,9 @@ The camera is an observer with a zoom. It always follows something, and the corn
 - Arrows use the camera's observer unless pinned to another. A pinned arrow carries a label naming its observer.
 - Two views side by side can show the same run from two observers.
 
+- A scene that holds very different sizes offers its own views as buttons, each with an observer, a zoom and a speed (`Scene::looks`).
+- Bodies too small to see are drawn as dots, larger ones a little larger. A dot right beside a larger one loses its name and arrows until you zoom in.
+
 ## In code
 
 The camera holds an observer, an offset, a rotation and a zoom, never a world position. For each frame it asks for positions relative to itself, in 64-bit, and converts to 32-bit last. Large distances from the origin therefore never cause jitter.

@@ -38,6 +38,25 @@ pub struct Scene {
     pub lead: f64,
     /// Simulated seconds per second of play.
     pub speed: f64,
+    /// Ways to look at the scene, one tap away, for scenes that hold very
+    /// different sizes.
+    pub looks: Vec<Look>,
+}
+
+/// Whom to look from, how much to see, and how fast time should run for it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Look {
+    pub name: String,
+    pub view: Observer,
+    /// Height of the view in metres.
+    pub height: f64,
+    pub speed: f64,
+}
+
+impl Look {
+    pub fn new(name: &str, view: impl Into<Observer>, height: f64, speed: f64) -> Self {
+        Self { name: name.into(), view: view.into(), height, speed }
+    }
 }
 
 /// Drawn, but has no physics.
@@ -72,6 +91,7 @@ impl Scene {
             traced: vec![],
             lead: 0.0,
             speed: 1.0,
+            looks: vec![],
         }
     }
 

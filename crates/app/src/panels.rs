@@ -85,6 +85,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
                     }
                 }
             });
+            looks(app, ui);
             if app.about && app.lesson.is_none() && !about.is_empty() {
                 let about = RichText::new(about).small().color(theme::SOFT_INK);
                 ui.add(egui::Label::new(about).wrap());
@@ -114,6 +115,23 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             if round_button(ui, name, icon, colour, open).clicked() {
                 app.panel = if open { None } else { Some(panel) };
                 app.notebook.back = None;
+            }
+        }
+    });
+}
+
+/// Views the scene offers, for sizes that do not fit in one picture.
+fn looks(app: &mut Fishsticks, ui: &mut Ui) {
+    if app.lab.is_some() || app.session.scene().looks.is_empty() {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = [4.0, 4.0].into();
+        for look in app.session.scene().looks.clone() {
+            let here = app.camera.observer == look.view && app.session.speed == look.speed;
+            let fill = if here { theme::PICKED } else { Color32::from_rgb(0xF1, 0xF4, 0xEF) };
+            if ui.add(egui::Button::new(RichText::new(&look.name).small()).fill(fill)).clicked() {
+                app.show_look(&look);
             }
         }
     });

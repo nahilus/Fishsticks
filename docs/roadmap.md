@@ -38,6 +38,8 @@ Topics and notebook: scenes and lessons are sorted into 15 named topics. The [no
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 
+The solar system: the Sun, eight planets and the Moon with real masses, sizes and distances, placed for 1 January 2027 and moved by gravity alone. After ten simulated years every planet is within 0.3° of where JPL's elements put it. Orbits are laid flat. `crates/scene/tests/solar_system.rs` checks it.
+
 ## Open questions
 
 - Does the interface use egui? Assumed yes, not confirmed.

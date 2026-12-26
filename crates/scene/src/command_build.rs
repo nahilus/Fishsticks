@@ -525,11 +525,12 @@ fn forget_removed(s: &mut Scene) {
     s.traced.retain(there);
     s.decor.retain(|d| there(&d.anchor));
     s.system = fs_core::System::new(s.system.ids().iter().copied().filter(there));
-    let seen = match &s.view.anchor {
+    let seen = |o: &Observer| match &o.anchor {
         Anchor::At(id) => there(id),
         Anchor::CentreOfMass(all) => all.ids().iter().all(there),
     };
-    if !seen {
+    s.looks.retain(|l| seen(&l.view));
+    if !seen(&s.view) {
         s.view = World::START.into();
         s.centre = V3::ZERO;
     }

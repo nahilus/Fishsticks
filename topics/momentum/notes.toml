@@ -46,7 +46,7 @@ symbols = [
     'M: total mass (kg)',
 ]
 holds = "Always"
-scenes = ["spring", "orbit"]
+scenes = ["spring", "orbit", "solar-system"]
 
 [[note]]
 name = "Bounce"

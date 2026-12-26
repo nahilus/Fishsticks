@@ -44,6 +44,13 @@ impl ArrowScale {
     }
 }
 
+/// The least a body is drawn, in points. When all are too small to see, larger
+/// ones still look a little larger.
+fn dot(reach: f64, smallest: f64) -> f64 {
+    let more = if reach > 0.0 { fs_core::math::pow(reach / smallest, 0.14) } else { 1.0 };
+    3.5 * more.clamp(1.0, 2.4)
+}
+
 struct Brush<'a> {
     camera: &'a Camera,
     ppp: f64,
@@ -80,11 +87,11 @@ impl Brush<'_> {
         self.out.labels.push(Label { at: [p[0] as f32, (p[1] - up) as f32], text, colour, small });
     }
 
-    fn round(&mut self, r: V3, radius: f64, fill: Colour, edge: Colour) {
+    fn round(&mut self, r: V3, radius: f64, least: f64, fill: Colour, edge: Colour) {
         let on_screen = radius * self.camera.scale;
         if on_screen < 4000.0 {
             let at = self.point(r);
-            self.out.frame.disc(at, self.px(on_screen.max(3.5)), fill, self.px(1.6), edge);
+            self.out.frame.disc(at, self.px(on_screen.max(least)), fill, self.px(1.6), edge);
             return;
         }
         // Too large for 32-bit pixels: draw only the arc that is in view.
@@ -147,6 +154,10 @@ pub fn draw(
     let mut bodies: Vec<(usize, Id)> = world.body_ids().enumerate().collect();
     bodies.sort_by(|x, y| world.solid(y.1).reach().total_cmp(&world.solid(x.1).reach()));
 
+    let sizes = bodies.iter().map(|b| world.solid(b.1).reach()).filter(|&r| r > 0.0);
+    let smallest = sizes.fold(f64::MAX, f64::min);
+    let crowded = crowded(&b, &bodies, world, selected, &place);
+
     let mut decorated = false;
     for &(index, id) in &bodies {
         let r = place(id);
@@ -161,12 +172,18 @@ pub fn draw(
         if !huge && !b.visible(r, reach) {
             continue;
         }
+        // Its larger neighbour stands for both.
+        let hidden = crowded.iter().find(|c| c.0 == id);
+        if hidden.is_some_and(|c| c.1 < 4.0) {
+            continue;
+        }
+        let least = dot(reach, smallest);
         let name = world.name(id);
         let part = is_part(world, id);
         let light = world.mass(id) == 0.0;
         let (fill, edge) = if light {
             (Colour::rgb(0xFFC928), Colour::rgb(0xB07A00))
-        } else if name == "Earth" {
+        } else if name == "Earth" && huge {
             (theme::EARTH, theme::EARTH_EDGE)
         } else {
             (theme::body(name, index), theme::OUTLINE)
@@ -191,13 +208,13 @@ pub fn draw(
                     let ring = b.px((reach * camera.scale * 0.12).clamp(2.0, 8.0));
                     b.out.frame.disc(
                         b.point(r),
-                        b.px((reach * camera.scale).max(3.5)),
+                        b.px((reach * camera.scale).max(least)),
                         fill.fade(0.12),
                         ring,
                         fill,
                     );
                 } else {
-                    b.round(r, reach, fill, edge);
+                    b.round(r, reach, least, fill, edge);
                 }
                 if reach * camera.scale > 6.0 && !huge {
                     // A spoke, so that turning can be seen.
@@ -210,10 +227,10 @@ pub fn draw(
             }
         }
         if selected.contains(&id) && !huge && solid.round().is_some() {
-            let (at, ring) = (b.point(r), b.px((reach * camera.scale).max(3.5) + 5.0));
+            let (at, ring) = (b.point(r), b.px((reach * camera.scale).max(least) + 5.0));
             b.out.frame.disc(at, ring, Colour::NONE, b.ppp as f32 * 2.0, Colour::rgb(0x2F9E5B));
         }
-        if !huge {
+        if !huge && hidden.is_none() {
             b.out.targets.push((id, camera.to_screen(r), (reach * camera.scale).max(9.0)));
             // The bar below names a selected object, and its handles need the room.
             if shown.names && !(part || selected.contains(&id) && !session.playing) {
@@ -224,14 +241,14 @@ pub fn draw(
                     }
                     _ => reach,
                 };
-                let up = (high * camera.scale).max(3.5) + 12.0;
+                let up = (high * camera.scale).max(least) + 12.0;
                 b.label(r, up, name.to_owned(), theme::OUTLINE, false);
             }
             if shown.clocks
                 && !light
                 && let Some(g) = eye.glimpse(id)
             {
-                let down = -(reach * camera.scale).max(3.5) - 13.0;
+                let down = -(reach * camera.scale).max(least) - 13.0;
                 b.label(r, down, format::time(g.proper), theme::MOMENTUM, true);
             }
         }
@@ -281,11 +298,15 @@ pub fn draw(
             }
             let colour = theme::body(world.name(id), index);
             let mut path = session.history().path(world, id, by, session.step_number());
-            path.push((session.step_number(), place(id)));
+            path.push((session.step_number(), Some(place(id))));
             // Skip points closer than 2 pixels.
             let mut last: Option<[f32; 2]> = None;
             let end = path.len() - 1;
             for (i, (_, r)) in path.into_iter().enumerate() {
+                let Some(r) = r else {
+                    last = None;
+                    continue;
+                };
                 let p = b.point(r);
                 if let Some(q) = last {
                     let far = (p[0] - q[0]).abs() + (p[1] - q[1]).abs();
@@ -301,6 +322,7 @@ pub fn draw(
         }
     }
 
+    bodies.retain(|b| crowded.iter().all(|c| c.0 != b.1));
     arrows(&mut b, session, shown, selected, &bodies);
     for a in asked {
         let view = View { world, system: session.books().system(), observer: by, selected: Some(a.on) };
@@ -312,6 +334,34 @@ pub fn draw(
         }
     }
     b.out
+}
+
+/// Bodies too small to see at this zoom and right beside a larger one, with how
+/// far apart they are in points. Names and arrows on both could not be read.
+fn crowded(
+    b: &Brush,
+    bodies: &[(usize, Id)],
+    world: &World,
+    selected: &[Id],
+    place: &impl Fn(Id) -> V3,
+) -> Vec<(Id, f64)> {
+    let mut out: Vec<(Id, f64)> = vec![];
+    let reach = |id: Id| world.solid(id).reach();
+    for (i, &(_, id)) in bodies.iter().enumerate() {
+        if reach(id) * b.camera.scale > 3.5 || selected.contains(&id) {
+            continue;
+        }
+        let near = bodies[..i]
+            .iter()
+            .filter(|l| reach(l.1) > 2.0 * reach(id) && reach(l.1) * b.camera.scale < 30.0)
+            .filter(|l| out.iter().all(|c| c.0 != l.1))
+            .map(|l| (place(l.1) - place(id)).length() * b.camera.scale)
+            .fold(f64::MAX, f64::min);
+        if near < 30.0 {
+            out.push((id, near));
+        }
+    }
+    out
 }
 
 /// Solid ground, slopes and belts: everything behind their surface.

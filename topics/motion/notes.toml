@@ -8,7 +8,7 @@ symbols = [
     'vec{r}_{"AC"}: position of A measured from C (m)',
 ]
 holds = "Always"
-scenes = ["ship"]
+scenes = ["ship", "solar-system"]
 
 [[note]]
 name = "Velocity"

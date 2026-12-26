@@ -1,6 +1,6 @@
 //! Scenes built in code. Each is one function.
 
-use crate::{DecorKind, Scene};
+use crate::{DecorKind, Look, Scene};
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::constants::EARTH_RADIUS;
 use fs_core::math::turn;
@@ -52,6 +52,12 @@ pub static PRESETS: &[Preset] = &[
     Preset { id: "skaters", title: "Skaters pulling together", topic: Topic::Rotation, build: skaters },
     Preset { id: "beams", title: "Which beam stays level?", topic: Topic::Rotation, build: beams },
     Preset { id: "orbit", title: "Two stars and a planet", topic: Topic::Gravity, build: orbit },
+    Preset {
+        id: "solar-system",
+        title: "The solar system, to scale",
+        topic: Topic::Gravity,
+        build: solar_system,
+    },
     Preset { id: "spring", title: "Two masses and a spring", topic: Topic::Oscillations, build: spring },
     Preset {
         id: "pendulum",
@@ -309,6 +315,61 @@ fn orbit() -> Scene {
     s.height = 6e11;
     s.traced = vec![one, two, planet];
     s.speed = 1.5e6;
+    s
+}
+
+/// Name, mass, mean radius, and place and velocity relative to the Sun.
+/// Masses and radii: JPL, Planetary Physical Parameters. Places and velocities
+/// follow from JPL's Keplerian elements for 1800 to 2050 at noon on 1 January
+/// 2027, with each orbit turned flat about the Sun, so that distances and
+/// speeds stay true. `crates/scene/tests/solar_system.rs` works them out again.
+const PLANETS: [(&str, f64, f64, V3, V3); 8] = [
+    ("Mercury", 3.30103e23, 2.4394e6, v3(1.222120e10, -6.733507e10, 0.0), v3(38_310.145, 10_912.799, 0.0)),
+    ("Venus", 4.86731e24, 6.0518e6, v3(-8.508706e10, 6.568352e10, 0.0), v3(-21_577.536, -27_879.552, 0.0)),
+    ("Earth", 5.97217e24, 6.371e6, v3(-2.669429e10, 1.446620e11, 0.0), v3(-29_784.310, -5507.930, 0.0)),
+    ("Mars", 6.41691e23, 3.3895e6, v3(-1.541086e11, 1.922311e11, 0.0), v3(-17_994.424, -13_087.918, 0.0)),
+    ("Jupiter", 1.898125e27, 6.9911e7, v3(-5.976199e11, 5.287193e11, 0.0), v3(-8827.968, -9184.517, 0.0)),
+    ("Saturn", 5.68317e26, 5.8232e7, v3(1.365198e12, 3.417947e11, 0.0), v3(-2864.678, 9348.588, 0.0)),
+    ("Uranus", 8.68099e25, 2.5362e7, v3(1.286701e12, 2.604625e12, 0.0), v3(-6153.021, 2697.250, 0.0)),
+    ("Neptune", 1.024092e26, 2.4622e7, v3(4.462319e12, 2.505155e11, 0.0), v3(-337.448, 5456.503, 0.0)),
+];
+
+fn solar_system() -> Scene {
+    // Mercury and the Moon need short steps: this is 328 to a month.
+    let mut w = World::new(Spacetime::Galilean, 7200.0);
+    let sun = w.add(ball("Sun", 1.98841e30, 6.957e8), World::START, V3::ZERO, V3::ZERO);
+    let mut all = vec![sun];
+    for (name, mass, radius, r, v) in PLANETS {
+        all.push(w.add(ball(name, mass, radius), sun, r, v));
+    }
+    let earth = all[3];
+    // Relative to Earth: the real distance and speed on that day, from the main
+    // terms of the theory of the Moon (Meeus, Astronomical Algorithms, 47).
+    let (r, v) = (v3(-3.392891e8, -2.001575e8, 0.0), v3(457.680, -881.353, 0.0));
+    let moon = w.add(ball("Moon", 7.346e22, 1.7374e6), earth, r, v);
+    all.push(moon);
+    w.add_force(Force::Gravity);
+    solid(&mut w);
+    w.settle();
+    let mut s = Scene::new(
+        "The solar system, to scale",
+        Topic::Gravity,
+        "Real masses, sizes and distances. The planets start where they were at noon on 1 January 2027, and gravity \
+         alone moves them from there. The dots are drawn far too large: zoom in on one to see how small it really is. \
+         Everything is laid flat, though the real orbits tilt by up to 7 degrees. Pull on a planet, or change the Sun's mass.",
+        w,
+    );
+    s.view = sun.into();
+    s.observers = vec![sun, earth, all[4], moon];
+    s.height = 5.2e11;
+    s.traced = all;
+    s.speed = 2.5e6;
+    s.looks = vec![
+        Look::new("Sun to Mars", sun, 5.2e11, 2.5e6),
+        Look::new("All planets", sun, 9.4e12, 3e7),
+        Look::new("Earth and Moon", earth, 1e9, 2.5e5),
+        Look::new("Sky from Earth", earth, 8e11, 5e6),
+    ];
     s
 }
 
