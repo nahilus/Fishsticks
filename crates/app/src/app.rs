@@ -24,6 +24,8 @@ pub struct Shown {
     pub grid: bool,
     pub names: bool,
     pub paths: bool,
+    /// How much of each path, in seconds. All of it if `None`.
+    pub trail: Option<f64>,
     pub velocity: bool,
     pub momentum: bool,
     pub acceleration: bool,
@@ -122,6 +124,7 @@ impl Fishsticks {
                 grid: true,
                 names: true,
                 paths: true,
+                trail: None,
                 velocity: true,
                 momentum: false,
                 acceleration: false,
@@ -212,6 +215,10 @@ impl Fishsticks {
         (self.tool, self.grip) = (Tool::Select, None);
         self.let_go();
         self.shown.scales = Default::default();
+        self.shown.trail = None;
+        // Among many bodies that all turn about each other, the same arrow on
+        // every one hides more than it shows. It can still be ticked.
+        self.shown.fictitious = scene.looks.is_empty();
         self.session = Session::new(scene);
     }
 
@@ -241,6 +248,9 @@ impl Fishsticks {
         self.look_from(look.view.clone());
         self.frame(V3::ZERO, look.height);
         self.session.speed = look.speed;
+        self.shown.trail = look.trail;
+        // What the choices of speed are counted from.
+        self.session.restyle(|s| s.speed = look.speed);
     }
 
     pub fn set_system(&mut self, system: System) {

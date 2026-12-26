@@ -115,7 +115,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("decorate", "decorate tree at (5, 0) m @ Ground -height 4 m", "Draw something without physics"),
     (
         "look",
-        "look \"All planets\" at Sun -height 9e12 m [-speed 3e7]",
+        "look \"All planets\" at Sun -height 9e12 m [-speed 3e7] [-trail 1e8 s]",
         "Offer another view as a button, with a speed that suits it",
     ),
     ("speed", "speed 0.5", "Simulated seconds per second"),

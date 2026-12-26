@@ -361,14 +361,14 @@ fn solar_system() -> Scene {
     );
     s.view = sun.into();
     s.observers = vec![sun, earth, all[4], moon];
-    s.height = 5.2e11;
+    s.height = 5.8e11;
     s.traced = all;
     s.speed = 2.5e6;
     s.looks = vec![
-        Look::new("Sun to Mars", sun, 5.2e11, 2.5e6),
+        Look::new("Sun to Mars", sun, 5.8e11, 2.5e6),
         Look::new("All planets", sun, 9.4e12, 3e7),
-        Look::new("Earth and Moon", earth, 1e9, 2.5e5),
-        Look::new("Sky from Earth", earth, 8e11, 5e6),
+        Look::new("Earth and Moon", earth, 1e9, 2.5e5).trail(5e6),
+        Look::new("Sky from Earth", earth, 8e11, 5e6).trail(7e7),
     ];
     s
 }

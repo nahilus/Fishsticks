@@ -128,7 +128,7 @@ fn looks(app: &mut Fishsticks, ui: &mut Ui) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = [4.0, 4.0].into();
         for look in app.session.scene().looks.clone() {
-            let here = app.camera.observer == look.view && app.session.speed == look.speed;
+            let here = app.camera.observer == look.view && app.session.scene().speed == look.speed;
             let fill = if here { theme::PICKED } else { Color32::from_rgb(0xF1, 0xF4, 0xEF) };
             if ui.add(egui::Button::new(RichText::new(&look.name).small()).fill(fill)).clicked() {
                 app.show_look(&look);

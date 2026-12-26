@@ -126,8 +126,9 @@ pub(crate) fn offer(line: &mut Line) -> Out<Plan> {
         Some(f) => line.positive(f, "")?,
         None => line.scene.speed,
     };
+    let trail = line.setting("trail")?.map(|f| line.positive(f, "s")).transpose()?;
     line.no_other_settings()?;
-    let new = Look { name, view, height, speed };
+    let new = Look { name, view, height, speed, trail };
     look(look_line(&line.scene.world, &new), move |s| {
         // The same name again replaces it.
         s.looks.retain(|l| l.name != new.name);
@@ -137,7 +138,8 @@ pub(crate) fn offer(line: &mut Line) -> Out<Plan> {
 
 pub(crate) fn look_line(w: &World, l: &Look) -> String {
     let (height, speed) = (show(l.height, "m"), show(l.speed, ""));
-    format!("look \"{}\" at {} -height {height} -speed {speed}", l.name, show_observer(w, &l.view))
+    let trail = l.trail.map_or(String::new(), |t| format!(" -trail {}", show(t, "s")));
+    format!("look \"{}\" at {} -height {height} -speed {speed}{trail}", l.name, show_observer(w, &l.view))
 }
 
 pub(crate) fn speed(line: &mut Line) -> Out<Plan> {

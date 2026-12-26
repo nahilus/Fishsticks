@@ -65,7 +65,11 @@ fn controls(s: &mut dyn Clock, ui: &mut Ui) {
         s.play(false);
         s.step();
     }
-    let name = |speed: f64| format!("{}×", format::number(speed));
+    // Millions of times faster means little. Days in a second does.
+    let name = |speed: f64| match speed {
+        _ if speed >= 86400.0 => format!("{}/s", format::time(speed)),
+        _ => format!("{}×", format::number(speed)),
+    };
     let speed = egui::Button::new(RichText::new(name(s.speed())).size(12.5).color(ink))
         .fill(Color32::from_rgb(0x38, 0x45, 0x40))
         .min_size(Vec2::new(38.0, 26.0));

@@ -91,7 +91,9 @@ impl Brush<'_> {
         let on_screen = radius * self.camera.scale;
         if on_screen < 4000.0 {
             let at = self.point(r);
-            self.out.frame.disc(at, self.px(on_screen.max(least)), fill, self.px(1.6), edge);
+            // A full outline would leave no room for the colour of a dot.
+            let rim = self.px(if on_screen < least { 0.7 } else { 1.6 });
+            self.out.frame.disc(at, self.px(on_screen.max(least)), fill, rim, edge);
             return;
         }
         // Too large for 32-bit pixels: draw only the arc that is in view.
@@ -298,6 +300,10 @@ pub fn draw(
             }
             let colour = theme::body(world.name(id), index);
             let mut path = session.history().path(world, id, by, session.step_number());
+            if let Some(trail) = shown.trail {
+                let from = session.step_number().saturating_sub((trail / world.step_size()) as u64);
+                path.retain(|p| p.0 >= from);
+            }
             path.push((session.step_number(), Some(place(id))));
             // Skip points closer than 2 pixels.
             let mut last: Option<[f32; 2]> = None;
@@ -487,7 +493,9 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
             _ => v.length() * pace * session.speed > 0.02,
         };
         let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).filter(seen).collect();
-        let longest = all.iter().map(|v| v.1.length()).fold(0.0, f64::max);
+        // What is out of sight must not shrink the arrows that can be seen.
+        let inside = all.iter().filter(|v| b.visible(place(v.0), 0.0));
+        let longest = inside.map(|v| v.1.length()).fold(0.0, f64::max);
         // It keeps still while someone pulls at the tip.
         let scale = if shown.hold { shown.scales[k].0 } else { shown.scales[k].fit(longest) };
         for (id, v) in all {

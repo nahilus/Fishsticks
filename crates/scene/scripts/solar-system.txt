@@ -18,11 +18,11 @@ gravity
 contact -bounce 0.5 -stick 0.6 -slide 0.5
 settle
 
-view Sun -height 5.2e11 m
+view Sun -height 5.8e11 m
 observers Sun, Earth, Mars, Moon
 trace Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, Moon
 speed 2.5e6
-look "Sun to Mars" at Sun -height 5.2e11 m -speed 2.5e6
+look "Sun to Mars" at Sun -height 5.8e11 m -speed 2.5e6
 look "All planets" at Sun -height 9.4e12 m -speed 3e7
-look "Earth and Moon" at Earth -height 1e9 m -speed 2.5e5
-look "Sky from Earth" at Earth -height 8e11 m -speed 5e6
+look "Earth and Moon" at Earth -height 1e9 m -speed 2.5e5 -trail 5e6 s
+look "Sky from Earth" at Earth -height 8e11 m -speed 5e6 -trail 7e7 s

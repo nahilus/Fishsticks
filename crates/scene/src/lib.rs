@@ -51,11 +51,17 @@ pub struct Look {
     /// Height of the view in metres.
     pub height: f64,
     pub speed: f64,
+    /// How much of each path is drawn, in seconds. All of it if not said.
+    pub trail: Option<f64>,
 }
 
 impl Look {
     pub fn new(name: &str, view: impl Into<Observer>, height: f64, speed: f64) -> Self {
-        Self { name: name.into(), view: view.into(), height, speed }
+        Self { name: name.into(), view: view.into(), height, speed, trail: None }
+    }
+
+    pub fn trail(self, seconds: f64) -> Self {
+        Self { trail: Some(seconds), ..self }
     }
 }
 
