@@ -10,7 +10,7 @@ symbols = [
     'r: distance between their centres (m)',
 ]
 holds = "Round bodies, and gravity that is not extreme"
-scenes = ["orbit", "drop"]
+scenes = ["orbit", "drop", "solar-system"]
 main_in = ["orbit"]
 
 [[note]]
@@ -46,7 +46,8 @@ symbols = [
     'r: radius of a circular orbit (m)',
 ]
 holds = "One body is much heavier than the other"
-scenes = ["orbit"]
+scenes = ["orbit", "solar-system"]
+main_in = ["solar-system"]
 
 [[note]]
 name = "Escape speed"

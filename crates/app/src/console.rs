@@ -116,6 +116,7 @@ impl Fishsticks {
             s.observers = scene.observers;
             s.traced = scene.traced;
             s.lead = scene.lead;
+            s.looks = scene.looks;
         });
         if view != self.camera.observer {
             self.look_from(view);

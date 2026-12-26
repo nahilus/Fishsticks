@@ -10,6 +10,7 @@ A lesson belongs to a scene and has steps:
 | --- | --- |
 | `say` | Text, always shown |
 | `view` | Name of the anchor to look from |
+| `look` | Name of a view that the scene offers as a button, such as `All planets`. With `view` as well, only its zoom and speed are used |
 | `system` | Names of the bodies in the system |
 | `show` | Arrows: `velocity`, `momentum`, `acceleration`, `forces` |
 | `until` | Play until this time, in seconds |

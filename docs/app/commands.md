@@ -40,6 +40,10 @@ The code is `fs_scene::command`. Its table `COMMANDS` lists every command with a
 
 Masses and sizes are never filled in silently. A missing one is an error.
 
+## Views
+
+`look "All planets" at Sun -height 9.4e12 m -speed 3e7` puts a button at the corner of the scene that goes to that observer, zoom and speed. With `-trail 7e7 s` only that much of each path is drawn. It is for scenes that hold very different sizes, such as the solar system.
+
 ## Scripts
 
 - One command on each line. `#` starts a comment, and `\` at the end of a line continues it.

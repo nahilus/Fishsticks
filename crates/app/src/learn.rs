@@ -69,6 +69,10 @@ fn enter(app: &mut Fishsticks) {
     let world = app.session.world();
     let ids: Vec<Id> = step.system.iter().filter_map(|n| world.find(n)).collect();
     let view = step.view.as_ref().and_then(|n| world.find(n));
+    let look = app.session.scene().looks.iter().find(|l| Some(&l.name) == step.look.as_ref()).cloned();
+    if let Some(look) = look {
+        app.show_look(&look);
+    }
     if let Some(id) = view {
         app.look_from(if step.turning { Observer::turning_with(id) } else { Observer::at(id) });
     }

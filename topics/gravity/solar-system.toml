@@ -1,0 +1,41 @@
+title = "Why does Mars go backwards?"
+sections = "13.1, 13.3 and 4.6"
+scene = "solar-system"
+
+[[step]]
+say = "These are the real planets, with their real masses and distances, starting from where they are on 1 January 2027. Only gravity moves them. The dots are drawn far too large: at this scale even the Sun would be a speck."
+look = "Sun to Mars"
+until = 1.0e7
+note = "Gravity"
+
+[[step]]
+ask = "Which of these planets moves fastest?"
+look = "Sun to Mars"
+show = ["velocity"]
+options = ["Mercury, the nearest to the Sun", "Earth, in the middle", "Mars, the farthest out"]
+answer = 0
+because = "Nearer to the Sun its pull is stronger, so a planet has to go faster to keep falling around it. Mercury does about 47 km/s, Earth 30 and Mars 24."
+until = 3.2e7
+note = "Orbits (Kepler's laws)"
+
+[[step]]
+ask = "Now stand on Earth and follow Mars for three years. How does it move around you?"
+look = "Sky from Earth"
+show = ["velocity"]
+options = ["Always the same way round", "Mostly one way, but backwards for a while", "It stays in one place"]
+answer = 1
+because = "Earth is faster and overtakes Mars on the inside. For those weeks Mars seems to slide back, like a slower car that you pass. Mars itself never turns: look from the Sun and the loops are gone."
+until = 1.28e8
+note = "Position is relative"
+
+[[step]]
+ask = "Jupiter outweighs all the other planets together. Does the Sun stay still while Jupiter goes round?"
+look = "All planets"
+view = "Start"
+system = ["Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Moon"]
+options = ["Yes, it is far too heavy to move", "No, it moves in a small circle", "No, it moves in a circle as wide as Jupiter's"]
+answer = 1
+because = "Jupiter pulls the Sun as hard as the Sun pulls Jupiter. The Sun is about 1000 times heavier, so its circle is about 1000 times smaller: roughly the size of the Sun itself. The momentum of all of them together stays the same."
+law = "MOM-2"
+holds = true
+until = 3.8e8

@@ -4,7 +4,7 @@
 use crate::Scene;
 use crate::command::{Console, read_script};
 use crate::command_build::{METHODS, show_grip, show_shape, show_surface};
-use crate::command_look::decor_line;
+use crate::command_look::{decor_line, look_line};
 use crate::command_source::{CONSTANTS, show, show_list, show_name, show_observer, show_text};
 use fs_bodies::{Drag, Force, Solid, World};
 use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE};
@@ -48,9 +48,12 @@ fn check_names(scene: &Scene) -> Result<(), String> {
             return Err(format!("Two things are called {name}. Rename one first."));
         }
     }
-    for text in [&scene.title, &scene.about] {
+    for text in [&scene.title, &scene.about].into_iter().chain(scene.looks.iter().map(|l| &l.name)) {
         if text.contains(|c: char| c == '"' || c.is_control()) {
-            return Err("The title and description cannot hold double quotes or line breaks.".into());
+            return Err(
+                "The title, the description and the names of views cannot hold double quotes or line breaks."
+                    .into(),
+            );
         }
     }
     Ok(())
@@ -149,6 +152,9 @@ impl Writer {
         self.line(format!("speed {}", show(scene.speed, "")))?;
         if scene.lead != 0.0 {
             self.line(format!("lead {}", show(scene.lead, "s")))?;
+        }
+        for l in &scene.looks {
+            self.line(look_line(w, l))?;
         }
         Ok(())
     }

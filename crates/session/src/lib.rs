@@ -18,6 +18,8 @@ use std::sync::Arc;
 
 const SAVES: usize = 200;
 const TRACE: usize = 3000;
+/// Most steps to go through again when the system or the observer changes.
+const REREAD: u64 = 30_000;
 
 struct Save {
     world: World,
@@ -165,18 +167,29 @@ impl Session {
     }
 
     /// Choose what the laws are checked for. The books are kept again from the
-    /// last edit, so the answer covers the whole interval.
+    /// last edit, so the answer covers the whole interval. After a long run they
+    /// go back only as far as takes a moment, and say so by their step count.
     pub fn watch(&mut self, system: System, observer: Observer) {
         if *self.now.books.system() == system && *self.now.books.observer() == observer {
             return;
         }
         let here = self.step_number();
         let start = self.now.edits.last().copied().unwrap_or(self.now.first);
-        let world = &self.now.saves[&start].world;
-        let world = world.clone();
+        let far = here.saturating_sub(REREAD).max(start);
+        let saves = &self.now.saves;
+        let near = saves.range(far..=here).next().or(saves.range(..=here).next_back());
+        let from = near.map_or(start, |s| *s.0);
+        let mut older = std::mem::take(&mut self.now.saves);
+        let world = older[&from].world.clone();
+        older.retain(|&step, _| step < from);
+        // The worlds before that are still good, their books are not.
+        for save in older.values_mut() {
+            let books = Books::open(&save.world, system.clone(), observer.clone());
+            *save = Arc::new(Save { world: save.world.clone(), books });
+        }
+        self.now.saves = older;
         self.now.books = Books::open(&world, system, observer);
         self.now.world = world;
-        self.now.saves.clear();
         self.now.remember();
         let head = self.now.head;
         self.now.seek(here);
@@ -388,6 +401,35 @@ mod tests {
         assert!(s.books().momentum.get().length() > 1.0);
     }
 
+    #[test]
+    fn after_a_long_run_the_books_go_back_only_so_far() {
+        let mut s = session("orbit");
+        s.seek(3 * REREAD);
+        let end = s.world().digest();
+        let gold = s.world().find("Gold").unwrap();
+        s.watch(System::new([gold]), Observer::at(World::START));
+        assert_eq!((s.step_number(), s.world().digest()), (3 * REREAD, end));
+        assert!((1..=REREAD).contains(&s.books().steps()));
+        // Earlier moments can still be reached, and are kept for the new system.
+        s.seek(1000);
+        assert_eq!(s.books().system(), &System::new([gold]));
+        s.seek(3 * REREAD);
+        assert_eq!(s.world().digest(), end);
+        assert!(s.laws(1e-3).iter().all(|v| v.state() != fs_laws::State::Broken));
+    }
+    #[test]
+    fn sparse_paths_stay_round() {
+        // After thirty years a sample is kept every few days or weeks.
+        let mut s = session("solar-system");
+        s.seek(30 * 4383);
+        let (sun, mercury) = (s.world().find("Sun").unwrap(), s.world().find("Mercury").unwrap());
+        let path = s.history().path(s.world(), mercury, &sun.into(), s.step_number());
+        let far: Vec<f64> = path.iter().filter_map(|p| p.1).map(|r| r.length()).collect();
+        assert!(far.len() > s.history().len());
+        let (low, high) = far.iter().fold((f64::MAX, 0.0f64), |(a, b), &r| (a.min(r), b.max(r)));
+        // Its real nearest and farthest: 46.0 and 69.8 million kilometres.
+        assert!(low > 45.5e9 && high < 70.3e9, "{low:e} to {high:e}");
+    }
     #[test]
     fn a_scene_saved_mid_run_goes_on_from_there() {
         let mut scene = (fs_scene::preset("spring").unwrap().build)();

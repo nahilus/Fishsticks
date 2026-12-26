@@ -3,7 +3,7 @@
 use crate::command::{Act, Plan};
 use crate::command_read::{Line, Out};
 use crate::command_source::{Formula, View, describe, show, show_list, show_name, show_observer};
-use crate::{Decor, DecorKind, Scene};
+use crate::{Decor, DecorKind, Look, Scene};
 use fs_bodies::World;
 use fs_core::{Id, Observer, Spacetime, System, Topic, V3};
 use fs_expr::{Data, Error, TokenKind};
@@ -113,6 +113,33 @@ pub(crate) fn system(line: &mut Line) -> Out<Plan> {
     let system = line.system()?;
     line.words.finish()?;
     look(format!("system {}", show_list(&line.scene.world, system.ids())), move |s| s.system = system)
+}
+
+/// `look "All planets" at Sun -height 9e12 m -speed 3e7`: a button for a view.
+pub(crate) fn offer(line: &mut Line) -> Out<Plan> {
+    let name = line.text("a name for the button")?;
+    line.words.take_word("at");
+    let view = line.observer()?;
+    line.read_settings()?;
+    let height = line.positive(line.needed("height", "how much to show")?, "m")?;
+    let speed = match line.setting("speed")? {
+        Some(f) => line.positive(f, "")?,
+        None => line.scene.speed,
+    };
+    let trail = line.setting("trail")?.map(|f| line.positive(f, "s")).transpose()?;
+    line.no_other_settings()?;
+    let new = Look { name, view, height, speed, trail };
+    look(look_line(&line.scene.world, &new), move |s| {
+        // The same name again replaces it.
+        s.looks.retain(|l| l.name != new.name);
+        s.looks.push(new);
+    })
+}
+
+pub(crate) fn look_line(w: &World, l: &Look) -> String {
+    let (height, speed) = (show(l.height, "m"), show(l.speed, ""));
+    let trail = l.trail.map_or(String::new(), |t| format!(" -trail {}", show(t, "s")));
+    format!("look \"{}\" at {} -height {height} -speed {speed}{trail}", l.name, show_observer(w, &l.view))
 }
 
 pub(crate) fn speed(line: &mut Line) -> Out<Plan> {

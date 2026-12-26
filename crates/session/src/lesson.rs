@@ -27,6 +27,8 @@ pub struct Step {
     pub answer: usize,
     pub because: Option<String>,
     pub view: Option<String>,
+    /// Name of a view that the scene offers. `view` then changes only the observer.
+    pub look: Option<String>,
     /// Look with axes that turn with `view`.
     pub turning: bool,
     pub system: Vec<String>,
@@ -66,6 +68,7 @@ const FILES: &[(&str, &str)] = lessons![
     "rotation/phones",
     "rotation/wheel",
     "gravity/orbit",
+    "gravity/solar-system",
     "fluids/floating",
     "fluids/channel",
     "oscillations/pendulum",

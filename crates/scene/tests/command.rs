@@ -38,7 +38,8 @@ const SCRIPTS: &[(&str, &str)] = scripts![
     "stack",
     "belt",
     "bump",
-    "race"
+    "race",
+    "solar-system"
 ];
 
 fn assert_same_scene(name: &str, a: &Scene, b: &Scene) {
@@ -46,7 +47,7 @@ fn assert_same_scene(name: &str, a: &Scene, b: &Scene) {
     assert_eq!(a.decor, b.decor, "{name}");
     assert_eq!((&a.view, a.centre, a.height), (&b.view, b.centre, b.height), "{name}");
     assert_eq!((&a.observers, &a.traced, &a.system), (&b.observers, &b.traced, &b.system), "{name}");
-    assert_eq!((a.speed, a.lead), (b.speed, b.lead), "{name}");
+    assert_eq!((a.speed, a.lead, &a.looks), (b.speed, b.lead, &b.looks), "{name}");
     assert_eq!(a.world, b.world, "{name}");
     assert_eq!(a.world.digest(), b.world.digest(), "{name}");
 }
