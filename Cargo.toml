@@ -28,7 +28,7 @@ fs-session = { path = "crates/session" }
 fs-solids = { path = "crates/sims/solids" }
 fs-waves = { path = "crates/sims/waves" }
 bytemuck = { version = "1", features = ["derive"] }
-eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "accesskit"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "accesskit", "persistence"] }
 egui-wgpu = "0.38"
 egui_plot = "0.39"
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }

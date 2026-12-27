@@ -1,26 +1,35 @@
-title = "The colours of hydrogen"
-sections = "41.3 and 41.4"
+title = "How we know what stars are made of"
+sections = "41.1 to 41.4"
 scene = "atom"
+idea = "Atoms and their light"
+remember = [
+    "An atom is a tiny, heavy nucleus with electrons around it, which are spread out as waves.",
+    "The electrons can only have certain energies, like the steps of a ladder.",
+    "When an electron falls to a lower step, a photon carries the energy away. So each kind of atom has its own colours, like a fingerprint.",
+]
+example = "In hydrogen, the electron falls from step 3 (−1.51 eV) to step 2 (−3.40 eV). The photon gets 3.40 − 1.51 = 1.89 eV. That is red light of 656 nm."
+challenge = "Drag the electron up and let it fall. Which falls give light that you can see, and which do not?"
+formulas = ["Energies of hydrogen", "Light from an atom"]
 
 [[step]]
-say = "The electron of a hydrogen atom can only stand on certain steps. Lift it, let it fall, and it gives off light."
+say = "This is hydrogen, the simplest atom: one electron around one proton. The electron can only be on certain energy steps. Lift it, let it fall, and it gives off light."
 until = 1e-08
 
 [[step]]
 ask = "Which colours does glowing hydrogen give?"
 options = ["All colours of the rainbow", "Only a few"]
 answer = 1
-because = "The steps have certain heights, so the falls have certain energies, and each energy is one colour. The red one gives pink clouds in space their colour."
+because = "The steps have fixed heights, so the falls have fixed energies, and each energy is one colour. Astronomers find these same colours in starlight. That is how we know that stars are mostly hydrogen."
 law = "QUA-7"
 holds = true
 until = 1.6e-08
 note = "Light from an atom"
 
 [[step]]
-ask = "Where is the electron, on one step?"
-options = ["On a circle round the nucleus", "It has no one place, only chances"]
+ask = "Where is the electron while it is on one step?"
+options = ["On a circle around the nucleus, like a planet", "In no one place: it is a cloud of chances"]
 answer = 1
-because = "The dots of the cloud show where you may find it. The steps are sure, but the place is not."
+because = "The dots show where you may find it. Drawings with electrons on circles are only a sketch. The energy of the step is exact, but the place is not."
 law = "QUA-7"
 holds = true
 until = 2e-08

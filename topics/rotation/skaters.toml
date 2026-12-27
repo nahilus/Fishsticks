@@ -1,9 +1,18 @@
 title = "Pulling in, spinning up"
-sections = "11.2 and 11.3"
+sections = "11.1 and 11.3"
 scene = "skaters"
+idea = "Conservation of angular momentum"
+remember = [
+    "Angular momentum measures how much something turns: mass times speed around the middle times distance from it.",
+    "If nothing outside twists a system, its angular momentum stays the same.",
+    "So closer in means faster round. Ice skaters, divers and collapsing stars all do this.",
+]
+example = "If the skaters halve the distance between them, each goes round the middle twice as fast. The angular momentum, m × v × r, is then just as before."
+challenge = "Sit on an office chair that turns, stretch out your arms with a book in each hand, then pull them in."
+formulas = ["Angular momentum", "Angular momentum is conserved"]
 
 [[step]]
-say = "Two skaters circle each other, holding a stretched cord. It pulls them together."
+say = "Two skaters circle each other on ice, seen from above. They hold an elastic cord, which pulls them together."
 view = "Start"
 show = ["velocity"]
 
@@ -11,15 +20,15 @@ show = ["velocity"]
 ask = "What happens to their speed as they come closer?"
 options = ["They slow down", "They speed up", "It stays the same"]
 answer = 1
-because = "The cord pulls inward while they move inward, so it does work on them."
+because = "The cord pulls them inward while they move inward. A force that acts along the motion does work: it passes on energy. Here the energy of the cord becomes motion."
 until = 0.8
 note = "Work"
 
 [[step]]
-ask = "And their angular momentum about the middle?"
+ask = "Angular momentum is mass times speed around the middle times distance. What happens to it?"
 options = ["It grows", "It shrinks", "It stays the same"]
 answer = 2
-because = "The cord pulls straight along the line through the middle, so it has no turning effect there."
+because = "The distance shrinks and the speed grows, and the two make up for each other exactly. The cord pulls straight towards the middle, so it cannot twist the pair."
 law = "ROT-2"
 system = ["Red skater", "Blue skater"]
 holds = true

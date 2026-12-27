@@ -1,24 +1,40 @@
 title = "Why moving clocks run slow"
-sections = "38.4"
+sections = "38.1 to 38.4"
 scene = "light-clock"
+idea = "Time is relative"
+remember = [
+    "Light has the same speed for everyone, however they move. Many experiments have shown it.",
+    "From this it follows that a clock that moves past you ticks more slowly than your own.",
+    "The effect is tiny at everyday speeds, and huge near the speed of light.",
+]
+example = "You fly for 10 hours at 900 km/h. Your clock falls behind those on the ground by about 13 billionths of a second. At 0.87 of the speed of light, it would tick only half as fast."
+challenge = "Press Play and switch between Road and Moving clock under Relative to. Which light has the longer way to go each time?"
+formulas = ["Two starting points", "Moving clocks run slow"]
 
 [[step]]
-say = "Each clock ticks when its light reaches a mirror. The mirrors are one metre apart. Light has the same speed for every observer: that is an experimental fact."
+say = "Imagine a clock made of light. A flash bounces between two mirrors, 1 m apart, and each time it hits a mirror, the clock ticks. One clock stands still. The other flies past at 0.6 of the speed of light."
 view = "Road"
 note = "Two starting points"
 
 [[step]]
-ask = "Which clock ticks more slowly?"
-options = ["The one at rest", "The moving one", "Neither"]
+ask = "Light has the same speed in both clocks. Which clock ticks more slowly?"
+options = ["The one that stands still", "The one that moves", "Neither"]
 answer = 1
-because = "In the moving clock the light travels a longer, slanted path at the same speed. At 0.6c each tick takes 1.25 times as long."
+because = "In the moving clock, the mirrors move on while the light is on its way. So the light has a longer, slanted path. At the same speed, a longer path takes more time: here 1.25 times as long."
 until = 3.0e-8
 note = "Moving clocks run slow"
 
 [[step]]
-ask = "Now ride along with the moving clock. Which one is slow for you?"
+ask = "Now you ride along with the moving clock. Which clock is slow for you?"
 view = "Moving clock"
-options = ["Still the same one", "The other one", "Neither"]
+options = ["The one I ride with", "The one that stays on the road", "Neither"]
 answer = 1
-because = "For you your own clock is at rest and the other moves. Each of you finds the other's clock slow, and both are right."
+because = "For you, your own clock stands still and the other one moves. Each of you finds the other's clock slow, and both are right. There is no clock that shows the one true time."
 note = "Moving clocks run slow"
+
+[[step]]
+ask = "Is this only about clocks made of light?"
+options = ["Yes, other clocks are not affected", "No, everything slows down: watches, hearts, thoughts"]
+answer = 1
+because = "If your watch and the light clock disagreed, you could tell from inside a smooth, closed train how fast you are going. Nobody has ever found a way to do that. So it is time itself that runs slower."
+note = "Two starting points"

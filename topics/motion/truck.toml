@@ -1,28 +1,38 @@
 title = "Who is moving?"
-sections = "4.6"
+sections = "4.3, 4.6 and 5.2"
 scene = "truck"
+idea = "Inertia, and motion that is relative"
+remember = [
+    "Things keep their motion until a force changes it. This is Newton's first law, also called inertia.",
+    "Motion is always relative to something. Say who is looking before you say how fast.",
+    "To change viewpoint, add or subtract the velocity of the one who looks.",
+]
+example = "The ball is in the air for 1.8 s. At 8 m/s, the truck moves 8 × 1.8 ≈ 15 m in that time. The ball moves the same 15 m, so it lands in the same hand."
+challenge = "Under Relative to, choose Ball. What does the truck do when the ball is the one that stays still?"
+formulas = ["Inertia (Newton's first law)", "Relative velocity"]
 
 [[step]]
-say = "A passenger in a truck throws a ball straight up. The truck keeps a steady 8 m/s. You are looking from the truck."
+say = "You sit in a truck that drives at a steady 8 m/s, about as fast as a bicycle racer. You throw a ball straight up. The picture shows what you see from the truck."
 view = "Truck"
 
 [[step]]
-ask = "Where does the ball come down?"
-options = ["Behind the passenger", "Back in the passenger's hand", "In front of the passenger"]
+ask = "The truck keeps driving while the ball is in the air. Where does the ball come down?"
+options = ["Behind you", "Back in your hand", "In front of you"]
 answer = 1
-because = "The ball already had the truck's motion when it was thrown, and nothing sideways acts on it afterwards."
+because = "The ball was already moving along with the truck when you threw it. Nothing pushes it sideways in the air, so it keeps that motion and stays above your hand."
 until = 1.83
 note = "Inertia (Newton's first law)"
 
 [[step]]
-ask = "Now stand on the road. What path did the same ball take?"
+ask = "Someone stands beside the road and watches the same throw. What path do they see?"
 view = "Ground"
+see = [8.5, 3.0, 13.0]
 options = ["Straight up and down", "A curve that travels with the truck"]
 answer = 1
-because = "Both paths are right. A path belongs to a ball and an observer together, never to the ball alone."
+because = "For them the ball goes up and forward at once, which makes a curve. You both saw the same throw, and you are both right. A path belongs to a ball and to someone who looks at it."
 note = "Path of a throw"
 
 [[step]]
-say = "The two observers disagree about the ball's velocity by exactly the truck's velocity. They agree about its acceleration."
+say = "The green arrow is velocity: how fast something moves, and which way. The two of you disagree about it by exactly the truck's 8 m/s. The orange arrow is acceleration: how fast the velocity changes. On that you agree."
 show = ["velocity", "acceleration"]
 note = "Relative velocity"

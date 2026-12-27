@@ -190,6 +190,12 @@ impl Behind {
 }
 
 impl Lab for Behind {
+    fn stage(&mut self, step: &fs_session::Step) {
+        if step.show.iter().any(|s| s == "ring") {
+            (self.at, self.drifts) = (GALAXY, false);
+        }
+    }
+
     fn about(&self) -> &str {
         "A black hole gives no light, but it bends the light that passes. What is behind it moves aside, \
          shows up twice, or spreads into a ring. Drag the hole across the galaxy."

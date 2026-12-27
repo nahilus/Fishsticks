@@ -2,7 +2,8 @@
 
 use fs_core::{Observer, System};
 use fs_laws::State;
-use fs_session::{Session, lessons};
+use fs_session::{Session, course, lesson, lessons};
+use std::collections::BTreeSet;
 
 #[test]
 fn the_engine_agrees_with_every_lesson() {
@@ -26,6 +27,7 @@ fn the_engine_agrees_with_every_lesson() {
                 let id = find(view);
                 observer = if step.turning { Observer::turning_with(id) } else { Observer::at(id) };
             }
+            assert!(step.then.is_empty(), "{title}: only labs know `then`");
             for arrow in &step.show {
                 assert!(["velocity", "momentum", "acceleration", "forces"].contains(&arrow.as_str()));
             }
@@ -40,5 +42,18 @@ fn the_engine_agrees_with_every_lesson() {
             let expected = if step.holds { State::Holds } else { State::FailsAsPredicted };
             assert_eq!(found.state(), expected, "{title}: {id} {found:?}");
         }
+    }
+}
+
+#[test]
+fn the_course_is_complete() {
+    let mut seen = BTreeSet::new();
+    for id in course().iter().flat_map(|u| &u.lessons) {
+        let l = lesson(id).unwrap_or_else(|| panic!("topics/course.toml: no lesson called {id}"));
+        assert!(seen.insert(id), "{id} is in the course twice");
+        assert!(!l.idea.is_empty() && l.example.is_some() && l.challenge.is_some(), "{id}");
+        assert!((2..=4).contains(&l.remember.len()) && !l.formulas.is_empty(), "{id}");
+        assert!(l.steps[0].say.is_some(), "{id} starts with a question");
+        assert!(l.steps.iter().filter(|s| s.ask.is_some()).count() >= 2, "{id} asks too little");
     }
 }

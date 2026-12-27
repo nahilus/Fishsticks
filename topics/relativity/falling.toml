@@ -1,0 +1,49 @@
+title = "Gravity you can switch off"
+sections = "38.9"
+scene = "two-balls"
+idea = "Einstein's view of gravity"
+remember = [
+    "When you fall freely, you cannot feel gravity. In a rocket that speeds up, you feel something just like it. This is the equivalence principle.",
+    "Einstein's answer: gravity is not a pull. Mass bends space and time, and falling things follow the straightest path through them.",
+    "What you feel as weight is the ground, which keeps you from falling.",
+]
+example = "In the space station, gravity is still 90 % as strong as on the ground. Astronauts float because they, and everything around them, fall together."
+challenge = "Choose Ground, then Dropped, under Relative to, and play it again each time. For whom does the other ball move in the simplest way?"
+formulas = ["Falling feels like floating (equivalence)", "Curved space and time (Einstein)"]
+
+[[step]]
+say = "Einstein once imagined someone falling from a roof, and later called it the happiest thought of his life. You will ride on a ball as it is dropped. Another ball is thrown up at the same moment."
+view = "Ground"
+show = ["velocity"]
+
+[[step]]
+ask = "You sit on the ball that is dropped. How does the other ball move for you?"
+view = "Dropped"
+see = [0.0, -13.0, 40.0]
+options = ["It curves and speeds up", "In a straight line at a steady speed"]
+answer = 1
+because = "It drifts past at a steady speed, as if in deep space, far from everything. You fall, it falls, and gravity is gone from your view."
+until = 2.0
+note = "Falling feels like floating (equivalence)"
+
+[[step]]
+ask = "You wake up in a small closed box, floating. Can you find out whether you are in deep space or falling towards Earth?"
+view = "Dropped"
+options = ["Yes, drop something and see", "No, everything inside looks the same"]
+answer = 1
+because = "Whatever you let go falls just as you do, so it floats beside you. This works only because gravity makes heavy and light things fall alike. No other force does that."
+note = "Falling feels like floating (equivalence)"
+
+[[step]]
+ask = "Now the box is a rocket in deep space, and speeds up at 9.8 m/s². You let go of a ball. What do you see?"
+options = ["It floats beside you", "It falls to the floor, just as on Earth"]
+answer = 1
+because = "The floor comes up to meet the ball. For you, it falls at 9.8 m/s², and your feet are pressed to the floor. Inside, a rocket that speeds up is the same as standing on Earth."
+note = "Falling feels like floating (equivalence)"
+
+[[step]]
+ask = "A ray of light crosses this rocket from side to side. What path do you see?"
+options = ["Perfectly straight", "Bent down a little"]
+answer = 1
+because = "While the light crosses, the floor speeds up towards it, so for you the light bends down. A rocket that speeds up is the same as gravity. So gravity must bend light too, and it does: you will see it two lessons from now."
+note = "Curved space and time (Einstein)"

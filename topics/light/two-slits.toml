@@ -1,20 +1,35 @@
 title = "Light plus light makes dark"
-sections = "36.1 and 36.2"
+sections = "36.1 to 36.3 and 37.1"
 scene = "two-slits"
+idea = "Light is a wave"
+remember = [
+    "Light that passes a narrow slit spreads out behind it, as only a wave can.",
+    "Light from two slits adds up in some directions and cancels in others, just like sound from two speakers.",
+    "This showed around 1800 that light is a wave. From the stripes, you can measure how long the waves are.",
+]
+example = "Two slits are 0.25 mm apart, the light has waves of 500 nm, and the screen is 2 m away. The bright stripes are then 500 nm × 2 m ÷ 0.25 mm = 4 mm apart."
+challenge = "Move the slits closer together. Do the bright directions move closer together or further apart?"
+formulas = ["Two slits"]
 
 [[step]]
-say = "The same wave reaches two slits, and each sends on a wave of its own. Watch where the two cross."
+say = "Light comes from the left and reaches a wall with two narrow slits. The picture shows its waves. Each slit sends on a wave of its own. Watch where the two cross."
+show = ["two slits"]
 until = 6e-14
 
 [[step]]
-ask = "Why are there dark directions behind two open slits?"
-options = ["The wall is in the way", "A crest from one meets a trough from the other", "Light is used up there"]
+ask = "Both slits are open, and yet some directions behind them stay dark. Why?"
+options = ["The wall is in the way", "A crest from one slit meets a trough from the other", "The light is used up there"]
 answer = 1
-because = "In those directions one wave has gone half a wavelength further, and the two cancel. The energy is not lost. It goes to the bright directions."
+because = "In those directions one wave has gone half a wavelength further, and the two cancel. The energy is not lost: it goes to the bright directions."
 law = "OPT-6"
 holds = true
 until = 1.2e-13
 
 [[step]]
-say = "Choose more slits. The bright places stay where they are, and get sharper. A disc with music on it does this with its fine tracks, and shows a rainbow."
-note = "Many slits"
+ask = "You cover one slit. What happens in a direction that was dark?"
+options = ["It stays dark", "It gets brighter"]
+answer = 1
+because = "Less light, and yet it gets brighter there! With one slit closed, nothing is left to cancel the wave from the other. If light were a stream of small balls, this could not happen."
+then = ["one slit"]
+until = 2.2e-13
+note = "Two slits"

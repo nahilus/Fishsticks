@@ -1,17 +1,26 @@
-title = "Mass out of motion"
+title = "Mass is energy"
 sections = "38.7 and 38.8"
 scene = "crash"
+idea = "E = mc²"
+remember = [
+    "Mass is a form of energy: E = mc². As c² is a huge number, a little mass is a lot of energy.",
+    "Motion can turn into mass, and mass into motion, heat or light. The total energy stays the same.",
+    "Nothing with mass can reach the speed of light. It would take endless energy.",
+]
+example = "One gram of anything holds 0.001 × (3 × 10⁸)² = 9 × 10¹³ J. That is the electricity that about 7000 homes use in a year."
+challenge = "Rewind and tap a particle to make it faster. Try to get it past the speed of light."
+formulas = ["Mass and energy", "Momentum near light speed"]
 
 [[step]]
-say = "Two particles meet at 0.8c and 0.5c. The collision is not perfectly elastic."
+say = "Two particles meet, one at 0.8 and the other at 0.5 of the speed of light. They bounce off each other, but not perfectly: afterwards they move more slowly. The kinetic energy, their energy of motion, gets less."
 view = "Start"
 show = ["velocity", "momentum"]
 
 [[step]]
-ask = "Kinetic energy is lost here. Where does it go?"
-options = ["It disappears", "Into rest mass", "Into the speed of light"]
+ask = "Where does the lost kinetic energy go?"
+options = ["It disappears", "The particles get heavier", "It makes light faster"]
 answer = 1
-because = "Click each particle to see its mass. Both are heavier than before. Energy, with rest energy counted, is conserved."
+because = "It is now energy inside the particles, and energy inside is mass. Tap each one to see: both have more mass than before. Even a cup of tea weighs a tiny bit more when it is hot."
 law = "ENE-2"
 system = ["Light", "Heavy"]
 holds = true
@@ -19,8 +28,9 @@ until = 2.5e-8
 note = "Mass and energy"
 
 [[step]]
-say = "Kinetic energy on its own is not conserved."
-law = "ENE-3"
-system = ["Light", "Heavy"]
-holds = false
+ask = "Can it go the other way, from mass to energy?"
+options = ["No", "Yes, the Sun does it all the time"]
+answer = 1
+because = "In each second, the Sun turns about 4 million tonnes of its mass into light and heat. It will not run out for billions of years."
 until = 2.5e-8
+note = "Mass and energy"

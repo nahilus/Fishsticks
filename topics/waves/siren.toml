@@ -1,27 +1,32 @@
 title = "Why a siren changes its note"
 sections = "16.9"
 scene = "siren"
+idea = "The Doppler effect"
+remember = [
+    "If the source comes towards you, its waves are packed closer together, and you hear a higher note.",
+    "If it moves away, the waves are stretched, and the note is lower.",
+    "Light does this too. Light from far galaxies is redder, which tells us that the universe expands.",
+]
+example = "This siren sends 400 Hz and drives at 60 m/s. Sound does 343 m/s. Ahead you hear 400 × 343 ÷ (343 − 60) = 485 Hz, and behind 400 × 343 ÷ (343 + 60) = 340 Hz."
+challenge = "Pull the ambulance's arrow beyond 343 m/s. It outruns its own sound. What shape do the waves make?"
+formulas = ["Doppler effect"]
 
 [[step]]
-say = "An ambulance with a siren of 400 Hz drives to the right at 60 m/s. One person stands ahead of it, and another behind."
+say = "An ambulance drives to the right at 60 m/s, seen from above and slowed down. The rings are the sound of its siren. One person stands ahead of it and another behind."
 
 [[step]]
-ask = "What will the two people hear?"
-options = ["Both hear 400 Hz", "A higher tone ahead, a lower one behind", "A lower tone ahead, a higher one behind"]
+ask = "What do the two people hear?"
+options = ["Both hear the same note", "A higher note ahead, a lower one behind", "A lower note ahead, a higher one behind"]
 answer = 1
-because = "Each wave spreads evenly from where it was made. The ambulance follows the waves ahead, so they lie closer together there, and leaves the ones behind."
+because = "Each ring spreads from the place where it was made. The ambulance drives after the rings ahead, so they lie closer together there. Closer rings arrive more often, and that is a higher note."
 law = "WAV-6"
 holds = true
 until = 0.04
 
 [[step]]
-ask = "If instead the ambulance stood still and the person came towards it at 60 m/s, would they hear the same tone?"
-options = ["Yes, only their relative speed matters", "No, it would be a little lower", "No, it would be a little higher"]
-answer = 1
-because = "Sound has a medium, so it matters who moves through the air. For light in empty space there is no medium, and only the relative speed counts."
-law = "WAV-7"
-holds = false
+ask = "What does the driver of the ambulance hear?"
+options = ["A higher note", "A lower note", "The 400 Hz that the siren makes"]
+answer = 2
+because = "The driver moves along with the siren, so the distance between them never changes. The note changes only if source and listener come closer or move apart."
 until = 0.042
-
-[[step]]
-say = "Try it: pull the arrows. Then pull the ambulance's arrow beyond 343 m/s, and it outruns its own sound."
+note = "Doppler effect"

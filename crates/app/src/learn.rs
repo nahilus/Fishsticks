@@ -2,65 +2,183 @@
 
 use crate::app::Fishsticks;
 use crate::panels::ACCURACY;
-use crate::{format, theme};
-use eframe::egui::{self, Color32, RichText, Stroke, Ui, Vec2};
-use fs_core::{Id, Observer, System, Topic};
+use crate::{format, formula, notebook, theme};
+use eframe::egui::{self, Color32, RichText, Sense, Stroke, Ui, Vec2, vec2};
+use fs_core::{Id, Observer, System, v3};
 use fs_laws::State;
-use fs_session::{Lesson, lessons, note};
+use fs_session::{Lesson, Step, course, lesson, lessons, note};
+use std::collections::BTreeSet;
 
 pub struct Running {
-    lesson: Lesson,
+    lesson: &'static Lesson,
+    /// After the last step comes what to remember.
     step: usize,
     chosen: Option<usize>,
+    /// Whether the answer has been brought into view, which a small screen needs.
+    told: bool,
+}
+
+impl Running {
+    /// Which lesson, and which step of it.
+    pub fn page(&self) -> (&'static str, usize) {
+        (&self.lesson.id, self.step)
+    }
+
+    fn now(&self) -> Option<&'static Step> {
+        self.lesson.steps.get(self.step)
+    }
+}
+
+const STORED: &str = "learnt";
+
+/// IDs of the lessons that were finished on an earlier visit.
+pub fn stored(storage: Option<&dyn eframe::Storage>) -> BTreeSet<String> {
+    let text = storage.and_then(|s| s.get_string(STORED)).unwrap_or_default();
+    text.split_whitespace().map(str::to_owned).collect()
+}
+
+pub fn store(learnt: &BTreeSet<String>, storage: &mut dyn eframe::Storage) {
+    let all: Vec<_> = learnt.iter().map(String::as_str).collect();
+    storage.set_string(STORED, all.join(" "));
+}
+
+/// IDs of the core course, in order.
+fn all() -> impl Iterator<Item = &'static String> {
+    course().iter().flat_map(|u| &u.lessons)
 }
 
 pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
-    if app.lesson.is_some() { play(app, ui) } else { list(app, ui) }
+    let Some(run) = &app.lesson else { return list(app, ui) };
+    if run.now().is_some() { play(app, ui) } else { recap(app, ui) }
 }
 
 fn list(app: &mut Fishsticks, ui: &mut Ui) {
+    let count = all().count();
+    let done = all().filter(|id| app.learnt.contains(*id)).count();
+    let next = all().find(|id| !app.learnt.contains(*id));
     ui.heading("Learn");
-    ui.label(RichText::new("Predict what will happen, run it, and compare.").color(theme::SOFT_INK));
-    ui.add_space(6.0);
-    let here = app.topic();
+    let about = format!(
+        "The most important ideas of physics in {count} short lessons. Guess what will happen, watch it, and find \
+         out why."
+    );
+    ui.label(RichText::new(about).color(theme::SOFT_INK));
     let mut picked = None;
-    let mut all = lessons();
-    for topic in Topic::ALL {
-        let (these, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|l| l.topic == topic);
-        all = rest;
-        crate::panels::topic_section(ui, "lessons", topic, here == Some(topic), None, |ui| {
-            for l in these {
-                let button = egui::Button::new(&l.title)
-                    .fill(theme::PICKED.gamma_multiply(0.6))
-                    .min_size(Vec2::new(ui.available_width(), 30.0));
-                if ui.add(button).clicked() {
-                    picked = Some(l);
-                }
-            }
-        });
+    ui.add_space(6.0);
+    if done > 0 {
+        let bar = egui::ProgressBar::new(done as f32 / count as f32).fill(theme::GREEN).desired_height(8.0);
+        ui.add(bar);
+        ui.label(RichText::new(format!("{done} of {count} done")).small().color(theme::SOFT_INK));
     }
+    if let Some(l) = next.and_then(|id| lesson(id)) {
+        let words =
+            if done == 0 { "Start with the first lesson".into() } else { format!("Next: {}", l.title) };
+        if green(ui, &words, true).clicked() {
+            picked = Some(l);
+        }
+    }
+    let open = app.scene_id();
+    let extra: Vec<_> =
+        lessons().iter().filter(|l| Some(l.scene.as_str()) == open && !all().any(|id| *id == l.id)).collect();
+    if !extra.is_empty() {
+        ui.add_space(8.0);
+        ui.label(RichText::new("Questions about the open scene").strong());
+        for l in extra {
+            if row(ui, "", l, app.learnt.contains(&l.id)) {
+                picked = Some(l);
+            }
+        }
+    }
+    ui.add_space(8.0);
+    let mut number = 0;
+    for (i, unit) in course().iter().enumerate() {
+        let first = number;
+        number += unit.lessons.len();
+        let learnt = unit.lessons.iter().filter(|id| app.learnt.contains(*id)).count();
+        let mut title = format!("{}. {}", i + 1, unit.name);
+        if learnt > 0 {
+            title += &format!("  ({learnt} of {})", unit.lessons.len());
+        }
+        egui::CollapsingHeader::new(RichText::new(title).strong())
+            .id_salt(("unit", i))
+            .default_open(next.is_some_and(|id| unit.lessons.contains(id)))
+            .show_unindented(ui, |ui| {
+                ui.label(RichText::new(&unit.about).small().color(theme::SOFT_INK));
+                for (k, id) in unit.lessons.iter().enumerate() {
+                    let l = lesson(id).expect("the course names lessons that exist");
+                    if row(ui, &(first + k + 1).to_string(), l, app.learnt.contains(id)) {
+                        picked = Some(l);
+                    }
+                }
+                ui.add_space(4.0);
+            });
+    }
+    ui.add_space(6.0);
+    let more = "Many more scenes to play with are under Scenes. Every formula is in the Notebook.";
+    ui.label(RichText::new(more).small().color(theme::SOFT_INK));
     if let Some(l) = picked {
         start(app, l);
     }
 }
 
-fn start(app: &mut Fishsticks, lesson: Lesson) {
-    if let Some(p) = fs_scene::preset(&lesson.scene) {
-        app.open((p.build)());
-    } else if let Some(l) = crate::lab::find(&lesson.scene) {
-        app.open_lab(l);
+/// A lesson in the list: its number, or a tick once it is done, its title and
+/// what it is about. Says whether it was clicked.
+fn row(ui: &mut Ui, number: &str, l: &Lesson, done: bool) -> bool {
+    notebook::entry(ui, &l.title, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.horizontal_top(|ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
+            let (at, paint) = (rect.center(), ui.painter());
+            if done {
+                paint.circle_filled(at, 11.0, theme::GREEN);
+                let tick = [vec2(-4.5, 0.5), vec2(-1.5, 3.5), vec2(5.0, -3.5)].map(|v| at + v);
+                paint.line(tick.to_vec(), Stroke::new(2.0, Color32::WHITE));
+            } else {
+                paint.circle(at, 11.0, theme::PICKED, Stroke::new(1.0, theme::EDGE));
+                let font = egui::FontId::proportional(11.5);
+                paint.text(at, egui::Align2::CENTER_CENTER, number, font, theme::INK);
+            }
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.add(egui::Label::new(RichText::new(&l.title).strong()).wrap());
+                if !l.idea.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(&l.idea).small().color(theme::SOFT_INK)).wrap());
+                }
+            });
+        });
+    })
+}
+
+fn green(ui: &mut Ui, words: &str, ready: bool) -> egui::Response {
+    let button = egui::Button::new(RichText::new(words).color(Color32::WHITE)).wrap().fill(theme::GREEN);
+    ui.add_enabled(ready, button)
+}
+
+fn start(app: &mut Fishsticks, lesson: &'static Lesson) {
+    app.open_scene(&lesson.scene);
+    if app.lab.is_some() {
         app.clock().play(false);
     }
-    app.lesson = Some(Running { lesson, step: 0, chosen: None });
+    app.lesson = Some(Running { lesson, step: 0, chosen: None, told: false });
     enter(app);
 }
 
 /// Look from where the step asks, at the system it asks about.
 fn enter(app: &mut Fishsticks) {
     let Some(run) = &app.lesson else { return };
-    let step = run.lesson.steps[run.step].clone();
+    let Some(step) = run.now() else {
+        // Now it is time to try things. A lab is set up as it was at first, and
+        // runs, so that it answers the hand.
+        let first = &run.lesson.steps[0];
+        if let Some(bench) = &mut app.lab {
+            if first.view.is_some() || !first.show.is_empty() {
+                bench.stage(first);
+            }
+            app.clock().play(true);
+        }
+        return;
+    };
     if let Some(bench) = &mut app.lab {
-        bench.lab_mut().stage(&step);
+        bench.stage(step);
         if step.ask.is_none() {
             run_on(app);
         }
@@ -76,6 +194,9 @@ fn enter(app: &mut Fishsticks) {
     if let Some(id) = view {
         app.look_from(if step.turning { Observer::turning_with(id) } else { Observer::at(id) });
     }
+    if let Some([x, y, high]) = step.see {
+        app.frame(v3(x, y, 0.0), high);
+    }
     if !ids.is_empty() {
         app.set_system(System::new(ids));
     }
@@ -84,6 +205,7 @@ fn enter(app: &mut Fishsticks) {
         let s = &mut app.shown;
         (s.velocity, s.momentum, s.acceleration, s.forces) =
             (on("velocity"), on("momentum"), on("acceleration"), on("forces"));
+        s.fictitious &= s.acceleration;
     }
     if step.ask.is_none() {
         run_on(app);
@@ -100,22 +222,17 @@ fn run_on(app: &mut Fishsticks) {
 }
 
 fn target(app: &mut Fishsticks) -> Option<u64> {
-    let run = app.lesson.as_ref()?;
-    let until = run.lesson.steps[run.step].until?;
+    let until = app.lesson.as_ref()?.now()?.until?;
     Some((until / app.clock().step_size()).round() as u64)
 }
 
 fn play(app: &mut Fishsticks, ui: &mut Ui) {
     let Some(run) = &app.lesson else { return };
-    let (lesson, at, chosen) = (&run.lesson, run.step, run.chosen);
-    let step = lesson.steps[at].clone();
-    let last = at + 1 == lesson.steps.len();
-    ui.heading(&lesson.title);
-    let where_ = format!("{}. Step {} of {}", lesson.topic.name(), at + 1, lesson.steps.len());
-    ui.label(RichText::new(where_).small().color(theme::SOFT_INK));
-    ui.add_space(10.0);
+    let (at, chosen, told) = (run.step, run.chosen, run.told);
+    let Some(step) = run.now() else { return };
+    top(ui, run);
 
-    let mut pick = None;
+    let (mut pick, mut tell) = (None, false);
     if let Some(say) = &step.say {
         ui.label(RichText::new(say).size(15.0));
     }
@@ -149,8 +266,12 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
     if let (Some(c), true, Some(because)) = (chosen, there, &step.because) {
         ui.add_space(8.0);
         let verdict = if c == step.answer { "That is right." } else { "Not quite." };
-        ui.label(RichText::new(verdict).strong());
+        let verdict = ui.label(RichText::new(verdict).strong());
         ui.label(because);
+        if !told {
+            verdict.scroll_to_me(Some(egui::Align::TOP));
+            tell = true;
+        }
     }
     if (step.ask.is_none() || chosen.is_some())
         && there
@@ -182,7 +303,7 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
         && let Some(n) = step.note.as_ref().or(step.law.as_ref()).and_then(|n| note(n))
     {
         ui.add_space(8.0);
-        crate::notebook::short(app, ui, n);
+        notebook::short(app, ui, n);
     }
 
     ui.add_space(14.0);
@@ -192,27 +313,136 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
         if at > 0 && ui.button("Back").clicked() {
             go = Some(at - 1);
         }
-        let next =
-            egui::Button::new(RichText::new(if last { "Finish" } else { "Next" }).color(Color32::WHITE))
-                .fill(theme::GREEN);
-        if ui.add_enabled(ready, next).clicked() {
+        if green(ui, "Next", ready).clicked() {
             go = Some(at + 1);
         }
         if ui.button("Leave lesson").clicked() {
             go = Some(usize::MAX);
         }
     });
+    if tell && let Some(run) = &mut app.lesson {
+        run.told = true;
+    }
     if let Some(i) = pick {
-        app.lesson.as_mut().unwrap().chosen = Some(i);
-        run_on(app);
+        choose(app, i);
     }
     if let Some(to) = go {
-        let run = app.lesson.as_mut().unwrap();
-        if to >= run.lesson.steps.len() {
-            app.lesson = None;
-        } else {
-            (run.step, run.chosen) = (to, None);
-            enter(app);
+        turn_to(app, to);
+    }
+}
+
+fn choose(app: &mut Fishsticks, option: usize) {
+    let Some(run) = &mut app.lesson else { return };
+    run.chosen = Some(option);
+    if let (Some(step), Some(bench)) = (run.now(), &mut app.lab) {
+        bench.answer(step);
+    }
+    run_on(app);
+}
+
+/// Go to a step, or to what to remember, or leave the lesson.
+fn turn_to(app: &mut Fishsticks, to: usize) {
+    let Some(run) = &mut app.lesson else { return };
+    if to > run.lesson.steps.len() {
+        app.lesson = None;
+        return;
+    }
+    (run.step, run.chosen, run.told) = (to, None, false);
+    if run.now().is_none() {
+        app.learnt.insert(run.lesson.id.clone());
+    }
+    enter(app);
+}
+
+/// The title of the lesson, its place in the course, and how far it has come.
+fn top(ui: &mut Ui, run: &Running) {
+    let l = run.lesson;
+    let place = match all().position(|id| *id == l.id) {
+        Some(i) => format!("Lesson {} of {}", i + 1, all().count()),
+        None => l.topic.name().to_owned(),
+    };
+    ui.label(RichText::new(place).small().color(theme::SOFT_INK));
+    ui.heading(&l.title);
+    if !l.idea.is_empty() {
+        ui.label(RichText::new(&l.idea).color(theme::SOFT_INK));
+    }
+    let pages = l.steps.len() + 1;
+    let (rect, bar) = ui.allocate_exact_size(vec2(ui.available_width(), 12.0), Sense::hover());
+    bar.widget_info(|| {
+        let words = format!("Step {} of {pages}", run.step + 1);
+        egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, words)
+    });
+    let wide = (rect.width() + 4.0) / pages as f32;
+    for i in 0..pages {
+        let from = rect.left() + wide * i as f32;
+        let y = rect.center().y;
+        let piece = egui::Rect::from_x_y_ranges(from..=from + wide - 4.0, y - 2.5..=y + 2.5);
+        ui.painter().rect_filled(piece, 2.5, if i <= run.step { theme::GREEN } else { theme::EDGE });
+    }
+    ui.add_space(8.0);
+}
+
+/// The end of a lesson: what to remember, with numbers and formulas, and
+/// something to try.
+fn recap(app: &mut Fishsticks, ui: &mut Ui) {
+    let Some(run) = &app.lesson else { return };
+    let l = run.lesson;
+    top(ui, run);
+    let title = |ui: &mut Ui, words: &str| {
+        ui.add_space(6.0);
+        ui.label(RichText::new(words).strong().color(theme::GREEN));
+    };
+    if !l.remember.is_empty() {
+        title(ui, "Remember");
+        for point in &l.remember {
+            ui.horizontal_top(|ui| {
+                ui.label("•");
+                ui.add(egui::Label::new(RichText::new(point).size(15.0)).wrap());
+            });
         }
     }
+    if let Some(example) = &l.example {
+        title(ui, "With numbers");
+        ui.label(example);
+    }
+    if !l.formulas.is_empty() {
+        title(ui, "Formulas");
+        let mut open = None;
+        for n in l.formulas.iter().filter_map(|n| note(n)) {
+            if notebook::entry(ui, &n.name, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.label(RichText::new(&n.name).small().color(theme::SOFT_INK));
+                formula::show(ui, &n.formulas[0], 16.0);
+            }) {
+                open = Some(n);
+            }
+        }
+        ui.label(RichText::new("Click one to read more about it.").small().color(theme::SOFT_INK));
+        if let Some(n) = open {
+            app.open_note(&n.name);
+        }
+    }
+    if let Some(challenge) = &l.challenge {
+        title(ui, "Now you");
+        ui.label(challenge);
+    }
+    ui.add_space(14.0);
+    let place = all().position(|id| *id == l.id);
+    let next = place.and_then(|i| all().nth(i + 1)).and_then(|id| lesson(id));
+    if place.is_some() && next.is_none() {
+        ui.label(RichText::new("This was the last lesson of the course.").strong());
+    }
+    if let Some(next) = next
+        && green(ui, &format!("Next lesson: {}", next.title), true).clicked()
+    {
+        return start(app, next);
+    }
+    ui.horizontal(|ui| {
+        if ui.button("Back").clicked() {
+            turn_to(app, l.steps.len() - 1);
+        }
+        if ui.button("All lessons").clicked() {
+            app.lesson = None;
+        }
+    });
 }

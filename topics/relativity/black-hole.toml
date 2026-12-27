@@ -1,27 +1,47 @@
-title = "Throw things past a black hole"
+title = "What a black hole does"
 sections = "38.9"
 scene = "black-hole"
+idea = "Black holes"
+remember = [
+    "A black hole is so much mass in so little room that, from inside its edge, not even light can get out.",
+    "It does not suck things in. From far away, it pulls like any star of the same mass.",
+    "Close to it, orbits turn, light can go in circles, and time almost stops for someone who watches from far away.",
+]
+example = "To make the Sun a black hole, you would have to press it into a ball with a radius of 3 km, and Earth into one of 9 mm, the size of a cherry."
+challenge = "Pull anywhere to throw a ship. Can you put it into an orbit that does not fall in? Then pick Light and try to make it circle."
+formulas = ["Edge of a black hole", "Clocks run slow near a mass"]
 
 [[step]]
-say = "The dashed line is the orbit that Newton gives. Watch where the ship goes instead."
+say = "A ship flies around a black hole. The dashed line is the orbit that Newton's law of gravity gives. Watch where the ship goes instead."
 until = 6000.0
+note = "Orbits turn"
+
+[[step]]
+ask = "Suppose the Sun became a black hole of the same mass. What would happen to Earth's orbit?"
+options = ["Earth would be sucked in", "Nothing, it would go on as before"]
+answer = 1
+because = "Far away, only the mass counts, and that is the same. It would get dark and cold, but Earth would go round as ever. Gravity becomes strange only close to the edge."
+until = 6000.0
+note = "Edge of a black hole"
 
 [[step]]
 ask = "Can light go round a black hole?"
 options = ["No, light goes straight", "Yes, at the right distance"]
 answer = 1
-because = "At one and a half radii, it can circle. Pick Light and pull right there, across. The smallest slip sends it in or away."
+because = "Watch the flash: at one and a half times the radius of the hole, it can go in a circle. But the smallest slip sends it in, or away."
 law = "REL-15"
 holds = true
-until = 9000.0
+then = ["circle"]
+until = 7500.0
 note = "Gravity bends light"
 
 [[step]]
-ask = "A ship falls in. What do you see from far away?"
+ask = "A ship falls in, and you watch from far away. What do you see?"
 options = ["It speeds up and is gone", "It slows down and never quite gets in"]
 answer = 1
-because = "Its clock runs slower and slower for you. On board, all is normal, and it takes minutes to reach the edge."
+because = "Close to the edge, its clock runs slower and slower for you, and its light gets weaker until it fades. On board nothing seems slow. The ship crosses the edge and cannot come back."
 law = "REL-15"
 holds = true
-until = 12000.0
+then = ["fall"]
+until = 9500.0
 note = "Clocks run slow near a mass"

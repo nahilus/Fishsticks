@@ -117,10 +117,15 @@ mod tests {
             text += (l.build)().about();
         }
         for l in fs_session::lessons() {
-            text += &l.title;
-            for s in l.steps {
-                text.extend(s.say.into_iter().chain(s.ask).chain(s.because).chain(s.options));
+            text += &[&l.title, &l.idea].map(String::as_str).concat();
+            text.extend(l.remember.iter().chain(&l.example).chain(&l.challenge).map(String::as_str));
+            for s in &l.steps {
+                let all = s.say.iter().chain(&s.ask).chain(&s.because).chain(&s.options);
+                text.extend(all.map(String::as_str));
             }
+        }
+        for u in fs_session::course() {
+            text += &[&u.name, &u.about].map(String::as_str).concat();
         }
         for n in fs_session::notes() {
             text += &[&n.name, &n.about].map(String::as_str).concat();

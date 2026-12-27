@@ -4,6 +4,7 @@
 use crate::app::{Fishsticks, Panel};
 use crate::icons::{self, Icon};
 use crate::lab::Clock;
+use crate::learn::Running;
 use crate::{format, formula, make, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
 use fs_bodies::Sight;
@@ -294,7 +295,9 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         if panel == Panel::Notebook {
             crate::notebook::top(app, ui);
         }
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match panel {
+        // Each page of a lesson starts at its top.
+        let page = app.lesson.as_ref().filter(|_| panel == Panel::Learn).map(Running::page);
+        ScrollArea::vertical().id_salt(page).auto_shrink([false, false]).show(ui, |ui| match panel {
             Panel::Learn => crate::learn::show(app, ui),
             Panel::Laws => laws(app, ui),
             Panel::Notebook => crate::notebook::show(app, ui),

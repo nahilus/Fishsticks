@@ -128,6 +128,26 @@ impl Trap {
 }
 
 impl Lab for Trap {
+    fn stage(&mut self, step: &fs_session::Step) {
+        for s in &step.show {
+            let narrow = |i: usize| if (50..POINTS - 50).contains(&i) { 0.0 } else { MOST * EV };
+            let energy = match s.as_str() {
+                "box" => {
+                    self.shape = Outline::Box;
+                    valley(self.shape)
+                }
+                "narrow" => {
+                    self.shape = Outline::Own;
+                    (0..POINTS).map(narrow).collect()
+                }
+                _ => continue,
+            };
+            self.line.shape(energy);
+            self.solve();
+            self.throw();
+        }
+    }
+
     fn about(&self) -> &str {
         "An electron in a trap is a wave, and only waves that fit can stay. So its energy can only have \
          certain values, the lines. Draw your own valley with a finger, or tap a number to put it on a line."

@@ -1,16 +1,33 @@
-title = "Balance the beam"
-sections = "12.1 and 12.2"
+title = "How a small child lifts a big one"
+sections = "10.4 and 12.1"
 scene = "beams"
+idea = "Torque and balance"
+remember = [
+    "A turning effect is called torque: force times distance from the turning point.",
+    "A beam stays level when the torques on both sides are equal.",
+    "Far from the turning point, a small force can balance a large one. That is why spanners and door handles work.",
+]
+example = "A child of 20 kg sits 3 m from the middle of a seesaw. They balance an adult of 60 kg who sits 1 m from the middle, since 20 × 3 = 60 × 1."
+challenge = "Tap the 3 kg weight on beam B. How heavy must it be to keep that beam level? Rewind, change it and see."
+formulas = ["Torque", "Balance"]
 
 [[step]]
-say = "Beam A carries 4 kg one metre to the left and 2 kg two metres to the right. Beam B carries 3 kg and 2.5 kg at the same distances."
+say = "Two seesaws, each held at its middle. Beam A carries 4 kg at 1 m on the left and 2 kg at 2 m on the right. Beam B carries 3 kg at 1 m and 2.5 kg at 2 m."
 view = "Ground"
+see = [0.6, 3.0, 7.6]
 show = ["velocity"]
 
 [[step]]
-ask = "Which beam stays level?"
+ask = "Both beams are let go. Which one stays level?"
 options = ["Beam A", "Beam B", "Both", "Neither"]
 answer = 0
-because = "Turning effect is force times distance. For A, 4 × 1 equals 2 × 2. For B, 3 × 1 is less than 2.5 × 2, so the right side sinks."
+because = "Multiply each mass by its distance. For A: 4 × 1 = 4 and 2 × 2 = 4, so it is balanced. For B: 3 × 1 = 3, but 2.5 × 2 = 5, so the right side sinks."
 until = 0.8
 note = "Balance"
+
+[[step]]
+ask = "You want to open a heavy door with the least force. Where do you push?"
+options = ["Close to the hinges", "In the middle", "Far from the hinges"]
+answer = 2
+because = "The hinges are the turning point. Twice as far from them, half the force gives the same torque. Try it with a real door."
+note = "Torque"

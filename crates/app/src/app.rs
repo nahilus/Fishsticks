@@ -7,7 +7,7 @@ use crate::console::CommandLine;
 use crate::files::{self, Files};
 use crate::handles::{self, Gesture, Kind};
 use crate::lab::Bench;
-use crate::learn::Running;
+use crate::learn::{self, Running};
 use crate::make::{Grip, Join, Tool, covers, rubber};
 use crate::notebook::Notebook;
 use crate::sight::Eye;
@@ -20,6 +20,7 @@ use fs_render::{Frame, Renderer};
 use fs_scene::command::Dim;
 use fs_scene::{Look, PRESETS, Scene, preset};
 use fs_session::Session;
+use std::collections::BTreeSet;
 use web_time::{Duration, Instant};
 
 /// What is drawn on top of the bodies.
@@ -92,6 +93,8 @@ pub struct Fishsticks {
     pub grip: Option<Grip>,
     pub panel: Option<Panel>,
     pub lesson: Option<Running>,
+    /// IDs of the lessons that were finished, kept from one visit to the next.
+    pub learnt: BTreeSet<String>,
     pub line: CommandLine,
     pub files: Files,
     /// Something the person should know, until they close it.
@@ -158,6 +161,7 @@ impl Fishsticks {
             grip: None,
             panel: Some(Panel::Learn),
             lesson: None,
+            learnt: learn::stored(cc.storage),
             line: Default::default(),
             files: Default::default(),
             notice: None,
@@ -546,6 +550,15 @@ impl Fishsticks {
 }
 
 impl eframe::App for Fishsticks {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        learn::store(&self.learnt, storage);
+    }
+
+    /// Only what was learnt is kept. Panels and menus start fresh.
+    fn persist_egui_memory(&self) -> bool {
+        false
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let now = Instant::now();

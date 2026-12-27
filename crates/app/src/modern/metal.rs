@@ -123,11 +123,14 @@ impl Lab for Metal {
 
     fn stage(&mut self, step: &fs_session::Step) {
         for s in &step.show {
-            self.tube.wave = match s.as_str() {
-                "red" => 650e-9,
-                "blue" => 440e-9,
+            match s.as_str() {
+                "red" => self.tube.wave = 650e-9,
+                "blue" => self.tube.wave = 440e-9,
+                "dim" => self.tube.bright = 1.5e9,
+                "twice" => self.tube.bright = 3e9,
+                "bright" => self.tube.bright = 6e9,
                 _ => continue,
-            };
+            }
             self.tube.afresh();
         }
     }

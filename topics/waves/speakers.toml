@@ -1,19 +1,32 @@
 title = "Sound plus sound can be silence"
-sections = "17.1"
+sections = "16.6 and 17.1"
 scene = "speakers"
+idea = "Interference"
+remember = [
+    "When waves meet, they add up. Then each goes on as if nothing had happened.",
+    "Crest on crest gives a larger wave. Crest on trough gives nothing.",
+    "Which one you get depends on how much further one wave has come. This is called interference, and all waves do it.",
+]
+example = "Sound of 343 Hz has waves 1 m long. Stand 3 m from one speaker and 3.5 m from the other: one sound is half a wave late, and the two cancel."
+challenge = "Walk the person around to find the quiet lines. Then make the tone higher. Are there more quiet lines or fewer?"
+formulas = ["Superposition", "Loud and quiet places"]
 
 [[step]]
-say = "Two speakers play the same tone in step. Red is where the pressure is higher, blue where it is lower."
+say = "Two speakers play the same note, seen from above and slowed down. Sound is a wave of pressure in the air: red is where the pressure is higher, blue where it is lower."
 
 [[step]]
 ask = "Will it be equally loud everywhere to the right of the speakers?"
-options = ["Yes, two sounds are louder than one", "No, along some lines there is almost no sound"]
+options = ["Yes, two sounds are louder than one", "No, in some places there is almost no sound"]
 answer = 1
-because = "Pressures simply add. Where one path is longer by half a wave, high pressure from one speaker always meets low pressure from the other."
+because = "Where one path is longer by half a wave, high pressure from one speaker always meets low pressure from the other. They add up to nothing."
 law = "WAV-2"
 holds = true
 until = 0.04
 note = "Loud and quiet places"
 
 [[step]]
-say = "Walk the person up and down to find the quiet lines. Headphones that cancel noise make such a spot at your ear. Then change the frequency: at which one are there more of them?"
+ask = "Some headphones make noise around you disappear. How?"
+options = ["They play the same noise turned over", "They soak it all up"]
+answer = 0
+because = "A tiny microphone hears the noise. The headphones play it with high and low pressure swapped, so that the two cancel at your ear."
+note = "Superposition"

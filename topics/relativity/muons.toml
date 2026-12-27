@@ -1,26 +1,35 @@
-title = "A rain you cannot see"
+title = "Proof that falls from the sky"
 sections = "38.4"
 scene = "muons"
+idea = "Slow time and short lengths, measured"
+remember = [
+    "Particles that move fast really do live longer. This is measured every day.",
+    "For someone who moves along, it is not time but distance that changes: things that move past are shorter.",
+    "Both tell the same story, and both agree on what happens in the end.",
+]
+example = "A muon lives for about 2 µs. If its clock runs 10 times slower for us, it lives for 20 µs of our time. Near the speed of light, that is enough for 6 km instead of 600 m."
+challenge = "Drag the speed up and down. How fast must the muons be, so that half of them reach the ground?"
+formulas = ["Moving clocks run slow", "Moving things are shorter"]
 
 [[step]]
-say = "Muons are made 10 km up, and live for 2 µs on average. Even at the speed of light, that is time for only 660 m."
+say = "Rays from space hit the air 10 km up and make muons, small particles that decay after about 2 millionths of a second (2 µs). Even at the speed of light, that is time for only 660 m."
 view = "Ground"
 until = 6e-05
 
 [[step]]
-ask = "Do many of them reach the ground?"
-options = ["No, almost none", "Yes, a good part"]
+ask = "Do many muons reach the ground?"
+options = ["No, almost none", "Yes, very many"]
 answer = 1
-because = "Moving clocks run slow, so their 2 µs are many more of ours. About one goes through your hand each second."
+because = "Moving clocks run slow, and a muon carries its own clock. For us, its 2 µs last much longer. At the speed shown here, about one in six gets down. About one muon goes through your hand each second."
 view = "Ground"
 law = "REL-9"
 holds = true
 until = 0.00012
 
 [[step]]
-ask = "But for the muon, its own clock is fine. How does it explain that it gets here?"
-options = ["It cannot", "For the muon, the air is thin"]
+ask = "But the muon finds that its own clock runs normally. How does it explain that it gets here in time?"
+options = ["It cannot", "For the muon, the way is much shorter"]
 answer = 1
-because = "The air rushes at it, and what moves is shorter. The way is then only about a kilometre. Both agree on who arrives."
+because = "For the muon, it is the air that rushes past, and things that move are shorter in the direction of motion. The 10 km are then only about one."
 view = "Muon"
 note = "Moving things are shorter"
