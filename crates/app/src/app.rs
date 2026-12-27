@@ -127,6 +127,8 @@ pub struct Fishsticks {
     /// The description of the scene is open.
     pub about: bool,
     last_frame: Option<Instant>,
+    #[cfg(target_arch = "wasm32")]
+    keyboard: crate::keyboard::Keyboard,
 }
 
 /// A scene is this many times wider than it is high. A narrow window zooms out
@@ -180,6 +182,8 @@ impl Fishsticks {
             targets: vec![],
             about: false,
             last_frame: None,
+            #[cfg(target_arch = "wasm32")]
+            keyboard: Default::default(),
         };
         app.open((first.build)());
         if let Some(entry) = scene.and_then(crate::lab::find) {
@@ -547,6 +551,21 @@ impl Fishsticks {
 
 impl eframe::App for Fishsticks {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        let typing = ctx.memory(|m| m.focused());
+        self.show(ui);
+        // Whatever fills the window, the scene or the catalog.
+        crate::keyboard::open_in_time(&ctx, typing);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
+        self.keyboard.follow(ctx, output.platform_output.ime.as_ref());
+    }
+}
+
+impl Fishsticks {
+    fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let now = Instant::now();
         let passed = self.last_frame.replace(now).map_or(0.0, |t| (now - t).as_secs_f64().min(0.1));
