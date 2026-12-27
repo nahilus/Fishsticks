@@ -15,3 +15,10 @@ Targets are goals, not measurements. `cargo run --release -p fs-compute --exampl
 - The browser runs on one core because GitHub Pages cannot send the headers that threads need.
 - A scene that is too large is reduced and the app says so. Physics settings such as step size are never loosened to gain speed.
 - No server and no accounts.
+
+## Typing on a phone
+
+The interface is one canvas, so eframe types through a hidden text field, and the phone's keyboard opens when that field takes the focus. `crates/app/src/keyboard.rs` adds what eframe leaves out:
+
+- iPhones open the keyboard only if the focus moves during the tap. A text or number box asks one pass later, so that pass is run at once. New boxes need nothing of their own.
+- A box low on the screen is lifted, with the whole page, clear of the keyboard, and set back when typing ends. A page inside another page is not told how high the keyboard is, so the lift assumes a small phone.

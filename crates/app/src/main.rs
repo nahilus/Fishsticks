@@ -16,6 +16,7 @@ mod handles;
 mod heat;
 mod hotbar;
 mod icons;
+mod keyboard;
 mod lab;
 mod learn;
 mod make;
