@@ -47,7 +47,7 @@ ureq = "3"
 console_error_panic_hook = "0.1"
 js-sys = "0.3"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["CssStyleDeclaration", "Document", "Element", "EventTarget", "HtmlCanvasElement", "HtmlElement", "Location", "Response", "Window"] }
+web-sys = { version = "0.3", features = ["Cache", "CacheStorage", "CssStyleDeclaration", "Document", "Element", "EventTarget", "HtmlCanvasElement", "HtmlElement", "Location", "Response", "Window"] }
 
 [lints]
 workspace = true

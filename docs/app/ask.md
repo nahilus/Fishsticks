@@ -51,7 +51,7 @@ The model is not part of the app or of the repository. The first question brings
 
 | | Looks for the model | Keeps it |
 | --- | --- | --- |
-| Browser | In the folder `mind` beside `index.html` | As long as the browser keeps its cache |
+| Browser | In the folder `mind` beside `index.html` | In the browser's own storage for the page, if it allows one |
 | Desktop | In `mind` beside the program, then in the person's data folder, then at `HOME` in `crates/app/src/mind.rs` | In the data folder, under `fishsticks/mind` |
 
 `FISHSTICKS_MIND=http://localhost:8000/mind` makes the desktop app download from elsewhere, for trying it out. Where nothing is found, the app searches by words and does not mention a model. The vectors of the book are in the app itself, so the size named is all there is to download.

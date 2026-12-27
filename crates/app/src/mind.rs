@@ -233,50 +233,116 @@ fn fetch(send: Sender<News>, ctx: egui::Context) {
     });
 }
 
+/// In a browser the model lies in the folder `mind` beside the page, and a copy is
+/// kept in the browser's own storage for the next visit.
 #[cfg(target_arch = "wasm32")]
-async fn get(name: &str) -> Option<Vec<u8>> {
-    use eframe::wasm_bindgen::JsCast;
+mod browser {
+    use super::sizes;
+    use eframe::wasm_bindgen::{JsCast, JsValue};
+    use fs_ask::Mind;
     use wasm_bindgen_futures::JsFuture;
-    let answer = JsFuture::from(web_sys::window()?.fetch_with_str(&format!("mind/{name}"))).await.ok()?;
-    let answer: web_sys::Response = answer.dyn_into().ok()?;
-    if !answer.ok() {
-        return None;
-    }
-    Some(js_sys::Uint8Array::new(&JsFuture::from(answer.array_buffer().ok()?).await.ok()?).to_vec())
-}
+    use web_sys::{Cache, Response};
 
-#[cfg(target_arch = "wasm32")]
-async fn size() -> Option<(usize, usize)> {
-    sizes(std::str::from_utf8(&get("size").await?).ok()?)
+    async fn wait<T: JsCast>(promise: Result<js_sys::Promise, JsValue>) -> Option<T> {
+        JsFuture::from(promise.ok()?).await.ok()?.dyn_into().ok()
+    }
+
+    /// None where the page may keep nothing: it then works for this visit only.
+    async fn storage() -> Option<Cache> {
+        wait(Ok(web_sys::window()?.caches().ok()?.open("search-model"))).await
+    }
+
+    fn path(name: &str) -> String {
+        format!("mind/{name}")
+    }
+
+    async fn bytes(answer: &Response) -> Option<Vec<u8>> {
+        Some(
+            wait::<js_sys::ArrayBuffer>(answer.array_buffer())
+                .await
+                .map(|b| js_sys::Uint8Array::new(&b))?
+                .to_vec(),
+        )
+    }
+
+    async fn kept(storage: &Cache, name: &str) -> Option<Vec<u8>> {
+        bytes(&wait(Ok(storage.match_with_str(&path(name)))).await?).await
+    }
+
+    async fn get(name: &str) -> Option<Response> {
+        let answer: Response = wait(Ok(web_sys::window()?.fetch_with_str(&path(name)))).await?;
+        answer.ok().then_some(answer)
+    }
+
+    async fn keep(storage: Option<&Cache>, name: &str, answer: &Response) -> Option<()> {
+        let copy = answer.clone().ok()?;
+        JsFuture::from(storage?.put_with_str(&path(name), &copy)).await.ok()?;
+        Some(())
+    }
+
+    pub async fn size() -> Option<(usize, usize)> {
+        sizes(std::str::from_utf8(&bytes(&get("size").await?).await?).ok()?)
+    }
+
+    /// The copy from an earlier visit, unless the page now has another model.
+    pub async fn open(now: Option<(usize, usize)>) -> Option<Mind> {
+        let storage = storage().await?;
+        let size = sizes(std::str::from_utf8(&kept(&storage, "size").await?).ok()?)?;
+        if now.is_some_and(|n| n != size) {
+            return None;
+        }
+        let mut all = Vec::with_capacity(size.0);
+        for i in 0..size.1 {
+            all.extend(kept(&storage, &i.to_string()).await?);
+        }
+        Mind::unpack(&all)
+    }
+
+    pub async fn fetch(got: impl Fn(usize)) -> Option<Mind> {
+        let storage = storage().await;
+        let (size, parts) = size().await?;
+        let mut all = Vec::with_capacity(size);
+        let mut whole = true;
+        for i in 0..parts {
+            let name = i.to_string();
+            let answer = get(&name).await?;
+            whole &= keep(storage.as_ref(), &name, &answer).await.is_some();
+            let part = bytes(&answer).await?;
+            got(part.len());
+            all.extend(part);
+        }
+        // Kept last, so that half a download does not count as one.
+        if whole {
+            keep(storage.as_ref(), "size", &get("size").await?).await;
+        }
+        Mind::unpack(&all)
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
 fn look(send: Sender<News>, ctx: egui::Context) {
     wasm_bindgen_futures::spawn_local(async move {
-        if let Some((bytes, _)) = size().await {
-            let _ = send.send(News::Offer(bytes));
-            ctx.request_repaint();
-        }
+        let size = browser::size().await;
+        let news = match browser::open(size).await {
+            Some(m) => News::Here(Box::new(m)),
+            None => match size {
+                Some((bytes, _)) => News::Offer(bytes),
+                None => return,
+            },
+        };
+        let _ = send.send(news);
+        ctx.request_repaint();
     });
 }
 
 #[cfg(target_arch = "wasm32")]
 fn fetch(send: Sender<News>, ctx: egui::Context) {
-    let tell = move |news| {
-        let _ = send.send(news);
-        ctx.request_repaint();
-    };
     wasm_bindgen_futures::spawn_local(async move {
-        let all = async {
-            let (size, parts) = size().await?;
-            let mut bytes = Vec::with_capacity(size);
-            for i in 0..parts {
-                let part = get(&i.to_string()).await?;
-                tell(News::Got(part.len()));
-                bytes.extend(part);
-            }
-            Mind::unpack(&bytes)
+        let tell = |news| {
+            let _ = send.send(news);
+            ctx.request_repaint();
         };
-        tell(all.await.map_or(News::Failed, |m| News::Here(Box::new(m))));
+        let mind = browser::fetch(|n| tell(News::Got(n))).await;
+        tell(mind.map_or(News::Failed, |m| News::Here(Box::new(m))));
     });
 }
