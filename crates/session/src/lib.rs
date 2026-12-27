@@ -7,7 +7,7 @@ mod plot;
 
 pub use lesson::{Lesson, Step, Unit, course, lesson, lessons};
 pub use note::{Note, note, notes};
-pub use plot::{Measure, Plot};
+pub use plot::{Along, Measure, Plot, Point};
 
 use fs_bodies::{Books, History, World};
 use fs_core::{Observer, System};
@@ -225,7 +225,18 @@ impl Session {
         &self.now.plots
     }
 
-    pub fn add_plot(&mut self, mut plot: Plot) {
+    pub fn add_plot(&mut self, plot: Plot) {
+        let plot = self.filled(plot);
+        self.now.plots.push(plot);
+    }
+
+    /// Put something else along the foot of a plot, or time.
+    pub fn plot_against(&mut self, index: usize, along: Option<Along>) {
+        let plot = self.now.plots[index].clone().against(along);
+        self.now.plots[index] = self.filled(plot);
+    }
+
+    fn filled(&self, mut plot: Plot) -> Plot {
         let start = self.now.edits.last().copied().unwrap_or(self.now.first);
         let mut world = self.now.saves[&start].world.clone();
         plot.record(&world);
@@ -233,7 +244,7 @@ impl Session {
             world.step();
             plot.record(&world);
         }
-        self.now.plots.push(plot);
+        plot
     }
 
     pub fn remove_plot(&mut self, index: usize) {
@@ -389,6 +400,31 @@ mod tests {
         s.add_plot(height());
         assert_eq!(s.plots()[0].points(), s.plots()[1].points());
         assert_eq!(s.plots()[0].points().len(), 701);
+    }
+
+    #[test]
+    fn a_plot_against_another_quantity_pairs_the_same_moments() {
+        let part = |x: bool| -> Measure {
+            Arc::new(move |w: &World| {
+                let r = w.position(w.find("Ball")?).by(w.find("Ground")?).value;
+                Some(if x { r.x } else { r.y })
+            })
+        };
+        let mut s = session("truck");
+        s.add_plot(Plot::new("y", "m", part(false)));
+        s.seek(900);
+        let along = Along { name: "x".into(), unit: "m".into(), measure: part(true) };
+        s.plot_against(0, Some(along.clone()));
+        s.seek(1000);
+        let points = s.plots()[0].points().to_vec();
+        assert_eq!(points.len(), 1001);
+        for p in [points[0], points[500], points[950]] {
+            s.seek(p.step);
+            assert_eq!((Some(p.along), Some(p.value)), (part(true)(s.world()), part(false)(s.world())));
+        }
+        s.plot_against(0, None);
+        assert_eq!(s.plots()[0].points()[500].along, 500.0 * s.world().step_size());
+        assert_eq!(s.plots()[0].points()[500].value, points[500].value);
     }
 
     #[test]

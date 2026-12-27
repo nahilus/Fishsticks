@@ -492,6 +492,8 @@ pub struct Bench {
     behind: bool,
     /// Someone has changed something by hand, so they know that they can.
     touched: bool,
+    /// Which readings are drawn against another reading, not against time.
+    pub against: BTreeMap<usize, usize>,
 }
 
 impl Bench {
@@ -515,6 +517,7 @@ impl Bench {
             owed: 0.0,
             behind: false,
             touched: false,
+            against: BTreeMap::new(),
         }
     }
 

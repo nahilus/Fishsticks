@@ -311,6 +311,10 @@ fn the_documented_commands_work() {
     assert_eq!(run("arrow ball1 p").act, Act::Look);
     let plot = run("plot K(system) @ ground");
     assert!(matches!(plot.act, Act::Plot { text, .. } if text == "K(system) @ ground"));
+    let plot = run("plot r(ball1).y @ ground against r(ball1).x @ ground");
+    assert_eq!(plot.echo, "plot r(ball1).y @ ground against r(ball1).x @ ground");
+    let Act::Plot { text, against: Some((_, along)), .. } = plot.act else { panic!() };
+    assert_eq!((text.as_str(), along.as_str()), ("r(ball1).y @ ground", "r(ball1).x @ ground"));
     let Act::Law { id, system, observer } = run("law MOM-2 system(ball1, earth) @ ground").act else {
         panic!()
     };

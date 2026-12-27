@@ -7,8 +7,10 @@ use crate::panels::observer_name;
 use crate::{format, panels, theme};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use egui_plot::{GridInput, GridMark, Line, PlotBounds, PlotPoint, PlotPoints, VLine};
+use fs_bodies::World;
 use fs_core::{Id, Observer};
-use fs_session::{Measure, Plot};
+use fs_session::{Along, Measure, Plot, Point};
+use std::borrow::Cow;
 use std::sync::Arc;
 
 const COLOURS: [Color32; 4] = [
@@ -18,46 +20,66 @@ const COLOURS: [Color32; 4] = [
     Color32::from_rgb(0x3C, 0x7D, 0xD9),
 ];
 
-pub const CHOICES: [(&str, &str); 8] = [
-    ("x", "m"),
-    ("y", "m"),
-    ("Speed", "m/s"),
-    ("Velocity along x", "m/s"),
-    ("Velocity along y", "m/s"),
-    ("Kinetic energy", "J"),
-    ("Internal energy", "J"),
-    ("Angular momentum", "kg·m²/s"),
-];
-
-fn measure(kind: usize, id: Id, by: Observer) -> Measure {
-    Arc::new(move |w| {
-        if !w.is_body(id) {
-            return None;
-        }
-        Some(match kind {
-            0 => w.position(id).by(by.clone()).value.x,
-            1 => w.position(id).by(by.clone()).value.y,
-            2 => w.velocity(id).by(by.clone()).value.length(),
-            3 => w.velocity(id).by(by.clone()).value.x,
-            4 => w.velocity(id).by(by.clone()).value.y,
-            5 => w.kinetic_energy(id).by(by.clone()).value,
-            6 => w.internal_energy(id),
-            _ => w.angular_momentum(id).by(by.clone()).value,
-        })
-    })
+/// A quantity that a graph can have along either side.
+pub struct Choice {
+    /// Without the object or the observer, such as "Speed".
+    pub name: String,
+    pub unit: String,
+    pub measure: Measure,
 }
 
-/// Follow one of the choices for an object, relative to the camera's observer.
-pub fn add(app: &mut Fishsticks, kind: usize, id: Id) {
-    let by = app.camera.observer.clone();
-    let (what, unit) = CHOICES[kind];
-    let name = app.session.world().name(id);
-    let title = if kind == 6 {
-        format!("{what} of {name}")
-    } else {
-        format!("{what} of {name}, relative to {}", observer_name(app, &by))
+/// The one that is the same for every observer.
+const INTERNAL: &str = "Internal energy";
+
+/// What can be followed about an object, relative to the camera's observer.
+pub fn choices(app: &Fishsticks, id: Id) -> Vec<Choice> {
+    let choice = |name: &str, unit: &str, measure: fn(&World, Id, Observer) -> f64| {
+        let by = app.camera.observer.clone();
+        let measure: Measure = Arc::new(move |w| w.is_body(id).then(|| measure(w, id, by.clone())));
+        Choice { name: name.into(), unit: unit.into(), measure }
     };
-    app.session.add_plot(Plot::new(&title, unit, measure(kind, id, by)));
+    vec![
+        choice("x", "m", |w, id, by| w.position(id).by(by).value.x),
+        choice("y", "m", |w, id, by| w.position(id).by(by).value.y),
+        choice("Speed", "m/s", |w, id, by| w.velocity(id).by(by).value.length()),
+        choice("Velocity along x", "m/s", |w, id, by| w.velocity(id).by(by).value.x),
+        choice("Velocity along y", "m/s", |w, id, by| w.velocity(id).by(by).value.y),
+        choice("Momentum", "kg·m/s", |w, id, by| w.momentum(id).by(by).value.length()),
+        choice("Kinetic energy", "J", |w, id, by| w.kinetic_energy(id).by(by).value),
+        choice(INTERNAL, "J", |w, id, _| w.internal_energy(id)),
+        choice("Angular momentum", "kg·m²/s", |w, id, by| w.angular_momentum(id).by(by).value),
+    ]
+}
+
+/// What it is called where nothing around it says whose it is.
+fn full_name(app: &Fishsticks, choice: &Choice, id: Id) -> String {
+    let (what, of) = (&choice.name, app.session.world().name(id));
+    if what == INTERNAL {
+        return format!("{what} of {of}");
+    }
+    format!("{what} of {of}, relative to {}", observer_name(app, &app.camera.observer))
+}
+
+/// Follow it over time.
+pub fn add(app: &mut Fishsticks, choice: Choice, id: Id) {
+    let name = full_name(app, &choice, id);
+    app.session.add_plot(Plot::new(&name, &choice.unit, choice.measure).about(Some(id)));
+}
+
+/// The same, to have it along the foot of a graph.
+pub fn along(app: &Fishsticks, choice: Choice, id: Id) -> Along {
+    Along { name: full_name(app, &choice, id), unit: choice.unit, measure: choice.measure }
+}
+
+/// The choices for one object, as a menu. "Your vectors" belongs at its end.
+fn menu(app: &Fishsticks, ui: &mut Ui, id: Id) -> Option<Choice> {
+    let mut chosen = None;
+    for c in choices(app, id) {
+        if ui.button(&c.name).clicked() {
+            chosen = Some(c);
+        }
+    }
+    chosen
 }
 
 pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
@@ -74,23 +96,25 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     if bodies.is_empty() {
         ui.label("Select an object to plot something about it.");
     }
+    let mut new = None;
     ui.horizontal_wrapped(|ui| {
         for (id, name) in bodies {
             ui.menu_button(format!("Plot {name}"), |ui| {
                 ui.label(RichText::new(format!("Relative to {who}")).small().color(theme::SOFT_INK));
-                for (kind, (what, _)) in CHOICES.into_iter().enumerate() {
-                    if ui.button(what).clicked() {
-                        add(app, kind, id);
-                        ui.close();
-                    }
+                if let Some(choice) = menu(app, ui, id) {
+                    new = Some((choice, id));
+                    ui.close();
                 }
             });
         }
     });
+    if let Some((choice, id)) = new {
+        add(app, choice, id);
+    }
     let mut ask = false;
     ui.horizontal(|ui| {
         let field = egui::TextEdit::singleline(&mut app.formula)
-            .hint_text("K(system), or abs(v) @ Ground")
+            .hint_text("K(system), or v.y against v.x")
             .desired_width(ui.available_width() - 60.0);
         let entered = ui.add(field).lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         ask = ui.button("Plot").clicked() || entered;
@@ -105,44 +129,84 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     list(app, ui);
 }
 
-/// A quantity over the run, ready to be drawn.
+/// A quantity against time or against another, ready to be drawn.
 struct Graph<'a> {
     /// Where it is in the list.
     index: usize,
     name: &'a str,
     unit: &'a str,
-    /// Step number and value.
-    points: &'a [(u64, f64)],
+    /// The object that it is about.
+    of: Option<Id>,
+    /// The name and unit of what is along the foot, if not time.
+    along: Option<(&'a str, &'a str)>,
+    points: Cow<'a, [Point]>,
     /// Seconds in a step.
     step: f64,
-    /// The moment that the scene shows, in seconds.
-    now: f64,
+    /// The step that the scene shows.
+    now: u64,
+}
+
+/// What a person wants from a graph.
+enum Ask {
+    Go(u64),
+    /// Draw it against time.
+    Time,
+    /// Against another reading of the lab.
+    Reading(usize),
+    /// Against another quantity of a body.
+    Number(Along),
 }
 
 /// What a lab follows, or what a person chose to follow about bodies.
 fn graphs(app: &Fishsticks) -> Vec<Graph<'_>> {
     if let Some(bench) = &app.lab {
-        let (step, now) = (bench.step_size(), bench.step_number() as f64 * bench.step_size());
-        let lines = bench.lines().iter().enumerate();
-        // Such as a listener that nobody has put down yet.
-        let lines = lines.filter(|(_, l)| l.points.is_empty() || !l.points.iter().all(|p| p.1.is_nan()));
-        return lines
-            .map(|(index, l)| Graph { index, name: l.name, unit: l.unit, points: &l.points, step, now })
-            .collect();
+        let (step, now) = (bench.step_size(), bench.step_number());
+        let all = bench.lines();
+        let graph = |(index, l): (usize, &'_ crate::lab::Line)| {
+            let foot = bench.against.get(&index).map(|&i| &all[i]);
+            let points = match foot {
+                Some(foot) => paired(&foot.points, &l.points),
+                None => l
+                    .points
+                    .iter()
+                    .map(|&(s, value)| Point { step: s, along: s as f64 * step, value })
+                    .collect(),
+            };
+            let along = foot.map(|f| (f.name, f.unit));
+            Graph { index, name: l.name, unit: l.unit, of: None, along, points: points.into(), step, now }
+        };
+        return all.iter().enumerate().map(graph).collect();
     }
-    let step = app.session.world().step_size();
-    let now = app.session.step_number() as f64 * step;
+    let (step, now) = (app.session.world().step_size(), app.session.step_number());
     let plots = app.session.plots().iter().enumerate();
-    plots
-        .map(|(index, p)| Graph { index, name: &p.name, unit: &p.unit, points: p.points(), step, now })
-        .collect()
+    let all = plots.map(|(index, p)| Graph {
+        index,
+        name: &p.name,
+        unit: &p.unit,
+        of: p.of,
+        along: p.along().map(|a| (&*a.name, &*a.unit)),
+        points: p.points().into(),
+        step,
+        now,
+    });
+    all.collect()
+}
+
+/// Two readings at the steps that have both. Either can miss some.
+fn paired(along: &[(u64, f64)], values: &[(u64, f64)]) -> Vec<Point> {
+    let mut rest = along.iter().peekable();
+    let pair = |&(step, value): &(u64, f64)| {
+        while rest.next_if(|a| a.0 < step).is_some() {}
+        rest.peek().filter(|a| a.0 == step).map(|a| Point { step, along: a.1, value })
+    };
+    values.iter().filter_map(pair).collect()
 }
 
 fn list(app: &mut Fishsticks, ui: &mut Ui) {
-    // One whole graph has to fit in a low panel, with its name.
-    let high = (ui.clip_rect().height() - 75.0).clamp(110.0, 170.0);
+    // One whole graph has to fit in a low panel, with its name and its foot.
+    let high = (ui.clip_rect().height() - 85.0).clamp(100.0, 160.0);
     let own = app.lab.is_none();
-    let (mut doomed, mut jump, mut enlarge) = (None, None, None);
+    let (mut doomed, mut ask, mut enlarge) = (None, None, None);
     let all = graphs(app);
     for g in &all {
         panels::row(
@@ -157,7 +221,7 @@ fn list(app: &mut Fishsticks, ui: &mut Ui) {
             },
             RichText::new(g.name).small().strong(),
         );
-        jump = jump.or(g.show(ui, high, "plot"));
+        ask = g.show(app, ui, high, "plot").map(|a| (g.index, a)).or(ask);
         ui.add_space(8.0);
     }
     if !all.is_empty() {
@@ -165,21 +229,30 @@ fn list(app: &mut Fishsticks, ui: &mut Ui) {
         let how = if touch { "Touch a graph to read it." } else { "Click a graph to go to that moment." };
         ui.label(RichText::new(how).small().color(theme::SOFT_INK));
     }
-    if let Some(i) = doomed {
-        app.session.remove_plot(i);
-    }
     if enlarge.is_some() {
         app.enlarged = enlarge;
     }
-    go(app, jump);
+    if let Some((index, ask)) = ask {
+        answer(app, index, ask);
+    }
+    if let Some(i) = doomed {
+        app.session.remove_plot(i);
+    }
 }
 
-/// Go to a moment of the run, in steps.
-fn go(app: &mut Fishsticks, to: Option<u64>) {
-    if let Some(step) = to {
-        let clock = app.clock();
-        clock.play(false);
-        clock.seek(step.min(clock.head()));
+fn answer(app: &mut Fishsticks, index: usize, ask: Ask) {
+    match (ask, &mut app.lab) {
+        (Ask::Go(step), _) => {
+            let clock = app.clock();
+            clock.play(false);
+            clock.seek(step.min(clock.head()));
+        }
+        (Ask::Time, Some(bench)) => _ = bench.against.remove(&index),
+        (Ask::Reading(along), Some(bench)) => _ = bench.against.insert(index, along),
+        (Ask::Time, None) => app.session.plot_against(index, None),
+        (Ask::Number(along), None) => app.session.plot_against(index, Some(along)),
+        // A lab has no bodies, and bodies have no readings.
+        (Ask::Reading(_), None) | (Ask::Number(_), Some(_)) => {}
     }
 }
 
@@ -203,14 +276,17 @@ pub fn enlarged(app: &mut Fishsticks, ctx: &egui::Context) {
                 |ui| close = icons::button(ui, Icon::Close, "Close (Esc)").clicked(),
                 RichText::new(g.name).strong(),
             );
-            g.show(ui, size.y, "enlarged")
+            g.show(app, ui, size.y - 26.0, "enlarged")
         },
     );
-    let (jump, close) = (shown.inner, close || shown.should_close());
+    let close = close || shown.should_close();
+    let ask = shown.inner;
     if close {
         app.enlarged = None;
     }
-    go(app, jump);
+    if let Some(ask) = ask {
+        answer(app, index, ask);
+    }
 }
 
 /// The graph that a finger last touched, where it touched, and the pass in which
@@ -290,20 +366,80 @@ pub fn reading(
     }
 }
 
+/// What to call the foot of a graph under its title: without the object and the
+/// observer, where the title ends with the same.
+fn short<'a>(along: &'a str, title: &str) -> &'a str {
+    let ends = [" of ", ", relative to "].into_iter().filter_map(|cut| along.find(cut));
+    let same = ends.filter(|&i| title.ends_with(&along[i..])).min();
+    same.map_or(along, |i| &along[..i])
+}
+
 impl Graph<'_> {
-    /// Draw it. Answers with a step if the person wants to go there.
-    fn show(&self, ui: &mut Ui, high: f32, place: &str) -> Option<u64> {
+    /// The name of what is along the foot, which opens the list of what else
+    /// could be there.
+    fn foot(&self, app: &Fishsticks, ui: &mut Ui, unit: &str) -> Option<Ask> {
+        let name = self.along.map_or("Time", |a| short(a.0, self.name));
+        let words = if unit.is_empty() { format!("{name} ⏷") } else { format!("{name} ({unit}) ⏷") };
+        let words = RichText::new(words).small().color(theme::SOFT_INK);
+        let button = ui.vertical_centered(|ui| ui.add(egui::Button::new(words).wrap())).inner;
+        let button = button.on_hover_text("Choose what is along the bottom");
+        let popup = egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        let high = (0.6 * ui.ctx().content_rect().height()).min(330.0);
+        let list = |ui: &mut Ui| {
+            let ask = egui::ScrollArea::vertical().max_height(high).show(ui, |ui| self.others(app, ui)).inner;
+            if ask.is_some() {
+                ui.close();
+            }
+            ask
+        };
+        popup.show(list)?.inner
+    }
+
+    /// Everything that can be along the foot.
+    fn others(&self, app: &Fishsticks, ui: &mut Ui) -> Option<Ask> {
+        let mut ask = ui.selectable_label(self.along.is_none(), "Time").clicked().then_some(Ask::Time);
+        if let Some(bench) = &app.lab {
+            let now = bench.against.get(&self.index);
+            for (i, l) in bench.lines().iter().enumerate().filter(|(i, _)| *i != self.index) {
+                if ui.selectable_label(now == Some(&i), l.name).clicked() {
+                    ask = Some(Ask::Reading(i));
+                }
+            }
+            return ask;
+        }
+        let w = app.session.world();
+        let likely = self.of.iter().chain(&app.selected).chain(&app.session.scene().traced);
+        let first = likely.copied().find(|&id| w.is_body(id));
+        let who = observer_name(app, &app.camera.observer);
+        let who = RichText::new(format!("Relative to {who}")).small().color(theme::SOFT_INK);
+        ui.separator();
+        ui.label(who);
+        let mut number = |ui: &mut Ui, id| {
+            if let Some(choice) = menu(app, ui, id) {
+                ask = Some(Ask::Number(along(app, choice, id)));
+            }
+        };
+        if let Some(id) = first {
+            ui.label(RichText::new(w.name(id)).strong());
+            number(ui, id);
+        }
+        for id in w.body_ids().filter(|&id| Some(id) != first) {
+            ui.push_id(id, |ui| ui.collapsing(w.name(id), |ui| number(ui, id)));
+        }
+        ask
+    }
+
+    /// Draw it. Answers with what the person wants from it, if anything.
+    fn show(&self, app: &Fishsticks, ui: &mut Ui, high: f32, place: &str) -> Option<Ask> {
         let id = egui::Id::unique((place, self.index));
-        let scale = Scale::of(self);
-        let line = self.points.iter().map(|&(s, v)| [s as f64 * self.step / scale.time.0, v / scale.value]);
-        let line: PlotPoints = line.collect();
+        let (x, y) = self.axes();
+        let at = |p: &Point| [p.along / x.size, p.value / y.size];
+        let line: PlotPoints = self.points.iter().map(at).collect();
         let colour = COLOURS[self.index % COLOURS.len()];
-        let now = self.now / scale.time.0;
-        let bounds = PlotBounds::from_min_max(scale.min, scale.max);
+        let bounds = PlotBounds::from_min_max([x.min, y.min], [x.max, y.max]);
         let shown = egui_plot::Plot::new(id)
             .height(high)
-            .y_axis_label(scale.unit(self.unit))
-            .x_axis_label(scale.time.1)
+            .y_axis_label(y.unit.as_str())
             .x_grid_spacer(|i| marks(&i, 80.0))
             .y_grid_spacer(|i| marks(&i, 32.0))
             .x_axis_formatter(|m, _| tick(m))
@@ -323,27 +459,66 @@ impl Graph<'_> {
             .show(ui, |plot| {
                 plot.set_plot_bounds(bounds);
                 plot.line(Line::new(self.name, line).color(colour).width(2.0).allow_hover(false));
-                plot.vline(VLine::new("now", now).color(theme::SOFT_INK).width(1.0).allow_hover(false));
+                if self.along.is_none() {
+                    let now = VLine::new("now", self.now as f64 * self.step / x.size);
+                    plot.vline(now.color(theme::SOFT_INK).width(1.0).allow_hover(false));
+                }
             });
-        let (frame, at) = (*shown.transform.frame(), &shown.response);
-        let time = |p: Pos2| {
-            let x = p.x.clamp(frame.left(), frame.right());
-            shown.transform.value_from_position(Pos2::new(x, p.y)).x * scale.time.0
+        let on_screen = |p: &Point| {
+            let [x, y] = at(p);
+            shown.transform.position_from_point(&PlotPoint::new(x, y))
+        };
+        let frame = *shown.transform.frame();
+        let paint = ui.painter().with_clip_rect(ui.clip_rect());
+        if let Some(now) = nearest(&self.points, self.now as f64).filter(|_| self.along.is_some()) {
+            paint.circle(on_screen(&now), 5.0, theme::YELLOW, Stroke::new(1.5, theme::DARK));
+        }
+        // Where on the graph a place on the screen is, in base units.
+        let on_graph = |p: Pos2| {
+            let p = shown.transform.value_from_position(frame.clamp(p));
+            [p.x * x.size, p.y * y.size]
         };
         let finger = ui.input(|i| i.any_touches());
         let room = frame.intersect(ui.clip_rect());
-        let mine = touched(ui.ctx(), ui.layer_id(), id, room, |p| [time(p), 0.0]).map(|t| t[0]);
-        let over = at.hover_pos().filter(|_| !finger).map(time);
-        if let Some((step, value)) = over.or(mine).and_then(|t| nearest(self.points, t / self.step)) {
-            let t = step as f64 * self.step;
-            let point = PlotPoint::new(t / scale.time.0, value / scale.value);
-            let dot = shown.transform.position_from_point(&point);
-            let words = [format::quantity(value, self.unit), format!("at {}", format::time(t))];
-            let paint = ui.painter().with_clip_rect(ui.clip_rect());
-            read_out(&paint, frame, frame, dot, colour, words, over.is_none());
+        let mine = touched(ui.ctx(), ui.layer_id(), id, room, on_graph);
+        let over = shown.response.hover_pos().filter(|_| !finger).map(on_graph);
+        let read = over.or(mine).and_then(|to| {
+            if self.along.is_none() {
+                return nearest(&self.points, to[0] / self.step);
+            }
+            let to = on_screen(&Point { step: 0, along: to[0], value: to[1] });
+            let away = |p: &&Point| on_screen(p).distance_sq(to);
+            self.points.iter().min_by(|a, b| away(a).total_cmp(&away(b))).copied()
+        });
+        if let Some(p) = read {
+            let time = format::time(p.step as f64 * self.step);
+            let place = match self.along {
+                Some((_, unit)) => format!("at {}, {time}", format::quantity(p.along, unit)),
+                None => format!("at {time}"),
+            };
+            let words = [format::quantity(p.value, self.unit), place];
+            read_out(&paint, frame, frame, on_screen(&p), colour, words, over.is_none());
         }
-        let there = over.filter(|_| at.clicked() && mine.is_none())?;
-        Some((there / self.step).max(0.0).round() as u64)
+        let ask = self.foot(app, ui, &x.unit);
+        let clicked = over.filter(|_| shown.response.clicked() && mine.is_none());
+        let there = clicked.and_then(|to| match self.along {
+            Some(_) => read.map(|p| p.step),
+            None => Some((to[0] / self.step).max(0.0).round() as u64),
+        });
+        ask.or(there.map(Ask::Go))
+    }
+
+    /// Units and room for what is along the foot, and for what goes up.
+    fn axes(&self) -> (Axis, Axis) {
+        let x = match self.along {
+            Some((_, unit)) => Axis::of(self.points.iter().map(|p| p.along), unit),
+            None => {
+                let first = self.points.first().map_or(0.0, |p| p.along);
+                let last = self.points.last().map_or(0.0, |p| p.along);
+                Axis::time(first, last.max(first + 10.0 * self.step))
+            }
+        };
+        (x, Axis::of(self.points.iter().map(|p| p.value), self.unit))
     }
 }
 
@@ -365,12 +540,12 @@ fn tick(m: GridMark) -> String {
     format!("{:.decimals$}", m.value).replace('-', "−")
 }
 
-/// The point closest in time that has a value.
-fn nearest(points: &[(u64, f64)], step: f64) -> Option<(u64, f64)> {
-    let after = points.partition_point(|p| (p.0 as f64) < step);
-    let away = |p: &&(u64, f64)| (p.0 as f64 - step).abs();
+/// The point closest in time.
+fn nearest(points: &[Point], step: f64) -> Option<Point> {
+    let after = points.partition_point(|p| (p.step as f64) < step);
+    let away = |p: &&Point| (p.step as f64 - step).abs();
     let two = points[after.saturating_sub(1)..(after + 1).min(points.len())].iter();
-    two.min_by(|a, b| away(a).total_cmp(&away(b))).copied().filter(|p| p.1.is_finite())
+    two.min_by(|a, b| away(a).total_cmp(&away(b))).copied()
 }
 
 /// The numbers of one point, in a box beside it that stays in `room`. A finger
@@ -410,23 +585,25 @@ fn read_out(
     paint.galley(card.min + Vec2::new(8.0, 4.0 + below), time, theme::SOFT_INK);
 }
 
-/// Units in which the numbers along both axes are short, and what fits.
-struct Scale {
-    /// Seconds in the unit of time, and its name.
-    time: (f64, &'static str),
-    /// A power of ten.
-    value: f64,
-    power: i32,
-    min: [f64; 2],
-    max: [f64; 2],
+/// A unit in which the numbers along an axis are short, and what fits on it.
+struct Axis {
+    /// The unit in base units, and its name.
+    size: f64,
+    unit: String,
+    min: f64,
+    max: f64,
 }
 
-impl Scale {
-    fn of(g: &Graph<'_>) -> Self {
-        let first = g.points.first().map_or(0.0, |p| p.0 as f64 * g.step);
-        let last = g.points.last().map_or(0.0, |p| p.0 as f64 * g.step).max(first + 10.0 * g.step);
-        let time = format::time_unit(last);
-        let values = g.points.iter().map(|p| p.1).filter(|v| v.is_finite());
+impl Axis {
+    fn time(first: f64, last: f64) -> Self {
+        let (size, unit) = format::time_unit(last);
+        let (from, to) = (first / size, last / size);
+        let side = 0.02 * (to - from);
+        Self { size, unit: unit.into(), min: from - side, max: to + side }
+    }
+
+    /// For any other quantity the unit is a power of ten.
+    fn of(values: impl Iterator<Item = f64>, unit: &str) -> Self {
         let (low, high) = values.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(v), h.max(v)));
         let (low, high) = if low <= high { (low, high) } else { (0.0, 0.0) };
         let largest = low.abs().max(high.abs());
@@ -435,8 +612,8 @@ impl Scale {
         } else {
             3 * fs_core::math::log10_floor(largest).div_euclid(3)
         };
-        let value = fs_core::math::pow(10.0, f64::from(power));
-        let (low, high) = (low / value, high / value);
+        let size = fs_core::math::pow(10.0, f64::from(power));
+        let (low, high) = (low / size, high / size);
         // A steady value is a line in the middle. Its rounding is not a change.
         let flat = high - low <= 1e-6 * low.abs().max(high.abs());
         let pad = if flat {
@@ -444,13 +621,8 @@ impl Scale {
         } else {
             0.06 * (high - low)
         };
-        let (from, to) = (first / time.0, last / time.0);
-        let side = 0.02 * (to - from);
-        Self { time, value, power, min: [from - side, low - pad], max: [to + side, high + pad] }
-    }
-
-    fn unit(&self, unit: &str) -> String {
-        if self.power == 0 { unit.into() } else { format!("× 10{} {unit}", format::raised(self.power)) }
+        let unit = if power == 0 { unit.into() } else { format!("× 10{} {unit}", format::raised(power)) };
+        Self { size, unit, min: low - pad, max: high + pad }
     }
 }
 
@@ -458,28 +630,27 @@ impl Scale {
 mod tests {
     use super::*;
 
-    fn graph(points: &[(u64, f64)], step: f64) -> Graph<'_> {
-        Graph { index: 0, name: "", unit: "J", points, step, now: 0.0 }
-    }
-
     #[test]
     fn axes_have_short_numbers() {
-        let s = Scale::of(&graph(&[(0, 0.0), (1000, 4.2e-21)], 1e-12));
-        assert_eq!((s.time.1, s.unit("J")), ("ns", "× 10⁻²¹ J".into()));
-        assert!((s.max[1] - 4.45).abs() < 0.01, "{}", s.max[1]);
-        let s = Scale::of(&graph(&[(0, 1.0), (5000, 0.5)], 3.156e7));
-        assert_eq!((s.time.1, s.power), ("years", 0));
-        assert!(s.max[0] < 5200.0);
+        let a = Axis::of([0.0, 4.2e-21].into_iter(), "J");
+        assert_eq!(a.unit, "× 10⁻²¹ J");
+        assert!((a.max - 4.45).abs() < 0.01, "{}", a.max);
+        assert_eq!(Axis::of([1.0, 0.5].into_iter(), "J").unit, "J");
+        assert_eq!(Axis::time(0.0, 1e-9).unit, "ns");
+        let a = Axis::time(0.0, 5000.0 * 3.156e7);
+        assert_eq!(a.unit, "years");
+        assert!(a.max < 5200.0);
     }
 
     #[test]
     fn a_steady_value_has_room_around_it() {
         for v in [0.0, 3.0, -2e-30, 299_792_458.0] {
-            let s = Scale::of(&graph(&[(0, v), (9, v)], 1e-11));
-            let at = v / s.value;
-            assert!(s.max[1] - at > 0.05 && at - s.min[1] > 0.05, "{v}: {:?} {:?}", s.min, s.max);
+            let a = Axis::of([v, v].into_iter(), "J");
+            let at = v / a.size;
+            assert!(a.max - at > 0.05 && at - a.min > 0.05, "{v}: {} {}", a.min, a.max);
         }
-        Scale::of(&graph(&[], 0.01));
+        let none = Axis::of(std::iter::empty(), "J");
+        assert!(none.min < none.max);
     }
 
     #[test]
@@ -495,12 +666,29 @@ mod tests {
 
     #[test]
     fn the_nearest_point_is_read() {
-        let p = [(0, 1.0), (10, 2.0), (20, f64::NAN)];
-        assert_eq!(nearest(&p, -5.0), Some((0, 1.0)));
-        assert_eq!(nearest(&p, 6.0), Some((10, 2.0)));
-        assert_eq!(nearest(&p, 14.0), Some((10, 2.0)));
-        assert_eq!(nearest(&p, 99.0), None);
+        let p = [0, 10].map(|step| Point { step, along: 0.0, value: 1.0 });
+        assert_eq!(nearest(&p, -5.0), Some(p[0]));
+        assert_eq!(nearest(&p, 6.0), Some(p[1]));
+        assert_eq!(nearest(&p, 99.0), Some(p[1]));
         assert_eq!(nearest(&[], 1.0), None);
+    }
+
+    /// A reading that had no value for a while must not shift the others.
+    #[test]
+    fn readings_are_paired_by_moment() {
+        let along = [(0, 1.0), (2, 3.0), (3, 4.0), (5, 6.0)];
+        let values = [(1, 10.0), (2, 20.0), (3, 30.0), (4, 40.0)];
+        let point = |step, along, value| Point { step, along, value };
+        assert_eq!(paired(&along, &values), [point(2, 3.0, 20.0), point(3, 4.0, 30.0)]);
+        assert_eq!(paired(&[], &values), []);
+    }
+
+    #[test]
+    fn the_foot_does_not_repeat_the_title() {
+        let title = "Speed of Ball, relative to Ground";
+        assert_eq!(short("x of Ball, relative to Ground", title), "x");
+        assert_eq!(short("x of Truck, relative to Ground", title), "x of Truck");
+        assert_eq!(short("x of Ball, relative to Truck", title), "x of Ball, relative to Truck");
     }
 
     /// Otherwise the view could no longer be moved.

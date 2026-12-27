@@ -685,11 +685,15 @@ pub mod tests {
             let ids: Vec<Id> = app.session.world().body_ids().collect();
             for id in ids {
                 app.selected = vec![id];
-                crate::plots::CHOICES
-                    .iter()
-                    .enumerate()
-                    .for_each(|(kind, _)| crate::plots::add(&mut app, kind, id));
+                for c in crate::plots::choices(&app, id) {
+                    crate::plots::add(&mut app, c, id);
+                }
                 look(&mut app, p.id, &[Object, Plots]);
+                for (i, c) in crate::plots::choices(&app, id).into_iter().enumerate() {
+                    let along = crate::plots::along(&app, c, id);
+                    app.session.plot_against(i, Some(along));
+                }
+                look(&mut app, p.id, &[Plots]);
                 (0..app.session.plots().len()).rev().for_each(|i| app.session.remove_plot(i));
             }
         }
@@ -697,6 +701,10 @@ pub mod tests {
             let mut app = Fishsticks::start(Some(l.id));
             (0..30).for_each(|_| app.clock().step());
             look(&mut app, l.id, &[Learn, Laws, Notebook, Plots]);
+            let bench = app.lab.as_mut().unwrap();
+            let count = bench.lines().len();
+            bench.against = (0..count).map(|i| (i, (i + 1) % count)).collect();
+            look(&mut app, l.id, &[Plots]);
         }
         assert!(wide.is_empty(), "{} are too wide:\n{}", wide.len(), wide.join("\n"));
     }
