@@ -530,6 +530,7 @@ fn forget_removed(s: &mut Scene) {
         Anchor::CentreOfMass(all) => all.ids().iter().all(there),
     };
     s.looks.retain(|l| seen(&l.view));
+    s.vectors.forget_missing(&s.world);
     if !seen(&s.view) {
         s.view = World::START.into();
         s.centre = V3::ZERO;

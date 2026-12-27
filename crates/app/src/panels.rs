@@ -75,7 +75,13 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
                     let show = icons::button(ui, Icon::Arrows, "Arrows, paths and names");
                     egui::Popup::menu(&show)
                         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                        .show(|ui| shown_menu(app, ui));
+                        .show(|ui| {
+                            ui.set_width(270.0);
+                            let tallest = (ui.ctx().content_rect().height() - 120.0).max(150.0);
+                            let list =
+                                ScrollArea::vertical().max_height(tallest).min_scrolled_height(tallest);
+                            list.show(ui, |ui| shown_menu(app, ui));
+                        });
                 }
                 // During a lesson this would give the answer away.
                 if app.lesson.is_none() && !about.is_empty() {
@@ -291,16 +297,9 @@ fn shown_menu(app: &mut Fishsticks, ui: &mut Ui) {
     ui.checkbox(&mut s.acceleration, RichText::new("Acceleration").color(theme::ink(theme::ACCELERATION)));
     ui.checkbox(&mut s.forces, RichText::new("Forces").color(theme::ink(theme::FORCE)));
     ui.checkbox(&mut s.fictitious, "Effects of the observer's own motion (dashed)");
-    let mut doomed = None;
-    for (i, a) in app.arrows.iter().enumerate() {
-        ui.horizontal(|ui| {
-            ui.label(format!("{} on {}", a.text, app.session.world().name(a.on)));
-            if ui.small_button("Remove").clicked() {
-                doomed = Some(i);
-            }
-        });
-    }
-    doomed.map(|i| app.arrows.remove(i));
+    ui.separator();
+    ui.scope(|ui| crate::vectors::menu(app, ui));
+    let s = &mut app.shown;
     ui.separator();
     ui.checkbox(&mut s.paths, "Paths");
     ui.checkbox(&mut s.names, "Names");

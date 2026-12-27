@@ -2,7 +2,6 @@
 //! See docs/app/commands.md.
 
 use crate::app::{Fishsticks, Panel};
-use crate::canvas::ArrowScale;
 use crate::panels::observer_name;
 use crate::{files, theme};
 use eframe::egui::{self, Color32, FontId, Key, RichText, Ui};
@@ -26,14 +25,6 @@ const EMPTY: [(&str, &str); 2] = [
     ),
     ("Empty scene in space", "scene \"New scene in space\""),
 ];
-
-/// A vector drawn on an object because someone asked for it by formula.
-pub struct Arrow {
-    pub on: Id,
-    pub text: String,
-    pub formula: Formula,
-    pub scale: ArrowScale,
-}
 
 enum Said {
     Echo(String),
@@ -103,6 +94,8 @@ impl Fishsticks {
         if world_changed {
             let world = scene.world.clone();
             self.session.edit(|w| *w = world);
+        } else if scene.vectors != before.vectors {
+            self.session.keep_for_undo();
         }
         let framed = scene.centre != before.centre || scene.height != before.height;
         let (view, system) = (scene.view.clone(), scene.system.clone());
@@ -117,6 +110,7 @@ impl Fishsticks {
             s.traced = scene.traced;
             s.lead = scene.lead;
             s.looks = scene.looks;
+            s.vectors = scene.vectors;
         });
         if view != self.camera.observer {
             self.look_from(view);
@@ -148,10 +142,6 @@ impl Fishsticks {
             Act::Redo => {
                 self.session.redo();
                 self.forget_missing();
-            }
-            Act::Arrow { on, formula, text } => {
-                self.arrows.retain(|a| a.on != on || a.text != text);
-                self.arrows.push(Arrow { on, text, formula, scale: Default::default() });
             }
             Act::Plot { selected, formula, text } => {
                 self.plot(selected, formula, &text);

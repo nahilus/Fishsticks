@@ -11,7 +11,7 @@ pub use crate::command_write::write_script;
 use crate::{command_build as build, command_look as look};
 use fs_bodies::World;
 use fs_core::{Id, Observer, Spacetime, System, V3};
-pub use fs_expr::{Error, Value};
+pub use fs_expr::{Dim, Error, Quantity, Value};
 use fs_expr::{TokenKind, words};
 use std::fmt;
 
@@ -34,12 +34,6 @@ pub enum Act {
     Pause,
     Undo,
     Redo,
-    /// Draw a vector on an object. In the formula, `v` alone is that object's.
-    Arrow {
-        on: Id,
-        formula: Formula,
-        text: String,
-    },
     Plot {
         selected: Option<Id>,
         formula: Formula,
@@ -122,7 +116,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("lead", "lead 1 s", "How far the solver runs ahead of the screen"),
     ("select", "select ball1", "What v, p and the rest mean on their own"),
     ("show", "show K(system) @ ground", "Work out a formula"),
-    ("arrow", "arrow ball1 p", "Draw a vector"),
+    ("vector", "vector p = m*v", "Draw a vector on every object"),
+    ("arrow", "arrow ball1 v.x", "Draw a vector on one object"),
     ("plot", "plot K(system) @ ground", "Plot a number over time"),
     ("law", "law \"Momentum is conserved\" system(ball1, Earth) @ ground", "Watch one law"),
     ("run", "run 10 s", "Simulate for a time, or for 500 steps"),
@@ -220,7 +215,8 @@ impl Console {
             "lead" => look::lead(l),
             "select" => look::select(l),
             "show" => look::show_value(l, text),
-            "arrow" => look::arrow(l, text),
+            "arrow" => look::vector(l, text, true),
+            "vector" => look::vector(l, text, false),
             "plot" => look::plot(l, text),
             "law" => look::law(l),
             "topic" => look::topic(l),
@@ -343,7 +339,7 @@ impl std::error::Error for ScriptError {}
 #[derive(Clone, Debug)]
 pub struct Played {
     pub scene: Scene,
-    /// Arrows, plots and laws it asked for, and whether to play.
+    /// Plots and laws it asked for, and whether to play.
     pub acts: Vec<Act>,
     /// Every command with its values filled in. Playing it gives the same scene.
     pub echo: String,
@@ -398,7 +394,7 @@ impl Played {
                 return Err("A script only goes forward, so this has nothing to go back to.".into());
             }
             Act::Many(all) => all.into_iter().try_for_each(|a| self.perform(a, steps))?,
-            Act::Play | Act::Pause | Act::Arrow { .. } | Act::Plot { .. } | Act::Law { .. } => {
+            Act::Play | Act::Pause | Act::Plot { .. } | Act::Law { .. } => {
                 self.acts.push(act);
             }
         }

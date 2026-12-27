@@ -1,5 +1,6 @@
 //! A formula as it was understood, before anything is measured.
 
+use crate::arrow::Place;
 use crate::error::Error;
 use crate::unit::{Dim, Unit};
 use crate::value::Value;
@@ -36,6 +37,8 @@ pub(crate) enum Kind {
     Call(Function, Vec<Node>),
     Measure(Quantity, Vec<Who>),
     By(Box<Node>, By),
+    /// A vector to draw. A part of a vector, such as `v.x`, points along its axis.
+    Arrow(Box<Node>),
 }
 
 /// Something that can be measured, or measured from.
@@ -157,6 +160,11 @@ impl Quantity {
         !matches!(self, Q::Mass | Q::Charge | Q::Inertia | Q::Radius | Q::Heat | Q::ProperTime | Q::Potential)
     }
 
+    pub fn is_vector(self) -> bool {
+        use Quantity as Q;
+        matches!(self, Q::Position | Q::Velocity | Q::Acceleration | Q::Momentum | Q::Force)
+    }
+
     /// Of one thing measured by another when two are named, as in r(ball, bat).
     pub(crate) fn takes_a_pair(self) -> bool {
         use Quantity as Q;
@@ -177,7 +185,18 @@ impl Formula {
     /// Look up every object by name now, so that evaluating is quick and
     /// survives renaming. Unknown names are reported here.
     pub fn bind(mut self, source: &dyn crate::Source) -> Result<Self, Error> {
-        self.node.bind(source)?;
+        self.node.walk(&mut |place| match place {
+            Place::Who(who) => who.find(source),
+            Place::Node(node) => {
+                let Kind::Name(name) = &node.kind else { return Ok(()) };
+                if let Some(v) = source.variable(name) {
+                    node.kind = Kind::Value(v);
+                } else if source.constant(name).is_none() {
+                    return Err(crate::eval::unknown_name(name, source, node.span.clone()));
+                }
+                Ok(())
+            }
+        })?;
         Ok(self)
     }
 
@@ -207,47 +226,14 @@ impl Formula {
     }
 }
 
-impl Node {
-    fn bind(&mut self, source: &dyn crate::Source) -> Result<(), Error> {
-        match &mut self.kind {
-            Kind::Number(..) | Kind::Value(_) => {}
-            Kind::Name(name) => {
-                if let Some(v) = source.variable(name) {
-                    self.kind = Kind::Value(v);
-                } else if source.constant(name).is_none() {
-                    return Err(crate::eval::unknown_name(name, source, self.span.clone()));
-                }
-            }
-            Kind::Vector(parts) | Kind::Call(_, parts) => {
-                parts.iter_mut().try_for_each(|n| n.bind(source))?;
-            }
-            Kind::Scaled(n, _) | Kind::Minus(n) | Kind::Component(n, _) => n.bind(source)?,
-            Kind::Two(_, a, b) => {
-                a.bind(source)?;
-                b.bind(source)?;
-            }
-            Kind::Measure(_, who) => who.iter_mut().try_for_each(|w| w.bind(source))?,
-            Kind::By(n, by) => {
-                n.bind(source)?;
-                by.who.bind(source)?;
-            }
-        }
-        Ok(())
-    }
-}
-
 impl Who {
     pub fn span(&self) -> Range<usize> {
         self.span.clone()
     }
 
-    fn bind(&mut self, source: &dyn crate::Source) -> Result<(), Error> {
-        match &mut self.kind {
-            WhoKind::Named(_) => self.kind = WhoKind::Known(self.id(source)?),
-            WhoKind::System(all) | WhoKind::Centre(all) => {
-                all.iter_mut().try_for_each(|w| w.bind(source))?;
-            }
-            _ => {}
+    pub(crate) fn find(&mut self, source: &dyn crate::Source) -> Result<(), Error> {
+        if let WhoKind::Named(_) = &self.kind {
+            self.kind = WhoKind::Known(self.id(source)?);
         }
         Ok(())
     }
