@@ -247,7 +247,7 @@ pub(crate) fn select(line: &mut Line) -> Out<Plan> {
 pub(crate) fn show_value(line: &mut Line, text: &str) -> Out<Plan> {
     let f = line.words.formula()?;
     line.words.finish()?;
-    let answer = f.eval(&line.names)?;
+    let answer = line.scene.vectors.expand(f.clone())?.eval(&line.names)?;
     let echo = format!("{} = {}", text[f.span()].trim(), describe(&answer, &line.scene.world));
     ask(echo, Act::Nothing)
 }
@@ -257,22 +257,26 @@ fn later(line: &mut Line, selected: Option<Id>, text: &str) -> Out<(Formula, Dat
     let f = line.words.formula()?;
     line.words.finish()?;
     let source = text[f.span()].trim().to_string();
-    let formula = Formula::check(f.clone(), &line.scene.world, line.names.variables)?;
+    let whole = line.scene.vectors.expand(f)?;
+    let formula = Formula::check(whole, &line.scene.world, line.names.variables)?;
     let scene = line.scene;
     let now =
         formula.value(&View { world: &scene.world, system: &scene.system, observer: &scene.view, selected });
     Ok((formula, now?.data, source))
 }
 
-pub(crate) fn arrow(line: &mut Line, text: &str) -> Out<Plan> {
-    let on = line.object()?;
-    let start = line.words.here();
-    let (formula, now, source) = later(line, Some(on), text)?;
-    if let Data::Number(_) = now {
-        return Err(Error::new("An arrow shows a vector, and this is a number.", start));
-    }
-    let echo = format!("arrow {} {source}", show_name(&line.scene.world, on));
-    ask(echo, Act::Arrow { on, formula, text: source })
+/// `vector p = m*v` is for every object, and `arrow ball1 p = m*v` for one.
+pub(crate) fn vector(line: &mut Line, text: &str, one: bool) -> Out<Plan> {
+    let on = if one { Some(line.object()?) } else { None };
+    let start = line.words.here().start;
+    let definition = crate::vector::rest(text, start)?;
+    let mut vectors = line.scene.vectors.clone();
+    // The same name again replaces it.
+    let old = vectors.find(definition, on, &line.scene.world);
+    let shift = |e: Error| Error::new(e.message, e.span.start + start..e.span.end + start);
+    vectors.define_with(definition, on, old, &line.names.view, line.names.variables).map_err(shift)?;
+    let new = old.map_or(vectors.iter().last(), |i| vectors.iter().nth(i)).expect("just defined");
+    look(new.command(&line.scene.world), move |s| s.vectors = vectors)
 }
 
 pub(crate) fn plot(line: &mut Line, text: &str) -> Out<Plan> {

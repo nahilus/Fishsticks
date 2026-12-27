@@ -2,16 +2,16 @@
 
 use crate::app::Shown;
 use crate::camera::Camera;
-use crate::console::Arrow;
 use crate::make::is_part;
 use crate::sight::Eye;
+use crate::vectors::{self, Seen};
 use crate::{format, theme};
 use fs_bodies::{Force, Solid, World};
 use fs_core::math::{TAU, turn};
 use fs_core::{Id, V3, v3};
 use fs_render::{Colour, Frame};
 use fs_scene::DecorKind;
-use fs_scene::command::View;
+use fs_scene::command::{Dim, Quantity};
 use fs_session::Session;
 
 /// Text is drawn by egui on top of the shapes.
@@ -190,14 +190,7 @@ impl Brush<'_> {
     }
 }
 
-pub fn draw(
-    session: &Session,
-    camera: &Camera,
-    shown: &mut Shown,
-    asked: &mut [Arrow],
-    selected: &[Id],
-    ppp: f64,
-) -> Picture {
+pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[Id], ppp: f64) -> Picture {
     let world = session.world();
     let scene = session.scene();
     let by = &camera.observer;
@@ -393,15 +386,6 @@ pub fn draw(
 
     bodies.retain(|b| crowded.iter().all(|c| c.0 != b.1));
     arrows(&mut b, session, shown, selected, &bodies);
-    for a in asked {
-        let view = View { world, system: session.books().system(), observer: by, selected: Some(a.on) };
-        let Some(v) = a.formula.value(&view).ok().and_then(|v| v.as_vector()) else { continue };
-        let (from, colour) = (place(a.on), Colour::rgb(0xB03A78));
-        a.scale.fit(v.length(), None, shown.since);
-        if let Some(tip) = arrow(&mut b, from, a.scale.arrow(v), colour, false) {
-            b.tip(from, tip, a.text.clone(), colour);
-        }
-    }
     b.out
 }
 
@@ -537,13 +521,20 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
     // of watching.
     let pace = b.camera.scale * session.speed;
     let moves = |id: Id| eye.velocity(id).length() * pace > 0.02;
+    let own = vectors::seen(&eye, &chosen);
+    // Vectors in the same unit share one scale, so that v.x and v.y add up to v.
+    let sized = |b: &Brush, dim: Dim| {
+        let same = own.iter().filter(|s| s.dim == dim && b.visible(s.from, 0.0));
+        same.map(|s| flat(s.value).length()).fold(0.0, f64::max)
+    };
     let kinds = [
-        (shown.velocity, theme::VELOCITY, "v"),
-        (shown.momentum, theme::MOMENTUM, "p"),
-        (shown.acceleration, theme::ACCELERATION, "a"),
+        (shown.velocity, theme::VELOCITY, "v", Quantity::Velocity),
+        (shown.momentum, theme::MOMENTUM, "p", Quantity::Momentum),
+        (shown.acceleration, theme::ACCELERATION, "a", Quantity::Acceleration),
     ];
-    for (k, (on, colour, name)) in kinds.into_iter().enumerate() {
-        if !on {
+    for (k, (on, colour, name, quantity)) in kinds.into_iter().enumerate() {
+        let also = sized(b, quantity.dim());
+        if !on && also == 0.0 {
             continue;
         }
         let value = |id: Id| match k {
@@ -556,9 +547,10 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
             _ => v.length() * pace * session.speed > 0.02,
         };
         let all: Vec<(Id, V3)> = chosen.iter().map(|&id| (id, value(id))).filter(seen).collect();
+        let all = if on { all } else { vec![] };
         // What is out of sight must not shrink the arrows that can be seen.
         let inside = all.iter().filter(|v| b.visible(place(v.0), 0.0));
-        let longest = inside.map(|v| v.1.length()).fold(0.0, f64::max);
+        let longest = inside.map(|v| v.1.length()).fold(also, f64::max);
         // It keeps still while someone pulls at the tip.
         if !shown.hold {
             let natural = (k == 0).then_some(AHEAD * pace);
@@ -592,13 +584,14 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
             }
         }
     }
+    let also = sized(b, Quantity::Force.dim());
     if shown.forces {
         for c in world.contacts() {
             let at = b.point(place(c.a) + turn(c.arm, -world.axes_angle(by)));
             b.out.frame.disc(at, b.px(3.5), theme::PAPER, b.px(2.0), theme::FORCE);
         }
         let all: Vec<_> = chosen.iter().map(|&id| (id, world.forces_on(id))).collect();
-        let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.force.length()).fold(0.0, f64::max);
+        let longest = all.iter().flat_map(|(_, f)| f).map(|f| f.force.length()).fold(also, f64::max);
         shown.scales[3].fit(longest, None, shown.since);
         let scale = shown.scales[3];
         let axes = world.axes_angle(by);
@@ -614,6 +607,61 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
                 }
             }
         }
+    } else if also > 0.0 {
+        shown.scales[3].fit(also, None, shown.since);
+    }
+    for s in &own {
+        // A place is as long as it is in the scene.
+        if vectors::is_place(s.dim) {
+            place_arrow(b, s);
+            continue;
+        }
+        let known = kinds.iter().position(|k| k.3.dim() == s.dim);
+        let known = known.or((s.dim == Quantity::Force.dim()).then_some(3));
+        let v = match known {
+            Some(0) if shown.hold => s.value * shown.scales[0].now,
+            Some(k) => shown.scales[k].arrow(flat(s.value)),
+            None => {
+                let i = shown.more_scales.iter().position(|m| m.0 == s.dim).unwrap_or_else(|| {
+                    shown.more_scales.push((s.dim, ArrowScale::default()));
+                    shown.more_scales.len() - 1
+                });
+                // Once for each unit, at its first vector.
+                if own.iter().find(|o| o.dim == s.dim).is_some_and(|o| std::ptr::eq(o, s)) {
+                    shown.more_scales[i].1.fit(sized(b, s.dim), None, shown.since);
+                }
+                shown.more_scales[i].1.arrow(flat(s.value))
+            }
+        };
+        if let Some(tip) = arrow(b, s.from, v, s.colour, false) {
+            b.tip(s.from, tip, s.label.clone(), s.colour);
+        }
+    }
+}
+
+fn flat(v: V3) -> V3 {
+    v3(v.x, v.y, 0.0)
+}
+
+/// An arrow in metres, such as from the centre of the Earth to a ball. Only the
+/// part near the view is drawn, since pixels far away have too few digits.
+fn place_arrow(b: &mut Brush, s: &Seen) {
+    let v = flat(s.value);
+    let centre = b.camera.centre;
+    let far = 2.0 * (b.camera.size[0] + b.camera.size[1]) / b.camera.scale;
+    let length = v.length();
+    if length * b.camera.scale < 3.0 {
+        return;
+    }
+    let along = v / length;
+    let near = (centre - s.from).dot(along);
+    let (start, end) = ((near - far).clamp(0.0, length), (near + far).clamp(0.0, length));
+    let (from, tip) = (s.from + along * start, s.from + along * end);
+    if (from + along * (near - start) - centre).length() > far || end <= start {
+        return;
+    }
+    if let Some(tip) = arrow(b, from, (tip - from) * b.camera.scale, s.colour, false) {
+        b.tip(from, tip, s.label.clone(), s.colour);
     }
 }
 
@@ -695,6 +743,34 @@ mod tests {
         assert_eq!(scale.now, 20.0);
     }
 
+    /// A person's own `v.x` and `v.y` are the sides of the triangle whose long
+    /// side is the built-in velocity arrow.
+    #[test]
+    fn parts_of_a_vector_are_drawn_to_the_same_scale() {
+        let text = "scene \"x\"\ncreate ball Ball at (0, 0) m -v (3, 4) m/s -m 2 kg -r 0.1 m\n\
+                    vector v.x\nvector v.y\nvector p.x = m*v.x\nvector r(Ball)\nvector sum = v.x\n";
+        let scene = fs_scene::command::read_script(text).unwrap();
+        let camera = Camera {
+            observer: scene.view.clone(),
+            sight: Default::default(),
+            centre: V3::ZERO,
+            scale: 50.0,
+            size: [900.0, 600.0],
+        };
+        let mut shown = Shown { momentum: true, ..Default::default() };
+        let picture = draw(&Session::new(scene), &camera, &mut shown, &[], 1.0);
+        let tip = |name: &str| {
+            let l = picture.labels.iter().find(|l| l.text == name).unwrap_or_else(|| panic!("no {name}"));
+            [l.at[0] - 450.0, 300.0 - l.at[1]]
+        };
+        let ([x, _], [_, y], [p, _]) = (tip("v.x"), tip("v.y"), tip("p.x"));
+        let (v, m) = (shown.scales[0].now as f32, shown.scales[1].now as f32);
+        assert!(x > 3.0 * v && x < 3.0 * v + 25.0, "{x} for {}", 3.0 * v);
+        assert!(y > 4.0 * v && y < 4.0 * v + 25.0, "{y} for {}", 4.0 * v);
+        assert!(p > 6.0 * m && p < 6.0 * m + 25.0, "{p} for {}", 6.0 * m);
+        assert!(shown.more_scales.is_empty());
+    }
+
     #[test]
     fn no_arrow_jumps_in_any_scene() {
         for p in fs_scene::PRESETS {
@@ -712,7 +788,7 @@ mod tests {
             session.playing = true;
             for i in 0..600 {
                 let before = shown.scales;
-                draw(&session, &camera, &mut shown, &mut [], &[], 1.0);
+                draw(&session, &camera, &mut shown, &[], 1.0);
                 let world = session.world();
                 for id in world.body_ids().filter(|&id| !is_part(world, id)) {
                     let v = Eye { session: &session, camera: &camera }.velocity(id);

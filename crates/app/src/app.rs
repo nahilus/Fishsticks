@@ -3,7 +3,7 @@
 use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
 use crate::catalog::Catalog;
-use crate::console::{Arrow, CommandLine};
+use crate::console::CommandLine;
 use crate::files::{self, Files};
 use crate::handles::{self, Gesture, Kind};
 use crate::lab::Bench;
@@ -11,11 +11,13 @@ use crate::learn::Running;
 use crate::make::{Grip, Join, Tool, covers, rubber};
 use crate::notebook::Notebook;
 use crate::sight::Eye;
+use crate::vectors::Draft;
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
 use fs_core::{Anchor, Id, Observer, System, V3};
 use fs_render::{Frame, Renderer};
+use fs_scene::command::Dim;
 use fs_scene::{Look, PRESETS, Scene, preset};
 use fs_session::Session;
 use web_time::{Duration, Instant};
@@ -35,6 +37,8 @@ pub struct Shown {
     pub fictitious: bool,
     pub clocks: bool,
     pub scales: [ArrowScale; 5],
+    /// The same for units that only a person's own vectors have.
+    pub more_scales: Vec<(Dim, ArrowScale)>,
     /// Seconds since the last picture, for changes that take a moment.
     pub since: f64,
     /// Keep the scales as they are, while an arrow is being pulled.
@@ -55,6 +59,7 @@ impl Default for Shown {
             fictitious: true,
             clocks: true,
             scales: Default::default(),
+            more_scales: vec![],
             since: 0.0,
             hold: false,
         }
@@ -94,8 +99,8 @@ pub struct Fishsticks {
     /// What is typed in the plot panel, and what is wrong with it.
     pub formula: String,
     pub formula_wrong: Option<String>,
-    /// Arrows asked for by formula.
-    pub arrows: Vec<Arrow>,
+    /// The vector that is being typed.
+    pub draft: Draft,
     /// Where the pointer last was, for the camera's observer.
     pub pointer: Option<V3>,
     pub notebook: Notebook,
@@ -158,7 +163,7 @@ impl Fishsticks {
             notice: None,
             formula: String::new(),
             formula_wrong: None,
-            arrows: vec![],
+            draft: Draft::default(),
             pointer: None,
             notebook: Notebook::default(),
             catalog: Catalog::default(),
@@ -239,10 +244,11 @@ impl Fishsticks {
         self.camera.observer = scene.view.clone();
         self.frame(scene.centre, scene.height);
         self.selected.clear();
-        self.arrows.clear();
+        self.draft = Draft::default();
         (self.tool, self.grip) = (Tool::Select, None);
         self.let_go();
         self.shown.scales = Default::default();
+        self.shown.more_scales.clear();
         self.shown.trail = None;
         // Among many bodies that all turn about each other, the same arrow on
         // every one hides more than it shows. It can still be ticked.
@@ -267,6 +273,7 @@ impl Fishsticks {
         self.camera.centre = if shift.length() < half { shift } else { V3::ZERO };
         self.camera.observer = observer.clone();
         self.shown.scales = Default::default();
+        self.shown.more_scales.clear();
         let system = self.session.books().system().clone();
         self.session.watch(system, observer);
     }
@@ -304,6 +311,7 @@ impl Fishsticks {
             s.traced.retain(|o| !doomed.contains(o));
             s.looks.retain(|l| !sees(&l.view));
         });
+        self.forget_vectors();
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -373,8 +381,19 @@ impl Fishsticks {
         }
         let world = self.session.world();
         self.selected.retain(|&id| world.is_body(id));
-        self.arrows.retain(|a| world.is_body(a.on));
         self.camera.observer = self.session.books().observer().clone();
+        self.forget_vectors();
+    }
+
+    /// Vectors about objects that are gone go too.
+    fn forget_vectors(&mut self) {
+        let mut vectors = self.session.scene().vectors.clone();
+        vectors.forget_missing(self.session.world());
+        if vectors != self.session.scene().vectors {
+            self.session.restyle(|s| s.vectors = vectors);
+        }
+        // It may have changed place, or be gone.
+        self.draft = Draft::default();
     }
 
     /// Take in the size of the view, and fit a scene that was just opened.
@@ -406,11 +425,10 @@ impl Fishsticks {
         self.fit_view(rect);
         let ppp = f64::from(ui.ctx().pixels_per_point());
         self.shown.since = ui.input(|i| f64::from(i.stable_dt)).min(0.1);
-        let picture =
-            draw(&self.session, &self.camera, &mut self.shown, &mut self.arrows, &self.selected, ppp);
+        let picture = draw(&self.session, &self.camera, &mut self.shown, &self.selected, ppp);
         (self.targets, self.canvas) = (picture.targets, rect);
         self.pointer(ui, rect, &response);
-        if self.shown.scales.iter().chain(self.arrows.iter().map(|a| &a.scale)).any(ArrowScale::busy) {
+        if self.shown.scales.iter().chain(self.shown.more_scales.iter().map(|s| &s.1)).any(ArrowScale::busy) {
             ui.ctx().request_repaint();
         }
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(rect, Shapes(picture.frame)));

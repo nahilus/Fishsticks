@@ -35,6 +35,8 @@ pub struct Answer {
     pub value: Value,
     /// Every observer it depends on. Empty if all observers agree.
     pub by: Vec<Observer>,
+    /// Every observer whose axes a vector in it was measured along.
+    pub axes: Vec<Observer>,
     /// The formula did not name its observer, so the source's was used.
     pub assumed: bool,
     /// Something with a unit went into it, so a missing unit is no oversight.
@@ -44,6 +46,7 @@ pub struct Answer {
 struct Run<'a> {
     source: &'a dyn Source,
     by: Vec<Observer>,
+    axes: Vec<Observer>,
     assumed: bool,
     had_units: bool,
 }
@@ -52,9 +55,9 @@ type Out<T = Value> = Result<T, Error>;
 
 impl Formula {
     pub fn eval(&self, source: &dyn Source) -> Out<Answer> {
-        let mut run = Run { source, by: vec![], assumed: false, had_units: false };
+        let mut run = Run { source, by: vec![], axes: vec![], assumed: false, had_units: false };
         let value = run.value(&self.node, None)?;
-        Ok(Answer { value, by: run.by, assumed: run.assumed, had_units: run.had_units })
+        Ok(Answer { value, by: run.by, axes: run.axes, assumed: run.assumed, had_units: run.had_units })
     }
 }
 
@@ -204,6 +207,13 @@ impl Run<'_> {
                 let by = by.resolve(self.source)?;
                 self.value(inner, Some(&by))?
             }
+            Kind::Arrow(inner) => {
+                let v = self.value(inner, by)?;
+                match v.data {
+                    Data::Number(x) => Value::vector(inner.along(x)?, v.dim),
+                    Data::Vector(_) => v,
+                }
+            }
         };
         self.had_units |= !value.dim.is_none();
         Ok(value)
@@ -245,6 +255,12 @@ impl Run<'_> {
             self.by.push(by.clone());
         }
         Ok(by)
+    }
+
+    fn along_axes_of(&mut self, by: &Observer) {
+        if !self.axes.contains(by) {
+            self.axes.push(by.clone());
+        }
     }
 
     fn measure(&mut self, what: Quantity, who: &[Who], by: Option<&Observer>, span: &Span) -> Out {
@@ -301,15 +317,20 @@ impl Run<'_> {
             (Quantity::Force, _) => {
                 let from = who.get(1).map(|w| w.id(source)).transpose()?;
                 let by = self.observer(by, span)?;
+                self.along_axes_of(&by);
                 source.force(single.expect("checked above"), from, &by).map(Data::Vector)
             }
             // Measured by the second object, so nobody else is needed.
             (_, [_, second]) if what.takes_a_pair() => {
                 let by = Observer { anchor: second.anchor(source)?, axes: fs_core::Axes::Fixed };
+                self.along_axes_of(&by);
                 source.measure(what, &of, &by)
             }
             _ if what.depends_on_observer() => {
                 let by = self.observer(by, span)?;
+                if what.is_vector() {
+                    self.along_axes_of(&by);
+                }
                 source.measure(what, &of, &by)
             }
             _ => source.measure(what, &of, &source.observer()),

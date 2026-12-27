@@ -156,6 +156,11 @@ impl Writer {
         for l in &scene.looks {
             self.line(look_line(w, l))?;
         }
+        let mut vectors = scene.vectors.clone();
+        vectors.forget_missing(w);
+        for v in vectors.in_order() {
+            self.line(v.command(w))?;
+        }
         Ok(())
     }
 
