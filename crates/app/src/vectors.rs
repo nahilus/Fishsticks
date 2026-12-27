@@ -261,6 +261,10 @@ pub fn ticks(app: &mut Fishsticks, ui: &mut Ui) {
             });
         });
     }
+    // Not on the page where they are made.
+    if app.panel == Some(Panel::Notebook) && app.notebook.vectors {
+        return;
+    }
     let what = if any { "Make another vector" } else { "Make a vector, such as p = m*v" };
     if ui.add(egui::Button::new(what).fill(FIELD)).clicked() {
         app.open_vectors();
