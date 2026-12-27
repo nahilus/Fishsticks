@@ -8,8 +8,10 @@ mod command_read;
 mod command_source;
 mod command_write;
 mod presets;
+mod vector;
 
 pub use presets::{PRESETS, Preset, preset};
+pub use vector::{Drawn, Vector, Vectors, trembles};
 
 use fs_bodies::World;
 use fs_core::{Id, Observer, System, Topic, V3};
@@ -41,6 +43,8 @@ pub struct Scene {
     /// Ways to look at the scene, one tap away, for scenes that hold very
     /// different sizes.
     pub looks: Vec<Look>,
+    /// Vectors drawn because someone defined them.
+    pub vectors: Vectors,
 }
 
 /// Whom to look from, how much to see, and how fast time should run for it.
@@ -98,6 +102,7 @@ impl Scene {
             lead: 0.0,
             speed: 1.0,
             looks: vec![],
+            vectors: Vectors::default(),
         }
     }
 

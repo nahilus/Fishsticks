@@ -28,6 +28,7 @@ mod sight;
 mod solids;
 mod theme;
 mod timeline;
+mod vectors;
 mod waves;
 
 use app::Fishsticks;

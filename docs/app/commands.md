@@ -5,7 +5,8 @@ Press `/` and type. Anything the mouse can do has a command. A list of commands 
     create ball here -r 0.25 -m 1
     set ball1 v = (3 m/s, 4 m/s) @ truck
     view truck
-    arrow ball1 p
+    vector p = m*v
+    arrow ball1 v.x
     plot K(system) @ ground
     law "Momentum is conserved" system(ball1, earth) @ ground
     run 10 s
@@ -43,6 +44,10 @@ Masses and sizes are never filled in silently. A missing one is an error.
 ## Views
 
 `look "All planets" at Sun -height 9.4e12 m -speed 3e7` puts a button at the corner of the scene that goes to that observer, zoom and speed. With `-trail 7e7 s` only that much of each path is drawn. It is for scenes that hold very different sizes, such as the solar system.
+
+## Vectors
+
+`vector p = m*v` draws a vector on every object, and `arrow ball1 v.x` on one. The same name again replaces it. See [your own vectors](measuring.md#your-own-vectors).
 
 ## Scripts
 

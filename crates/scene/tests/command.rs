@@ -308,7 +308,7 @@ fn the_documented_commands_work() {
     assert_eq!(run("show v(ball1)").echo, "v(ball1) = (11, 4) m/s relative to Ground (the camera)");
     assert_eq!(run("show m(ball1)").echo, "m(ball1) = 1 kg");
     assert_eq!(run("view truck").act, Act::Look);
-    assert!(matches!(run("arrow ball1 p").act, Act::Arrow { text, .. } if text == "p"));
+    assert_eq!(run("arrow ball1 p").act, Act::Look);
     let plot = run("plot K(system) @ ground");
     assert!(matches!(plot.act, Act::Plot { text, .. } if text == "K(system) @ ground"));
     let Act::Law { id, system, observer } = run("law MOM-2 system(ball1, earth) @ ground").act else {
@@ -339,6 +339,8 @@ fn every_listed_command_is_understood() {
         "let far = 2.4e11 m",
         "for i in 1 to 5: create ball at (i, 0) m -m 1 kg -r 0.2 m",
         "select ball1",
+        "vector p = m*v",
+        "arrow ball1 v.x",
         "show K(system) @ ground",
         "spring ball2 to ball3 -k 6 N/m",
         "rod ball3 to ball4",
