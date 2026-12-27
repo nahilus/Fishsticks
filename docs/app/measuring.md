@@ -62,13 +62,15 @@ The code is the crate `fs-expr`, which knows the language, and `fs_scene::comman
 ## Graphs
 
 - Resting the pointer on a graph shows the value and the time of the nearest point. A finger does the same while it slides, and the numbers stay after it is gone.
+- **Any graph can be against something other than time.** Its foot is a button with the name of what is there. In a scene of bodies it offers what can be plotted about any body, relative to the camera's observer; in a lab, the other readings. Both numbers are taken at the same step, and a moment at which either has no value is left out. Changing it runs the same steps again, so the graph covers the whole run.
+- Against time, a line marks the present moment. Otherwise a yellow dot does, the nearest point on the screen is read, and its time is given too.
+- In the field, or as a command: `plot v.y against r.x`.
 - A click goes to that moment of the run. A touch only reads, because it would otherwise stop the scene each time.
 - The button with two arrows shows one graph large. The scene goes on behind it. Esc, the cross or a click outside closes it.
 - Both axes choose units that keep their numbers short, such as ns, or × 10⁻²¹ J. Their lines are at 1, 2 or 5 times a power of ten.
-
 - Graphs that a scene draws itself, such as pressure against volume in the engine, are read the same way: call `plots::reading` where the graph is drawn. A finger that reads one does not move the view.
 
-The code is `crates/app/src/plots.rs`.
+The code is `crates/app/src/plots.rs`, and `fs_session::Plot` for bodies. What can be along either side is a `plots::Choice`.
 
 ## The side panel
 
