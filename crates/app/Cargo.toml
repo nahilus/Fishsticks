@@ -11,6 +11,7 @@ bytemuck.workspace = true
 eframe.workspace = true
 egui-wgpu.workspace = true
 egui_plot.workspace = true
+fs-ask.workspace = true
 fs-bodies.workspace = true
 fs-compute.workspace = true
 fs-core.workspace = true
@@ -38,12 +39,15 @@ wgpu.workspace = true
 eframe = { workspace = true, features = ["x11", "wayland"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dirs = "6"
 pollster = "0.4"
+ureq = "3"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = "0.1"
+js-sys = "0.3"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["CssStyleDeclaration", "Document", "Element", "EventTarget", "HtmlCanvasElement", "HtmlElement", "Location", "Window"] }
+web-sys = { version = "0.3", features = ["CssStyleDeclaration", "Document", "Element", "EventTarget", "HtmlCanvasElement", "HtmlElement", "Location", "Response", "Window"] }
 
 [lints]
 workspace = true

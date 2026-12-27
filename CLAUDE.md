@@ -47,6 +47,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Crates and folders | [structure.md](docs/structure.md) |
 | What to build next | [roadmap.md](docs/roadmap.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
+| Questions, the textbook passages, the language model | [app/ask.md](docs/app/ask.md) |
 | Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
 | The catalog of scenes and its pictures | [app/catalog.md](docs/app/catalog.md) |
 | Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
@@ -59,4 +60,4 @@ Start here, open the one or two files that match the task, and stop. Each file i
 3. **Use the actual equation.** An approximation is allowed only as a named model with a stated limit and a live error estimate.
 4. **Never balance the books by construction.** Heat, work and error are each computed from their own cause, never as whatever is left over.
 5. **Same input, same result** on the processor, on every machine.
-6. **The textbook is copyrighted.** Cite sections by number. Never commit its text, pages or figures.
+6. **The textbook is copyrighted.** Cite sections by number. Never commit its text, pages or figures. The passages in `books/` are from another book, which is free to share under its own licence.

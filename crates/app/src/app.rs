@@ -72,6 +72,7 @@ pub enum Panel {
     Learn,
     Laws,
     Notebook,
+    Ask,
     Energy,
     Plots,
     Object,
@@ -109,6 +110,7 @@ pub struct Fishsticks {
     /// Where the pointer last was, for the camera's observer.
     pub pointer: Option<V3>,
     pub notebook: Notebook,
+    pub ask: crate::ask::Ask,
     pub catalog: Catalog,
     /// Taking pictures for the catalog, and nothing else.
     #[cfg(not(target_arch = "wasm32"))]
@@ -182,6 +184,7 @@ impl Fishsticks {
             draft: Draft::default(),
             pointer: None,
             notebook: Notebook::default(),
+            ask: Default::default(),
             catalog: Catalog::default(),
             #[cfg(not(target_arch = "wasm32"))]
             shoot: None,

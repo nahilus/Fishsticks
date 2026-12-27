@@ -20,17 +20,20 @@
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas
       scene/        scenes, presets, commands and scripts
+      ask/          searching a textbook by words and by meaning
       session/      clock, timeline, undo, plots, lessons, notes
       render/       wgpu shapes and their shader
       app/          desktop and browser: canvas, panels, command line, files
     topics/         one folder per topic, with its lessons and notes
-    tools/          replay: desktop and WebAssembly give the same bits
+    books/          text of a free textbook, under its own licence
+    tools/          book, mind: make what `ask` searches with
+                    replay: desktop and WebAssembly give the same bits
 
 A later stage adds `sims/circuits`.
 
 ## Who may depend on whom
 
-    app → session, render, scene, laws
+    app → ask, session, render, scene, laws
     session → scene, laws
     scene → sims, expr
     laws → sims, core

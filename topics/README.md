@@ -62,7 +62,7 @@ A new file of notes also needs a line in `crates/session/src/note.rs`.
 | --- | --- |
 | `v_x`, `v_{"avg"}`, `v^2` | Lowered and raised |
 | `frac{a}{b}`, `sqrt{a}` | A fraction, a root |
-| `vec{F}`, `hat{r}` | An arrow, a hat |
+| `vec{F}`, `hat{r}`, `bar{v}` | An arrow, a hat, a line |
 | `"is constant"` | Upright text |
 | `sin`, `cos` | Upright. Other letters slant |
 

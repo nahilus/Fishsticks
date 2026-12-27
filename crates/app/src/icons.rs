@@ -23,6 +23,7 @@ pub enum Icon {
     Learn,
     Laws,
     Notebook,
+    Ask,
     Energy,
     Plots,
     Details,
@@ -138,6 +139,7 @@ impl Icon {
             Self::Notebook => {
                 "M 5 3.5 19 3.5 19 20.5 5 20.5 Z M 8.5 3.5 8.5 20.5 M 11.5 8.5 16 8.5 M 11.5 12.5 16 12.5"
             }
+            Self::Ask => "M A 12 9 4.6 -170 62 M 14.2 13 12 15 12 16.8 M 12 20 12 20.6",
             Self::Energy => "M 13.5 3 6 13.5 11.5 13.5 10.5 21 18 10.5 12.5 10.5 Z",
             Self::Plots => "M 4 4 4 20 20 20 M 7 16 11 10.5 14.5 13 20 5.5",
             Self::Details => {
@@ -350,6 +352,7 @@ mod tests {
             Icon::Turn,
             Icon::Learn,
             Icon::Laws,
+            Icon::Ask,
             Icon::Energy,
             Icon::Plots,
             Icon::Details,

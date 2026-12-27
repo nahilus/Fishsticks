@@ -3,11 +3,14 @@
 //!
 //! The notation is a small one of our own. `_` lowers and `^` raises the next
 //! letter, number or `{group}`. `frac{a}{b}` is a fraction, `sqrt{a}` a root,
-//! `vec{a}` has an arrow on top and `hat{a}` a hat. Text in `"quotes"` stays
+//! `vec{a}` has an arrow on top, `hat{a}` a hat and `bar{a}` a line. Text in `"quotes"` stays
 //! upright. `sin` and `cos` do too.
 
 use crate::theme;
-use eframe::egui::{self, Color32, FontId, Pos2, Response, Sense, Shape, Stroke, TextFormat, Ui, Vec2};
+use eframe::egui::text::LayoutJob;
+use eframe::egui::{
+    self, Align, Color32, FontId, Pos2, Response, Sense, Shape, Stroke, TextFormat, Ui, Vec2,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Part {
@@ -24,6 +27,7 @@ enum Part {
     Root(Row),
     Arrow(Row),
     Hat(Row),
+    Bar(Row),
     /// An integral once round, for which no font here has a sign.
     Loop,
 }
@@ -87,6 +91,9 @@ impl Reader {
             } else if self.take("hat{") {
                 self.at -= 1;
                 out.push(Part::Hat(self.group()?));
+            } else if self.take("bar{") {
+                self.at -= 1;
+                out.push(Part::Bar(self.group()?));
             } else if let Some(word) = UPRIGHT.into_iter().find(|w| self.take(w)) {
                 out.extend([Part::Text(word.into(), false), Part::Gap]);
             } else {
@@ -170,7 +177,7 @@ pub fn plain(formula: &str) -> String {
                 }
                 Part::Fraction(a, b) => *out += &format!("{}/{}", inner(a), inner(b)),
                 Part::Root(a) => *out += &format!("√{}", inner(a)),
-                Part::Arrow(a) | Part::Hat(a) => row(out, a),
+                Part::Arrow(a) | Part::Hat(a) | Part::Bar(a) => row(out, a),
                 Part::Loop => out.push('∮'),
             }
         }
@@ -197,7 +204,7 @@ impl Setter<'_> {
     fn text(&self, text: &str, size: f32, slanted: bool) -> Laid {
         let format =
             TextFormat { italics: slanted, ..TextFormat::simple(FontId::proportional(size), self.ink) };
-        let galley = self.painter.layout_job(egui::text::LayoutJob::single_section(text.into(), format));
+        let galley = self.painter.layout_job(LayoutJob::single_section(text.into(), format));
         let base = galley.rows.first().and_then(|r| r.glyphs.first()).map_or(size, |g| g.pos.y);
         // Slanted letters lean over what follows.
         let wide = galley.size().x + if slanted { 0.06 * size } else { 0.0 };
@@ -313,6 +320,12 @@ impl Setter<'_> {
                 a.shapes.push(self.line(&[[x - d, y + d], [x, y], [x + d, y + d]], size));
                 a
             }
+            Part::Bar(a) => {
+                let mut a = self.row(a, size);
+                let y = -a.up - 0.04 * size;
+                a.shapes.push(self.line(&[[0.08 * size, y], [a.wide, y]], size));
+                Laid { up: a.up + 0.12 * size, ..a }
+            }
             Part::Loop => {
                 let mut laid = self.text("∫", size, false);
                 let middle = Pos2::new(laid.wide / 2.0, -0.28 * size);
@@ -326,11 +339,15 @@ impl Setter<'_> {
 /// Show a formula. It shrinks if it would not fit.
 pub fn show(ui: &mut Ui, formula: &str, size: f32) -> Response {
     let row = read(formula).unwrap_or_else(|_| vec![Part::Text(formula.into(), false)]);
-    let setter = Setter { painter: ui.painter(), ink: theme::INK };
-    let mut laid = setter.row(&row, size);
     let room = ui.available_width();
+    set(ui, &row, formula, size, room, 0.5)
+}
+
+fn set(ui: &mut Ui, row: &Row, formula: &str, size: f32, room: f32, least: f32) -> Response {
+    let setter = Setter { painter: ui.painter(), ink: theme::INK };
+    let mut laid = setter.row(row, size);
     if laid.wide > room && room > 0.0 {
-        laid = setter.row(&row, size * (room / laid.wide).max(0.5) * 0.98);
+        laid = setter.row(row, size * (room / laid.wide).max(least) * 0.98);
     }
     let edge = 2.0;
     let high = laid.up + laid.down + 2.0 * edge;
@@ -342,6 +359,107 @@ pub fn show(ui: &mut Ui, formula: &str, size: f32) -> Response {
         s
     }));
     response
+}
+
+/// Show a long formula on as many lines as it needs. A new one starts at a sign.
+pub fn lines(ui: &mut Ui, formula: &str, size: f32) {
+    let row = read(formula).unwrap_or_else(|_| vec![Part::Text(formula.into(), false)]);
+    let room = ui.available_width();
+    let mut lines: Vec<Row> = vec![vec![]];
+    let mut piece: Row = vec![];
+    let wide = |ui: &Ui, row: &Row| Setter { painter: ui.painter(), ink: theme::INK }.row(row, size).wide;
+    for (i, part) in row.iter().enumerate() {
+        piece.push(part.clone());
+        let ends = matches!(row.get(i + 1), None | Some(Part::Sign('=' | '+' | '−' | '≈' | '≤' | '≥')));
+        if ends || part == &Part::Text(";".into(), false) {
+            let last = lines.last_mut().expect("never empty");
+            let both: Row = last.iter().chain(&piece).cloned().collect();
+            if last.is_empty() || wide(ui, &both) <= room {
+                *last = both;
+                piece.clear();
+            } else {
+                lines.push(std::mem::take(&mut piece));
+            }
+        }
+    }
+    for (i, line) in lines.iter().enumerate() {
+        // One very long fraction can be slid along rather than become too small.
+        if wide(ui, line) * 0.75 > room {
+            let all = egui::ScrollArea::horizontal().id_salt((formula, i));
+            all.show(ui, |ui| set(ui, line, formula, size, f32::INFINITY, 1.0));
+        } else {
+            set(ui, line, formula, size, room, 0.5);
+        }
+    }
+}
+
+/// Where a piece of a formula stands in a line of text.
+#[derive(Clone, Copy, PartialEq)]
+enum Level {
+    Line,
+    Low,
+    High,
+}
+
+/// A row as pieces of running text: what, whether it slants, and where it is.
+/// `None` if it needs more height than a line of text has.
+fn flat(parts: &Row, at: Level) -> Option<Vec<(String, bool, Level)>> {
+    let mut out = vec![];
+    for part in parts {
+        match part {
+            Part::Text(t, slanted) => out.push((t.clone(), *slanted, at)),
+            Part::Sign(c) => out.push((format!(" {c} "), false, at)),
+            Part::Gap => out.push((" ".into(), false, at)),
+            Part::Script { low: Some(row), high: None } if at == Level::Line => {
+                out.extend(flat(row, Level::Low)?);
+            }
+            Part::Script { low: None, high: Some(row) } if at == Level::Line => {
+                out.extend(flat(row, Level::High)?);
+            }
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+/// Running text with formulas between ⟦ and ⟧.
+pub fn paragraph(ui: &mut Ui, text: &str, size: f32) {
+    let look = |italics, level| {
+        let (size, valign) = match level {
+            Level::Line => (size, Align::BOTTOM),
+            Level::Low => (0.72 * size, Align::BOTTOM),
+            Level::High => (0.72 * size, Align::TOP),
+        };
+        TextFormat { italics, valign, ..TextFormat::simple(FontId::proportional(size), theme::INK) }
+    };
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let mut job = LayoutJob::default();
+        for (i, piece) in text.split(['⟦', '⟧']).enumerate() {
+            if i % 2 == 0 {
+                job.append(piece, 0.0, look(false, Level::Line));
+                continue;
+            }
+            let row = read(piece).unwrap_or_else(|_| vec![Part::Text(piece.into(), false)]);
+            if let Some(flat) = flat(&row, Level::Line) {
+                flat.into_iter().for_each(|(t, slanted, at)| job.append(&t, 0.0, look(slanted, at)));
+            } else {
+                ui.label(std::mem::take(&mut job));
+                let all = ui.max_rect().width();
+                let wide = Setter { painter: ui.painter(), ink: theme::INK }.row(&row, size).wide;
+                if wide <= all {
+                    set(ui, &row, piece, size, all, 1.0);
+                } else {
+                    ui.end_row();
+                    ui.allocate_ui(Vec2::new(all, 0.0), |ui| ui.vertical(|ui| lines(ui, piece, size)));
+                    ui.end_row();
+                }
+            }
+        }
+        if !job.is_empty() {
+            ui.label(job);
+        }
+    });
 }
 
 #[cfg(test)]
@@ -362,6 +480,37 @@ mod tests {
         for f in all() {
             assert!(read(f).is_ok(), "{f}: {:?}", read(f));
         }
+    }
+
+    #[test]
+    fn every_formula_of_the_book_can_be_read() {
+        let ctx = egui::Context::default();
+        theme::apply(&ctx);
+        let book = fs_ask::university_physics();
+        let (mut text, mut wrong) = (String::new(), vec![]);
+        for b in book.passages.iter().flat_map(|p| &p.blocks) {
+            let alone = matches!(b, fs_ask::Block::Formula(_));
+            for (i, piece) in b.text().split(['⟦', '⟧']).enumerate() {
+                if alone || i % 2 == 1 {
+                    text += &plain(piece);
+                    read(piece).is_err().then(|| wrong.push(piece));
+                } else {
+                    text += piece;
+                }
+            }
+        }
+        for d in &book.definitions {
+            text += &(d.term.clone() + &d.meaning);
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+        let mut missing = std::collections::BTreeSet::new();
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            let font = FontId::proportional(14.0);
+            missing = ui.fonts_mut(|f| text.chars().filter(|&c| !f.has_glyph(&font, c)).collect());
+        });
+        out.textures_delta.clear();
+        missing.retain(|c| !"⟦⟧∮".contains(*c));
+        assert!(missing.is_empty(), "{missing:?}");
     }
 
     #[test]
