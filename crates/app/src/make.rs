@@ -389,31 +389,19 @@ pub fn spin(app: &mut Fishsticks, ui: &mut Ui, id: Id) {
     if w.inertia(id) == 0.0 {
         return;
     }
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label("Turned");
-        let a = ui.add(
-            egui::DragValue::new(&mut angle)
-                .speed(0.01)
-                .suffix(" rad")
-                .max_decimals(3)
-                .custom_formatter(crate::format::field),
-        );
-        let b = ui.add(
-            egui::DragValue::new(&mut omega)
-                .speed(0.01)
-                .suffix(" rad/s")
-                .max_decimals(3)
-                .custom_formatter(crate::format::field),
-        );
+        let a = ui.add(crate::format::drag(&mut angle).speed(0.01).suffix(" rad").max_decimals(3));
+        let b = ui.add(crate::format::drag(&mut omega).speed(0.01).suffix(" rad/s").max_decimals(3));
         if a.changed() || b.changed() {
             app.session.edit(|w| w.set_angle(id, angle, omega));
         }
     });
     let mut reach = solid.reach();
     let step = reach * 0.01;
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label("Size");
-        let drag = egui::DragValue::new(&mut reach).speed(step).range(1e-12..=1e12);
+        let drag = crate::format::drag(&mut reach).speed(step).range(1e-12..=1e12);
         if ui.add(drag.suffix(" m")).on_hover_text("From the centre to the farthest point").changed() {
             let by = reach / solid.reach();
             let by = v3(by, by, 1.0);
@@ -446,7 +434,7 @@ pub fn surfaces(app: &mut Fishsticks, ui: &mut Ui) {
         };
         any = true;
         ui.label(egui::RichText::new(name).small());
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let mut changed = false;
             let mut field = |ui: &mut Ui, name: &str, v: &mut f64, most: f64, hint: &str| {
                 let drag = egui::DragValue::new(v)

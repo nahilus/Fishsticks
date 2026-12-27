@@ -102,6 +102,8 @@ pub struct Fishsticks {
     /// What is typed in the plot panel, and what is wrong with it.
     pub formula: String,
     pub formula_wrong: Option<String>,
+    /// The plot that is shown large, by its place in the list.
+    pub enlarged: Option<usize>,
     /// The vector that is being typed.
     pub draft: Draft,
     /// Where the pointer last was, for the camera's observer.
@@ -115,6 +117,8 @@ pub struct Fishsticks {
     pub find_law: Option<&'static str>,
     /// The camera still has to be fitted to the scene, once the size is known.
     fit: Option<(V3, f64)>,
+    /// The room for the scene, and how far off its middle is, in the last frame.
+    fitted: Option<(f64, f64)>,
     /// The first frame is still to come.
     fresh: bool,
     pub gesture: Option<Gesture>,
@@ -144,6 +148,11 @@ impl Fishsticks {
         let gpu = cc.wgpu_render_state.as_ref().expect("Fishsticks draws with wgpu");
         let renderer = Renderer::new(&gpu.device, gpu.target_format, 1);
         gpu.renderer.write().callback_resources.insert(renderer);
+        Self { learnt: learn::stored(cc.storage), ..Self::start(scene) }
+    }
+
+    /// Everything but the window, which tests do without.
+    pub fn start(scene: Option<&str>) -> Self {
         let first = scene.and_then(preset).or(preset("truck")).unwrap_or(&PRESETS[0]);
         let mut app = Self {
             session: Session::new((first.build)()),
@@ -163,12 +172,13 @@ impl Fishsticks {
             grip: None,
             panel: Some(Panel::Learn),
             lesson: None,
-            learnt: learn::stored(cc.storage),
+            learnt: BTreeSet::new(),
             line: Default::default(),
             files: Default::default(),
             notice: None,
             formula: String::new(),
             formula_wrong: None,
+            enlarged: None,
             draft: Draft::default(),
             pointer: None,
             notebook: Notebook::default(),
@@ -177,6 +187,7 @@ impl Fishsticks {
             shoot: None,
             find_law: None,
             fit: None,
+            fitted: None,
             fresh: true,
             gesture: None,
             joining: false,
@@ -248,7 +259,7 @@ impl Fishsticks {
     }
 
     pub fn open(&mut self, scene: Scene) {
-        self.lab = None;
+        (self.lab, self.enlarged) = (None, None);
         self.camera.observer = scene.view.clone();
         self.frame(scene.centre, scene.height);
         self.selected.clear();
@@ -366,7 +377,7 @@ impl Fishsticks {
         if pressed(Key::Delete) || pressed(Key::Backspace) {
             self.delete_selected();
         }
-        if pressed(Key::Escape) {
+        if pressed(Key::Escape) && self.enlarged.is_none() {
             self.selected.clear();
             (self.tool, self.grip) = (Tool::Select, None);
         }
@@ -404,14 +415,24 @@ impl Fishsticks {
         self.draft = Draft::default();
     }
 
-    /// Take in the size of the view, and fit a scene that was just opened.
+    /// Take in the size of the view, and fit a scene that was just opened. When a
+    /// panel takes room or gives it back, what was in view stays in view.
     pub fn fit_view(&mut self, rect: Rect) {
         self.camera.size = [f64::from(rect.width()).max(1.0), f64::from(rect.height()).max(1.0)];
+        let (high, off) = self.free();
+        // Points for a scene that is one metre high.
+        let room = high.min(self.camera.size[0] / WIDE);
         if let Some((centre, height)) = self.fit.take() {
-            let (high, off) = self.free();
-            self.camera.scale = (high / height).min(self.camera.size[0] / (height * WIDE));
+            self.camera.scale = room / height;
             self.camera.centre = centre + V3::Y * (off / self.camera.scale);
+        } else if let Some((old_room, old_off)) = self.fitted
+            && (old_room, old_off) != (room, off)
+        {
+            let old = self.camera.scale;
+            self.camera.scale *= room / old_room;
+            self.camera.centre += V3::Y * (off / self.camera.scale - old_off / old);
         }
+        self.fitted = Some((room, off));
     }
 
     /// Zoom about the pointer.
@@ -620,6 +641,7 @@ impl Fishsticks {
         if self.lab.is_none() {
             crate::hotbar::show(self, &ctx, self.canvas);
         }
+        crate::plots::enlarged(self, &ctx);
         if self.clock().playing() {
             ctx.request_repaint();
         } else {
@@ -667,6 +689,32 @@ impl CallbackTrait for Shapes {
     ) {
         if let Some(r) = resources.get::<Renderer>() {
             r.paint(pass);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panel_that_opens_hides_nothing_of_the_scene() {
+        let mut app = Fishsticks::start(Some("truck"));
+        let size = |w, h| Rect::from_min_size(Pos2::ZERO, Vec2::new(w, h));
+        for (whole, less) in [((1280.0, 744.0), (640.0, 744.0)), ((390.0, 788.0), (390.0, 300.0))] {
+            app.panel = None;
+            app.frame(V3::new(3.0, 1.0, 0.0), 8.0);
+            app.fit_view(size(whole.0, whole.1));
+            // Zoomed in by hand.
+            app.camera.zoom(1.5, [100.0, 200.0]);
+            let before = (app.camera.scale, app.camera.centre);
+            app.panel = Some(Panel::Plots);
+            app.fit_view(size(less.0, less.1));
+            assert!(app.camera.scale < before.0);
+            app.panel = None;
+            app.fit_view(size(whole.0, whole.1));
+            assert!((app.camera.scale / before.0 - 1.0).abs() < 1e-9);
+            assert!((app.camera.centre - before.1).length() < 1e-9);
         }
     }
 }

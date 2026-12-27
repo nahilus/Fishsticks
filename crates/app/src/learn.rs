@@ -446,3 +446,33 @@ fn recap(app: &mut Fishsticks, ui: &mut Ui) {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::Panel;
+    use crate::panels::tests::past;
+
+    #[test]
+    fn no_page_of_a_lesson_is_cut_off() {
+        let mut app = Fishsticks::start(None);
+        for lesson in lessons() {
+            let title = &lesson.title;
+            start(&mut app, lesson);
+            for step in 0..lesson.steps.len() {
+                turn_to(&mut app, step);
+                assert!(past(&mut app, Panel::Learn) < 0.5, "{title}, step {step}");
+                choose(&mut app, 0);
+                if let Some(to) = target(&mut app) {
+                    app.clock().seek(to);
+                }
+                assert!(past(&mut app, Panel::Learn) < 0.5, "{title}, step {step}, answered");
+            }
+            turn_to(&mut app, lesson.steps.len());
+            assert!(past(&mut app, Panel::Learn) < 0.5, "{title}, what to remember");
+        }
+        // Now with every lesson ticked.
+        app.lesson = None;
+        assert!(past(&mut app, Panel::Learn) < 0.5, "the list");
+    }
+}

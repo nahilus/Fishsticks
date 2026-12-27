@@ -59,6 +59,20 @@ The code is the crate `fs-expr`, which knows the language, and `fs_scene::comman
 - **Solver** (planned): the same scene under different methods and step sizes.
 - **Approximations:** each one in use, what it replaces and its error now.
 
+## Graphs
+
+- Resting the pointer on a graph shows the value and the time of the nearest point. A finger does the same while it slides, and the numbers stay after it is gone.
+- A click goes to that moment of the run. A touch only reads, because it would otherwise stop the scene each time.
+- The button with two arrows shows one graph large. The scene goes on behind it. Esc, the cross or a click outside closes it.
+- Both axes choose units that keep their numbers short, such as ns, or × 10⁻²¹ J. Their lines are at 1, 2 or 5 times a power of ten.
+
+The code is `crates/app/src/plots.rs`.
+
+## The side panel
+
+- On the right, or below the scene in a narrow window. Its edge can be dragged. The scene zooms so that what was in view stays in view.
+- Nothing in it may be wider than its room: one row that is too wide pushes the right side of everything after it out of sight, graphs too. Rows wrap, or use `panels::row`. Tests open every panel in every scene, every lesson step and every note at the narrowest width.
+
 ## Law panel
 
 Lists the laws for this system and observer. Each shows one of:
