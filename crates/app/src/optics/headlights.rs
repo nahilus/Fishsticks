@@ -212,6 +212,17 @@ impl Lab for Headlights {
         inside.line(sum, Stroke::new(2.4, shown(pure(WAVE), 0.9)));
         inside.line_segment([spot(-FIELD, 0.0), spot(FIELD, 0.0)], Stroke::new(1.2, CHALK));
         words(&inside, spot(0.0, 0.0) + Vec2::new(0.0, 8.0), Align2::CENTER_TOP, "Brightness", FAINT);
+        let chart = Rect::from_two_pos(spot(-FIELD, 1.0), spot(FIELD, 0.0));
+        crate::plots::reading(&inside, "headlights", chart, shown(pure(WAVE), 0.9), |q| {
+            let x = FIELD * (2.0 * f64::from((q.x - chart.left()) / chart.width()) - 1.0);
+            let both = one(x, -1.0) + one(x, 1.0);
+            let side = if x < 0.0 { "left" } else { "right" };
+            let place = match x.abs() {
+                x if x < 0.05 => "in the middle".into(),
+                x => format!("{x:.1} m to the {side}"),
+            };
+            Some((spot(x, both), [format!("{:.0} % of one lamp", 100.0 * both), place]))
+        });
         let (text, ink) = if self.told_apart() {
             ("Two lights", Color32::from_rgb(0x7F, 0xE0, 0xA4))
         } else {

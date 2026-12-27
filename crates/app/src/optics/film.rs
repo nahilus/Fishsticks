@@ -99,6 +99,15 @@ impl Soap {
             let at = p.at(v3(left + (right - left) * (nm - 400.0) / 300.0, foot, 0.0));
             words(painter, at + Vec2::new(0.0, 4.0), Align2::CENTER_TOP, format!("{nm:.0}"), FAINT);
         }
+        let frame = Rect::from_two_pos(p.at(v3(left, top, 0.0)), p.at(v3(right, foot, 0.0)));
+        crate::plots::reading(painter, "film", frame, Color32::WHITE, |q| {
+            let part = f64::from((q.x - frame.left()) / frame.width()).clamp(0.0, 1.0);
+            let nm = 400.0 + 300.0 * part;
+            let back = self.back(thick, nm * 1e-9);
+            let dot =
+                p.at(v3(left + (right - left) * part, foot + (top - foot) * (back / most).min(1.0), 0.0));
+            Some((dot, [format!("{:.1} % comes back", 100.0 * back), format!("at {nm:.0} nm")]))
+        });
         let title = p.at(v3((left + right) / 2.0, top, 0.0)) - Vec2::new(0.0, 10.0);
         words(painter, title, Align2::CENTER_BOTTOM, "Colours thrown back at the line", CHALK);
         let under = p.at(v3((left + right) / 2.0, foot, 0.0)) + Vec2::new(0.0, 20.0);

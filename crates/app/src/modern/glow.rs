@@ -137,6 +137,17 @@ impl Glow {
         words(painter, mid, Align2::CENTER_TOP, "Wavelength of the light", FAINT);
         let tip = p.at(v3(across(peak), top, 0.0));
         dashes(painter, tip, p.at(v3(across(peak), foot, 0.0)), Stroke::new(1.4, SUN));
+        let frame = Rect::from_two_pos(p.at(v3(left, top, 0.0)), p.at(v3(right, foot, 0.0)));
+        crate::plots::reading(painter, "glow", frame, CHALK, |q| {
+            let (wave, r) = spot(f64::from((q.x - frame.left()) / frame.width()).clamp(0.0, 1.0));
+            let share = 100.0 * glow::glow(wave, self.hot) / most;
+            let wave = if wave < 1e-6 {
+                format!("at {:.0} nm", wave * 1e9)
+            } else {
+                format!("at {:.2} µm", wave * 1e6)
+            };
+            Some((p.at(r), [format!("{share:.0} % of the most"), wave]))
+        });
         let text = match peak {
             w if w < 380e-9 => "Most is ultraviolet".into(),
             w if w > 720e-9 => "Most is infrared: heat".into(),
