@@ -327,12 +327,15 @@ pub fn page(app: &mut Fishsticks, ui: &mut Ui) {
         }
     }
 
+    if app.shelf.is_empty() && app.vectors().is_empty() {
+        return;
+    }
     ui.separator();
     if app.lab.is_some() {
         wrapped(ui, small("Vectors can be shown in scenes made of objects. This scene has none."));
     } else if app.selected.is_empty() {
         wrapped(ui, small("Select an object in the scene to show vectors on it."));
-    } else if !app.vectors().is_empty() {
+    } else {
         let name = match app.selected.as_slice() {
             &[id] => app.session.world().name(id).to_owned(),
             all => format!("{} objects", all.len()),

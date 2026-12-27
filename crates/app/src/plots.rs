@@ -112,7 +112,10 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         for (id, name) in bodies {
             ui.menu_button(format!("Plot {name}"), |ui| {
                 ui.label(RichText::new(format!("Relative to {who}")).small().color(theme::SOFT_INK));
-                if let Some(choice) = menu(app, ui, id) {
+                // With many vectors it is taller than a phone.
+                let high = ui.ctx().content_rect().height() - 200.0;
+                let list = egui::ScrollArea::vertical().max_height(high).min_scrolled_height(high);
+                if let Some(choice) = list.show(ui, |ui| menu(app, ui, id)).inner {
                     new = Some((choice, id));
                     ui.close();
                 }

@@ -290,7 +290,8 @@ fn chosen(app: &mut Fishsticks, ui: &mut Ui) {
             }
         }
         let arrows = icons::button(ui, Icon::Arrows, "Your vectors on it");
-        egui::Popup::menu(&arrows).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+        let list = egui::Popup::menu(&arrows).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        list.align(egui::RectAlign::TOP_START).show(|ui| {
             ui.set_width(250.0);
             ui.spacing_mut().button_padding = [9.0, 5.0].into();
             let tallest = (ui.ctx().content_rect().height() - 200.0).max(150.0);
