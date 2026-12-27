@@ -162,6 +162,19 @@ impl Electrons {
 }
 
 impl Lab for Electrons {
+    fn stage(&mut self, step: &fs_session::Step) {
+        for s in &step.show {
+            match s.as_str() {
+                "many" => self.many(1000),
+                "watched" => {
+                    self.way = Way::Watched;
+                    self.rebuild();
+                }
+                _ => {}
+            }
+        }
+    }
+
     fn about(&self) -> &str {
         "One electron at a time flies at a wall with two gaps. It travels as a wave through both, and is \
          found at one spot. Each spot is chance, yet together they draw stripes. Then watch which gap it takes."

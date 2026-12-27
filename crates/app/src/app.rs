@@ -7,7 +7,7 @@ use crate::console::CommandLine;
 use crate::files::{self, Files};
 use crate::handles::{self, Gesture, Kind};
 use crate::lab::Bench;
-use crate::learn::Running;
+use crate::learn::{self, Running};
 use crate::make::{Grip, Join, Tool, covers, rubber};
 use crate::notebook::Notebook;
 use crate::sight::Eye;
@@ -20,6 +20,7 @@ use fs_render::{Frame, Renderer};
 use fs_scene::command::Dim;
 use fs_scene::{Look, PRESETS, Scene, preset};
 use fs_session::Session;
+use std::collections::BTreeSet;
 use web_time::{Duration, Instant};
 
 /// What is drawn on top of the bodies.
@@ -92,6 +93,8 @@ pub struct Fishsticks {
     pub grip: Option<Grip>,
     pub panel: Option<Panel>,
     pub lesson: Option<Running>,
+    /// IDs of the lessons that were finished, kept from one visit to the next.
+    pub learnt: BTreeSet<String>,
     pub line: CommandLine,
     pub files: Files,
     /// Something the person should know, until they close it.
@@ -160,6 +163,7 @@ impl Fishsticks {
             grip: None,
             panel: Some(Panel::Learn),
             lesson: None,
+            learnt: learn::stored(cc.storage),
             line: Default::default(),
             files: Default::default(),
             notice: None,
@@ -550,10 +554,27 @@ impl Fishsticks {
 }
 
 impl eframe::App for Fishsticks {
-    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        learn::store(&self.learnt, storage);
+    }
+
+    /// Only what was learnt is kept. Panels and menus start fresh.
+    fn persist_egui_memory(&self) -> bool {
+        false
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let typing = ctx.memory(|m| m.focused());
+        let known = self.learnt.len();
         self.show(ui);
+        // At once, since a phone may close the page without a word.
+        if self.learnt.len() > known
+            && let Some(storage) = frame.storage_mut()
+        {
+            learn::store(&self.learnt, storage);
+            storage.flush();
+        }
         // Whatever fills the window, the scene or the catalog.
         crate::keyboard::open_in_time(&ctx, typing);
     }

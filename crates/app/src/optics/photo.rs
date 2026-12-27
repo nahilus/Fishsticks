@@ -216,6 +216,18 @@ impl Photo {
 }
 
 impl Lab for Photo {
+    fn stage(&mut self, step: &fs_session::Step) {
+        for s in &step.show {
+            // The tree is sharp at the first distance, and the flower at the second.
+            self.back = match s.as_str() {
+                "far" => 0.143,
+                "near" => 0.216,
+                _ => continue,
+            };
+            self.shoot();
+        }
+    }
+
     fn about(&self) -> &str {
         "Light from each point of the flower and the tree spreads out, and the lens brings it together \
          again. Drag the sensor until the flower is sharp. What happens to the tree?"
@@ -363,6 +375,10 @@ mod tests {
             sharp(&mut l, a).total_cmp(&sharp(&mut l, b))
         });
         assert!(sharp(&mut lab, best.unwrap()) < 0.0035 && lab.spots[1].wide > 0.008, "{:?}", lab.spots);
+        // A lesson can put the flower in focus too.
+        let mut near = lab.clone();
+        near.stage(&fs_session::Step { show: vec!["near".into()], ..Default::default() });
+        assert!(near.spots[0].wide < 0.0035 && near.spots[1].wide > 0.008, "{:?}", near.spots);
         // A small opening makes both sharp enough.
         lab.open = 0.003;
         lab.shoot();

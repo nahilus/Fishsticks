@@ -109,6 +109,16 @@ impl Around {
 }
 
 impl Lab for Around {
+    fn stage(&mut self, step: &fs_session::Step) {
+        for s in &step.show {
+            match s.as_str() {
+                "circle" => self.throw(v3(1.5, 0.0, 0.0), V3::Y, What::Light),
+                "fall" => self.throw(v3(0.0, -4.0, 0.0), v3(0.2, 0.0, 0.0), What::Ship),
+                _ => {}
+            }
+        }
+    }
+
     fn about(&self) -> &str {
         "Far from a black hole, things fall as they do round the Sun. Close to it, orbits turn into flowers, \
          light goes round corners, and clocks almost stop. Pull anywhere to throw a ship, or a flash of light."

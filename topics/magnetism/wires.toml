@@ -1,19 +1,34 @@
-title = "What a loop counts"
+title = "A compass near a wire"
 sections = "29.1 to 29.3"
 scene = "wires"
+idea = "Currents make magnetism"
+remember = [
+    "Charge that moves is an electric current, and every current makes a magnetic field around it.",
+    "The field runs in circles around a wire. Point your right thumb along the current, and your fingers curl along the field.",
+    "All magnetism comes from this. In a fridge magnet, the currents are inside the atoms.",
+]
+example = "A wire carries 10 A. At a distance of 4 cm, its field is 50 millionths of a tesla. That is as strong as the field of the Earth, so a compass there gets confused."
+challenge = "Carry the compass around both wires. Then tap a wire and change its current. Can you find a place where the two fields cancel?"
+formulas = ["Field of a wire", "Field around a loop (Ampère and Maxwell)"]
 
 [[step]]
-say = "Both currents run up. Compass needles turn along the magnetic field, which circles each wire, as the fingers of a right hand curl when its thumb points along the current."
+say = "Two wires stand upright, and a current runs up through each. Each small needle is a compass, which turns along the magnetic field."
 show = ["magnetic"]
 
 [[step]]
-ask = "The loop goes around the left wire only. What if the right wire's current were twice as large?"
-options = ["The sum around the loop would grow", "The sum would stay the same"]
+ask = "Which way do the needles point near a wire?"
+options = ["Straight towards the wire", "In a circle around the wire", "Along the wire"]
 answer = 1
-because = "The right wire changes the field at every point of the loop, but it helps on one side as much as it hinders on the other."
+because = "The field goes round the wire and has no beginning and no end. In 1820 a compass moved beside a wire, and showed for the first time that electricity and magnetism belong together."
+until = 0.1
+note = "Field of a wire"
+
+[[step]]
+ask = "You go twice as far away from a single wire. How strong is its field there?"
+options = ["The same", "Half as strong", "Gone"]
+answer = 1
+because = "The field spreads over a circle that is twice as long. Added up around the circle it is always the same, and counts the current inside. The loop in the picture does this sum."
 law = "MAG-3"
 holds = true
 until = 0.1
-
-[[step]]
-say = "Carry the compass around the wires. Tap the right wire and change its current to check. Then drag the loop around both wires, or neither."
+note = "Field of a wire"

@@ -13,14 +13,26 @@ A lesson belongs to a scene and has steps:
 | `look` | Name of a view that the scene offers as a button, such as `All planets`. With `view` as well, only its zoom and speed are used |
 | `system` | Names of the bodies in the system |
 | `show` | Arrows: `velocity`, `momentum`, `acceleration`, `forces` |
+| `see` | Middle of the picture and its height, `[x, y, height]` in metres, measured from `view` |
+| `then` | For a lab: like `show`, but it happens once the question is answered |
 | `until` | Play until this time, in seconds |
 | `ask`, `options`, `answer`, `because` | A prediction. `answer` counts from 0 |
 | `note` | Name of the note whose formulas are shown after this step. Without it, that of `law` |
 | `law`, `holds` | What the engine must find at `until`, for this view and system |
 
+A lesson in the course (`course.toml`) also has these, next to its `title`:
+
+| Key | Meaning |
+| --- | --- |
+| `idea` | The physics in a few words, shown under the title |
+| `remember` | Two to four sentences to keep |
+| `example` | The idea with real numbers |
+| `challenge` | Something to try by hand in the open scene |
+| `formulas` | Names of the notes to show on the last page |
+
 `tests/lessons.rs` in `crates/session` plays every lesson and checks each `law`. A lesson cannot teach something the engine contradicts. Add new lessons to the list in `crates/session/src/lesson.rs`.
 
-A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. Labs of solids know `spin`, `forces` and `velocity` for `show`. At the lake, `glasses` puts the sunglasses on and `bare` takes them off. The ring from slits knows `strobe`, `flying`, `mean` and `around`. In the scenes of modern physics, `red` and `blue` set the colour of the lamp, `thick` the hill, `cut` cuts the tree, and the name of an example, such as `PET scan`, sets up that reaction. Those lessons are played by the tests of `crates/app`.
+A scene that is a lab (see [labs.md](../docs/app/labs.md)) has no bodies to name, so leave out `system`. `show` and `view` are passed to the lab. Field labs know `electric`, `magnetic`, `arrows` and `map` for `show`, and the names of their things for `view`. Labs of solids know `spin`, `forces` and `velocity` for `show`. At the lake, `glasses` puts the sunglasses on and `bare` takes them off. The ring from slits knows `strobe`, `flying`, `mean` and `around`. In the scenes of modern physics, `red` and `blue` set the colour of the lamp, `thick` the hill, `cut` cuts the tree, and the name of an example, such as `PET scan`, sets up that reaction. There, `many` sends a thousand electrons and `watched` looks at the gap, `box` and `narrow` set the trap, `dim`, `twice` and `bright` set the lamp, `out` pulls the rods, `circle` sends light round the hole and `fall` a ship into it, `ring` puts the galaxy behind the hole, and `station` flies as low as the space station. The two slits know `one slit` and `two slits`, and the camera `far` and `near`. Those lessons are played by the tests of `crates/app`.
 
 ## Notes
 

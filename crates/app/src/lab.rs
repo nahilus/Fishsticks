@@ -522,9 +522,25 @@ impl Bench {
         &*self.now.lab
     }
 
-    /// To draw or stage it. Changes by hand go through `alter`.
+    /// To draw it. Changes by hand go through `alter`.
     pub fn lab_mut(&mut self) -> &mut dyn Lab {
         &mut *self.now.lab
+    }
+
+    /// Set up what a step of a lesson shows. Rewinding to here finds it so.
+    pub fn stage(&mut self, step: &Step) {
+        let now = &mut self.now;
+        now.lab.stage(step);
+        let at = now.lab.step_number();
+        now.saves.split_off(&at);
+        now.saves.insert(at, Rc::new(now.lab.copy()));
+    }
+
+    /// The question of the step was answered: show what happens.
+    pub fn answer(&mut self, step: &Step) {
+        if !step.then.is_empty() {
+            self.stage(&Step { show: step.then.clone(), ..Step::default() });
+        }
     }
 
     pub fn lines(&self) -> &[Line] {
@@ -1007,7 +1023,8 @@ mod tests {
             let entry = find(&l.scene).unwrap_or_else(|| panic!("{}: no scene called {}", l.title, l.scene));
             let mut b = Bench::new(entry);
             for s in &l.steps {
-                b.lab_mut().stage(s);
+                b.stage(s);
+                b.answer(s);
                 if let Some(until) = s.until {
                     b.seek((until / b.step_size()).round() as u64);
                 }

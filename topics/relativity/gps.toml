@@ -1,25 +1,35 @@
 title = "Why maps need Einstein"
 sections = "38.9"
 scene = "gps"
+idea = "Gravity slows time"
+remember = [
+    "Clocks run slower where gravity is stronger: a clock in the cellar ticks a little slower than one in the attic.",
+    "Speed also makes clocks run slow. Satellites feel both effects.",
+    "Without Einstein's theory, the map on your phone would be wrong by kilometres after a day.",
+]
+example = "The clock of a satellite gains 46 µs a day from its height and loses 7 µs from its speed. In the 38 µs that remain, light goes 11 km."
+challenge = "The satellite now flies as low as the space station. Drag it up slowly. At which height do its clock and yours run equally fast?"
+formulas = ["Clocks run slow near a mass"]
 
 [[step]]
-say = "A phone finds its place from the time that signals take from satellites. In one millionth of a second, light goes 300 m. So the clocks must be right."
+say = "Your phone finds its place from signals that satellites send with the exact time. It works out how long each signal was on its way. In one millionth of a second (1 µs), light goes 300 m, so the clocks must be right."
 until = 20000.0
 
 [[step]]
-ask = "The satellite is high up and moves fast. Is its clock ahead or behind after a day?"
+ask = "The satellite is 20 000 km up, where gravity is weaker. After a day, is its clock ahead of yours or behind?"
 options = ["Ahead", "Behind", "The same"]
 answer = 0
-because = "Weaker gravity puts it 46 µs ahead, and its speed 7 µs back. Together it gains 38 µs each day, which is 11 km on the map."
+because = "Weaker gravity makes it run faster. Its speed of 4 km/s makes it run slower, but by less. In all, it gains 38 µs each day."
 law = "REL-14"
 holds = true
 until = 86400.0
 
 [[step]]
-ask = "And the space station, which is low and faster?"
+ask = "The space station is only 400 km up, and moves twice as fast. And its clock?"
 options = ["Ahead", "Behind"]
 answer = 1
-because = "There the speed wins. Drag the satellite down to the station. Astronauts come home a little younger, by about 25 µs each day."
+because = "Down there, gravity is almost as strong as on the ground, and the speed wins. Astronauts come home a little younger, by about 25 µs for each day."
 law = "REL-14"
 holds = true
-until = 95000.0
+then = ["station"]
+until = 130000.0

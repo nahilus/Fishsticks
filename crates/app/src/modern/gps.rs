@@ -139,6 +139,13 @@ impl Gps {
 }
 
 impl Lab for Gps {
+    fn stage(&mut self, step: &fs_session::Step) {
+        if step.show.iter().any(|s| s == "station") {
+            self.far = LOW;
+            self.afresh();
+        }
+    }
+
     fn about(&self) -> &str {
         "High up, gravity is weaker, and clocks run faster. But a satellite also moves fast, which makes its \
          clock run slower. A phone finds its place from the clocks of satellites, so it must allow for both. \

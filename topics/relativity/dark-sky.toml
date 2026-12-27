@@ -1,16 +1,34 @@
-title = "The sky behind a black hole"
+title = "Gravity bends light"
 sections = "38.9"
 scene = "dark-sky"
+idea = "Light in curved space"
+remember = [
+    "Mass bends space and time, so light that passes a mass changes its direction.",
+    "In 1919, astronomers saw starlight bend around the Sun, as Einstein had foretold.",
+    "Whole galaxies work as lenses. They show us things that would be too far away to see, and mass that gives no light.",
+]
+example = "Light that just passes the Sun is bent by 0.0005°. That is how wide a small coin looks from more than 2 km away. It was measured during an eclipse."
+challenge = "Drag the hole across the galaxy. Can you find a place where you see the same galaxy twice?"
+formulas = ["Gravity bends light", "Edge of a black hole"]
 
 [[step]]
-say = "The hole itself is dark. But light from behind it bends round, so the sky near it is drawn out of shape. Drag the hole across the galaxy."
+say = "A black hole drifts in front of a galaxy. The hole itself is dark, but the sky around it looks drawn out of shape. Light has no mass, and yet gravity turns it."
 until = 2.0
 
 [[step]]
 ask = "What do you see when the galaxy is right behind the hole?"
 options = ["Nothing, the hole hides it", "A ring of light"]
 answer = 1
-because = "Light goes round on every side and is bent towards you. This close to the hole, it bends even more than the simple formula says. Telescopes have found many such rings, with whole galaxies as the lens."
+because = "Light passes the hole on every side, and is bent towards you from all around. So you see a ring. Telescopes have found many. The formula below is for light that passes far away. This close, light bends even more."
 law = "REL-13"
 holds = false
+then = ["ring"]
 until = 4.0
+
+[[step]]
+ask = "Why does light bend, though it has no mass that gravity could pull?"
+options = ["It secretly has some mass", "It goes as straight as it can through bent space and time"]
+answer = 1
+because = "On a globe, a plane that never turns still flies along a curve, because the globe itself is curved. Light does the same in curved space and time."
+until = 4.0
+note = "Curved space and time (Einstein)"

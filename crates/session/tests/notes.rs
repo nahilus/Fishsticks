@@ -33,11 +33,13 @@ fn every_topic_has_notes_with_names_of_their_own() {
 #[test]
 fn lessons_name_notes_that_exist_and_share_a_topic_with_their_scene() {
     for l in lessons() {
-        for name in l.steps.iter().filter_map(|s| s.note.as_ref()) {
+        for name in l.formulas.iter().chain(l.steps.iter().filter_map(|s| s.note.as_ref())) {
             assert!(note(name).is_some(), "{}: there is no note {name}", l.title);
         }
         if let Some(p) = preset(&l.scene) {
-            assert_eq!(l.topic, p.topic, "{}", l.title);
+            // A lesson may borrow a scene from another topic, once that has its own.
+            let own = |m: &fs_session::Lesson| m.scene == l.scene && m.topic == p.topic;
+            assert!(lessons().iter().any(own), "{}", l.title);
         }
     }
 }

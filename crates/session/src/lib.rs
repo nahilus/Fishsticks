@@ -5,7 +5,7 @@ mod lesson;
 mod note;
 mod plot;
 
-pub use lesson::{Lesson, Step, lessons};
+pub use lesson::{Lesson, Step, Unit, course, lesson, lessons};
 pub use note::{Note, note, notes};
 pub use plot::{Measure, Plot};
 

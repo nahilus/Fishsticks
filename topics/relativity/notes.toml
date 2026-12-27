@@ -199,3 +199,27 @@ holds = "Light that passes far from one round mass"
 laws = ["REL-13"]
 scenes = ["dark-sky", "black-hole"]
 main_in = ["dark-sky"]
+
+[[note]]
+name = "Falling feels like floating (equivalence)"
+formulas = ['m_{"inertia"} = m_{"gravity"}']
+about = "Gravity makes everything fall alike, heavy or light. So whoever falls freely cannot feel it, and whoever speeds up in a rocket feels something just like it. Einstein built his theory of gravity on this."
+symbols = [
+    'm_{"inertia"}: how hard it is to speed something up (kg)',
+    'm_{"gravity"}: how hard gravity pulls on it (kg)',
+]
+holds = "In a small room, for a short time"
+scenes = ["two-balls"]
+
+[[note]]
+name = "Curved space and time (Einstein)"
+formulas = ['G_{μν} = frac{8πG}{c^4}T_{μν}']
+about = "On the left is how space and time are bent, on the right the energy and mass that are there. Mass tells space and time how to bend, and they tell things how to move. Newton's gravity is what is left when gravity is weak and things are slow."
+symbols = [
+    'G_{μν}: how space and time are bent (1/m²)',
+    'T_{μν}: energy, momentum and pressure in a place (J/m³)',
+    'G: 6.674 × 10⁻¹¹ N·m²/kg²',
+    'c: speed of light (m/s)',
+]
+holds = "Always, as far as anyone has tested"
+scenes = ["black-hole", "dark-sky"]

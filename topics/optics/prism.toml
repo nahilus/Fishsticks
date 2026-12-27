@@ -1,16 +1,33 @@
 title = "What white light is made of"
-sections = "34.6"
+sections = "34.6 and 33.7"
 scene = "prism"
+idea = "Colour"
+remember = [
+    "White light is a mix of all colours. Each colour is light of its own wavelength.",
+    "Red has the longest waves that we can see, violet the shortest.",
+    "Glass and water bend violet more than red, so they can pull the colours apart. Raindrops do this, and we see a rainbow.",
+]
+example = "Red light has waves of about 700 nm, and violet of 400 nm. A hair is about 70 000 nm thick, so 100 waves of red light fit across it."
+challenge = "Tap the prism and turn it. Can you make the colours spread more? Then try another kind of glass."
+formulas = ["Colours spread out (dispersion)", "Refraction (Snell)"]
 
 [[step]]
-ask = "White light goes into a prism. Which colour is bent the most?"
+say = "White light is about to go through a prism, a wedge of glass. You know already that light bends at the surface of glass."
+
+[[step]]
+ask = "Colours will come out. Which colour is bent the most?"
 options = ["Red", "Green", "Violet"]
 answer = 2
-because = "Glass slows violet light more than red light, so violet bends more, at both faces."
+because = "Glass slows violet light a little more than red light, so violet bends more, both on its way in and on its way out."
 law = "OPT-2"
 holds = true
 until = 5e-9
 note = "Colours spread out (dispersion)"
 
 [[step]]
-say = "The prism does not make the colours. They were in the white light all along. Turn the prism, and try other glass."
+ask = "Where did the colours come from?"
+options = ["The glass colours the light", "They were in the white light all along"]
+answer = 1
+because = "Newton tested this. He sent the colours through a second prism, the other way up, and they came together to white again."
+until = 5e-9
+note = "Colours spread out (dispersion)"

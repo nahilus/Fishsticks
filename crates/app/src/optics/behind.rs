@@ -281,6 +281,22 @@ impl Behold {
 }
 
 impl Lab for Behold {
+    fn stage(&mut self, step: &fs_session::Step) {
+        for s in &step.show {
+            let count = match s.as_str() {
+                "one slit" => 1,
+                "two slits" => 2,
+                _ => continue,
+            };
+            if let Behind::Slits(slits) = &mut self.behind
+                && slits.count != count
+            {
+                slits.count = count;
+                self.build();
+            }
+        }
+    }
+
     fn about(&self) -> &str {
         self.text
     }

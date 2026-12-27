@@ -63,6 +63,12 @@ impl Chain {
 }
 
 impl Lab for Chain {
+    fn stage(&mut self, step: &fs_session::Step) {
+        if step.show.iter().any(|s| s == "out") {
+            self.aim = 0.0;
+        }
+    }
+
     fn about(&self) -> &str {
         "A neutron splits a nucleus of uranium, which frees three more neutrons, which split three more. Rods \
          that swallow neutrons hold it back. Pull them out until the meter is green, and keep it there."

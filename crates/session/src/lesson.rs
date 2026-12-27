@@ -2,10 +2,14 @@
 
 use fs_core::Topic;
 use serde::Deserialize;
+use std::sync::LazyLock;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lesson {
+    /// Its file: `motion/truck`.
+    #[serde(skip)]
+    pub id: String,
     pub title: String,
     /// The folder it is in.
     #[serde(skip)]
@@ -14,6 +18,19 @@ pub struct Lesson {
     pub sections: String,
     /// ID of the scene it plays in.
     pub scene: String,
+    /// What it is about, in the words that physics has for it.
+    #[serde(default)]
+    pub idea: String,
+    /// What to take away. Shown at the end, as are all of the following.
+    #[serde(default)]
+    pub remember: Vec<String>,
+    /// The idea once more, with numbers.
+    pub example: Option<String>,
+    /// Something to try by hand.
+    pub challenge: Option<String>,
+    /// Names of the notes with the formulas that matter most.
+    #[serde(default)]
+    pub formulas: Vec<String>,
     #[serde(rename = "step")]
     pub steps: Vec<Step>,
 }
@@ -31,8 +48,12 @@ pub struct Step {
     pub look: Option<String>,
     /// Look with axes that turn with `view`.
     pub turning: bool,
+    /// Middle and height of the picture, in metres from `view`.
+    pub see: Option<[f64; 3]>,
     pub system: Vec<String>,
     pub show: Vec<String>,
+    /// What a lab does once the question is answered, in the words of `show`.
+    pub then: Vec<String>,
     pub until: Option<f64>,
     pub law: Option<String>,
     pub holds: bool,
@@ -118,6 +139,7 @@ const FILES: &[(&str, &str)] = lessons![
     "relativity/crash",
     "relativity/fast-charge",
     "relativity/muons",
+    "relativity/falling",
     "relativity/gps",
     "relativity/black-hole",
     "relativity/dark-sky",
@@ -133,10 +155,49 @@ const FILES: &[(&str, &str)] = lessons![
     "nuclei/chain",
 ];
 
-/// Every lesson, in the order to learn them.
-pub fn lessons() -> Vec<Lesson> {
+/// Part of the core course.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Unit {
+    pub name: String,
+    pub about: String,
+    /// IDs of lessons, in the order to learn them.
+    pub lessons: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Course {
+    unit: Vec<Unit>,
+}
+
+static COURSE: LazyLock<Vec<Unit>> = LazyLock::new(|| {
+    let text = include_str!("../../../topics/course.toml");
+    let course: Course = toml::from_str(text).unwrap_or_else(|e| panic!("topics/course.toml: {e}"));
+    course.unit
+});
+
+static LESSONS: LazyLock<Vec<Lesson>> = LazyLock::new(read_all);
+
+/// The core course: the most important ideas, in the order to learn them.
+pub fn course() -> &'static [Unit] {
+    &COURSE
+}
+
+/// The lesson with this ID.
+pub fn lesson(id: &str) -> Option<&'static Lesson> {
+    LESSONS.iter().find(|l| l.id == id)
+}
+
+/// Every lesson, those outside the course too.
+pub fn lessons() -> &'static [Lesson] {
+    &LESSONS
+}
+
+fn read_all() -> Vec<Lesson> {
     let read = |&(file, text): &(&str, &str)| {
         let mut l: Lesson = toml::from_str(text).unwrap_or_else(|e| panic!("topics/{file}.toml: {e}"));
+        l.id = file.into();
         l.topic = file.split('/').next().and_then(Topic::find).expect("a folder named after its topic");
         l
     };
