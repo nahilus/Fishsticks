@@ -135,6 +135,21 @@ impl Wood {
             let at = real((self.past.len() - 1, n));
             painter.circle(at, 5.0, GOOD, Stroke::new(1.4, Color32::BLACK));
         }
+        let frame = Rect::from_two_pos(spot(0.0, 1.0), spot(LONG, 0.0));
+        crate::plots::reading(painter, "wood", frame, GOOD, |q| {
+            let t = LONG * f64::from((q.x - frame.left()) / frame.width()).clamp(0.0, 1.0);
+            let expected = exp(-self.sample.rate * t);
+            let years = format!("after {:.0} years", (t / YEAR / 10.0).round() * 10.0);
+            let step = (t / STEP).round() as usize;
+            Some(match self.past.get(step) {
+                Some(&n) => {
+                    let part = f64::from(n) / first;
+                    let words = format!("{:.0} % left", 100.0 * part);
+                    (spot(t, part), [words, format!("{years}, {:.0} % expected", 100.0 * expected)])
+                }
+                None => (spot(t, expected), [format!("{:.0} % expected", 100.0 * expected), years]),
+            })
+        });
     }
 }
 
