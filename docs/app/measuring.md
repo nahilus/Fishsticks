@@ -38,7 +38,7 @@ Where the usual notation could be read two ways, the language asks instead of gu
 Vectors are made once, in the notebook under "Your vectors": `v.x`, `p = m*v`, `F = m*a`, `r(ball, bat)`. A name before the `=` is optional. The app keeps them from one scene and one visit to the next.
 
 - **Making one does not draw it.** Each object chooses its own: select it, then tick the vectors under the arrows button of the bar above the hotbar, in the object's panel or in the notebook. With several objects selected a tick is for all of them. The ticks belong to the scene, so they can be undone.
-- **Each graph chooses too.** "Plot Ball" lists the vectors that suit the ball: their size and their parts along x and y. A vector that is one part already, such as `v.x`, is one line with its sign.
+- **Each graph chooses too.** "Plot Ball", and the menu for what is along the foot, list the vectors that suit the ball: their size and their parts along x and y. A vector that is one part already, such as `v.x`, is one line with its sign.
 - **One that names what it is about**, such as `v(ball)`, is offered on that object, and drawn once. In a scene without a ball it stays in the notebook but is not offered.
 - **A part of a vector is a vector along its axis.** So `v.x`, `-v.y` and `m*v.x` can be drawn. `v.x + v.y` is refused, since its parts point in different directions: write `(v.x, v.y)`.
 - **One can be made from others.** After `across = v.x` and `up = v.y`, `across + up` is `v` again. Changing one changes those made from it. One that others are made from cannot be removed.
@@ -64,13 +64,15 @@ The code is the crate `fs-expr`, which knows the language, and `fs_scene::comman
 ## Graphs
 
 - Resting the pointer on a graph shows the value and the time of the nearest point. A finger does the same while it slides, and the numbers stay after it is gone.
+- **Any graph can be against something other than time.** Its foot is a button with the name of what is there. In a scene of bodies it offers what can be plotted about any body, relative to the camera's observer; in a lab, the other readings. Both numbers are taken at the same step, and a moment at which either has no value is left out. Changing it runs the same steps again, so the graph covers the whole run.
+- Against time, a line marks the present moment. Otherwise a yellow dot does, the nearest point on the screen is read, and its time is given too.
+- In the field, or as a command: `plot v.y against r.x`.
 - A click goes to that moment of the run. A touch only reads, because it would otherwise stop the scene each time.
 - The button with two arrows shows one graph large. The scene goes on behind it. Esc, the cross or a click outside closes it.
 - Both axes choose units that keep their numbers short, such as ns, or × 10⁻²¹ J. Their lines are at 1, 2 or 5 times a power of ten.
-
 - Graphs that a scene draws itself, such as pressure against volume in the engine, are read the same way: call `plots::reading` where the graph is drawn. A finger that reads one does not move the view.
 
-The code is `crates/app/src/plots.rs`.
+The code is `crates/app/src/plots.rs`, and `fs_session::Plot` for bodies. What can be along either side is a `plots::Choice`.
 
 ## The side panel
 

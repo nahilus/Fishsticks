@@ -8,6 +8,7 @@ Press `/` and type. Anything the mouse can do has a command. A list of commands 
     vector p = m*v
     arrow ball1 v.x
     plot K(system) @ ground
+    plot v.y against r.x
     law "Momentum is conserved" system(ball1, earth) @ ground
     run 10 s
 

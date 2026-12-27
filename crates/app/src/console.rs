@@ -8,7 +8,7 @@ use eframe::egui::{self, Color32, FontId, Key, RichText, Ui};
 use fs_core::{Id, Observer, System};
 use fs_scene::Scene;
 use fs_scene::command::{Act, COMMANDS, Console, Formula, View, play_script, write_script};
-use fs_session::Plot;
+use fs_session::{Along, Measure, Plot};
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -156,8 +156,13 @@ impl Fishsticks {
                 self.session.redo();
                 self.forget_missing();
             }
-            Act::Plot { selected, formula, text } => {
-                self.plot(selected, formula, &text);
+            Act::Plot { selected, formula, text, against } => {
+                let (name, unit, measure) = self.follow(selected, formula, &text);
+                let along = against.map(|(formula, text)| {
+                    let (name, unit, measure) = self.follow(selected, formula, &text);
+                    Along { name, unit, measure }
+                });
+                self.session.add_plot(Plot::new(&name, &unit, measure).about(selected).against(along));
                 self.panel = Some(Panel::Plots);
             }
             Act::Law { id, system, observer } => {
@@ -171,8 +176,9 @@ impl Fishsticks {
         Ok(())
     }
 
-    /// Follow a formula, for the system and observer chosen now.
-    fn plot(&mut self, selected: Option<Id>, formula: Formula, text: &str) {
+    /// The name, unit and measure of a formula, for the system and observer chosen
+    /// now.
+    fn follow(&self, selected: Option<Id>, formula: Formula, text: &str) -> (String, String, Measure) {
         let (system, by): (System, Observer) =
             (self.session.books().system().clone(), self.camera.observer.clone());
         let world = self.session.world();
@@ -186,7 +192,7 @@ impl Fishsticks {
         let measure = move |world: &fs_bodies::World| {
             formula.value(&View { world, system: &system, observer: &by, selected }).ok()?.as_number()
         };
-        self.session.add_plot(Plot::new(&title, &unit, Arc::new(measure)));
+        (title, unit, Arc::new(measure))
     }
 
     /// Open a scene from its script. The one that is open stays if it fails.

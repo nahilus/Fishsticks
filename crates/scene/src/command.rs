@@ -38,6 +38,8 @@ pub enum Act {
         selected: Option<Id>,
         formula: Formula,
         text: String,
+        /// What it is plotted against, if not time.
+        against: Option<(Formula, String)>,
     },
     /// Show one law for this system and observer. The caller knows the laws.
     Law {
@@ -118,7 +120,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("show", "show K(system) @ ground", "Work out a formula"),
     ("vector", "vector p = m*v", "Define a vector"),
     ("arrow", "arrow ball1 v.x", "Draw a vector on an object"),
-    ("plot", "plot K(system) @ ground", "Plot a number over time"),
+    ("plot", "plot K(system) @ ground", "Plot a number over time, or against another number"),
     ("law", "law \"Momentum is conserved\" system(ball1, Earth) @ ground", "Watch one law"),
     ("run", "run 10 s", "Simulate for a time, or for 500 steps"),
     ("seek", "seek 2 s", "Go to a moment"),

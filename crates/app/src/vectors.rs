@@ -197,9 +197,9 @@ pub fn choices(app: &Fishsticks, id: Id) -> Vec<Choice> {
             Some(1) => offer(label, |v| v.y),
             Some(_) => offer(label, |v| v.z),
             None => {
-                offer(format!("Size of {label}"), |v| v.length());
-                offer(format!("{label} along x"), |v| v.x);
-                offer(format!("{label} along y"), |v| v.y);
+                offer(format!("{label} (size)"), |v| v.length());
+                offer(format!("{label} (along x)"), |v| v.x);
+                offer(format!("{label} (along y)"), |v| v.y);
             }
         }
     }
@@ -451,7 +451,7 @@ mod tests {
         // There is no truck here to measure a gap from.
         let ball = app.selected[0];
         let names: Vec<_> = choices(&app, ball).into_iter().map(|c| c.name).collect();
-        assert_eq!(names, ["Size of push", "push along x", "push along y"]);
+        assert_eq!(names, ["push (size)", "push (along x)", "push (along y)"]);
     }
 
     #[test]

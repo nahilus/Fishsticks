@@ -252,17 +252,21 @@ pub(crate) fn show_value(line: &mut Line, text: &str) -> Out<Plan> {
     ask(echo, Act::Nothing)
 }
 
-/// Read a formula to be evaluated later, and try it now.
-fn later(line: &mut Line, selected: Option<Id>, text: &str) -> Out<(Formula, Data, String)> {
+/// Read a formula for a plot, to be evaluated later, and try it now.
+fn later(line: &mut Line, selected: Option<Id>, text: &str) -> Out<(Formula, String)> {
+    let start = line.words.here();
     let f = line.words.formula()?;
-    line.words.finish()?;
     let source = text[f.span()].trim().to_string();
     let whole = line.scene.vectors.expand(f)?;
     let formula = Formula::check(whole, &line.scene.world, line.names.variables)?;
     let scene = line.scene;
     let now =
         formula.value(&View { world: &scene.world, system: &scene.system, observer: &scene.view, selected });
-    Ok((formula, now?.data, source))
+    if let Data::Vector(_) = now?.data {
+        let text = "A plot shows a number. Take a component, as in v.x, or the size, as in abs(v).";
+        return Err(Error::new(text, start));
+    }
+    Ok((formula, source))
 }
 
 /// `vector p = m*v` defines one. `arrow ball1 p` draws it on an object, and
@@ -295,15 +299,19 @@ pub(crate) fn vector(line: &mut Line, text: &str, draw: bool) -> Out<Plan> {
     })
 }
 
+/// `plot K(ball)` over time, or `plot K(ball) against y(ball)`.
 pub(crate) fn plot(line: &mut Line, text: &str) -> Out<Plan> {
-    let start = line.words.here();
     let selected = line.names.view.selected;
-    let (formula, now, source) = later(line, selected, text)?;
-    if let Data::Vector(_) = now {
-        let text = "A plot shows a number. Take a component, as in v.x, or the size, as in abs(v).";
-        return Err(Error::new(text, start));
+    let (formula, source) = later(line, selected, text)?;
+    let mut echo = format!("plot {source}");
+    let mut against = None;
+    if line.words.take_word("against") {
+        let along = later(line, selected, text)?;
+        echo += &format!(" against {}", along.1);
+        against = Some(along);
     }
-    ask(format!("plot {source}"), Act::Plot { selected, formula, text: source })
+    line.words.finish()?;
+    ask(echo, Act::Plot { selected, formula, text: source, against })
 }
 
 /// `law "Momentum is conserved" ball, Earth @ Ground`, or the code of the law,
