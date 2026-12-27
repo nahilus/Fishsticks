@@ -5,6 +5,7 @@ mod app;
 mod camera;
 mod camera3;
 mod canvas;
+mod catalog;
 mod console;
 mod fields;
 mod files;
@@ -23,6 +24,8 @@ mod modern;
 mod notebook;
 mod optics;
 mod panels;
+#[cfg(not(target_arch = "wasm32"))]
+mod pictures;
 mod plots;
 mod sight;
 mod solids;
@@ -35,8 +38,13 @@ use app::Fishsticks;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    let mut words = std::env::args().skip(1);
     // The name of a scene, or a saved file.
-    let scene = std::env::args().nth(1);
+    let scene = words.next();
+    if scene.as_deref() == Some("--pictures") {
+        let folder = words.next().unwrap_or_else(|| "crates/app/pictures".into());
+        return pictures::run(folder.into(), &words.collect::<Vec<_>>());
+    }
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("Fishsticks")

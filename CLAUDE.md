@@ -10,6 +10,7 @@ These documents are the plan. [roadmap.md](docs/roadmap.md) says how much of it 
     cargo test -p fs-laws --test NAME   one group of laws
     cargo clippy --workspace --all-targets -- -D warnings
     cargo run --release -p fishsticks   the app, on desktop
+    tools/pictures.sh SCENE             pictures for the catalog of scenes
     tools/replay/compare.sh             same bits on desktop and in WebAssembly
 
 ## Read only what the task needs
@@ -47,6 +48,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | What to build next | [roadmap.md](docs/roadmap.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
 | Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
+| The catalog of scenes and its pictures | [app/catalog.md](docs/app/catalog.md) |
 | Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
 | Numbers behind the engine choices | [engine/experiments.md](docs/engine/experiments.md) |
 

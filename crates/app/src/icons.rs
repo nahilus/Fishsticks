@@ -107,6 +107,7 @@ pub enum Icon {
     Press,
     Strobe,
     Around,
+    Scenes,
 }
 
 impl Icon {
@@ -254,6 +255,10 @@ impl Icon {
                  M 9 11 5 12.2 3 14 5 16.3 9.5 17.6 14.5 17.6 19 16.3 21 14 19 12.2 15.5 11 M 19 8.8 15.5 11 17.6 14.6"
             }
             Self::Press => "M 3 14 21 14 M 12 22 12 15 M 9 18 12 15 15 18 M 12 3 12 13 M 9 10 12 13 15 10",
+            Self::Scenes => {
+                "M 3.5 4 10.5 4 10.5 10.5 3.5 10.5 Z M 13.5 4 20.5 4 20.5 10.5 13.5 10.5 Z \
+                 M 3.5 13.5 10.5 13.5 10.5 20 3.5 20 Z M 13.5 13.5 20.5 13.5 20.5 20 13.5 20 Z"
+            }
             Self::Angle => "M 20 19 4 19 16 6 M A 4 19 9 -45 0",
         }
     }
@@ -428,6 +433,7 @@ mod tests {
             Icon::Press,
             Icon::Strobe,
             Icon::Around,
+            Icon::Scenes,
             Icon::Angle,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);

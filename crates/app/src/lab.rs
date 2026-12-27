@@ -1,6 +1,6 @@
 //! Where simulations that are not made of bodies plug in: waves, gases, fields,
 //! circuits, rays. A topic writes a `Lab` and adds one line to `LABS`. Play,
-//! rewind, undo, zoom, the laws, the plots and the menu come from here.
+//! rewind, undo, zoom, the laws, the plots and the catalog come from here.
 //! See docs/app/labs.md.
 
 use crate::app::{Fishsticks, Panel};
@@ -720,7 +720,8 @@ fn point_out(painter: &Painter, rect: Rect, at: Pos2, words: &str) {
     let x = at.x.clamp(rect.left() + half, (rect.right() - half).max(rect.left() + half));
     // Above it, unless it would go under the cards in the upper corners.
     let top = at.y - 32.0 - size.y;
-    let names = x - half < rect.left() + 215.0 && top < rect.top() + 190.0;
+    let left = x - half - rect.left();
+    let names = left < 215.0 && top < rect.top() + 190.0 || left < 74.0 && top < rect.top() + 250.0;
     let buttons = x + half > rect.right() - 70.0 && top < rect.top() + 245.0;
     let above = top > rect.top() + 8.0 && !names && !buttons;
     let y = if above { at.y - 32.0 - size.y / 2.0 } else { at.y + 32.0 + size.y / 2.0 };
@@ -790,6 +791,7 @@ impl Fishsticks {
         bench.lab_mut().draw(&painter, rect, &self.camera);
         if !bench.touched
             && self.lesson.is_none()
+            && !self.shooting()
             && let Some((at, words)) = bench.lab().hint(&self.camera)
         {
             point_out(&painter, rect, rect.min + Vec2::new(at[0] as f32, at[1] as f32), words);

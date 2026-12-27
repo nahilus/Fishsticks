@@ -1,15 +1,14 @@
-//! The panels: camera and scene at the top left, tools at the bottom, and laws,
+//! The panels: camera, scene and the way to all scenes at the top left, tools at the bottom, and laws,
 //! energy and object details on the right. See docs/app/measuring.md.
 
 use crate::app::{Fishsticks, Panel};
 use crate::icons::{self, Icon};
-use crate::lab::{Clock, Entry, LABS};
+use crate::lab::Clock;
 use crate::{format, formula, make, theme};
 use eframe::egui::{self, Align2, Color32, RichText, ScrollArea, Sense, Stroke, Ui, Vec2};
 use fs_bodies::Sight;
 use fs_core::{Anchor, Axes, Id, Observer, Spacetime, System, Topic};
 use fs_laws::{Scope, State, Tolerance};
-use fs_scene::{PRESETS, Preset};
 use fs_session::note;
 
 /// Laws that hold only as well as the time step allows must be this close.
@@ -44,7 +43,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         egui::Area::new(egui::Id::unique(id)).pivot(at).fixed_pos(at.pos_in_rect(&inside))
     };
     let widest = (canvas.width() - 88.0).min(330.0);
-    area("camera", Align2::LEFT_TOP).show(ctx, |ui| {
+    let corner = area("camera", Align2::LEFT_TOP).show(ctx, |ui| {
         card().inner_margin(egui::Margin::symmetric(6, 4)).show(ui, |ui| {
             ui.set_max_width(widest);
             let (title, about) = match &app.lab {
@@ -53,7 +52,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             };
             ui.spacing_mut().item_spacing = [2.0, 2.0].into();
             ui.horizontal(|ui| {
-                let menu = icons::button(ui, Icon::Menu, "Scenes, and saving");
+                let menu = icons::button(ui, Icon::Menu, "New scene, and saving");
                 let title = RichText::new(title).strong();
                 ui.add(egui::Label::new(title).truncate());
                 egui::Popup::menu(&menu)
@@ -103,6 +102,12 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
                 sight_picker(app, ui);
             }
         });
+    });
+    let under = corner.response.rect.left_bottom() + Vec2::new(0.0, 8.0);
+    egui::Area::new(egui::Id::unique("scenes")).fixed_pos(under).show(ctx, |ui| {
+        if round_button(ui, "Scenes", Icon::Scenes, theme::GREEN, false).clicked() {
+            app.catalog.show();
+        }
     });
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
         ui.spacing_mut().item_spacing.y = 5.0;
@@ -162,11 +167,6 @@ fn round_button(ui: &mut Ui, name: &str, icon: Icon, colour: Color32, open: bool
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-enum Pick {
-    Scene(&'static Preset),
-    Lab(&'static Entry),
-}
-
 /// The name of a topic that opens to show what is in it.
 pub fn topic_section(
     ui: &mut Ui,
@@ -183,30 +183,9 @@ pub fn topic_section(
         .show(ui, inside);
 }
 
+/// What a person does with scenes of their own. The rest are in the catalog.
 fn scene_menu(app: &mut Fishsticks, ui: &mut Ui) {
     app.new_menu(ui);
-    ui.separator();
-    let tallest = (ui.ctx().content_rect().height() - 300.0).max(150.0);
-    ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
-        let here = app.topic();
-        for topic in Topic::ALL {
-            topic_section(ui, "scenes", topic, here == Some(topic), None, |ui| {
-                let scenes = PRESETS.iter().filter(|p| p.topic == topic).map(|p| (p.title, Pick::Scene(p)));
-                let labs = LABS.iter().filter(|l| l.topic == topic).map(|l| (l.title, Pick::Lab(l)));
-                for (title, pick) in scenes.chain(labs) {
-                    if !ui.button(title).clicked() {
-                        continue;
-                    }
-                    app.lesson = None;
-                    match pick {
-                        Pick::Scene(p) => app.open((p.build)()),
-                        Pick::Lab(l) => app.open_lab(l),
-                    }
-                    ui.close();
-                }
-            });
-        }
-    });
     // A script can hold bodies only.
     if app.lab.is_none() {
         ui.separator();

@@ -2,6 +2,7 @@
 
 use crate::camera::Camera;
 use crate::canvas::{ArrowScale, Label, draw};
+use crate::catalog::Catalog;
 use crate::console::CommandLine;
 use crate::files::{self, Files};
 use crate::handles::{self, Gesture, Kind};
@@ -105,6 +106,10 @@ pub struct Fishsticks {
     /// Where the pointer last was, for the camera's observer.
     pub pointer: Option<V3>,
     pub notebook: Notebook,
+    pub catalog: Catalog,
+    /// Taking pictures for the catalog, and nothing else.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub shoot: Option<crate::pictures::Shoot>,
     /// A law to scroll to in the list.
     pub find_law: Option<&'static str>,
     /// The camera still has to be fitted to the scene, once the size is known.
@@ -171,6 +176,9 @@ impl Fishsticks {
             draft: Draft::default(),
             pointer: None,
             notebook: Notebook::default(),
+            catalog: Catalog::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            shoot: None,
             find_law: None,
             fit: None,
             fitted: None,
@@ -213,14 +221,25 @@ impl Fishsticks {
         self.camera.size[0] < 620.0
     }
 
+    /// Whether pictures are being taken for the catalog, which show no controls.
+    pub fn shooting(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.shoot.is_some();
+        #[cfg(target_arch = "wasm32")]
+        false
+    }
+
     /// In a narrow window an open panel takes the hotbar's place.
     pub fn shows_hotbar(&self) -> bool {
-        !(self.narrow() && self.panel.is_some())
+        !self.shooting() && !(self.narrow() && self.panel.is_some())
     }
 
     /// The height that controls leave free, and how far the middle of the view
     /// is above the middle of that. Both in points.
     pub fn free(&self) -> (f64, f64) {
+        if self.shooting() {
+            return (self.camera.size[1], 0.0);
+        }
         let top = if self.narrow() { 115.0 } else { 0.0 };
         let bottom = if self.shows_hotbar() { 100.0 } else { 10.0 };
         let high = self.camera.size[1];
@@ -417,6 +436,11 @@ impl Fishsticks {
         }
     }
 
+    /// The scene that is open, without the controls over it.
+    pub fn scene(&mut self, ui: &mut egui::Ui) {
+        if self.lab.is_some() { self.show_lab(ui) } else { self.canvas(ui) }
+    }
+
     fn canvas(&mut self, ui: &mut egui::Ui) {
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.fit_view(rect);
@@ -551,6 +575,14 @@ impl eframe::App for Fishsticks {
         if std::mem::take(&mut self.fresh) && ui.available_width() < 700.0 {
             self.panel = None;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.shoot.is_some() {
+            return crate::pictures::show(self, ui);
+        }
+        // The scene waits while the catalog is open.
+        if self.catalog.open {
+            return crate::catalog::show(self, ui);
+        }
         self.keys(&ctx);
         match self.files.arrived() {
             Some(Ok(script)) => self.open_script(&script),
@@ -564,9 +596,7 @@ impl eframe::App for Fishsticks {
         }
         timeline::show(self, ui);
         panels::show(self, ui);
-        egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
-            .show(ui, |ui| if self.lab.is_some() { self.show_lab(ui) } else { self.canvas(ui) });
+        egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.scene(ui));
         panels::floating(self, &ctx, self.canvas);
         if self.lab.is_none() {
             crate::hotbar::show(self, &ctx, self.canvas);
