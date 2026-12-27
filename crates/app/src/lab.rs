@@ -758,7 +758,7 @@ impl Fishsticks {
         self.session.playing = false;
         self.selected.clear();
         self.let_go();
-        (self.about, self.drag) = (false, None);
+        (self.about, self.drag, self.enlarged) = (false, None, None);
         if matches!(self.panel, Some(Panel::Object | Panel::Energy)) {
             self.panel = None;
         }

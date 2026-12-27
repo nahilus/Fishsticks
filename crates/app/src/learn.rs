@@ -216,3 +216,30 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::Panel;
+    use crate::panels::tests::past;
+
+    #[test]
+    fn no_step_of_a_lesson_is_cut_off() {
+        let mut app = Fishsticks::start(None);
+        for lesson in lessons() {
+            let (title, steps) = (lesson.title.clone(), lesson.steps.len());
+            start(&mut app, lesson);
+            for step in 0..steps {
+                app.lesson.as_mut().unwrap().step = step;
+                enter(&mut app);
+                assert!(past(&mut app, Panel::Learn) < 0.5, "{title}, step {step}");
+                app.lesson.as_mut().unwrap().chosen = Some(0);
+                if let Some(to) = target(&mut app) {
+                    app.clock().seek(to);
+                }
+                assert!(past(&mut app, Panel::Learn) < 0.5, "{title}, step {step}, answered");
+                app.lesson.as_mut().unwrap().chosen = None;
+            }
+        }
+    }
+}

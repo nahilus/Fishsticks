@@ -12,7 +12,7 @@ use fs_session::{Note, note, notes};
 
 #[derive(Default)]
 pub struct Notebook {
-    search: String,
+    pub search: String,
     /// The note that is open, by name.
     open: Option<&'static str>,
     /// Scroll to the open note, now that it is asked for from elsewhere.

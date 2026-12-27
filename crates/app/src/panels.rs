@@ -315,19 +315,48 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         if panel == Panel::Notebook {
             crate::notebook::top(app, ui);
         }
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match panel {
-            Panel::Learn => crate::learn::show(app, ui),
-            Panel::Laws => laws(app, ui),
-            Panel::Notebook => crate::notebook::show(app, ui),
-            Panel::Energy => energy(app, ui),
-            Panel::Plots => crate::plots::show(app, ui),
-            Panel::Object => object(app, ui),
-        });
+        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| inside(app, ui, panel));
     };
-    if ui.available_width() < 700.0 {
-        egui::Panel::bottom("side").frame(frame).exact_size(250.0).show(ui, |ui| fill(ui));
+    // Its edge can be dragged, to give more room to it or to the scene.
+    let room = ui.available_size();
+    if room.x < 700.0 {
+        let panel = egui::Panel::bottom("below").frame(frame).resizable(true);
+        let high = (0.42 * room.y).max(220.0);
+        panel.default_size(high).size_range(150.0..=(0.7 * room.y).max(high)).show(ui, |ui| {
+            let grip = egui::Rect::from_center_size(ui.max_rect().center_top(), Vec2::new(36.0, 4.0));
+            ui.painter().rect_filled(grip.translate(Vec2::new(0.0, -7.0)), 2.0, theme::EDGE);
+            fill(ui);
+        });
     } else {
-        egui::Panel::right("side").frame(frame).exact_size(330.0).show(ui, |ui| fill(ui));
+        let panel = egui::Panel::right("side").frame(frame).resizable(true);
+        panel.default_size(330.0).size_range(300.0..=(0.6 * room.x).min(700.0)).show(ui, |ui| fill(ui));
+    }
+}
+
+/// Words on the left, on as many lines as they need, beside what stands on the
+/// right.
+pub fn row(ui: &mut Ui, right: impl FnOnce(&mut Ui), words: RichText) {
+    ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            right(ui);
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.add(egui::Label::new(words).wrap());
+            });
+        });
+    });
+}
+
+/// What a panel holds. Nothing in it may be wider than the room it is given:
+/// that would push everything after it out of sight.
+fn inside(app: &mut Fishsticks, ui: &mut Ui, panel: Panel) {
+    match panel {
+        Panel::Learn => crate::learn::show(app, ui),
+        Panel::Laws => laws(app, ui),
+        Panel::Notebook => crate::notebook::show(app, ui),
+        Panel::Energy => energy(app, ui),
+        Panel::Plots => crate::plots::show(app, ui),
+        Panel::Object => object(app, ui),
     }
 }
 
@@ -502,12 +531,8 @@ fn energy(app: &mut Fishsticks, ui: &mut Ui) {
     }
     let largest = rows.iter().map(|r| r.1.abs()).fold(1e-300, f64::max);
     for (name, value, colour) in rows {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(name).small());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(format::quantity(value, "J")).small().strong());
-            });
-        });
+        let size = RichText::new(format::quantity(value, "J")).small().strong();
+        row(ui, |ui| drop(ui.label(size)), RichText::new(name).small());
         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 9.0), Sense::hover());
         let mid = rect.center().x;
         let end = mid + (value / largest) as f32 * rect.width() / 2.0;
@@ -576,7 +601,7 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.label("Mass");
         let speed = mass * 0.01;
-        if ui.add(egui::DragValue::new(&mut mass).speed(speed).range(1e-30..=1e40).suffix(" kg")).changed() {
+        if ui.add(format::drag(&mut mass).speed(speed).range(1e-30..=1e40).suffix(" kg")).changed() {
             app.session.edit(|w| w.reshape(id, mass, solid));
         }
     });
@@ -590,23 +615,12 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     let mut speed = u;
     ui.add_enabled_ui(anchor.is_some(), |ui| {
         let row = |ui: &mut Ui, name: &str, v: &mut fs_core::V3, unit: &str, step: f64| {
-            ui.horizontal(|ui| {
+            // Distances in space are long numbers.
+            ui.horizontal_wrapped(|ui| {
                 ui.label(name);
                 let unit = format!(" {unit}");
-                let a = ui.add(
-                    egui::DragValue::new(&mut v.x)
-                        .speed(step)
-                        .suffix(unit.clone())
-                        .max_decimals(3)
-                        .custom_formatter(crate::format::field),
-                );
-                let b = ui.add(
-                    egui::DragValue::new(&mut v.y)
-                        .speed(step)
-                        .suffix(unit)
-                        .max_decimals(3)
-                        .custom_formatter(crate::format::field),
-                );
+                let a = ui.add(format::drag(&mut v.x).speed(step).suffix(unit.clone()).max_decimals(3));
+                let b = ui.add(format::drag(&mut v.y).speed(step).suffix(unit).max_decimals(3));
                 a.changed() || b.changed()
             })
             .inner
@@ -638,4 +652,82 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     }
     make::joins(app, ui, id);
     make::surfaces(app, ui);
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use crate::lab::LABS;
+    use fs_scene::PRESETS;
+
+    /// How far a panel goes past its edge, in the narrowest window there is.
+    pub fn past(app: &mut Fishsticks, panel: Panel) -> f32 {
+        const ROOM: f32 = 272.0;
+        let ctx = egui::Context::default();
+        theme::apply(&ctx);
+        let mut past = 0.0;
+        // Sizes settle in the second frame.
+        for _ in 0..2 {
+            let mut out = ctx.run_ui(Default::default(), |ui| {
+                let room = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(ROOM, 400.0));
+                let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(room));
+                inside(app, &mut ui, panel);
+                past = ui.min_rect().right() - room.right();
+            });
+            out.textures_delta.clear();
+        }
+        past
+    }
+
+    /// Something too wide makes all that follows as wide, and its right side,
+    /// such as the latest part of a graph, is cut off.
+    #[test]
+    fn nothing_is_cut_off_at_the_side_of_a_panel() {
+        use Panel::{Energy, Laws, Learn, Notebook, Object, Plots};
+        let mut wide = vec![];
+        let mut look = |app: &mut Fishsticks, id: &str, panels: &[Panel]| {
+            for &p in panels {
+                let by = past(app, p);
+                if by > 0.5 {
+                    wide.push(format!("{id}, {p:?}: {by}"));
+                }
+            }
+        };
+        for p in PRESETS {
+            let mut app = Fishsticks::start(Some(p.id));
+            (0..30).for_each(|_| app.clock().step());
+            look(&mut app, p.id, &[Learn, Laws, Notebook, Energy, Object]);
+            let ids: Vec<Id> = app.session.world().body_ids().collect();
+            for id in ids {
+                app.selected = vec![id];
+                crate::plots::CHOICES
+                    .iter()
+                    .enumerate()
+                    .for_each(|(kind, _)| crate::plots::add(&mut app, kind, id));
+                look(&mut app, p.id, &[Object, Plots]);
+                (0..app.session.plots().len()).rev().for_each(|i| app.session.remove_plot(i));
+            }
+        }
+        for l in LABS {
+            let mut app = Fishsticks::start(Some(l.id));
+            (0..30).for_each(|_| app.clock().step());
+            look(&mut app, l.id, &[Learn, Laws, Notebook, Plots]);
+        }
+        assert!(wide.is_empty(), "{} are too wide:\n{}", wide.len(), wide.join("\n"));
+    }
+
+    #[test]
+    fn no_note_is_cut_off() {
+        let mut app = Fishsticks::start(None);
+        let names = fs_session::notes().iter().map(|n| n.name.as_str());
+        let wide: Vec<_> = names
+            .filter_map(|n| {
+                app.open_note(n);
+                app.notebook.search = n.into();
+                let by = past(&mut app, Panel::Notebook);
+                (by > 0.5).then(|| format!("{n}: {by}"))
+            })
+            .collect();
+        assert!(wide.is_empty(), "{}", wide.join("\n"));
+    }
 }
