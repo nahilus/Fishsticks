@@ -422,7 +422,7 @@ impl Fishsticks {
         {
             let old = self.camera.scale;
             self.camera.scale *= room / old_room;
-            self.camera.centre = self.camera.centre + V3::Y * (off / self.camera.scale - old_off / old);
+            self.camera.centre += V3::Y * (off / self.camera.scale - old_off / old);
         }
         self.fitted = Some((room, off));
     }
