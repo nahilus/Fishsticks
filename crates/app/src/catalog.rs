@@ -50,7 +50,7 @@ impl Catalog {
     }
 
     /// The picture of a scene, read when it is first needed.
-    fn picture(&mut self, ctx: &egui::Context, id: &'static str) -> Option<&TextureHandle> {
+    pub fn picture(&mut self, ctx: &egui::Context, id: &'static str) -> Option<&TextureHandle> {
         let read = || {
             let (_, bytes) = PICTURES.iter().find(|p| p.0 == id)?;
             Some(ctx.load_texture(id, decode(bytes)?, TextureOptions::LINEAR))

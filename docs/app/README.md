@@ -12,6 +12,7 @@ Fishsticks lets a learner build a scene, run it, and look inside it: every force
 | [catalog.md](catalog.md) | Every scene with a picture, search, scenes by other people |
 | [lessons.md](lessons.md) | Topics, scenes and predict-run-compare |
 | [notebook.md](notebook.md) | Every law and equation, and how formulas are set |
+| [ask.md](ask.md) | Questions answered with passages, laws and scenes |
 | [labs.md](labs.md) | Plugging in simulations that are not made of bodies |
 | [rendering.md](rendering.md) | Drawing, shaders, graphics card use |
 | [platforms.md](platforms.md) | Desktop, browser, headless |

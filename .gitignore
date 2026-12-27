@@ -1,4 +1,6 @@
 target/
+/mind/
+/crates/app/mind/
 dist/
 __pycache__/
 /textbook/

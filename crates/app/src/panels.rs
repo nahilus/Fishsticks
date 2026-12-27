@@ -116,6 +116,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
             (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
             (Panel::Notebook, "Notebook", Icon::Notebook, theme::YELLOW),
+            (Panel::Ask, "Ask", Icon::Ask, theme::GREEN),
             (Panel::Energy, "Energy", Icon::Energy, theme::GREEN),
             (Panel::Plots, "Plots", Icon::Plots, theme::YELLOW),
         ] {
@@ -295,10 +296,13 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         if panel == Panel::Notebook {
             crate::notebook::top(app, ui);
         }
-        // Each page of a lesson starts at its top.
+        if panel == Panel::Ask {
+            crate::ask::top(app, ui);
+        }
+        // Each page of a lesson and each answer starts at its top.
         let page = app.lesson.as_ref().filter(|_| panel == Panel::Learn).map(Running::page);
         ScrollArea::vertical()
-            .id_salt(page)
+            .id_salt((page, app.ask.asked().filter(|_| panel == Panel::Ask)))
             .auto_shrink([false, false])
             .show(ui, |ui| inside(app, ui, panel));
     };
@@ -340,6 +344,7 @@ fn inside(app: &mut Fishsticks, ui: &mut Ui, panel: Panel) {
         Panel::Laws => laws(app, ui),
         Panel::Notebook => crate::notebook::show(app, ui),
         Panel::Energy => energy(app, ui),
+        Panel::Ask => crate::ask::show(app, ui),
         Panel::Plots => crate::plots::show(app, ui),
         Panel::Object => object(app, ui),
     }

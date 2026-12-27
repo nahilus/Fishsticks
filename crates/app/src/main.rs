@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod ask;
 mod camera;
 mod camera3;
 mod canvas;
@@ -21,6 +22,7 @@ mod keyboard;
 mod lab;
 mod learn;
 mod make;
+mod mind;
 mod modern;
 mod notebook;
 mod optics;
