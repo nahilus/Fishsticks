@@ -228,6 +228,15 @@ impl Behold {
         }
         painter.add(Shape::mesh(mesh));
         painter.line(line, Stroke::new(1.8, shown(light, 0.8)));
+        let corner = |x: f64, y: f64| p.at(v3(SCREEN + x * UM, middle + y, 0.0));
+        let frame = Rect::from_two_pos(corner(0.0, TALL), corner(2.5, -TALL));
+        crate::plots::reading(painter, "far away", frame, shown(light, 0.9), |q| {
+            let y = TALL * (1.0 - 2.0 * f64::from((q.y - frame.top()) / frame.height()));
+            let (part, angle) = (far(sin_at(y)) / most, fs_core::math::atan2(y, away).to_degrees());
+            let words =
+                [format!("{:.0} % of the brightest", 100.0 * part), format!("at {:.1}°", angle.abs())];
+            Some((corner(0.8 + 1.7 * part, y), words))
+        });
         let top = p.at(v3(SCREEN + 0.3 * UM, middle + TALL, 0.0));
         words(painter, top - Vec2::new(0.0, 4.0), Align2::CENTER_BOTTOM, "Far away", CHALK);
         // Where the formula puts the bright places of many slits, or the dark

@@ -66,6 +66,8 @@ The code is the crate `fs-expr`, which knows the language, and `fs_scene::comman
 - The button with two arrows shows one graph large. The scene goes on behind it. Esc, the cross or a click outside closes it.
 - Both axes choose units that keep their numbers short, such as ns, or × 10⁻²¹ J. Their lines are at 1, 2 or 5 times a power of ten.
 
+- Graphs that a scene draws itself, such as pressure against volume in the engine, are read the same way: call `plots::reading` where the graph is drawn. A finger that reads one does not move the view.
+
 The code is `crates/app/src/plots.rs`.
 
 ## The side panel

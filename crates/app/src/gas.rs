@@ -123,6 +123,17 @@ impl GasLab {
             curve.push(Pos2::new(plot.left() + i as f32 / 4.0 * wide, tall(share)));
         }
         painter.line(curve, Stroke::new(1.6, theme::INK));
+        crate::plots::reading(painter, "speeds", plot, theme::INK, |p| {
+            let i = (((p.x - plot.left()) / wide).max(0.0) as usize).min(BARS - 1);
+            let speed = |i: usize| crate::format::number((i as f64 * step * unit).round());
+            let which = if i + 1 == BARS {
+                format!("faster than {} m/s", speed(i))
+            } else {
+                format!("at {} to {} m/s", speed(i), speed(i + 1))
+            };
+            let top = Pos2::new(plot.left() + (i as f32 + 0.5) * wide, tall(bars[i]));
+            Some((top, [format!("{:.0} % of them", 100.0 * bars[i]), which]))
+        });
         let foot = Pos2::new(frame.center().x, frame.bottom() - 3.0);
         painter.text(foot, Align2::CENTER_BOTTOM, "speed", FontId::proportional(11.0), theme::SOFT_INK);
     }

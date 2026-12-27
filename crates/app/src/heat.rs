@@ -509,6 +509,15 @@ impl Lab for EngineLab {
         }
         painter.line(self.trace.iter().map(|&[v, p]| spot(v, p)).collect(), Stroke::new(2.6, theme::GREEN));
         painter.circle(spot(e.volume(), e.pressure()), 6.0, theme::YELLOW, ink);
+        let frame = Rect::from_two_pos(at(left, top), at(right, foot));
+        crate::plots::reading(painter, "engine", frame, theme::GREEN, |p| {
+            // The loop passes each volume more than once, so the nearest point counts.
+            let points = self.trace.iter().map(|&[v, p]| (spot(v, p), v, p));
+            let (dot, v, pressure) =
+                points.min_by(|a, b| a.0.distance_sq(p).total_cmp(&b.0.distance_sq(p)))?;
+            let volume = crate::format::quantity(v * 1e3, "litres");
+            Some((dot, [crate::format::quantity(pressure / 1e6, "MPa"), format!("at {volume}")]))
+        });
         let limit = e.cycle.carnot_limit() * 100.0;
         let text = match e.last_lap() {
             Some(lap) if lap.work < 0.0 => {

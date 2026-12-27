@@ -213,9 +213,82 @@ pub fn enlarged(app: &mut Fishsticks, ctx: &egui::Context) {
     go(app, jump);
 }
 
-/// The graph that a finger last touched and the time it touched, in seconds.
-/// It stays readable after the finger is gone.
-type Touched = Option<(egui::Id, f64)>;
+/// The graph that a finger last touched, where it touched, and the pass in which
+/// the graph was last drawn. It stays readable after the finger is gone.
+type Touched = Option<(egui::Id, [f64; 2], u64)>;
+
+fn memory() -> egui::Id {
+    egui::Id::unique("touched graph")
+}
+
+/// Where a finger reads this graph, or did last. `place` says where a point of
+/// the screen is on the graph, so that the reading moves along with it.
+fn touched(
+    ctx: &egui::Context,
+    layer: egui::LayerId,
+    id: egui::Id,
+    room: Rect,
+    place: impl Fn(Pos2) -> [f64; 2],
+) -> Option<[f64; 2]> {
+    let old: Touched = ctx.data(|d| d.get_temp(memory())).flatten();
+    let mine = old.filter(|t| t.0 == id).map(|t| t.1);
+    let (pressed, finger, from, to) = ctx.input(|i| {
+        let p = &i.pointer;
+        (p.any_pressed(), i.any_touches(), p.press_origin(), p.interact_pos())
+    });
+    let on_this = |p: Pos2| room.contains(p) && ctx.layer_id_at(p) == Some(layer);
+    let new = match (from, to) {
+        // Also while the panel scrolls under the finger.
+        (Some(from), Some(to)) if finger && if pressed { on_this(from) } else { mine.is_some() } => {
+            Some(place(to))
+        }
+        _ if pressed => None,
+        _ => mine,
+    };
+    if new.is_some() || mine.is_some() {
+        let pass = ctx.cumulative_pass_nr();
+        ctx.data_mut(|d| d.insert_temp(memory(), new.map(|at| (id, at, pass))));
+    }
+    new
+}
+
+/// Whether a finger reads a graph, or did last, so that nothing else should
+/// cover it or move it away. A graph that is no longer drawn does not count.
+pub fn being_read(ctx: &egui::Context) -> bool {
+    let touched: Touched = ctx.data(|d| d.get_temp(memory())).flatten();
+    touched.is_some_and(|t| ctx.cumulative_pass_nr() <= t.2 + 1)
+}
+
+/// The numbers of a graph that a scene draws itself, where the pointer is or a
+/// finger was. `at` finds the point to read near a place on the screen, and says
+/// what it is in two short lines.
+pub fn reading(
+    painter: &egui::Painter,
+    name: &str,
+    frame: Rect,
+    colour: Color32,
+    at: impl FnOnce(Pos2) -> Option<(Pos2, [String; 2])>,
+) {
+    let (ctx, layer) = (painter.ctx(), painter.layer_id());
+    let room = frame.intersect(painter.clip_rect());
+    let part = |p: Pos2| {
+        let p = (frame.clamp(p) - frame.min) / frame.size();
+        [p.x.into(), p.y.into()]
+    };
+    let id = egui::Id::unique(("scene graph", name));
+    let mine = touched(ctx, layer, id, room, part);
+    let mine = mine.map(|[x, y]| frame.lerp_inside(Vec2::new(x as f32, y as f32)));
+    let hover = ctx.input(|i| i.pointer.hover_pos().filter(|_| !i.any_touches()));
+    let over = hover.filter(|&p| mine.is_none() && room.contains(p) && ctx.layer_id_at(p) == Some(layer));
+    if let Some((dot, words)) = over.or(mine).and_then(at) {
+        // A small graph would be covered by its own numbers.
+        let above = over.is_none() || frame.height() < 100.0;
+        // The scene goes on to draw words, which should not run through these.
+        let top = egui::LayerId::new(egui::Order::Tooltip, id);
+        let over_it = painter.clone().with_layer_id(top);
+        read_out(&over_it, frame, painter.clip_rect(), dot, colour, words, above);
+    }
+}
 
 impl Graph<'_> {
     /// Draw it. Answers with a step if the person wants to go there.
@@ -253,39 +326,21 @@ impl Graph<'_> {
                 plot.vline(VLine::new("now", now).color(theme::SOFT_INK).width(1.0).allow_hover(false));
             });
         let (frame, at) = (*shown.transform.frame(), &shown.response);
-        let memory = egui::Id::unique("touched graph");
-        let mut touched: Touched = ui.data(|d| d.get_temp(memory)).flatten();
-        let (pressed, finger, from, to) = ui.input(|i| {
-            let p = &i.pointer;
-            (p.any_pressed(), i.any_touches(), p.press_origin(), p.interact_pos())
-        });
         let time = |p: Pos2| {
             let x = p.x.clamp(frame.left(), frame.right());
             shown.transform.value_from_position(Pos2::new(x, p.y)).x * scale.time.0
         };
-        let on_this = |p: Pos2| {
-            frame.intersect(ui.clip_rect()).contains(p) && ui.ctx().layer_id_at(p) == Some(ui.layer_id())
-        };
-        if finger && let (Some(from), Some(to)) = (from, to) {
-            // Also while the panel scrolls under the finger.
-            let held = touched.is_some_and(|t| t.0 == id);
-            if held && !pressed || pressed && on_this(from) {
-                touched = Some((id, time(to)));
-            } else if held {
-                touched = None;
-            }
-        } else if pressed && touched.is_some_and(|t| t.0 == id) {
-            touched = None;
-        }
-        ui.data_mut(|d| d.insert_temp(memory, touched));
-        let mine = touched.filter(|t| t.0 == id).map(|t| t.1);
+        let finger = ui.input(|i| i.any_touches());
+        let room = frame.intersect(ui.clip_rect());
+        let mine = touched(ui.ctx(), ui.layer_id(), id, room, |p| [time(p), 0.0]).map(|t| t[0]);
         let over = at.hover_pos().filter(|_| !finger).map(time);
         if let Some((step, value)) = over.or(mine).and_then(|t| nearest(self.points, t / self.step)) {
             let t = step as f64 * self.step;
             let point = PlotPoint::new(t / scale.time.0, value / scale.value);
             let dot = shown.transform.position_from_point(&point);
             let words = [format::quantity(value, self.unit), format!("at {}", format::time(t))];
-            read_out(ui, frame, dot, colour, words, over.is_none());
+            let paint = ui.painter().with_clip_rect(ui.clip_rect());
+            read_out(&paint, frame, frame, dot, colour, words, over.is_none());
         }
         let there = over.filter(|_| at.clicked() && mine.is_none())?;
         Some((there / self.step).max(0.0).round() as u64)
@@ -318,11 +373,24 @@ fn nearest(points: &[(u64, f64)], step: f64) -> Option<(u64, f64)> {
     two.min_by(|a, b| away(a).total_cmp(&away(b))).copied().filter(|p| p.1.is_finite())
 }
 
-/// The numbers of one point, in a box beside it. A finger would cover that, so
-/// for a finger the box is at the top.
-fn read_out(ui: &Ui, frame: Rect, dot: Pos2, colour: Color32, words: [String; 2], finger: bool) {
-    let paint = ui.painter().with_clip_rect(ui.clip_rect());
-    paint.vline(dot.x, frame.y_range(), Stroke::new(1.0, colour.gamma_multiply(0.6)));
+/// The numbers of one point, in a box beside it that stays in `room`. A finger
+/// would cover that, so for a finger the box is above the graph.
+fn read_out(
+    paint: &egui::Painter,
+    frame: Rect,
+    room: Rect,
+    dot: Pos2,
+    colour: Color32,
+    words: [String; 2],
+    above: bool,
+) {
+    let line = Stroke::new(1.0, colour.gamma_multiply(0.6));
+    // A graph that stands on its side is read across.
+    if frame.height() > 2.0 * frame.width() {
+        paint.hline(frame.x_range(), dot.y, line);
+    } else {
+        paint.vline(dot.x, frame.y_range(), line);
+    }
     paint.circle(dot, 4.5, colour, Stroke::new(1.5, Color32::WHITE));
     let [value, time] = words;
     let value = paint.layout_no_wrap(value, FontId::proportional(14.0), theme::INK);
@@ -330,10 +398,11 @@ fn read_out(ui: &Ui, frame: Rect, dot: Pos2, colour: Color32, words: [String; 2]
     let size = Vec2::new(value.size().x.max(time.size().x), value.size().y + time.size().y);
     let whole = size + Vec2::new(16.0, 8.0);
     let gap = 10.0;
-    let right = dot.x + gap + whole.x <= frame.right();
-    let x = if right { dot.x + gap } else { (dot.x - gap - whole.x).max(frame.left()) };
-    let y = if finger { frame.top() + 4.0 } else { dot.y - whole.y / 2.0 };
-    let y = y.min(frame.bottom() - whole.y).max(frame.top());
+    let right = dot.x + gap + whole.x <= room.right();
+    let x = if right { dot.x + gap } else { dot.x - gap - whole.x };
+    let y = if above { frame.top() - whole.y - 4.0 } else { dot.y - whole.y / 2.0 };
+    let x = x.max(room.left());
+    let y = y.min(room.bottom() - whole.y).max(room.top());
     let card = Rect::from_min_size(Pos2::new(x, y), whole);
     paint.rect(card, 6.0, theme::CARD, Stroke::new(1.0, theme::EDGE), egui::StrokeKind::Inside);
     let below = value.size().y;
@@ -432,5 +501,41 @@ mod tests {
         assert_eq!(nearest(&p, 14.0), Some((10, 2.0)));
         assert_eq!(nearest(&p, 99.0), None);
         assert_eq!(nearest(&[], 1.0), None);
+    }
+
+    /// Otherwise the view could no longer be moved.
+    #[test]
+    fn a_graph_that_is_gone_is_not_being_read() {
+        let ctx = egui::Context::default();
+        let frame = Rect::from_min_size(Pos2::ZERO, Vec2::splat(200.0));
+        let pass = |events: Vec<egui::Event>, there: bool| {
+            let mut read = false;
+            let input = egui::RawInput { screen_rect: Some(frame), events, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                if there {
+                    reading(ui.painter(), "test", frame, Color32::WHITE, |p| Some((p, Default::default())));
+                }
+                read = being_read(ui.ctx());
+            });
+            out.textures_delta.clear();
+            read
+        };
+        let touch = |phase, pressed| {
+            let pos = Pos2::new(100.0, 100.0);
+            let (device_id, id) = (egui::TouchDeviceId(0), egui::TouchId(0));
+            let button = egui::PointerButton::Primary;
+            vec![
+                egui::Event::Touch { device_id, id, phase, pos, force: None },
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton { pos, button, pressed, modifiers: Default::default() },
+            ]
+        };
+        pass(vec![], true);
+        assert!(pass(touch(egui::TouchPhase::Start, true), true));
+        // It stays readable after the finger is gone, until the graph is too.
+        assert!(pass(touch(egui::TouchPhase::End, false), true));
+        assert!(pass(vec![], true));
+        pass(vec![], false);
+        assert!(!pass(vec![], false));
     }
 }

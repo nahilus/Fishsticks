@@ -808,6 +808,7 @@ impl Fishsticks {
         if !bench.touched
             && self.lesson.is_none()
             && !self.shooting()
+            && !crate::plots::being_read(ui.ctx())
             && let Some((at, words)) = bench.lab().hint(&self.camera)
         {
             point_out(&painter, rect, rect.min + Vec2::new(at[0] as f32, at[1] as f32), words);
@@ -843,7 +844,7 @@ impl Fishsticks {
                 tell(Phase::Up, at.unwrap_or(p), bench);
             }
         }
-        if response.dragged() && !self.holding {
+        if response.dragged() && !self.holding && !crate::plots::being_read(ui.ctx()) {
             let d = response.drag_delta();
             self.camera.pan(f64::from(d.x), f64::from(d.y));
         }
