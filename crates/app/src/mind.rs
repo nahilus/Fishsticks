@@ -161,6 +161,7 @@ mod disk {
     use super::{HOME, News, sizes};
     use fs_ask::Mind;
     use std::path::{Path, PathBuf};
+    use ureq::tls::{RootCerts, TlsConfig};
 
     /// Where a download is kept for the next time.
     fn kept() -> Option<PathBuf> {
@@ -178,7 +179,11 @@ mod disk {
 
     fn get(name: &str) -> Option<Vec<u8>> {
         let home = std::env::var("FISHSTICKS_MIND").unwrap_or(HOME.into());
-        let mut answer = ureq::get(format!("{home}/{name}")).call().ok()?;
+        // Trust what the computer trusts: schools often put their own certificate
+        // between it and the internet.
+        let tls = TlsConfig::builder().root_certs(RootCerts::PlatformVerifier).build();
+        let ask = ureq::get(format!("{home}/{name}")).config().tls_config(tls).build();
+        let mut answer = ask.call().ok()?;
         answer.body_mut().with_config().limit(64 << 20).read_to_vec().ok()
     }
 
