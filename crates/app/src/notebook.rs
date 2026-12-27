@@ -34,11 +34,7 @@ impl Fishsticks {
     /// first, or else the main one, then
     /// those of the scene's own topic.
     fn scene_notes(&self) -> Vec<&'static Note> {
-        let id = match &self.lab {
-            Some(b) => LABS.iter().find(|l| l.title == b.title).map(|l| l.id),
-            None => PRESETS.iter().find(|p| p.title == self.session.scene().title).map(|p| p.id),
-        };
-        let Some(id) = id else {
+        let Some(id) = self.scene_id() else {
             let mut found: Vec<&Note> = vec![];
             for n in self.laws(ACCURACY).iter().filter_map(|v| note(v.law.id)) {
                 if found.iter().all(|m| m.name != n.name) {
@@ -250,12 +246,7 @@ fn one(app: &mut Fishsticks, ui: &mut Ui, n: &'static Note, list: &str) {
         });
     });
     if let Some(id) = scene {
-        app.lesson = None;
-        if let Some(p) = fs_scene::preset(id) {
-            app.open((p.build)());
-        } else if let Some(l) = crate::lab::find(id) {
-            app.open_lab(l);
-        }
+        app.open_scene(id);
     }
 }
 
