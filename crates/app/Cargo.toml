@@ -29,6 +29,7 @@ fs-scene.workspace = true
 fs-session.workspace = true
 fs-waves.workspace = true
 miniz_oxide = "0.9"
+png = "0.18"
 rfd = "0.18"
 web-time.workspace = true
 wgpu.workspace = true
