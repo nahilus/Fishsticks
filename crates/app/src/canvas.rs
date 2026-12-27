@@ -10,8 +10,8 @@ use fs_bodies::{Force, Solid, World};
 use fs_core::math::{TAU, turn};
 use fs_core::{Id, V3, v3};
 use fs_render::{Colour, Frame};
-use fs_scene::DecorKind;
 use fs_scene::command::{Dim, Quantity};
+use fs_scene::{DecorKind, Vectors};
 use fs_session::Session;
 
 /// Text is drawn by egui on top of the shapes.
@@ -190,7 +190,14 @@ impl Brush<'_> {
     }
 }
 
-pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[Id], ppp: f64) -> Picture {
+pub fn draw(
+    session: &Session,
+    camera: &Camera,
+    shown: &mut Shown,
+    own: &Vectors,
+    selected: &[Id],
+    ppp: f64,
+) -> Picture {
     let world = session.world();
     let scene = session.scene();
     let by = &camera.observer;
@@ -385,7 +392,7 @@ pub fn draw(session: &Session, camera: &Camera, shown: &mut Shown, selected: &[I
     }
 
     bodies.retain(|b| crowded.iter().all(|c| c.0 != b.1));
-    arrows(&mut b, session, shown, selected, &bodies);
+    arrows(&mut b, session, shown, own, selected, &bodies);
     b.out
 }
 
@@ -505,7 +512,14 @@ fn decorate(b: &mut Brush, session: &Session) {
     }
 }
 
-fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], bodies: &[(usize, Id)]) {
+fn arrows(
+    b: &mut Brush,
+    session: &Session,
+    shown: &mut Shown,
+    own: &Vectors,
+    selected: &[Id],
+    bodies: &[(usize, Id)],
+) {
     let world = session.world();
     let by = &b.camera.observer;
     let chosen: Vec<Id> = bodies
@@ -521,7 +535,7 @@ fn arrows(b: &mut Brush, session: &Session, shown: &mut Shown, selected: &[Id], 
     // of watching.
     let pace = b.camera.scale * session.speed;
     let moves = |id: Id| eye.velocity(id).length() * pace > 0.02;
-    let own = vectors::seen(&eye, &chosen);
+    let own = vectors::seen(&eye, own);
     // Vectors in the same unit share one scale, so that v.x and v.y add up to v.
     let sized = |b: &Brush, dim: Dim| {
         let same = own.iter().filter(|s| s.dim == dim && b.visible(s.from, 0.0));
@@ -748,7 +762,7 @@ mod tests {
     #[test]
     fn parts_of_a_vector_are_drawn_to_the_same_scale() {
         let text = "scene \"x\"\ncreate ball Ball at (0, 0) m -v (3, 4) m/s -m 2 kg -r 0.1 m\n\
-                    vector v.x\nvector v.y\nvector p.x = m*v.x\nvector r(Ball)\nvector sum = v.x\n";
+                    arrow Ball v.x\narrow Ball v.y\narrow Ball p.x = m*v.x\narrow Ball r(Ball)\n";
         let scene = fs_scene::command::read_script(text).unwrap();
         let camera = Camera {
             observer: scene.view.clone(),
@@ -758,7 +772,7 @@ mod tests {
             size: [900.0, 600.0],
         };
         let mut shown = Shown { momentum: true, ..Default::default() };
-        let picture = draw(&Session::new(scene), &camera, &mut shown, &[], 1.0);
+        let picture = draw(&Session::new(scene.clone()), &camera, &mut shown, &scene.vectors, &[], 1.0);
         let tip = |name: &str| {
             let l = picture.labels.iter().find(|l| l.text == name).unwrap_or_else(|| panic!("no {name}"));
             [l.at[0] - 450.0, 300.0 - l.at[1]]
@@ -788,7 +802,7 @@ mod tests {
             session.playing = true;
             for i in 0..600 {
                 let before = shown.scales;
-                draw(&session, &camera, &mut shown, &[], 1.0);
+                draw(&session, &camera, &mut shown, &Vectors::default(), &[], 1.0);
                 let world = session.world();
                 for id in world.body_ids().filter(|&id| !is_part(world, id)) {
                     let v = Eye { session: &session, camera: &camera }.velocity(id);

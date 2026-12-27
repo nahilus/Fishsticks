@@ -102,6 +102,19 @@ impl Formula {
         Ok(self)
     }
 
+    /// The same, but leave what is not there by its name, for another scene.
+    pub fn bind_what_is_there(mut self, source: &dyn Source) -> Self {
+        let done = self.node.walk(&mut |place| {
+            if let Place::Who(who) = place {
+                // An object that is missing is reported when it is measured.
+                let _ = who.find(source);
+            }
+            Ok(())
+        });
+        done.expect("nothing is refused");
+        self
+    }
+
     /// Put formulas in the place of names. A mistake in one of them is reported
     /// where its name stands.
     pub fn with(mut self, find: Find) -> Result<Self, Error> {
@@ -195,6 +208,25 @@ impl Formula {
         });
         done.expect("reading changes nothing");
         out
+    }
+
+    /// Whether it names any object, there or not.
+    pub fn names_objects(&self) -> bool {
+        let mut any = false;
+        let done = self.node.clone().walk(&mut |place| {
+            any |= matches!(place, Place::Who(Who { kind: WhoKind::Known(_) | WhoKind::Named(_), .. }));
+            Ok(())
+        });
+        done.expect("reading changes nothing");
+        any
+    }
+
+    /// The axis of an arrow that is one part of a vector, such as `v.x`.
+    pub fn part(&self, source: &dyn Source) -> Option<usize> {
+        let Kind::Arrow(inner) = &self.node.kind else { return None };
+        let inner = Formula { node: (**inner).clone() };
+        inner.eval(source).ok()?.value.as_number()?;
+        inner.node.axis().ok()?
     }
 
     /// Every object it names.

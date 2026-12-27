@@ -17,6 +17,8 @@ pub struct Notebook {
     open: Option<&'static str>,
     /// Scroll to the open note, now that it is asked for from elsewhere.
     go: bool,
+    /// The page with the person's own vectors is open, instead of the laws.
+    pub vectors: bool,
     /// Where the person came from.
     pub back: Option<Panel>,
 }
@@ -65,6 +67,7 @@ impl Fishsticks {
         }
         self.panel = Some(Panel::Notebook);
         self.notebook.search.clear();
+        self.notebook.vectors = false;
         (self.notebook.open, self.notebook.go) = (Some(n.name.as_str()), true);
     }
 }
@@ -156,12 +159,29 @@ pub fn top(app: &mut Fishsticks, ui: &mut Ui) {
         }
         ui.heading("Notebook");
     });
+    ui.horizontal(|ui| {
+        for (vectors, name) in [(false, "Laws and equations"), (true, "Your vectors")] {
+            let open = app.notebook.vectors == vectors;
+            let text = RichText::new(name).color(if open { theme::INK } else { theme::SOFT_INK });
+            let tab = egui::Button::new(text).fill(if open { theme::PICKED } else { theme::CARD });
+            if ui.add(tab).clicked() {
+                app.notebook.vectors = vectors;
+            }
+        }
+    });
+    ui.add_space(4.0);
+    if app.notebook.vectors {
+        return;
+    }
     let hint = "Search, for example friction";
     ui.add(egui::TextEdit::singleline(&mut app.notebook.search).hint_text(hint).desired_width(f32::INFINITY));
     ui.add_space(4.0);
 }
 
 pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
+    if app.notebook.vectors {
+        return crate::vectors::page(app, ui);
+    }
     let search = app.notebook.search.trim().to_owned();
     if !search.is_empty() {
         let found: Vec<_> = notes().iter().filter(|n| matches(n, &search)).collect();

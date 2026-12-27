@@ -29,6 +29,14 @@ pub const CHOICES: [(&str, &str); 8] = [
     ("Angular momentum", "kg·m²/s"),
 ];
 
+/// One thing about an object that a graph can follow.
+pub struct Choice {
+    /// Without the object and the observer.
+    pub name: String,
+    pub unit: String,
+    pub measure: Measure,
+}
+
 fn measure(kind: usize, id: Id, by: Observer) -> Measure {
     Arc::new(move |w| {
         if !w.is_body(id) {
@@ -60,6 +68,13 @@ pub fn add(app: &mut Fishsticks, kind: usize, id: Id) {
     app.session.add_plot(Plot::new(&title, unit, measure(kind, id, by)));
 }
 
+/// Follow one of a person's own vectors.
+fn follow(app: &mut Fishsticks, what: &Choice, id: Id) {
+    let who = observer_name(app, &app.camera.observer);
+    let title = format!("{}, for {}, relative to {who}", what.name, app.session.world().name(id));
+    app.session.add_plot(Plot::new(&title, &what.unit, what.measure.clone()));
+}
+
 pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     ui.heading("Plots");
     if app.lab.is_some() {
@@ -83,6 +98,18 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
                         add(app, kind, id);
                         ui.close();
                     }
+                }
+                ui.separator();
+                ui.label(RichText::new("Your vectors").small().color(theme::SOFT_INK));
+                for what in crate::vectors::choices(app, id) {
+                    if ui.button(&what.name).clicked() {
+                        follow(app, &what, id);
+                        ui.close();
+                    }
+                }
+                if ui.button("Make a vector").clicked() {
+                    app.open_vectors();
+                    ui.close();
                 }
             });
         }

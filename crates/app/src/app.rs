@@ -11,14 +11,14 @@ use crate::learn::{self, Running};
 use crate::make::{Grip, Join, Tool, covers, rubber};
 use crate::notebook::Notebook;
 use crate::sight::Eye;
-use crate::vectors::Draft;
+use crate::vectors::{self, Draft};
 use crate::{panels, theme, timeline};
 use eframe::egui::{self, Align2, FontId, Key, PointerButton, Pos2, Rect, Sense, Vec2};
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
 use fs_core::{Anchor, Id, Observer, System, V3};
 use fs_render::{Frame, Renderer};
 use fs_scene::command::Dim;
-use fs_scene::{Look, PRESETS, Scene, preset};
+use fs_scene::{Look, PRESETS, Scene, Vectors, preset};
 use fs_session::Session;
 use std::collections::BTreeSet;
 use web_time::{Duration, Instant};
@@ -104,6 +104,8 @@ pub struct Fishsticks {
     pub formula_wrong: Option<String>,
     /// The plot that is shown large, by its place in the list.
     pub enlarged: Option<usize>,
+    /// Vectors a person made, kept from one visit to the next.
+    pub shelf: Vectors,
     /// The vector that is being typed.
     pub draft: Draft,
     /// Where the pointer last was, for the camera's observer.
@@ -148,7 +150,8 @@ impl Fishsticks {
         let gpu = cc.wgpu_render_state.as_ref().expect("Fishsticks draws with wgpu");
         let renderer = Renderer::new(&gpu.device, gpu.target_format, 1);
         gpu.renderer.write().callback_resources.insert(renderer);
-        Self { learnt: learn::stored(cc.storage), ..Self::start(scene) }
+        let (learnt, shelf) = (learn::stored(cc.storage), vectors::stored(cc.storage));
+        Self { learnt, shelf, ..Self::start(scene) }
     }
 
     /// Everything but the window, which tests do without.
@@ -179,6 +182,7 @@ impl Fishsticks {
             formula: String::new(),
             formula_wrong: None,
             enlarged: None,
+            shelf: Vectors::default(),
             draft: Draft::default(),
             pointer: None,
             notebook: Notebook::default(),
@@ -263,7 +267,6 @@ impl Fishsticks {
         self.camera.observer = scene.view.clone();
         self.frame(scene.centre, scene.height);
         self.selected.clear();
-        self.draft = Draft::default();
         (self.tool, self.grip) = (Tool::Select, None);
         self.let_go();
         self.shown.scales = Default::default();
@@ -408,11 +411,11 @@ impl Fishsticks {
     fn forget_vectors(&mut self) {
         let mut vectors = self.session.scene().vectors.clone();
         vectors.forget_missing(self.session.world());
-        if vectors != self.session.scene().vectors {
-            self.session.restyle(|s| s.vectors = vectors);
-        }
-        // It may have changed place, or be gone.
-        self.draft = Draft::default();
+        let there: Vec<Id> = self.session.world().body_ids().collect();
+        self.session.restyle(|s| {
+            s.vectors = vectors;
+            s.arrows.retain(|a| there.contains(&a.1));
+        });
     }
 
     /// Take in the size of the view, and fit a scene that was just opened. When a
@@ -454,7 +457,8 @@ impl Fishsticks {
         self.fit_view(rect);
         let ppp = f64::from(ui.ctx().pixels_per_point());
         self.shown.since = ui.input(|i| f64::from(i.stable_dt)).min(0.1);
-        let picture = draw(&self.session, &self.camera, &mut self.shown, &self.selected, ppp);
+        let own = self.vectors();
+        let picture = draw(&self.session, &self.camera, &mut self.shown, &own, &self.selected, ppp);
         (self.targets, self.canvas) = (picture.targets, rect);
         self.pointer(ui, rect, &response);
         if self.shown.scales.iter().chain(self.shown.more_scales.iter().map(|s| &s.1)).any(ArrowScale::busy) {
@@ -576,10 +580,10 @@ impl Fishsticks {
 
 impl eframe::App for Fishsticks {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        learn::store(&self.learnt, storage);
+        self.keep(storage);
     }
 
-    /// Only what was learnt is kept. Panels and menus start fresh.
+    /// Only what was learnt and made is kept. Panels and menus start fresh.
     fn persist_egui_memory(&self) -> bool {
         false
     }
@@ -587,13 +591,13 @@ impl eframe::App for Fishsticks {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let typing = ctx.memory(|m| m.focused());
-        let known = self.learnt.len();
+        let (known, shelf) = (self.learnt.len(), self.shelf.clone());
         self.show(ui);
         // At once, since a phone may close the page without a word.
-        if self.learnt.len() > known
+        if (self.learnt.len() > known || self.shelf != shelf)
             && let Some(storage) = frame.storage_mut()
         {
-            learn::store(&self.learnt, storage);
+            self.keep(storage);
             storage.flush();
         }
         // Whatever fills the window, the scene or the catalog.
@@ -607,6 +611,11 @@ impl eframe::App for Fishsticks {
 }
 
 impl Fishsticks {
+    fn keep(&self, storage: &mut dyn eframe::Storage) {
+        learn::store(&self.learnt, storage);
+        vectors::store(&self.shelf, storage);
+    }
+
     fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let now = Instant::now();

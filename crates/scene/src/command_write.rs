@@ -156,10 +156,17 @@ impl Writer {
         for l in &scene.looks {
             self.line(look_line(w, l))?;
         }
-        let mut vectors = scene.vectors.clone();
+        // Only what is drawn, since the app keeps the rest.
+        let keys: Vec<&str> = scene.arrows.iter().map(|a| a.0.as_str()).collect();
+        let mut vectors = scene.vectors.needed(&keys);
         vectors.forget_missing(w);
         for v in vectors.in_order() {
-            self.line(v.command(w))?;
+            self.line(format!("vector {}", v.definition(w)))?;
+        }
+        for (key, id) in scene.arrows.iter().filter(|a| there.contains(&a.1)) {
+            if let Some(v) = vectors.at(key).and_then(|i| vectors.iter().nth(i)) {
+                self.line(format!("arrow {} {}", show_name(w, *id), v.label(w)))?;
+            }
         }
         Ok(())
     }

@@ -35,16 +35,18 @@ Where the usual notation could be read two ways, the language asks instead of gu
 
 ## Your own vectors
 
-Under the arrows button, type a vector and it is drawn: `v.x`, `p = m*v`, `F = m*a`, `r(ball, bat)`. A name before the `=` is optional.
+Vectors are made once, in the notebook under "Your vectors": `v.x`, `p = m*v`, `F = m*a`, `r(ball, bat)`. A name before the `=` is optional. The app keeps them from one scene and one visit to the next.
 
-- **On every object**, or on the selected ones, like the built-in arrows. A formula that names what it is about, such as `v(ball)`, is drawn once, there. `p(system)` is drawn at the centre of mass.
+- **Making one does not draw it.** Each object chooses its own: select it, then tick the vectors under the arrows button of the bar above the hotbar, in the object's panel or in the notebook. With several objects selected a tick is for all of them. The ticks belong to the scene, so they can be undone.
+- **Each graph chooses too.** "Plot Ball" lists the vectors that suit the ball: their size and their parts along x and y. A vector that is one part already, such as `v.x`, is one line with its sign.
+- **One that names what it is about**, such as `v(ball)`, is offered on that object, and drawn once. In a scene without a ball it stays in the notebook but is not offered.
 - **A part of a vector is a vector along its axis.** So `v.x`, `-v.y` and `m*v.x` can be drawn. `v.x + v.y` is refused, since its parts point in different directions: write `(v.x, v.y)`.
 - **One can be made from others.** After `across = v.x` and `up = v.y`, `across + up` is `v` again. Changing one changes those made from it. One that others are made from cannot be removed.
 - **The same unit has the same scale**, built-in arrows included, so `v.x` and `v.y` add up to `v` on screen. A place, such as `r`, is drawn in metres from where it is measured.
 - **Names keep their meaning.** `p = 2*v` is refused, because `p` is a momentum everywhere else. In other formulas `p` still means the actual momentum, not your definition.
-- Tap one in the list to change it, untick it to hide it. Adding, changing and removing can be undone. They are saved with the scene, though not whether they are ticked.
+- **A saved scene carries the vectors it draws.** Whoever opens it sees them under "Only in this scene", and Keep adds one to their own list. If both have one of the same name, the scene's is used there.
 - What is measured along axes that turn is turned back for whoever is looking. Mixing it with axes that do not turn is refused.
-- They exist in scenes made of bodies, not in the labs. In flat scenes a vector out of the page has a size in the list but no arrow.
+- They are drawn in scenes made of bodies, not in the labs. In flat scenes a vector out of the page has a size in the list but no arrow.
 
 The code is `fs_scene::Vectors` and `crates/app/src/vectors.rs`.
 
