@@ -69,6 +69,8 @@ impl Fishsticks {
         s.centre = self.camera.centre - fs_core::V3::Y * (off / self.camera.scale);
         s.height = high / self.camera.scale;
         s.speed = self.session.speed;
+        // By name, those of the app are part of it.
+        s.vectors = self.vectors();
         s
     }
 
@@ -91,10 +93,20 @@ impl Fishsticks {
 
     /// Take over what a command changed.
     fn adopt(&mut self, before: &Scene, scene: Scene, world_changed: bool) {
+        // What the scene brought stays with it. The app keeps the rest.
+        let own = &self.session.scene().vectors;
+        let own = scene.vectors.only(|v| own.at(v.key()).is_some());
+        let new = scene.vectors.iter().filter(|v| own.at(v.key()).is_none());
+        for v in new.filter(|v| before.vectors.iter().all(|b| b != *v)) {
+            let text = v.definition(&scene.world);
+            if let Err(e) = self.define(&text, self.shelf.at(v.key())) {
+                self.notice = Some(e);
+            }
+        }
         if world_changed {
             let world = scene.world.clone();
             self.session.edit(|w| *w = world);
-        } else if scene.vectors != before.vectors {
+        } else if scene.arrows != before.arrows {
             self.session.keep_for_undo();
         }
         let framed = scene.centre != before.centre || scene.height != before.height;
@@ -110,7 +122,8 @@ impl Fishsticks {
             s.traced = scene.traced;
             s.lead = scene.lead;
             s.looks = scene.looks;
-            s.vectors = scene.vectors;
+            s.vectors = own;
+            s.arrows = scene.arrows;
         });
         if view != self.camera.observer {
             self.look_from(view);

@@ -6,7 +6,7 @@ use crate::command_source::{Names, Variables, show_name};
 use fs_bodies::World;
 use fs_core::math::turn;
 use fs_core::{Anchor, Axes, Id, Observer, V3};
-use fs_expr::{Error, Formula, Function, Quantity, Source, TokenKind, Value, words};
+use fs_expr::{Error, Formula, Function, Quantity, Source, TokenKind, Value, Who, words};
 
 /// Most vectors a scene holds, so that one from a stranger's file stays quick.
 const MOST: usize = 40;
@@ -17,14 +17,21 @@ pub struct Vector {
     name: Option<String>,
     /// The formula as it was typed. `formula` holds places in it.
     text: String,
-    /// Objects have been found in it. Other vectors are still names.
+    /// Other vectors in it are still names, and so are objects that were not
+    /// there when it was read.
     formula: Formula,
-    /// Only for this object. Otherwise for every object, or for what the
-    /// formula names.
-    pub on: Option<Id>,
-    pub shown: bool,
     /// Which colour it has. Vectors in one scene differ while there are enough.
     pub colour: usize,
+}
+
+/// A vector that is ready to be worked out again and again.
+#[derive(Clone, Debug)]
+pub struct Arrow {
+    /// Other vectors are written out in it.
+    formula: Formula,
+    /// What it is about, if that is not the object it is shown on.
+    subject: Option<Who>,
+    is_place: bool,
 }
 
 /// An arrow at one moment.
@@ -36,11 +43,16 @@ pub struct Drawn {
     pub from: Anchor,
 }
 
-/// Every vector of a scene. Each may use the names of the others.
+/// A list of vectors. Each may use the names of the others.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Vectors(Vec<Vector>);
 
 impl Vector {
+    /// What it is known by. It stays the same when an object is renamed.
+    pub fn key(&self) -> &str {
+        self.name.as_ref().unwrap_or(&self.text)
+    }
+
     /// What to write beside its arrow.
     pub fn label(&self, world: &World) -> String {
         self.name.clone().unwrap_or_else(|| self.source(world))
@@ -57,11 +69,13 @@ impl Vector {
         self.name.as_ref().map_or(source.clone(), |n| format!("{n} = {source}"))
     }
 
-    pub fn command(&self, world: &World) -> String {
-        match self.on {
-            Some(id) => format!("arrow {} {}", show_name(world, id), self.definition(world)),
-            None => format!("vector {}", self.definition(world)),
-        }
+    /// The definition as it was typed, for use in any scene.
+    pub fn typed(&self) -> String {
+        self.name.as_ref().map_or(self.text.clone(), |n| format!("{n} = {}", self.text))
+    }
+
+    pub fn names_objects(&self) -> bool {
+        self.formula.names_objects()
     }
 }
 
@@ -102,41 +116,47 @@ impl Vectors {
         self.0.is_empty()
     }
 
-    pub fn get_mut(&mut self, i: usize) -> Option<&mut Vector> {
-        self.0.get_mut(i)
+    /// The one known by this key.
+    pub fn at(&self, key: &str) -> Option<usize> {
+        self.0.iter().position(|v| v.key() == key)
     }
 
-    /// The one that this text would define again.
-    pub(crate) fn find(&self, text: &str, on: Option<Id>, world: &World) -> Option<usize> {
+    /// The one that this text names, or would define again.
+    pub(crate) fn find(&self, text: &str, world: &World) -> Option<usize> {
         let label = split(text).ok()?.0.map_or(text.trim().to_owned(), |n| n.0);
-        self.0.iter().position(|v| v.on == on && v.label(world) == label)
+        self.at(&label).or_else(|| self.0.iter().position(|v| v.label(world) == label))
+    }
+
+    /// Whether a definition names any object, so that it needs a scene.
+    pub fn text_names_objects(text: &str) -> bool {
+        split(text).and_then(|(_, start)| Formula::parse(&text[start..])).is_ok_and(|f| f.names_objects())
     }
 
     /// Add `p = m*v` or just `v.x`, or put it in the place of number `old`. A
-    /// mistake changes nothing.
-    pub fn define(
-        &mut self,
-        text: &str,
-        on: Option<Id>,
-        old: Option<usize>,
-        view: &View,
-    ) -> Result<(), Error> {
-        self.define_with(text, on, old, view, &Variables::new())
+    /// mistake changes nothing. Objects are kept by name, so that it works in
+    /// every scene that has them.
+    pub fn define(&mut self, text: &str, old: Option<usize>, view: &View) -> Result<(), Error> {
+        self.define_with(text, old, view, &Variables::new(), false)
     }
 
+    /// With `bound`, objects are kept by what they are, and may be renamed.
     pub(crate) fn define_with(
         &mut self,
         text: &str,
-        on: Option<Id>,
         old: Option<usize>,
         view: &View,
         variables: &Variables,
+        bound: bool,
     ) -> Result<(), Error> {
         let (name, start) = split(text)?;
         let shift = |e: Error| Error::new(e.message, e.span.start + start..e.span.end + start);
         let all = Names { view: *view, variables, here: None };
         // A value named with let is written out, since the name is soon gone.
-        let read = |text: &str| Formula::parse(text)?.bind_objects(&all);
+        let read = |text: &str| {
+            let formula = Formula::parse(text)?;
+            let found = formula.clone().bind_objects(&all)?;
+            Ok(if bound { found } else { formula })
+        };
         let typed = &text[start..];
         let mut formula = read(typed).map_err(shift)?;
         let mut source = typed[formula.span()].to_owned();
@@ -150,16 +170,9 @@ impl Vectors {
         // Places are counted from the start of the text that is kept.
         let formula = if formula.span().start == 0 { formula } else { read(&source).map_err(shift)? };
 
-        let new = Vector {
-            name: name.as_ref().map(|n| n.0.clone()),
-            text: source,
-            formula,
-            on,
-            shown: true,
-            colour: 0,
-        };
+        let new = Vector { name: name.as_ref().map(|n| n.0.clone()), text: source, formula, colour: 0 };
         let mut next = self.clone();
-        let same = |v: &Vector| v.on == on && v.label(view.world) == new.label(view.world);
+        let same = |v: &Vector| v.label(view.world) == new.label(view.world);
         if let Some(i) = self.0.iter().position(same).filter(|&i| old != Some(i)) {
             let what = self.0[i].label(view.world);
             return Err(Error::new(format!("There is already a vector called {what}."), 0..text.len()));
@@ -170,11 +183,10 @@ impl Vectors {
                 i
             }
             None if self.0.len() == MOST => {
-                return Err(Error::new(format!("A scene holds {MOST} vectors at most."), 0..text.len()));
+                return Err(Error::new(format!("There can be {MOST} vectors at most."), 0..text.len()));
             }
             None => {
-                let free = (0..).find(|c| self.0.iter().all(|v| v.colour != *c)).unwrap_or(0);
-                next.0.push(Vector { colour: free, ..new });
+                next.0.push(Vector { colour: self.free_colour(), ..new });
                 next.0.len() - 1
             }
         };
@@ -194,6 +206,70 @@ impl Vectors {
         next.others_still_work(self, i, view, text.len())?;
         *self = next;
         Ok(())
+    }
+
+    fn free_colour(&self) -> usize {
+        (0..).find(|c| self.0.iter().all(|v| v.colour != *c)).unwrap_or(0)
+    }
+
+    /// Read a list that was written by `store`. What cannot be read is left out.
+    pub fn stored(text: &str) -> Self {
+        let mut out = Self::default();
+        for line in text.lines().take(MOST) {
+            let Some((colour, text)) = line.split_once(' ') else { continue };
+            let Ok((name, start)) = split(text) else { continue };
+            let source = text[start..].trim();
+            let (Ok(colour), Ok(formula)) = (colour.parse(), Formula::parse(source)) else { continue };
+            let new = Vector { name: name.map(|n| n.0), text: source.to_owned(), formula, colour };
+            if out.at(new.key()).is_none() {
+                out.0.push(new);
+            }
+        }
+        out
+    }
+
+    /// One line for each, to be kept from one visit to the next.
+    pub fn store(&self) -> String {
+        self.0.iter().map(|v| format!("{} {}\n", v.colour, v.typed())).collect()
+    }
+
+    /// These and those of `shelf`, for this world. Where both have one of the same
+    /// name, it is the one from here.
+    pub fn with(&self, shelf: &Vectors, world: &World) -> Self {
+        let (system, observer) = (world.everything(), World::START.into());
+        let view = View { world, system: &system, observer: &observer, selected: None };
+        let names = Names { view, variables: &Variables::new(), here: None };
+        let mut out = Self(shelf.0.iter().filter(|v| self.at(v.key()).is_none()).cloned().collect());
+        for v in &mut out.0 {
+            v.formula = v.formula.clone().bind_what_is_there(&names);
+        }
+        for v in &self.0 {
+            let taken = out.0.iter().any(|o| o.colour == v.colour);
+            out.0.push(Vector { colour: if taken { out.free_colour() } else { v.colour }, ..v.clone() });
+        }
+        out
+    }
+
+    pub fn only(&self, keep: impl Fn(&Vector) -> bool) -> Self {
+        Self(self.0.iter().filter(|v| keep(v)).cloned().collect())
+    }
+
+    /// Only those known by these keys, and what they are made from.
+    pub(crate) fn needed(&self, keys: &[&str]) -> Self {
+        let mut wanted: Vec<usize> = keys.iter().filter_map(|k| self.at(k)).collect();
+        let mut next = 0;
+        while let Some(&i) = wanted.get(next) {
+            next += 1;
+            for name in self.0[i].formula.names() {
+                if let Some(j) = self.0.iter().position(|v| v.name.as_ref() == Some(&name))
+                    && !wanted.contains(&j)
+                {
+                    wanted.push(j);
+                }
+            }
+        }
+        let kept = self.0.iter().enumerate().filter(|v| wanted.contains(&v.0));
+        Self(kept.map(|v| v.1.clone()).collect())
     }
 
     /// Take one away, unless another is made from it.
@@ -225,9 +301,7 @@ impl Vectors {
         loop {
             let names = Names { view, variables: &Variables::new(), here: None };
             let there = |i: usize| {
-                let on = self.0[i].on.is_none_or(|id| names.exists(id));
-                on && self
-                    .whole(i)
+                self.whole(i)
                     .and_then(|f| f.bind(&names))
                     .is_ok_and(|f| f.objects().iter().all(|&id| names.exists(id)))
             };
@@ -281,10 +355,12 @@ impl Vectors {
     fn check(&self, i: usize, view: &View) -> Result<Option<Value>, Error> {
         let names = Names { view: *view, variables: &Variables::new(), here: None };
         self.whole(i)?.bind(&names)?;
-        let bodies: Vec<Id> = view.world.body_ids().collect();
+        let arrow = self.arrow(i)?;
+        let bodies = view.world.body_ids().map(Some);
+        let all: Vec<_> = if arrow.subject.is_some() { vec![None] } else { bodies.collect() };
         let mut wrong = None;
-        for at in self.over(i, &bodies) {
-            match self.draw(i, &View { selected: at, ..*view }) {
+        for selected in all {
+            match arrow.draw(&View { selected, ..*view }) {
                 Ok(d) => return Ok(Some(d.value)),
                 Err(e) => wrong = wrong.or(Some(e)),
             }
@@ -292,21 +368,37 @@ impl Vectors {
         wrong.map_or(Ok(None), Err)
     }
 
-    /// What `v` alone means each time it is drawn: every one of `chosen`, or
-    /// nothing if the formula names what it is about.
-    pub fn over(&self, i: usize, chosen: &[Id]) -> Vec<Option<Id>> {
-        if let Some(id) = self.0[i].on {
-            return vec![Some(id)];
-        }
-        match self.whole(i) {
-            Ok(f) if !f.needs_selected() && f.subject().is_some() => vec![None],
-            _ => chosen.iter().map(|&id| Some(id)).collect(),
-        }
+    /// Get one ready to be worked out.
+    pub fn arrow(&self, i: usize) -> Result<Arrow, Error> {
+        let formula = self.whole(i)?;
+        let subject = if formula.needs_selected() { None } else { formula.subject() };
+        Ok(Arrow { subject, is_place: formula.is_place(), formula })
+    }
+}
+
+impl Arrow {
+    /// Whether it is the same whatever it is shown on, as `r(Ball, Truck)` is.
+    pub fn is_shared(&self) -> bool {
+        self.subject.is_some()
     }
 
-    /// Work one out for `view.selected`.
-    pub fn draw(&self, i: usize, view: &View) -> Result<Drawn, Error> {
-        let formula = self.whole(i)?;
+    /// Whether to offer it for this object: it can be worked out, and is not
+    /// about others only.
+    pub fn suits(&self, id: Id, view: &View) -> bool {
+        let named = self.formula.objects();
+        let owner = |a: &Id| *a == id || view.world.owner(*a) == Some(id);
+        (self.subject.is_none() || named.is_empty() || named.iter().any(owner))
+            && self.draw(&View { selected: Some(id), ..*view }).is_ok()
+    }
+
+    /// The axis it lies along, if it is one part of a vector, such as `v.x`.
+    pub fn part(&self, view: &View) -> Option<usize> {
+        self.formula.part(&Names { view: *view, variables: &Variables::new(), here: None })
+    }
+
+    /// Work it out for `view.selected`.
+    pub fn draw(&self, view: &View) -> Result<Drawn, Error> {
+        let formula = &self.formula;
         let names = Names { view: *view, variables: &Variables::new(), here: None };
         let answer = formula.eval(&names)?;
         let v = answer.value.as_vector().expect("an arrow is a vector");
@@ -326,20 +418,19 @@ impl Vectors {
             }
         });
         let value = Value::vector(if angle == 0.0 { v } else { turn(v, angle) }, answer.value.dim);
-        let about = match view.selected {
-            Some(id) => Some(Anchor::At(id)),
-            None => formula.subject().map(|who| who.anchor(&names)).transpose()?,
+        let from = match (axes, &self.subject) {
+            (Some(o), _) if self.is_place && value.dim == Quantity::Position.dim() => o.anchor.clone(),
+            (_, Some(who)) => who.anchor(&names)?,
+            _ => {
+                let nowhere = || Error::new("Select an object to draw this on.", formula.span());
+                Anchor::At(view.selected.ok_or_else(nowhere)?)
+            }
         };
-        let from = match axes {
-            Some(o) if formula.is_place() && value.dim == Quantity::Position.dim() => Some(o.anchor.clone()),
-            _ => about,
-        };
-        let nowhere = || Error::new("Select an object to draw this on.", formula.span());
-        Ok(Drawn { value, from: from.ok_or_else(nowhere)? })
+        Ok(Drawn { value, from })
     }
 }
 
-/// `vector p = m*v`, or `arrow ball1 p = m*v` for one object.
+/// What follows `vector` or `arrow ball1`.
 pub(crate) fn rest(text: &str, from: usize) -> Result<&str, Error> {
     let tokens = words(&text[from..], false)?;
     let end = tokens.last().map_or(0, |t| t.span.end);

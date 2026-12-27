@@ -531,6 +531,7 @@ fn forget_removed(s: &mut Scene) {
     };
     s.looks.retain(|l| seen(&l.view));
     s.vectors.forget_missing(&s.world);
+    s.arrows.retain(|a| there(&a.1));
     if !seen(&s.view) {
         s.view = World::START.into();
         s.centre = V3::ZERO;

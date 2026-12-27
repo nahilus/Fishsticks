@@ -269,18 +269,34 @@ fn later(line: &mut Line, selected: Option<Id>, text: &str) -> Out<(Formula, Str
     Ok((formula, source))
 }
 
-/// `vector p = m*v` is for every object, and `arrow ball1 p = m*v` for one.
-pub(crate) fn vector(line: &mut Line, text: &str, one: bool) -> Out<Plan> {
-    let on = if one { Some(line.object()?) } else { None };
+/// `vector p = m*v` defines one. `arrow ball1 p` draws it on an object, and
+/// `arrow ball1 p = m*v` does both.
+pub(crate) fn vector(line: &mut Line, text: &str, draw: bool) -> Out<Plan> {
+    let on = if draw { Some(line.object()?) } else { None };
     let start = line.words.here().start;
-    let definition = crate::vector::rest(text, start)?;
+    let given = crate::vector::rest(text, start)?;
     let mut vectors = line.scene.vectors.clone();
+    let world = &line.scene.world;
     // The same name again replaces it.
-    let old = vectors.find(definition, on, &line.scene.world);
-    let shift = |e: Error| Error::new(e.message, e.span.start + start..e.span.end + start);
-    vectors.define_with(definition, on, old, &line.names.view, line.names.variables).map_err(shift)?;
-    let new = old.map_or(vectors.iter().last(), |i| vectors.iter().nth(i)).expect("just defined");
-    look(new.command(&line.scene.world), move |s| s.vectors = vectors)
+    let old = vectors.find(given, world);
+    if old.is_none() || !draw || given.contains('=') {
+        let shift = |e: Error| Error::new(e.message, e.span.start + start..e.span.end + start);
+        vectors.define_with(given, old, &line.names.view, line.names.variables, true).map_err(shift)?;
+    }
+    let new = old.map_or(vectors.iter().last(), |i| vectors.iter().nth(i)).expect("just found or defined");
+    let (key, definition) = (new.key().to_owned(), new.definition(world));
+    let echo = match on {
+        Some(id) => format!("arrow {} {definition}", show_name(world, id)),
+        None => format!("vector {definition}"),
+    };
+    look(echo, move |s| {
+        s.vectors = vectors;
+        if let Some(id) = on
+            && !s.arrows.contains(&(key.clone(), id))
+        {
+            s.arrows.push((key, id));
+        }
+    })
 }
 
 /// `plot K(ball)` over time, or `plot K(ball) against y(ball)`.

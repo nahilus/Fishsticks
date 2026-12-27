@@ -54,7 +54,8 @@ pub fn choices(app: &Fishsticks, id: Id) -> Vec<Choice> {
 /// What it is called where nothing around it says whose it is.
 fn full_name(app: &Fishsticks, choice: &Choice, id: Id) -> String {
     let (what, of) = (&choice.name, app.session.world().name(id));
-    if what == INTERNAL {
+    // Or it says itself whom it is measured by.
+    if what == INTERNAL || what.contains(" @ ") {
         return format!("{what} of {of}");
     }
     format!("{what} of {of}, relative to {}", observer_name(app, &app.camera.observer))
@@ -71,10 +72,20 @@ pub fn along(app: &Fishsticks, choice: Choice, id: Id) -> Along {
     Along { name: full_name(app, &choice, id), unit: choice.unit, measure: choice.measure }
 }
 
-/// The choices for one object, as a menu. "Your vectors" belongs at its end.
+/// The choices for one object, as a menu.
 fn menu(app: &Fishsticks, ui: &mut Ui, id: Id) -> Option<Choice> {
     let mut chosen = None;
     for c in choices(app, id) {
+        if ui.button(&c.name).clicked() {
+            chosen = Some(c);
+        }
+    }
+    let own = crate::vectors::choices(app, id);
+    if !own.is_empty() {
+        ui.separator();
+        ui.label(RichText::new("Your vectors").small().color(theme::SOFT_INK));
+    }
+    for c in own {
         if ui.button(&c.name).clicked() {
             chosen = Some(c);
         }
@@ -101,8 +112,16 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
         for (id, name) in bodies {
             ui.menu_button(format!("Plot {name}"), |ui| {
                 ui.label(RichText::new(format!("Relative to {who}")).small().color(theme::SOFT_INK));
-                if let Some(choice) = menu(app, ui, id) {
+                // With many vectors it is taller than a phone.
+                let high = ui.ctx().content_rect().height() - 200.0;
+                let list = egui::ScrollArea::vertical().max_height(high).min_scrolled_height(high);
+                if let Some(choice) = list.show(ui, |ui| menu(app, ui, id)).inner {
                     new = Some((choice, id));
+                    ui.close();
+                }
+                ui.separator();
+                if ui.button("Make a vector").clicked() {
+                    app.open_vectors();
                     ui.close();
                 }
             });

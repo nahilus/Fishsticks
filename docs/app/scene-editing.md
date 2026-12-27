@@ -23,7 +23,7 @@ Selecting an object while paused shows its handles. Drag the object itself to mo
 - An edit is made completely or not at all. It never leaves two solid objects overlapping or a rod stretched: what is joined comes along, and a pendulum swings on its rod. The rules are in `crates/sims/bodies/src/arrange.rs`.
 - Dragging an object while the scene plays pauses it.
 
-The bar above the hotbar names the selection: mass, all its values, see everything relative to it, make another, remove.
+The bar above the hotbar names the selection: mass, all its values, see everything relative to it, make another, choose [vectors](measuring.md#your-own-vectors) to show, remove.
 
 - Position and velocity fields say what they are relative to. Typing "3 m/s" for a ball means 3 m/s relative to the observer named beside the field.
 - Planned: a hotbar that changes with the environment, and dropping an object on another to make that one its anchor.

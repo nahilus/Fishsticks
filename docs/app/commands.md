@@ -48,7 +48,7 @@ Masses and sizes are never filled in silently. A missing one is an error.
 
 ## Vectors
 
-`vector p = m*v` draws a vector on every object, and `arrow ball1 v.x` on one. The same name again replaces it. See [your own vectors](measuring.md#your-own-vectors).
+`vector p = m*v` makes a vector, and `arrow ball1 p` draws it on one object. `arrow ball1 v.x` does both. The same name again replaces it. See [your own vectors](measuring.md#your-own-vectors).
 
 ## Scripts
 

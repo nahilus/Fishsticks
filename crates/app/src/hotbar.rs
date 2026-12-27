@@ -289,6 +289,15 @@ fn chosen(app: &mut Fishsticks, ui: &mut Ui) {
                 ui.label(RichText::new(format!("{} objects", app.selected.len())).strong());
             }
         }
+        let arrows = icons::button(ui, Icon::Arrows, "Your vectors on it");
+        let list = egui::Popup::menu(&arrows).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        list.align(egui::RectAlign::TOP_START).show(|ui| {
+            ui.set_width(250.0);
+            ui.spacing_mut().button_padding = [9.0, 5.0].into();
+            let tallest = (ui.ctx().content_rect().height() - 200.0).max(150.0);
+            let list = egui::ScrollArea::vertical().max_height(tallest).min_scrolled_height(tallest);
+            list.show(ui, |ui| crate::vectors::ticks(app, ui));
+        });
         if icons::button_in(ui, Icon::Bin, "Remove (Delete)", BIN, true).clicked() {
             app.delete_selected();
         }

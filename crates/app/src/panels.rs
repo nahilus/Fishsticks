@@ -279,7 +279,10 @@ fn shown_menu(app: &mut Fishsticks, ui: &mut Ui) {
     ui.checkbox(&mut s.forces, RichText::new("Forces").color(theme::ink(theme::FORCE)));
     ui.checkbox(&mut s.fictitious, "Effects of the observer's own motion (dashed)");
     ui.separator();
-    ui.scope(|ui| crate::vectors::menu(app, ui));
+    if ui.button("Your own vectors, such as p = m*v").clicked() {
+        app.open_vectors();
+        ui.close();
+    }
     let s = &mut app.shown;
     ui.separator();
     ui.checkbox(&mut s.paths, "Paths");
@@ -640,6 +643,9 @@ fn object(app: &mut Fishsticks, ui: &mut Ui) {
     for (name, size) in forces {
         ui.label(RichText::new(format!("{name}: {}", format::quantity(size, "N"))).small());
     }
+    ui.separator();
+    ui.label(RichText::new("Your vectors on it").strong());
+    crate::vectors::ticks(app, ui);
     make::joins(app, ui, id);
     make::surfaces(app, ui);
 }
