@@ -23,7 +23,10 @@ pub fn check_line(line: &Line) -> Vec<Verdict> {
     out.push(if work == 0.0 {
         verdict("QUA-2", None, error / EV, 0.0, tolerance, "eV")
     } else {
-        let why = Some("The potential energy was changed");
+        let why = Some(
+            "The average energy stays the same only while the potential energy is left alone. \
+                        Here it was changed, which added or took away energy.",
+        );
         verdict("QUA-2", why, change / EV, work / EV, tolerance, "eV")
     });
     // In units of the momentum that the kinetic energy could hold.
@@ -73,7 +76,10 @@ pub fn check_levels(found: &[Level], trap: Trap, mass: f64, side: f64) -> Option
             // The lowest one shows it best.
             let (l, hard) = (found.first()?, in_box(1, width, mass));
             let says = in_well(1, width, height, mass)?;
-            let why = Some("The walls are not too high to enter");
+            let why = Some(
+                "This formula is for walls that nothing can enter. Here the wave reaches a little way \
+                 into the walls, so it has more room and less energy.",
+            );
             let expected = 100.0 * (says / hard - 1.0);
             // A wall on points may stand half a gap away from where it is said.
             let tolerance = 100.0 * 3.0 * side / width;
@@ -117,7 +123,10 @@ pub fn check_barrier(
     // On points, the wave fades a little differently.
     let coarse = c * side * c * side + 0.01;
     let thin = expected.abs() > 0.05;
-    let why = thin.then_some("The barrier is thin");
+    let why = thin.then_some(
+        "This formula is for a barrier so thick that the wave almost dies out inside \
+                              it. Here the barrier is too thin for that.",
+    );
     let (expected, tolerance) = if thin { (expected, coarse) } else { (0.0, expected.abs() + coarse) };
     Some(verdict("QUA-8", why, measured, expected, tolerance, "2C"))
 }

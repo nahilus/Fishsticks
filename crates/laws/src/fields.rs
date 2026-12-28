@@ -80,7 +80,10 @@ fn round_a_loop(out: &mut Bench, lab: &Lab, by: Id, p: &Probe, slow: f64) {
     let near = rough(&[round, change]) + 1e-7 * change.value.abs();
     let size = round.size.max(change.value.abs());
     if size > 0.0 && round.doubt.max(change.doubt) <= 0.01 * size {
-        let why = (change.value.abs() > near).then_some("A magnetic field is changing through the loop");
+        let why = (change.value.abs() > near).then_some(
+            "Each place has a single voltage only while nothing magnetic changes. Here the magnetic field \
+             through the loop is changing, and that drives a voltage all the way round it.",
+        );
         let emf = if why.is_some() { -change.value } else { 0.0 };
         out.enter("ELE-4", why, round.value, emf, near, "V");
         out.enter("MAG-4", None, round.value + change.value, 0.0, near, "V");
@@ -133,8 +136,11 @@ fn metal(out: &mut Bench, lab: &Lab) {
             let pi = fs_core::math::PI;
             let ideal = 0.5 * nature.epsilon * pi * radius * radius / gap * volts * volts;
             let edge = gap / (pi * radius) * (fs_core::math::ln(16.0 * pi * radius / gap) - 1.0);
-            let why =
-                (edge > 0.3).then_some("The plates are too far apart, and the field spreads past the edges");
+            let why = (edge > 0.3).then_some(
+                "This formula is for plates that are wide and close together. Here \
+                                        they are so far apart that the field spreads out past the edges, \
+                                        and that holds extra energy.",
+            );
             let whole = lab.stored_energy();
             let (more, near) = if why.is_some() { (ideal * edge, 0.5 * edge) } else { (0.0, 1.3 * edge) };
             out.enter("ELE-6", why, whole - ideal, more, near * ideal, "J");
@@ -161,7 +167,10 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
             + 1e-12 * (b.kinetic_now + lab.stored_energy().abs());
         out.enter("ENE-1", None, b.energy_error(), 0.0, near, "J");
         let crossed = b.battery + b.hand;
-        let why = (crossed.abs() > near).then_some("A battery or a hand does work");
+        let why = (crossed.abs() > near).then_some(
+            "Energy stays the same only when none enters or leaves. Here a battery or a moving hand does \
+             work, which adds or takes away energy.",
+        );
         let change = b.kinetic + b.stored + b.heat;
         out.enter("ENE-2", why, change, if why.is_some() { crossed } else { 0.0 }, near, "J");
     }
@@ -185,7 +194,10 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
         });
     };
     momentum("MOM-1", None, left, zero);
-    let why = (b.impulse.length() > near).then_some("Something that is held, or far away, pushes");
+    let why = (b.impulse.length() > near).then_some(
+        "Momentum stays the same only when nothing outside pushes. Here something that is held in place, \
+         or far away, pushes on the objects that are free to move.",
+    );
     momentum("MOM-2", why, b.momentum, if why.is_some() { b.impulse } else { zero });
     // Only magnetic forces on loose charges.
     let still = |i: Id| lab.eye(by).velocity(i) == V3::ZERO;
@@ -201,8 +213,11 @@ fn whole(out: &mut Bench, lab: &Lab, by: Id, accuracy: f64, slow: f64) {
     }
     if all_charges && charged && free.len() == 1 && magnetic && !electric && !circuits && !lab.far_away().g {
         let start = lab.eye(by).velocity(Lab::START);
-        let why = (moving || start != zero)
-            .then_some("This observer also finds an electric field, which does work");
+        let why = (moving || start != zero).then_some(
+            "A magnetic force only turns a charge, and never speeds it up. Here the observer \
+                        moves past the magnet, so to them there is an electric field too, and that can \
+                        speed the charge up or slow it down.",
+        );
         let expected = if why.is_some() { b.hand } else { 0.0 };
         out.enter(
             "MAG-1",
@@ -249,8 +264,10 @@ pub fn check_light(grid: &Grid) -> Vec<Verdict> {
         let whole = grid.field_momentum().length() + clouds.length();
         let near = 0.1 * rough * whole;
         out.enter("MAG-5", None, all.length(), 0.0, near, "kg·m/s");
-        let why =
-            (clouds.length() > near).then_some("Light carries momentum, and gave some of it to the charges");
+        let why = (clouds.length() > near).then_some(
+            "This counts the momentum of the charges alone. Here light carries momentum too, and gave \
+                 some of it to the charges. With the light counted in, momentum is conserved.",
+        );
         let from = if why.is_some() { grid.field_momentum_lost().length() } else { 0.0 };
         out.enter("MOM-2", why, clouds.length(), from, near, "kg·m/s");
     }
