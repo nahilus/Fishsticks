@@ -14,7 +14,7 @@ formulas = ["The interval", "Light is as fast for everyone", "At the same time, 
 
 [[step]]
 say = "You clap. A little later, a friend far away claps. The picture has time going up and distance going across. A rocket flies past you at the moment of your clap, and measures the same two claps."
-then = ["near"]
+show = ["near"]
 until = 3.0
 
 [[step]]

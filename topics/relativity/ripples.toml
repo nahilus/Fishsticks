@@ -13,7 +13,7 @@ formulas = ["Waves of gravity stretch and squeeze", "Orbits shrink as waves take
 
 [[step]]
 say = "Two black holes circle each other. What you watch in ten seconds took half a second. The colours show waves of gravity that spread out: space is stretched where they are orange, and squeezed where they are blue."
-then = ["again"]
+show = ["again"]
 until = 0.1
 
 [[step]]
@@ -33,4 +33,4 @@ answer = 1
 because = "The ring becomes longer and thinner, and then shorter and wider. Drawn here, it is far more than it truly is. On Earth, two beams of light at right angles, 4 km long, measure the difference."
 law = "REL-21"
 holds = true
-until = 0.62
+until = 0.54

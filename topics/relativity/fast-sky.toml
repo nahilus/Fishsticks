@@ -12,7 +12,7 @@ formulas = ["Stars crowd ahead (aberration)", "Doppler effect of light"]
 
 [[step]]
 say = "You sit in a ship and look ahead. In the middle is Orion. The ring marks the stars that are right beside you. The ones outside of the ring are behind you."
-then = ["rest"]
+show = ["rest"]
 until = 1.0
 
 [[step]]
@@ -23,7 +23,7 @@ because = "As with rain on a windscreen, light comes at you more from the front 
 law = "REL-20"
 holds = true
 then = ["fast"]
-until = 2.5
+until = 4.5
 
 [[step]]
 ask = "And what happens to their colour?"
@@ -32,4 +32,4 @@ answer = 1
 because = "You run into the light from ahead, so its waves arrive more often: bluer and brighter. At the sides, stars turn red and then too dark to see."
 law = "WAV-7"
 holds = true
-until = 4.0
+until = 6.0

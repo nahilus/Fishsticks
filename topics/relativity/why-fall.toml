@@ -13,7 +13,7 @@ formulas = ["Free paths take the most time", "Clocks run slow near a mass"]
 
 [[step]]
 say = "Here is a game. You throw a clock up, and must have it back in your hand after 2 seconds. High up, clocks run a little faster. But a clock that moves runs a little slower. You choose its path."
-then = ["low"]
+show = ["low"]
 until = 1.5
 
 [[step]]

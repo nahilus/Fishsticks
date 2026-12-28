@@ -35,12 +35,14 @@ pub struct Stars {
     speed: f64,
     /// It speeds up by itself until a hand takes the lever.
     drives: bool,
+    /// Where the lever goes by itself in a lesson, from 0 to 1.
+    goal: Option<f64>,
     step: u64,
     hand: Hand<()>,
 }
 
 pub fn stars() -> Box<dyn Lab> {
-    Box::new(Stars { speed: 0.0, drives: true, step: 0, hand: Hand::default() })
+    Box::new(Stars { speed: 0.0, drives: true, goal: None, step: 0, hand: Hand::default() })
 }
 
 /// Right ascension in hours and declination in degrees of stars that make known
@@ -177,9 +179,9 @@ impl Lab for Stars {
     fn stage(&mut self, step: &fs_session::Step) {
         for s in &step.show {
             match s.as_str() {
-                "rest" => (self.speed, self.drives) = (0.0, false),
-                "half" => (self.speed, self.drives) = (0.5, false),
-                "fast" => (self.speed, self.drives) = (0.95, false),
+                "rest" => (self.speed, self.drives, self.goal) = (0.0, false, None),
+                "half" => (self.drives, self.goal) = (false, Some(rapidity(0.5) / rapidity(FASTEST))),
+                "fast" => (self.drives, self.goal) = (false, Some(rapidity(0.95) / rapidity(FASTEST))),
                 _ => {}
             }
         }
@@ -193,6 +195,10 @@ impl Lab for Stars {
 
     fn step(&mut self) {
         self.step += 1;
+        if let Some(goal) = self.goal {
+            let now = self.lever();
+            self.set(now + (goal - now).clamp(-0.2 * STEP, 0.2 * STEP));
+        }
         if self.drives {
             // Up to nearly light speed, a look around, and to rest again.
             let t = (self.step as f64 * STEP).rem_euclid(18.0);
@@ -300,7 +306,8 @@ impl Lab for Stars {
             let hint = "How much is missing to the speed of light";
             let edit = slide_far(ui, Icon::Forward, hint, &mut left, 0.1..=100.0, "% below c");
             if edit != Edit::None {
-                (self.speed, self.drives) = ((1.0 - left / 100.0).clamp(0.0, FASTEST), false);
+                (self.speed, self.drives, self.goal) =
+                    ((1.0 - left / 100.0).clamp(0.0, FASTEST), false, None);
             }
             edit
         })
@@ -318,7 +325,7 @@ impl Lab for Stars {
             }
             Phase::Move => {
                 self.hand.held?;
-                self.drives = false;
+                (self.drives, self.goal) = (false, None);
                 self.set((touch.at.y - LEVER[0].y) / (LEVER[1].y - LEVER[0].y));
                 self.hand.edit()
             }

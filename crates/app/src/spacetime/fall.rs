@@ -258,8 +258,8 @@ impl Lab for Fall {
         // The edge, drawn again so that what is within can be seen.
         inside.circle_filled(middle, unit_px, Color32::from_rgb(0x0B, 0x08, 0x12));
         inside.circle_stroke(middle, unit_px, Stroke::new(2.0, Color32::from_rgb(0xFF, 0xC9, 0x85)));
-        let edge = p.at(MIDDLE + v3(1.15 * UNIT, 0.45 * UNIT, 0.0));
-        words(&inside, edge, Align2::LEFT_CENTER, "the edge", Color32::from_rgb(0xFF, 0xC9, 0x85));
+        let edge = p.at(MIDDLE + v3(-1.15 * UNIT, 0.45 * UNIT, 0.0));
+        words(&inside, edge, Align2::RIGHT_CENTER, "the edge", Color32::from_rgb(0xFF, 0xC9, 0x85));
         // Home.
         let home = p.at(place(HOME));
         inside.rect(

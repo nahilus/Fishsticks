@@ -271,10 +271,10 @@ impl Lab for Look {
             tell(v3(1.9, 3.6, 0.0), v3(0.15, 0.35, 0.0), "No light from here");
             if low {
                 tell(v3(2.9, 2.7, 0.0), v3(0.9, gas(3.0), 0.0), "The back of the ring");
+                // With the spin towards us on the one side.
+                let near = v3(-gas(5.5), 0.0, 0.0);
+                tell(v3(-2.7, -2.7, 0.0), near + v3(0.0, -0.1, 0.0), "This side comes at you");
             }
-            // With the spin towards us on the one side.
-            let near = v3(-gas(5.5), 0.0, 0.0);
-            tell(v3(-2.7, -2.7, 0.0), near + v3(0.0, -0.1, 0.0), "This side comes at you");
         }
         if self.square > 1 {
             let at = room.right_bottom() + Vec2::new(-10.0, -8.0);

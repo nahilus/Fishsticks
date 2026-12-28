@@ -13,7 +13,7 @@ formulas = ["Straight lines on a bent surface", "Curved space and time (Einstein
 
 [[step]]
 say = "Two beetles start side by side on a ball, and both walk straight ahead. Neither turns to the left or to the right."
-then = ["ball"]
+show = ["ball"]
 until = 1.0
 
 [[step]]

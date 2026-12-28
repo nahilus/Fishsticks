@@ -13,11 +13,11 @@ formulas = ["Longer rulers near a mass", "Gravity bends light", "Clocks run slow
 
 [[step]]
 say = "This is a neutron star: more mass than the Sun, in a ball no wider than a city. The sheet is a slice of the space around it. It is drawn so that lengths along the sheet are what a ruler finds. Where it is blue, clocks run slow."
-then = ["wide"]
+show = ["wide"]
 until = 2.0
 
 [[step]]
-ask = "The star is pressed into a third of its size, with the same mass. What happens to space around it?"
+ask = "The star is pressed to half of its size, with the same mass. What happens to space around it?"
 options = ["Nothing, the mass is the same", "It bends more, close to the star"]
 answer = 1
 because = "Further out, nothing changes. But now there is room closer to the middle, and there space dips deeper and clocks run slower. The light turns more too."

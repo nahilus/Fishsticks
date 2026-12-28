@@ -70,7 +70,8 @@ impl Shoot {
 pub fn run(folder: PathBuf, only: &[String]) -> eframe::Result {
     let size = [WINDOW[0] * FINE, WINDOW[1] * FINE];
     let viewport = egui::ViewportBuilder::default().with_inner_size(size).with_decorations(false);
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    // A size kept from the last run would make each picture smaller.
+    let options = eframe::NativeOptions { viewport, persist_window: false, ..Default::default() };
     let shoot = Shoot::new(folder, only);
     let make = |cc: &eframe::CreationContext<'_>| {
         cc.egui_ctx.set_zoom_factor(FINE);

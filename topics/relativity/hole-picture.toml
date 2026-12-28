@@ -13,7 +13,7 @@ formulas = ["Last steady orbit", "Gravity bends light", "Doppler effect of light
 
 [[step]]
 say = "Gas circles a black hole in a thin, flat ring, like the rings of Saturn. You look at it almost from the side."
-then = ["level"]
+show = ["level"]
 until = 400.0
 
 [[step]]

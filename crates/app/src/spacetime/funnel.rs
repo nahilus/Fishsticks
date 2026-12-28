@@ -135,7 +135,7 @@ impl Lab for Funnel {
         for s in &step.show {
             match s.as_str() {
                 "wide" => (self.radius, self.what) = (30.0, What::Both),
-                "pressed" => (self.radius, self.what) = (9.0, What::Both),
+                "pressed" => (self.radius, self.what) = (6.0, What::Both),
                 "space" => self.what = What::Space,
                 "time" => self.what = What::Time,
                 "both" => self.what = What::Both,

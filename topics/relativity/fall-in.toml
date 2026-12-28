@@ -13,7 +13,7 @@ formulas = ["Tides", "Edge of a black hole", "Clocks run slow near a mass"]
 
 [[step]]
 say = "You fall into the black hole in the middle of our galaxy. Each time your clock has gone round, you send a flash home. The two arrows show how far light can get from where you are."
-then = ["large", "drop"]
+show = ["large", "drop"]
 until = 250.0
 
 [[step]]
@@ -22,7 +22,7 @@ options = ["It gets out, since light is the fastest there is", "It moves inwards
 answer = 1
 because = "Think of space as a river that flows into the hole. At the edge it flows as fast as light. Further in it is faster, so even light that swims against it is carried in."
 then = ["inside"]
-until = 270.0
+until = 275.0
 note = "Edge of a black hole"
 
 [[step]]
@@ -31,7 +31,7 @@ options = ["You are torn apart", "You feel nothing special"]
 answer = 1
 because = "What hurts is not gravity itself but the difference between head and foot. This hole is so wide that both are pulled almost alike at its edge."
 then = ["edge"]
-until = 340.0
+until = 368.0
 note = "Tides"
 
 [[step]]
@@ -42,5 +42,5 @@ because = "Its edge is only 30 km from the middle. There, your feet are pulled h
 law = "REL-19"
 holds = true
 then = ["small"]
-until = 510.0
+until = 538.0
 note = "Tides"
