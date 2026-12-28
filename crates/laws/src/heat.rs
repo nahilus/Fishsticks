@@ -44,7 +44,13 @@ pub fn check_plate(start: &PlateStart, plate: &Plate, accuracy: f64) -> Vec<Verd
         let scope = if storing.abs() <= tolerance {
             Scope::Applies
         } else {
-            Scope::DoesNotApply { reason: "The bar is still warming up or cooling down".into() }
+            Scope::DoesNotApply {
+                reason:
+                    "This formula is for a bar whose temperatures have stopped changing. Here the bar is \
+                 still warming up or cooling down, so more heat goes in at one end than comes out at the \
+                 other."
+                        .into(),
+            }
         };
         out.push(verdict("THE-4", scope, plate.power(0) - steady, storing, tolerance, "W"));
     }
