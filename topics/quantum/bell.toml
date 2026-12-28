@@ -1,0 +1,36 @@
+title = "Two particles, one state"
+sections = "beyond the book"
+scene = "bell"
+idea = "Entanglement"
+remember = [
+    "Two particles can share one state. Then their answers go together, however far apart they are.",
+    "They do not carry the answers with them. Bell's test proves it: lists of answers can never pass 2, and nature reaches 2.83.",
+    "No message can be sent this way. Each side alone sees only chance.",
+]
+example = "In 2017, pairs of photons from a satellite reached two stations in China that are 1200 km apart. Their answers still went together."
+challenge = "In Bell's test, turn the dials. Which angles bring S highest? Can you get above 2 with lists of answers?"
+formulas = ["Pairs answer together", "Bell's limit"]
+
+[[step]]
+say = "The source sends out pairs of spins. Each side finds along or against, by pure chance. But as long as both dials are the same, the two answers are always opposite."
+until = 9e-7
+
+[[step]]
+ask = "How can the two always be opposite? Perhaps they carry a list of answers, made out at the source. Would that explain it?"
+options = ["Yes, so far it would", "No, never"]
+answer = 0
+because = "Put one glove of a pair in each of two boxes. Open one, and you know the other. Nothing strange so far. Einstein hoped that it was like this. The way to find out is to turn the dials."
+then = ["lists", "many"]
+law = "QUA-13"
+holds = true
+until = 1.5e-6
+
+[[step]]
+ask = "John Bell found a sum S of four comparisons that can never be above 2 for lists. What do real pairs give?"
+options = ["At most 2", "More than 2"]
+answer = 1
+then = ["shared", "test", "many", "many", "many"]
+because = "About 2.83. So real pairs carry no lists. Before they are measured, neither of the two has an answer. The experiment has been done many times, with detectors so far apart that no signal at the speed of light could help."
+law = "QUA-14"
+holds = false
+until = 2.6e-6

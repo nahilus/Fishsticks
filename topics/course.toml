@@ -44,7 +44,16 @@ lessons = ["relativity/falling", "relativity/gps", "relativity/dark-sky", "relat
 [[unit]]
 name = "The quantum world"
 about = "Very small things are waves and grains at once."
-lessons = ["quantum/photoelectric", "quantum/one-by-one", "quantum/trap", "quantum/atom"]
+lessons = [
+    "quantum/photoelectric",
+    "quantum/one-by-one",
+    "quantum/squeeze",
+    "quantum/trap",
+    "quantum/atom",
+    "quantum/shells",
+    "quantum/spin",
+    "quantum/bell",
+]
 
 [[unit]]
 name = "Inside the nucleus"

@@ -1,0 +1,30 @@
+title = "The wind that nobody found"
+sections = "38.2"
+scene = "ether"
+
+[[step]]
+say = "Sound needs air. So people thought that light needs something too, and called it the ether. If the Earth flies through it, we should feel an ether wind, and light should run faster with it than against it."
+show = ["calm"]
+until = 1.6e-13
+
+[[step]]
+ask = "Say the ether wind blows to the right. Light in one arm runs along the wind and back, in the other across it. Which takes longer?"
+options = ["Along the wind and back", "Across the wind", "Both the same"]
+answer = 0
+because = "The way against the wind costs more time than the way with it saves. So the two halves would get out of step, and the light at the meter would change. The second circle shows what an ether would give."
+then = ["wind"]
+note = "The ether wind that never came"
+until = 2.6e-13
+
+[[step]]
+ask = "In 1887 Michelson and Morley turned such a table around, and waited for the change. What did they see?"
+options = ["A change, as the ether wind says", "No change at all"]
+answer = 1
+because = "The first circle never changes, whichever way you turn the wind. The laws of electric and magnetic fields, which move the light here, know of no ether."
+law = "OPT-13"
+holds = true
+until = 3.6e-13
+
+[[step]]
+say = "Light has the same speed for everyone, in every direction. Einstein took this as the starting point of relativity. The wind drawn here is some 2000 times faster than the Earth, so that a small table is enough. The real one was several metres wide, and good enough to notice the Earth's motion."
+note = "The ether wind that never came"

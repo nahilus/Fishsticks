@@ -1,14 +1,16 @@
 //! Stage 12: OPT-1 to OPT-12, on rays, on wavelets and on Maxwell's equations.
+//! The laws of whole set-ups on the optical table are in `table.rs`.
 
+use fs_core::constants::NATURE;
 use fs_core::math::{TAU, atan, cos, turn};
 use fs_core::{Random, V3, v3};
-use fs_fields::flat::{Filling, Flat, Glow};
 use fs_laws::harness::close;
 use fs_laws::{
     State, Verdict, check_bench, check_film, check_flat, check_focus, check_mirror, check_round, check_row,
     check_slits, far_behind, spot,
 };
 use fs_optics::bench::angle_to;
+use fs_optics::flat::{Filling, Flat, Glow};
 use fs_optics::moving::Beam;
 use fs_optics::{
     AIR, Bench, Colour, Fans, Film, Filter, GLASSES, Kind, Polar, Round, Row, Sabotage, Slits, Thing,
@@ -250,7 +252,7 @@ fn slits_on_grid(slits: Slits, wave: f64, cell: f64) -> (Flat, usize) {
         if solid { Filling::Metal } else { Filling::Clear(1.0) }
     });
     let watched = flat.watch(wall + 0.3 * UM);
-    flat.run((27.0 * UM / flat.nature().c / flat.step_size()) as u64);
+    flat.run((27.0 * UM / NATURE.c / flat.step_size()) as u64);
     (flat, watched)
 }
 
@@ -438,7 +440,7 @@ fn lens_on_grid(scale: f64) -> (Flat, usize, f64, f64) {
     let meet = ray.from.x - ray.from.y * ray.way.x / ray.way.y;
     close(meet, far, 0.15);
     let watched = flat.watch(middle.x + meet);
-    flat.run((1.5 * size[0] / flat.nature().c / flat.step_size()) as u64);
+    flat.run((1.5 * size[0] / NATURE.c / flat.step_size()) as u64);
     (flat, watched, 2.0 * high, meet)
 }
 
@@ -478,7 +480,7 @@ fn opt_2_waves_bend_as_rays_do() {
             }
         });
         let watched = flat.watch(8.0 * UM);
-        flat.run((24.0 * UM / flat.nature().c / flat.step_size()) as u64);
+        flat.run((24.0 * UM / NATURE.c / flat.step_size()) as u64);
         let far = far_behind(&flat, watched);
         let best =
             (-600..=600).max_by(|&a, &b| far(f64::from(a) * 1e-3).total_cmp(&far(f64::from(b) * 1e-3)));

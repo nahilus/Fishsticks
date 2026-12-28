@@ -51,6 +51,32 @@ pub fn mixed(spectrum: impl Fn(f64) -> f64) -> [f64; 3] {
     [0, 1, 2].map(|k| (sum[k] / white[k]).max(0.0))
 }
 
+/// One of a few wavelengths that stand for white light, so that equal amounts of
+/// `all` add up to white of brightness 1. Pure colours are richer than a screen
+/// can show, so parts may be below zero until all are added.
+pub fn part_of_white(wave: f64, all: &[f64]) -> [f64; 3] {
+    let one = on_screen(sensed(wave));
+    let sum = all.iter().map(|&w| on_screen(sensed(w)));
+    let sum = sum.fold([0.0; 3], |s, x| [0, 1, 2].map(|k| s[k] + x[k]));
+    [0, 1, 2].map(|k| one[k] * all.len() as f64 / sum[k])
+}
+
+/// The same as `shown` for many dots.
+pub struct Quick(Vec<u8>);
+
+impl Quick {
+    const FINE: f64 = 2047.0;
+
+    pub fn new() -> Self {
+        Self((0..=Self::FINE as u32).map(|i| byte(f64::from(i) / Self::FINE)).collect())
+    }
+
+    pub fn shown(&self, light: [f64; 3]) -> Color32 {
+        let [r, g, b] = light.map(|x| self.0[(x.clamp(0.0, 1.0) * Self::FINE + 0.5) as usize]);
+        Color32::from_rgb(r, g, b)
+    }
+}
+
 fn byte(x: f64) -> u8 {
     // Screens show low numbers darker than in proportion.
     let x = x.clamp(0.0, 1.0);

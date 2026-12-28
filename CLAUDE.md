@@ -34,7 +34,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Gases made of molecules, on both processors | [engine/gas.md](docs/engine/gas.md) |
 | Conduction, engines, floating, flowing liquid | [engine/heat-and-fluids.md](docs/engine/heat-and-fluids.md) |
 | Charges, currents, metal, induction, light on a grid | [engine/fields.md](docs/engine/fields.md) |
-| Rays, lenses, films, filters, light waves on a flat grid | [engine/light.md](docs/engine/light.md) |
+| Rays, lenses, films, filters, light waves on the optical table | [engine/light.md](docs/engine/light.md) |
 | Waves of matter, levels, atoms, photons | [engine/quantum.md](docs/engine/quantum.md) |
 | Decay, reactions, particles | [engine/nuclei.md](docs/engine/nuclei.md) |
 | Black holes, bent light, clocks in gravity | [engine/holes.md](docs/engine/holes.md) |

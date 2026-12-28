@@ -4,7 +4,7 @@
 use crate::books::Tally;
 use crate::mesh::{Factor, Mesh};
 use crate::shape::{Piece, Shape, inductance};
-use fs_core::constants::NATURE;
+use fs_core::constants::{EPSILON, NATURE};
 use fs_core::math::{PI, TAU, sin};
 use fs_core::{Approximation, Id, Spacetime, V3};
 use glam::DQuat;
@@ -21,7 +21,7 @@ pub struct Nature {
 
 impl Default for Nature {
     fn default() -> Self {
-        Self { c: NATURE.c, epsilon: 8.854_187_818_8e-12 }
+        Self { c: NATURE.c, epsilon: EPSILON }
     }
 }
 

@@ -1,0 +1,48 @@
+title = "Why atoms have shells"
+sections = "41.7"
+scene = "shells"
+idea = "No two electrons are alike"
+remember = [
+    "No two electrons can be in the same state. Two fit on each level, one with each spin. This is Pauli's rule.",
+    "So electrons fill shells from the inside out. The outer shell decides how an element behaves.",
+    "Without the rule, all atoms would be small and alike. There would be no chemistry, and no us.",
+]
+example = "Neon has 10 electrons and two full shells, and it takes 21.6 eV to pull one off. Sodium has one more, alone in a third shell. For that one 5.1 eV are enough, so sodium burns in water."
+challenge = "Slide along the elements. At which ones is it hardest to pull off an electron? What do their boxes have in common?"
+formulas = ["No two alike (Pauli)"]
+
+[[step]]
+say = "Lithium has three electrons. Each arrow in a box is one of them. Two are in the lowest state, close to the nucleus. The third is much further out."
+show = ["rule", "Lithium"]
+until = 1.0
+
+[[step]]
+ask = "Why does the third electron not join the other two, where the energy is lowest?"
+options = ["They push it away", "There is no place left", "It has not found the way yet"]
+answer = 1
+because = "Electrons do push each other, but that would not keep it out. The rule is that no two may be in the same state. The lowest level has two places, for the two directions of spin, and both are taken."
+law = "QUA-16"
+holds = true
+until = 2.0
+
+[[step]]
+ask = "Neon has 10 electrons and sodium 11. Which one holds its outer electron less tightly?"
+options = ["Neon", "Sodium", "Both the same"]
+answer = 1
+then = ["Sodium"]
+because = "In neon, the second shell is full. The last electron of sodium must begin a third one, far out, where the inner ones hide most of the nucleus. See how the line falls from Ne to Na. That lonely electron is why sodium reacts so easily."
+law = "QUA-18"
+holds = true
+until = 3.0
+note = "No two alike (Pauli)"
+
+[[step]]
+ask = "What if electrons could all be in the same state?"
+options = ["Atoms would be bigger", "All of them would crowd close to the nucleus"]
+answer = 1
+then = ["no rule"]
+because = "All eleven would sit in the lowest state. The atom would be tiny and would never let one go. Every element would be alike, and none would bond."
+law = "QUA-16"
+holds = false
+until = 4.0
+note = "No two alike (Pauli)"

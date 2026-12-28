@@ -40,6 +40,7 @@ Play, step, speed, rewind, undo, zoom and pan, the timeline, the Laws panel, plo
 | `running` | Told each frame whether time runs, so that a hand can move things through time or just place them |
 | `slots`, `place` | Icons to drag from the bar into the scene |
 | `controls` | Other things in the bar at the bottom. Icons first, few words |
+| `saves` | How many copies to keep for rewinding: 60, or fewer if the lab is large |
 | `Edit::New` | The first change of a gesture, so that one undo takes back all of it. The changes after it are `Edit::More` |
 
 Automatic tests open every lab, look for broken laws, and play its lessons.

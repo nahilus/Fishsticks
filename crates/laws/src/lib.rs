@@ -28,11 +28,11 @@ pub use holes::{check_bend, check_clock, check_fall};
 pub use nuclei::{check_flight, check_pile, check_sample, check_shower};
 pub use optics::{
     check_bench, check_film, check_flat, check_focus, check_mirror, check_round, check_row, check_slits,
-    far_behind, spot,
+    check_table, far_behind, spot,
 };
 pub use quantum::{
-    Trap, check_atom, check_barrier, check_glow, check_levels, check_line, check_screen, check_sheet,
-    check_tube,
+    Trap, check_atom, check_barrier, check_bounce, check_glow, check_laser, check_levels, check_line,
+    check_magnets, check_pairs, check_screen, check_sheet, check_shells, check_track, check_tube,
 };
 pub use solids::{Top, check_solids, check_touch, top};
 pub use stars::{

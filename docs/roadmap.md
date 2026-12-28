@@ -34,13 +34,17 @@ Stage 10: solids in 3D that spin, hit, slide, roll and stack, with ROT-3, ROT-7 
 
 Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, with OPT-1 to OPT-12, 15 scenes and 15 lessons. Most scenes start from daily life, such as a fish in a pond, a camera or a rainbow. A 16th, with its lesson, came later: moving slits that draw a dark ring in the light.
 
-Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Two particles that share one wave, and black holes that spin, are not built.
+One optical table: all scenes of light as a wave are set-ups of one engine, with OPT-13 to OPT-17 and five new scenes: two arms, the ether, a grating, the blue sky and grains in laser light. [light.md](engine/light.md) says which scenes keep a program of their own, and why.
+
+Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Black holes that spin are not built.
+
+Quantum physics on one bench: a landscape that the hand can draw holds the electron in most scenes, and nine scenes joined: uncertainty, a ring of atoms, molecules, metals, shells, spin, pairs, Compton's bounce and the laser, with QUA-12 to QUA-19 and a lesson each. See [quantum.md](engine/quantum.md).
 
 Astronomy: one engine for stars that shine, clouds that fall in and dead cores up to a black hole, and beside it a galaxy, growing space, starlight, planets of other stars, the Moon, seasons and tides, with AST-1 to AST-16, 12 scenes and 12 lessons. [stars.md](engine/stars.md) lists its limits.
 
-Course: Learn leads through 53 lessons in twelve units, from motion to the universe, with general relativity and floating among them. See [lessons.md](app/lessons.md).
+Course: Learn leads through 57 lessons in twelve units, from motion to the universe, with general relativity and floating among them. See [lessons.md](app/lessons.md).
 
-Topics and notebook: scenes and lessons are sorted into 18 named topics. The [notebook](app/notebook.md) holds 197 laws and equations. Nothing in the app needs the textbook.
+Topics and notebook: scenes and lessons are sorted into 18 named topics. The [notebook](app/notebook.md) holds 212 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 

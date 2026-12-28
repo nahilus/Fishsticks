@@ -1,11 +1,11 @@
 //! Maxwell's equations where nothing changes along one direction, so that a
 //! picture holds it all: light through slits, glass and lenses, with E towards
-//! the viewer. Yee's method, as in `maxwell`. Energies are for each metre of
+//! the viewer. Yee's method, as in `fs_fields::maxwell`. Energies are for each metre of
 //! height towards the viewer.
 //!
 //! Everything is measured by the sheet itself, from its lower left corner.
 
-use crate::lab::Nature;
+use fs_core::constants::{EPSILON, NATURE};
 use fs_core::math::{TAU, asin, cos, exp, sin};
 use fs_core::{Sum, V3, v3};
 use std::ops::Range;
@@ -18,6 +18,9 @@ pub enum Filling {
     Clear(f64),
     /// Perfect metal.
     Metal,
+    /// Empty, but it takes in light: a wave shrinks by e over one part of a metre
+    /// in this many.
+    Dark(f64),
 }
 
 /// A sheet of current that swings up and down all along a line, and so sends
@@ -40,11 +43,13 @@ struct Scene {
     /// What a step leaves of the fields near the sides, across and up: for E and
     /// then for B, which sits half a cell on.
     keep: [[Vec<f64>; 2]; 2],
+    /// Cells of each row that take in light, and what a step leaves of E there.
+    /// None of them is in the layer. Empty if there are none at all.
+    dark: Vec<Vec<(usize, f64)>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Flat {
-    nature: Nature,
     nx: usize,
     ny: usize,
     d: f64,
@@ -80,8 +85,9 @@ pub struct Flat {
     pub sabotage: bool,
 }
 
-/// For each row, the cells of a lamp and how much of the current each has.
-type Lamp = Vec<Vec<(usize, f64)>>;
+/// For each row, the cells of a lamp and how much of the current each has: the
+/// part that swings as the sine of the lamp's phase, and as its cosine.
+pub type Lamp = Vec<Vec<(usize, [f64; 2])>>;
 
 /// Swings until the current has its full strength.
 const GROWS: f64 = 3.0;
@@ -89,12 +95,11 @@ const GROWS: f64 = 3.0;
 impl Flat {
     /// Cells of side `d`, with a layer at every side that soaks up light.
     pub fn new(cells: [usize; 2], d: f64, layer: usize, glow: Glow) -> Self {
-        let nature = Nature::default();
         let [nx, ny] = cells;
         // The most that stability allows, with a little to spare.
-        let h = 0.98 * d / (nature.c * 2f64.sqrt());
+        let h = 0.98 * d / (NATURE.c * 2f64.sqrt());
         // Enough for a wave to lose all but e⁻⁸ of its size on the way in and out.
-        let rate = 16.0 * nature.c / (layer as f64 * d) * h;
+        let rate = 16.0 * NATURE.c / (layer as f64 * d) * h;
         let side = |n: usize, shift: f64| -> Vec<f64> {
             let one = |i: usize| {
                 let x = i as f64 + shift;
@@ -106,14 +111,13 @@ impl Flat {
         let keep = [0.0, 0.5].map(|s| [side(nx, s), side(ny, s)]);
         let blank = vec![0.0; nx * ny];
         Self {
-            nature,
             nx,
             ny,
             d,
             h,
             step: 0,
             since: 0,
-            scene: Arc::new(Scene { ease: vec![1.0; nx * ny], keep }),
+            scene: Arc::new(Scene { ease: vec![1.0; nx * ny], keep, dark: vec![] }),
             layer,
             e: blank.clone(),
             bx: blank.clone(),
@@ -136,21 +140,46 @@ impl Flat {
     /// Fill the sheet anew, while the light in it goes on. Each cell takes the
     /// mean n² of a few places in it, which suits E along its surfaces.
     pub fn fill(&mut self, at: impl Fn(V3) -> Filling) {
+        self.fill_near(&[[V3::ZERO, self.size()]], at);
+    }
+
+    /// The same where nothing but empty space is outside some boxes, each given by
+    /// its lower left and its upper right corner.
+    pub fn fill_near(&mut self, boxes: &[[V3; 2]], at: impl Fn(V3) -> Filling) {
         const PARTS: usize = 4;
-        let mut ease = Vec::with_capacity(self.nx * self.ny);
-        for j in 0..self.ny {
-            for i in 0..self.nx {
-                let (mut square, mut metal) = (0.0, 0);
-                for k in 0..PARTS * PARTS {
-                    let part = |k: usize| (k as f64 + 0.5) / PARTS as f64 - 0.5;
-                    let r = v3(i as f64 + part(k % PARTS), j as f64 + part(k / PARTS), 0.0) * self.d;
-                    match at(r) {
-                        Filling::Clear(n) => square += n * n,
-                        Filling::Metal => metal += 1,
+        let mut ease = vec![1.0; self.nx * self.ny];
+        let mut dark: Vec<Vec<(usize, f64)>> = vec![];
+        let mut done = vec![false; self.nx * self.ny];
+        for [low, high] in boxes {
+            let cells = |from: f64, to: f64, n: usize| {
+                let first = ((from / self.d).floor().max(0.0) as usize).min(n);
+                first..(((to / self.d).ceil() + 1.0).max(0.0) as usize).min(n).max(first)
+            };
+            for j in cells(low.y, high.y, self.ny) {
+                for i in cells(low.x, high.x, self.nx) {
+                    let c = i + self.nx * j;
+                    if std::mem::replace(&mut done[c], true) {
+                        continue;
+                    }
+                    let (mut square, mut metal, mut loss) = (0.0, 0, 0.0);
+                    for k in 0..PARTS * PARTS {
+                        let part = |k: usize| (k as f64 + 0.5) / PARTS as f64 - 0.5;
+                        let r = v3(i as f64 + part(k % PARTS), j as f64 + part(k / PARTS), 0.0) * self.d;
+                        match at(r) {
+                            Filling::Clear(n) => square += n * n,
+                            Filling::Metal => metal += 1,
+                            Filling::Dark(rate) => (square, loss) = (square + 1.0, loss + rate),
+                        }
+                    }
+                    let count = PARTS * PARTS;
+                    ease[c] = if 2 * metal >= count { 0.0 } else { (count - metal) as f64 / square };
+                    let inside = |i: usize, n: usize| (self.layer..n - self.layer).contains(&i);
+                    if loss > 0.0 && ease[c] > 0.0 && inside(i, self.nx) && inside(j, self.ny) {
+                        dark.resize(self.ny, vec![]);
+                        let left = exp(-loss / count as f64 * NATURE.c * self.h);
+                        dark[j].push((i, left));
                     }
                 }
-                let count = PARTS * PARTS;
-                ease.push(if 2 * metal >= count { 0.0 } else { (count - metal) as f64 / square });
             }
         }
         for (e, k) in self.e.iter_mut().zip(&ease) {
@@ -158,7 +187,7 @@ impl Flat {
                 *e = 0.0;
             }
         }
-        self.scene = Arc::new(Scene { ease, keep: self.scene.keep.clone() });
+        self.scene = Arc::new(Scene { ease, keep: self.scene.keep.clone(), dark });
         self.open_books();
     }
 
@@ -195,8 +224,16 @@ impl Flat {
             let off = (r.length() - radius) / self.d;
             exp(-off * off) / (TAU / 2.0).sqrt()
         };
-        let row = |j| (1..self.nx - 1).map(|i| (i, share(i, j))).filter(|c| c.1 > 1e-6).collect();
-        self.lamp = Some(Arc::new((0..self.ny).map(row).collect()));
+        let row = |j| (1..self.nx - 1).map(|i| (i, [share(i, j), 0.0])).filter(|c| c.1[0] > 1e-6).collect();
+        self.light((0..self.ny).map(row).collect());
+    }
+
+    /// Put currents of any shape in place of the lamp: rows from the bottom up.
+    /// A sheet one cell thick whose parts add up to 1 sends flat waves of size
+    /// `peak` to both sides.
+    pub fn light(&mut self, lamp: Lamp) {
+        assert_eq!(lamp.len(), self.ny);
+        self.lamp = Some(Arc::new(lamp));
         self.open_books();
     }
 
@@ -205,15 +242,21 @@ impl Flat {
     /// what it takes from the light counts as soaked up. This is part of the
     /// scene's motion, not a change by hand, so the books stay open.
     ///
-    /// The columns must be clear, and outside the layers at the left and right.
+    /// The columns must be clear and not dark, and outside the layers at the left
+    /// and right.
     pub fn shutter(&mut self, columns: Range<usize>, open: Vec<f64>) {
         assert!(columns.start >= self.layer && columns.end + self.layer <= self.nx);
         assert_eq!(open.len(), self.ny);
         self.shutter = Some((columns, open));
     }
 
+    /// Take that sheet away.
+    pub fn leave_open(&mut self) {
+        self.shutter = None;
+    }
+
     pub fn step(&mut self) {
-        let (nx, k) = (self.nx, self.nature.c * self.h / self.d);
+        let (nx, k) = (self.nx, NATURE.c * self.h / self.d);
         #[allow(unused_mut)]
         let mut across = k;
         #[cfg(feature = "sabotage")]
@@ -224,11 +267,13 @@ impl Flat {
             old.iter_mut().enumerate().for_each(|(j, o)| *o = self.e[*i + nx * j]);
         }
         // The current, in the middle of the step.
-        let omega = TAU * self.nature.c / self.glow.wave;
+        let omega = TAU * NATURE.c / self.glow.wave;
         self.grown = (self.grown + omega * self.h / TAU / GROWS).min(1.0);
         let gentle = self.grown * self.grown * (3.0 - 2.0 * self.grown);
         // A sheet of current makes half of E/(cμ₀) on either side.
-        let jump = 2.0 * k * self.glow.peak * gentle * sin(self.phase + omega * self.h / 2.0);
+        let most = 2.0 * k * self.glow.peak * gentle;
+        let turned = self.phase + omega * self.h / 2.0;
+        let jump = [most * sin(turned), most * cos(turned)];
         self.phase = (self.phase + omega * self.h) % TAU;
         let lit = (self.glow.at / self.d).round() as usize;
         let (mut given, mut lost) = (0.0, 0.0);
@@ -254,8 +299,10 @@ impl Flat {
                 }
             };
             match &self.lamp {
-                Some(rows) => rows[j].iter().for_each(|&(i, part)| shine(i, jump * part)),
-                None => shine(lit, jump),
+                Some(rows) => {
+                    rows[j].iter().for_each(|&(i, [a, b])| shine(i, jump[0] * a + jump[1] * b));
+                }
+                None => shine(lit, jump[0]),
             }
             // The shutter is outside the layers at the left and right, so only at
             // the top and bottom does a cell lose to both, and then at once.
@@ -269,14 +316,17 @@ impl Flat {
                 Some((columns, _)) if !row_in_layer => columns.clone(),
                 _ => 0..0,
             };
-            sides(self.layer, [nx, self.ny], j).chain(between).for_each(|i| {
-                let left = e[i] * on[0][i] * on[1][j] * part(i);
+            let layer = sides(self.layer, [nx, self.ny], j).chain(between);
+            let layer = layer.map(|i| (i, on[0][i] * on[1][j] * part(i)));
+            let dark = scene.dark.get(j).into_iter().flatten().copied();
+            layer.chain(dark).for_each(|(i, part)| {
+                let left = e[i] * part;
                 // This much leaves, counting what it no longer gives to B.
                 lost += if ease[i] > 0.0 { (e[i] - left) * (left + old[i]) / ease[i] } else { 0.0 };
                 e[i] = left;
             });
         }
-        let cell = self.nature.epsilon * self.d * self.d;
+        let cell = EPSILON * self.d * self.d;
         self.driven.add(given * cell);
         self.traffic += given.abs() * cell;
         for j in 0..self.ny {
@@ -349,10 +399,6 @@ impl Flat {
         (self.step - self.since) as f64 * self.h
     }
 
-    pub fn nature(&self) -> Nature {
-        self.nature
-    }
-
     /// E towards the viewer, row by row from the lower left.
     pub fn electric(&self) -> &[f64] {
         &self.e
@@ -366,7 +412,7 @@ impl Flat {
     /// (a + ib) e^(−iωt), with t = 0 now. Right once the light has settled.
     pub fn swing(&self, watched: usize) -> Vec<[f64; 2]> {
         let (i, old) = &self.watched[watched];
-        let turn = TAU * self.nature.c / self.glow.wave * self.h;
+        let turn = TAU * NATURE.c / self.glow.wave * self.h;
         let (c, s) = (cos(turn), sin(turn));
         let one = |(j, old): (usize, &f64)| {
             let now = self.e[i + self.nx * j];
@@ -390,7 +436,7 @@ impl Flat {
 
     /// The same for one cell that is not at the very edge.
     pub fn bright(&self) -> impl Fn(usize) -> f64 + '_ {
-        let (nx, k) = (self.nx, self.nature.c * self.h / self.d);
+        let (nx, k) = (self.nx, NATURE.c * self.h / self.d);
         let turn = TAU * k * self.d / self.glow.wave;
         let (c, s) = (cos(turn), sin(turn));
         move |i| {
@@ -409,7 +455,7 @@ impl Flat {
     /// Energy in the fields. B is taken at the time of E, as the mean of the two
     /// half steps beside it.
     pub fn energy(&self) -> f64 {
-        let k = self.nature.c * self.h / self.d;
+        let k = NATURE.c * self.h / self.d;
         let mut sum = 0.0;
         for j in 0..self.ny {
             for i in 0..self.nx {
@@ -425,7 +471,7 @@ impl Flat {
                 }
             }
         }
-        0.5 * self.nature.epsilon * self.d * self.d * sum
+        0.5 * EPSILON * self.d * self.d * sum
     }
 
     /// Work done by the current since the last change by hand.
@@ -460,13 +506,13 @@ impl Flat {
                 most = most.max(self.bx[c].abs()).max(self.by[c].abs());
             }
         }
-        let area = self.d / self.nature.c;
+        let area = self.d / NATURE.c;
         (worst * area, most * area)
     }
 
     /// Speed of this light along a row of the grid, over that of light.
     pub fn lag(&self) -> f64 {
-        let k = self.nature.c * self.h / self.d;
+        let k = NATURE.c * self.h / self.d;
         let half = TAU / 2.0 * self.d / self.glow.wave;
         half / asin(sin(half * k) / k)
     }
