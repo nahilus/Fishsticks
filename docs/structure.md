@@ -21,19 +21,21 @@
       expr/         units and formulas
       scene/        scenes, presets, commands and scripts
       ask/          searching a textbook by words and by meaning
+      update/       finding and installing a newer desktop app
       session/      clock, timeline, undo, plots, lessons, notes
       render/       wgpu shapes and their shader
       app/          desktop and browser: canvas, panels, command line, files
     topics/         one folder per topic, with its lessons and notes
     books/          text of a free textbook, under its own licence
     tools/          book, mind: make what `ask` searches with
+                    release: pack, list and sign the desktop app
                     replay: desktop and WebAssembly give the same bits
 
 A later stage adds `sims/circuits`.
 
 ## Who may depend on whom
 
-    app → ask, session, render, scene, laws
+    app → ask, session, render, scene, laws, update (desktop only)
     session → scene, laws
     scene → sims, expr
     laws → sims, core
