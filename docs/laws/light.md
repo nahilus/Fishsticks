@@ -16,5 +16,10 @@ Book chapters 34 to 37.
 | OPT-10 | Rays stand in for waves | spot width → 0 | wavelength ÷ size → 0 | Spot is 0.886 λq/D wide | Limiting |
 | OPT-11 | Thin films | bright at 2nt = (m + ½)λ | One of the two surfaces turns the wave over | Both or neither turn: dark there | Limiting |
 | OPT-12 | Glare (Brewster) | tan θ_B = n₂/n₁, nothing reflected | E in the plane of the rays, clear things | | Rounding |
+| OPT-13 | Two arms (Michelson) | bright at 2(L₁ − L₂) = mλ | One colour, mirrors square to the light | | Converging |
+| OPT-14 | Small bits scatter blue (Rayleigh) | I ∝ 1/λ⁴, and 1/λ³ in a flat world | Bits ≪ wavelength, few enough that light meets one | Larger bits: the power falls, by the exact sum of round waves | Limiting |
+| OPT-15 | Grains in laser light (speckle) | σ/mean = 1/√M | Rough by more than a wave, M parts out of step | | Limiting |
+| OPT-16 | Telling colours apart (grating) | λ/Δλ = mN | Light in step at all N slits, distant screen | | Limiting |
+| OPT-17 | Stripes need light in step | V = \|sin x / x\|, x = πdα/λ | Evenly bright lamp of width α | | Limiting |
 
 `OPT-10` is run with the ray simulation and the wave grid on the same scene. It decides when the app may use rays. How it is built: [engine/light.md](../engine/light.md).

@@ -212,3 +212,91 @@ holds = "Clear materials"
 laws = ["OPT-12"]
 scenes = ["glare"]
 main_in = ["glare"]
+
+[[note]]
+name = "Two arms (Michelson)"
+formulas = ['2(L_1 − L_2) = mλ', 'I = I_0 cos^2(frac{2π(L_1 − L_2)}{λ})']
+about = "Light is split, sent to two mirrors, and brought together. It is bright where the two ways differ by whole waves, and dark halfway between. Moving a mirror by a quarter of a wave turns bright into dark, so tiny lengths can be measured."
+symbols = [
+    "L_1, L_2: from the half mirror to each of the two mirrors (m)",
+    "m: 0, 1, 2 and so on, either way",
+    "λ: wavelength (m)",
+    "I: brightness at the meter, I_0: the most there is",
+]
+holds = "Light of one colour, and mirrors square to it"
+laws = ["OPT-13"]
+scenes = ["two-arms", "ether"]
+main_in = ["two-arms"]
+
+[[note]]
+name = "The ether wind that never came"
+formulas = ['N ≈ frac{L}{λ}frac{v^2}{c^2}', 'N = 0']
+about = "If an ether carried light, as air carries sound, a wind of ether would delay light more along the wind than across it. The first formula says by how many waves. Nobody has ever seen a delay. Light has the same speed in every direction, however you move."
+symbols = [
+    "N: waves by which one arm falls behind the other",
+    "L: length of both arms (m)",
+    "λ: wavelength (m)",
+    "v: speed of the wind (m/s)",
+    "c: speed of light (m/s)",
+]
+holds = "The first only in an ether, which does not exist. The second always, for arms of the same length"
+scenes = ["ether"]
+main_in = ["ether"]
+
+[[note]]
+name = "Telling colours apart (grating)"
+formulas = ['frac{λ}{Δλ} = mN', 'd sin θ = mλ']
+about = "Many slits side by side send each colour in its own direction. The more slits, the sharper each line, and the closer two colours can be before they melt together."
+symbols = [
+    "λ: wavelength (m)",
+    "Δλ: smallest difference that shows (m)",
+    "m: 1 for the first bright line to the side, 2 for the second",
+    "N: number of slits",
+    "d: distance from slit to slit (m)",
+    "θ: angle of a line from straight ahead",
+]
+holds = "Light in step at all slits, and a distant screen"
+laws = ["OPT-16"]
+scenes = ["grating"]
+main_in = ["grating"]
+
+[[note]]
+name = "Small bits scatter blue (Rayleigh)"
+formulas = ['frac{I_{"blue"}}{I_{"red"}} = (frac{λ_{"red"}}{λ_{"blue"}})^4']
+about = "Bits much smaller than a wave throw short waves aside far better than long ones. That makes the sky blue. What is left straight ahead is yellow or red, as at sunset. On this flat table the power is 3 instead of 4."
+symbols = [
+    'I_{"blue"}, I_{"red"}: light thrown aside, over what arrived',
+    'λ_{"blue"}, λ_{"red"}: wavelengths (m)',
+]
+holds = "Bits much smaller than a wave. Drops in clouds are larger, and throw all colours aside alike"
+laws = ["OPT-14"]
+scenes = ["blue-sky"]
+main_in = ["blue-sky"]
+
+[[note]]
+name = "Grains in laser light (speckle)"
+formulas = ['frac{σ}{I} = frac{1}{sqrt{M}}']
+about = "Every bump on a rough thing sends on waves of its own. In laser light they add up in some places and cancel in others, which gives grains. Light from a lamp has many parts that are out of step. Each has other grains, and together they even out."
+symbols = [
+    "σ: how much the brightness varies (W/m²)",
+    "I: mean brightness (W/m²)",
+    "M: number of parts that are out of step",
+]
+holds = "Bumps deeper than a wave, and parts that are equally bright"
+laws = ["OPT-15"]
+scenes = ["speckle"]
+main_in = ["speckle"]
+
+[[note]]
+name = "Stripes need light in step"
+formulas = ['V = |frac{sin x}{x}|', 'x = frac{πdα}{λ}']
+about = "Light from different spots of a lamp is out of step, and each spot makes stripes at another place. A lamp that looks wide blurs them away. A laser, or a lamp far away like a star, keeps them."
+symbols = [
+    "V: how clear the stripes are, from 0 to 1",
+    "d: distance from slit to slit (m)",
+    "α: how wide the lamp looks from the slits, in radians",
+    "λ: wavelength (m)",
+]
+holds = "A lamp that is equally bright all over, and two narrow slits"
+laws = ["OPT-17"]
+scenes = ["two-slits"]

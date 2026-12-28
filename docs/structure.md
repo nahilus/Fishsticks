@@ -10,9 +10,9 @@
         fluids/     floating, pipes, flowing liquid
         heat/       conduction, engines
         particles/  gases made of molecules
-        fields/     charges, currents, metal, induction, light on a grid (3D),
-                    light waves on a flat grid
-        optics/     rays, lenses, slits, films, filters
+        fields/     charges, currents, metal, induction, light on a grid (3D)
+        optics/     rays, lenses, slits, films, filters, light waves on a flat
+                    grid and the optical table
         quantum/    matter waves, levels, atoms, photons
         nuclei/     decay, reactions, a chain reaction
         holes/      paths and clocks near a black hole

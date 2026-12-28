@@ -166,9 +166,14 @@ fn lowest(f: impl Fn(f64) -> f64, mut a: f64, mut b: f64) -> f64 {
 /// Sum wavelets from a line of known field, `step` apart and centred on zero,
 /// into directions far away.
 pub fn far_from(line: &[Complex], step: f64, wave: f64, sin: f64) -> Complex {
-    let k = TAU / wave;
+    // Each step along the line turns the phase by as much as the one before.
+    let turn = -TAU / wave * sin * step;
     let middle = (line.len() as f64 - 1.0) / 2.0;
-    let one = |(i, &a): (usize, &Complex)| a * Complex::turned(-k * sin * (i as f64 - middle) * step);
-    let all = line.iter().enumerate().map(one).fold(Complex::default(), |s, x| s + x);
+    let (mut phase, each) = (Complex::turned(-turn * middle), Complex::turned(turn));
+    let mut all = Complex::default();
+    for &a in line {
+        all = all + a * phase;
+        phase = phase * each;
+    }
     all * (step * (1.0 - sin * sin).max(0.0).sqrt())
 }
