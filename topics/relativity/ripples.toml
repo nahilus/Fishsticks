@@ -1,0 +1,36 @@
+title = "Waves of gravity"
+sections = "38.9"
+scene = "ripples"
+idea = "Ripples in space"
+remember = [
+    "Masses that circle each other send out waves of gravity.",
+    "The waves carry energy away, so the two come closer and meet.",
+    "A wave of gravity stretches everything one way and squeezes it the other way.",
+]
+example = "On 14 September 2015, two holes of 36 and 29 Suns met, 1.3 billion light-years away. In a fifth of a second they sent out as much energy as three Suns would give if all of their mass became energy."
+challenge = "Make both masses small. Does the pitch at the end go up or down?"
+formulas = ["Waves of gravity stretch and squeeze", "Orbits shrink as waves take energy"]
+
+[[step]]
+say = "Two black holes circle each other. What you watch in ten seconds took half a second. The colours show waves of gravity that spread out: space is stretched where they are orange, and squeezed where they are blue."
+then = ["again"]
+until = 0.1
+
+[[step]]
+ask = "Will they circle like this for ever?"
+options = ["Yes, like planets", "No, they come closer and closer"]
+answer = 1
+because = "The waves carry energy away, and it can only come from the orbit. So the two sink towards each other, and the closer they are, the faster they circle."
+law = "REL-22"
+holds = true
+until = 0.4
+note = "Orbits shrink as waves take energy"
+
+[[step]]
+ask = "What does such a wave do to a ring of dust when it goes by?"
+options = ["Pushes it away", "Stretches it one way and squeezes it the other"]
+answer = 1
+because = "The ring becomes longer and thinner, and then shorter and wider. Drawn here, it is far more than it truly is. On Earth, two beams of light at right angles, 4 km long, measure the difference."
+law = "REL-21"
+holds = true
+until = 0.62

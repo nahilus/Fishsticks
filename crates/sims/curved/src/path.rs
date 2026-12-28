@@ -44,6 +44,8 @@ pub struct Path {
     /// Seconds of clocks far away, and how many of them its own clock missed.
     pub t: f64,
     pub behind: f64,
+    /// Seconds that its own clock counted. Unlike `t`, this goes on inside a hole.
+    pub age: f64,
     /// Angle swept in all, about the z axis.
     pub turned: f64,
     /// Closest approaches: how many, and the angles of the first and the last.
@@ -92,6 +94,7 @@ impl Path {
             clock: Clock::Far,
             t: 0.0,
             behind: 0.0,
+            age: 0.0,
             turned: 0.0,
             nearest: (0, 0.0, 0.0),
             fine: 0.02,
@@ -124,7 +127,7 @@ impl Path {
         }
     }
 
-    /// Seconds on its own clock.
+    /// Seconds on its own clock, with all the digits of `behind`.
     pub fn own(&self) -> f64 {
         self.t - self.behind
     }
@@ -198,14 +201,15 @@ impl Path {
     }
 
     /// One step of the usual fourth-order kind (Runge–Kutta), with `h` in metres
-    /// of light's way on the clock it is stepped by. Gives far clocks' share too.
-    fn moved(&self, h: f64) -> (Four, Four, f64, f64) {
+    /// of light's way on the clock it is stepped by. Also gives what far clocks
+    /// count, how much more that is than its own clock, and its own.
+    fn moved(&self, h: f64) -> (Four, Four, [f64; 3]) {
         let go = |a: &Four, k: &Four, h: f64| -> Four { std::array::from_fn(|i| a[i] + h * k[i]) };
         let own = if self.light { 0.0 } else { 1.0 };
         let at = |x: &Four, p: &Four| {
             let k = self.rates(x, p);
             let one = 1.0 / self.ticks(&k);
-            (k.x.map(|c| c * one), k.p.map(|c| c * one), k.far * one, (k.far - own) * one)
+            (k.x.map(|c| c * one), k.p.map(|c| c * one), [k.far * one, (k.far - own) * one, own * one])
         };
         let a = at(&self.x, &self.p);
         let b = at(&go(&self.x, &a.0, h / 2.0), &go(&self.p, &a.1, h / 2.0));
@@ -218,8 +222,7 @@ impl Path {
         (
             go(&self.x, &all(&a.0, &b.0, &c.0, &d.0), h),
             go(&self.p, &all(&a.1, &b.1, &c.1, &d.1), h),
-            h * mean(a.2, b.2, c.2, d.2),
-            h * mean(a.3, b.3, c.3, d.3),
+            std::array::from_fn(|i| h * mean(a.2[i], b.2[i], c.2[i], d.2[i])),
         )
     }
 
@@ -264,7 +267,7 @@ impl Path {
     }
 
     fn step(&mut self, h: f64) {
-        let (x, p, far, behind) = self.moved(h);
+        let (x, p, [far, behind, own]) = self.moved(h);
         let place = |x: &Four| V3::new(x[1], x[2], x[3]);
         let (from, to) = (place(&self.x), place(&x));
         let angle = |b: V3| atan2(from.cross(b).z, from.dot(b));
@@ -290,6 +293,7 @@ impl Path {
         }
         self.t += far / NATURE.c;
         self.behind += behind / NATURE.c;
+        self.age += own / NATURE.c;
     }
 
     /// How much further than a full turn it goes from one closest approach to

@@ -57,7 +57,10 @@ pub enum Space {
     Surface(Surface),
     /// A weak wave of gravity along z that stretches x while it squeezes y. Its
     /// size, and its length in metres.
-    Wave { size: f64, length: f64 },
+    Wave {
+        size: f64,
+        length: f64,
+    },
 }
 
 impl Hole {

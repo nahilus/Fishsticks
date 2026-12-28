@@ -11,7 +11,7 @@ use fs_core::{V3, v3};
 use fs_curved::{Hole, Path, circling, still};
 use fs_laws::{Verdict, check_clock};
 
-const EARTH: Hole = Hole { mass: EARTH_MASS };
+const EARTH: Hole = Hole::round(EARTH_MASS);
 const STEP: f64 = 60.0;
 const DAY: f64 = 86_400.0;
 /// Units of the drawing for the radius of Earth, and its middle.
@@ -40,15 +40,15 @@ pub struct Gps {
 
 pub fn gps() -> Box<dyn Lab> {
     let mut lab =
-        Gps { path: orbit(4.169), far: 4.169, fixed: false, step: 0, since: 0, hand: Hand::default() };
+        Gps { path: orbit(4.169, 0.0), far: 4.169, fixed: false, step: 0, since: 0, hand: Hand::default() };
     lab.afresh();
     Box::new(lab)
 }
 
-fn orbit(far: f64) -> Path {
+fn orbit(far: f64, angle: f64) -> Path {
     let r = far * EARTH_RADIUS;
     let v = circling(EARTH, r) / EARTH.slow(r).sqrt();
-    Path::thrown(EARTH, v3(r, 0.0, 0.0), v3(0.0, v, 0.0))
+    Path::thrown(EARTH, turn(V3::X * r, angle), turn(V3::Y * v, angle))
 }
 
 /// How far a clock at rest on the ground falls behind one far away, each second.
@@ -58,10 +58,8 @@ fn ground() -> f64 {
 
 impl Gps {
     fn afresh(&mut self) {
-        let angle = fs_core::math::atan2(self.path.r.y, self.path.r.x);
-        self.path = orbit(self.far);
-        self.path.r = turn(self.path.r, angle);
-        self.path.w = turn(self.path.w, angle);
+        let r = self.path.r();
+        self.path = orbit(self.far, fs_core::math::atan2(r.y, r.x));
         self.since = self.step;
     }
 
@@ -203,7 +201,7 @@ impl Lab for Gps {
     }
 
     fn hint(&self, camera: &Camera) -> Option<([f64; 2], &'static str)> {
-        let at = MIDDLE + self.path.r * (UNIT / EARTH_RADIUS);
+        let at = MIDDLE + self.path.r() * (UNIT / EARTH_RADIUS);
         Some((camera.to_screen(at), "Drag me lower. Does my clock still run fast?"))
     }
 
@@ -226,7 +224,7 @@ impl Lab for Gps {
                 Color32::from_rgb(0x5C, 0xA8, 0x62),
             );
         }
-        let at = p.at(MIDDLE + self.path.r * (UNIT / EARTH_RADIUS));
+        let at = p.at(MIDDLE + self.path.r() * (UNIT / EARTH_RADIUS));
         let across = (at - middle).normalized().rot90();
         for s in [-1.0, 1.0] {
             let wing = [at + across * (s * 9.0), at + across * (s * 22.0)];
@@ -271,7 +269,7 @@ impl Lab for Gps {
     fn touch(&mut self, touch: Touch) -> Option<Edit> {
         match touch.phase {
             Phase::Down => {
-                let off = touch.at - MIDDLE - self.path.r * (UNIT / EARTH_RADIUS);
+                let off = touch.at - MIDDLE - self.path.r() * (UNIT / EARTH_RADIUS);
                 // It moves fast, so its orbit can be taken too.
                 let orbit = ((touch.at - MIDDLE).length() - self.far * UNIT).abs();
                 let on = off.length() < 0.7 + touch.reach || orbit < 0.2 + touch.reach;
@@ -285,7 +283,7 @@ impl Lab for Gps {
                 if let Some(k) = KNOWN.iter().find(|k| (k.0 - self.far).abs() < 0.06) {
                     self.far = k.0;
                 }
-                self.path.r = r;
+                self.path = orbit(self.far, fs_core::math::atan2(r.y, r.x));
                 self.afresh();
                 self.hand.edit()
             }

@@ -1,0 +1,49 @@
+title = "What everyone agrees on"
+sections = "38.4, 38.5"
+scene = "interval"
+idea = "The interval, cause and effect"
+remember = [
+    "Time and distance between two events depend on who measures them.",
+    "Time squared less distance squared, the interval, is the same for everyone.",
+    "If light could get from one event to the other, the first can cause the second, and everyone agrees on which came first.",
+    "If light could not, nothing can link them, and people may disagree about the order.",
+]
+example = "You clap, and 5 s later a friend claps 3 light-seconds away. The interval is √(5² − 3²) = 4 s. A rocket that was at both claps finds exactly 4 s on its own clock."
+challenge = "Drag the other clap until the interval is zero. Which line is it on? Then move the rocket and see whether that changes anything."
+formulas = ["The interval", "Light is as fast for everyone", "At the same time, for whom?"]
+
+[[step]]
+say = "You clap. A little later, a friend far away claps. The picture has time going up and distance going across. A rocket flies past you at the moment of your clap, and measures the same two claps."
+then = ["near"]
+until = 3.0
+
+[[step]]
+ask = "The rocket flies at 60 % of light speed. Will it find the same time between the claps as you?"
+options = ["Yes, time is time", "No, another time and another distance"]
+answer = 1
+because = "Look at the numbers on the right. Both the time and the distance differ. Neither of you is wrong."
+law = "REL-23"
+holds = false
+then = ["rocket"]
+until = 5.0
+note = "At the same time, for whom?"
+
+[[step]]
+ask = "Now take the time squared less the distance squared. What happens to that when the rocket's speed changes?"
+options = ["It changes too", "It stays the same"]
+answer = 1
+because = "The blue dot slides along the curve, and everywhere on it this number is the same. For space and time it is what distance is on a map: turn the map, and distances stay."
+law = "REL-8"
+holds = true
+then = ["near"]
+until = 12.0
+
+[[step]]
+ask = "Your friend claps so far away that light from your clap could not have arrived yet. Can someone find that your friend clapped first?"
+options = ["No, first is first", "Yes, someone who moves fast enough"]
+answer = 1
+because = "For the rocket, the other clap comes earlier than yours. That does no harm: nothing could have gone from one to the other, so neither can be the cause. This is why nothing may go faster than light: it could arrive before it left."
+law = "REL-8"
+holds = true
+then = ["far"]
+until = 13.0

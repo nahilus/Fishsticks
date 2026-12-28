@@ -1,0 +1,46 @@
+title = "Straight on a bent world"
+sections = "38.9"
+scene = "straight"
+idea = "Geodesics and curvature"
+remember = [
+    "The straightest line on something bent is called a geodesic.",
+    "If two straight lines that start side by side come together or part, the world they are in is bent.",
+    "Things that fall freely follow geodesics through space and time. That is what gravity is.",
+]
+example = "Two planes start 100 km apart on the equator and fly straight north. After 10 000 km they meet at the pole, though neither ever turned. No force pulled them together. Earth is round."
+challenge = "Choose the ring. Find a start on its outside where the two come together, and one on its inside where they part."
+formulas = ["Straight lines on a bent surface", "Curved space and time (Einstein)"]
+
+[[step]]
+say = "Two beetles start side by side on a ball, and both walk straight ahead. Neither turns to the left or to the right."
+then = ["ball"]
+until = 1.0
+
+[[step]]
+ask = "Will they stay side by side?"
+options = ["Yes, both go straight", "No, they will meet", "No, they will part"]
+answer = 1
+because = "On a ball, straight lines come together. Someone who does not know that the ground is round would think that a force pulls the two towards each other. Einstein saw that gravity is just like that."
+law = "REL-17"
+holds = true
+until = 4.5
+
+[[step]]
+ask = "And on a saddle?"
+options = ["They meet", "They stay side by side", "They part"]
+answer = 2
+because = "A saddle is bent the other way, so straight lines part."
+law = "REL-17"
+holds = true
+then = ["saddle"]
+until = 9.0
+
+[[step]]
+ask = "And on a tube?"
+options = ["They meet", "They stay side by side", "They part"]
+answer = 1
+because = "You can roll a flat sheet of paper into a tube without a crease. For someone who lives on it, nothing has changed. Only what cannot be made from a flat sheet is truly bent."
+law = "REL-17"
+holds = true
+then = ["tube"]
+until = 13.0

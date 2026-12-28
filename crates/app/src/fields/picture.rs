@@ -25,6 +25,9 @@ enum Part {
 pub struct Picture<'a> {
     camera: &'a Camera3,
     rect: Rect,
+    /// Lines and balls that lie on a surface count as this much nearer than they
+    /// are, so that the pieces of the surface do not hide them.
+    pub near: f64,
     parts: Vec<(f64, Part)>,
     words: Vec<(Pos2, String, Color32)>,
 }
@@ -53,7 +56,7 @@ pub const BLUE: Color32 = Color32::from_rgb(0x3C, 0x7D, 0xD9);
 
 impl<'a> Picture<'a> {
     pub fn new(camera: &'a Camera3, rect: Rect) -> Self {
-        Self { camera, rect, parts: vec![], words: vec![] }
+        Self { camera, rect, near: 0.0, parts: vec![], words: vec![] }
     }
 
     fn place(&self, r: V3) -> Option<(Pos2, f64)> {
@@ -77,7 +80,8 @@ impl<'a> Picture<'a> {
             if part.len() > 1 {
                 let depth = part.iter().map(|p| p.1).sum::<f64>() / part.len() as f64;
                 let stroke = Stroke::new(width, self.faded(colour, depth));
-                self.parts.push((depth, Part::Path(part.into_iter().map(|p| p.0).collect(), stroke)));
+                self.parts
+                    .push((depth - self.near, Part::Path(part.into_iter().map(|p| p.0).collect(), stroke)));
             }
             from = to;
         }
@@ -96,7 +100,7 @@ impl<'a> Picture<'a> {
         let d = on_screen.normalized() * size;
         let side = d.rot90() * 0.42;
         let points = vec![p + d * 0.6, p - d * 0.4 + side, p - d * 0.4 - side];
-        self.parts.push((depth * 0.999, Part::Face(points, self.faded(colour, depth))));
+        self.parts.push((depth * 0.999 - self.near, Part::Face(points, self.faded(colour, depth))));
     }
 
     pub fn arrow(&mut self, from: V3, to: V3, width: f32, colour: Color32) {
@@ -127,7 +131,19 @@ impl<'a> Picture<'a> {
         }
         let light = (self.camera.back() * 0.6 + V3::Y).normalize();
         let lit = blend(colour, Color32::BLACK, 0.24 * (1.0 - normal.dot(light)));
-        let points = placed.into_iter().map(|p| p.0).collect();
+        // Corners that fall together, as at the pole of a globe, and faces seen edge
+        // on would get spikes from the edge that is drawn round them.
+        let mut points: Vec<Pos2> = placed.into_iter().map(|p| p.0).collect();
+        points.dedup_by(|a, b| a.distance(*b) < 0.3);
+        if points.len() > 2 && points[0].distance(points[points.len() - 1]) < 0.3 {
+            points.pop();
+        }
+        let sides = |i: usize| (points[i], points[(i + 1) % points.len()]);
+        let area: f32 = (0..points.len()).map(sides).map(|(a, b)| 0.5 * (a.x * b.y - a.y * b.x)).sum();
+        let longest = (0..points.len()).map(sides).map(|(a, b)| a.distance(b)).fold(0.0, f32::max);
+        if points.len() < 3 || area.abs() < 0.7 * longest {
+            return;
+        }
         self.parts.push((depth, Part::Face(points, self.faded(lit, depth))));
     }
 
@@ -136,7 +152,8 @@ impl<'a> Picture<'a> {
         if let Some((p, depth)) = self.place(at) {
             // Small things stay large enough to see and to take hold of.
             let radius = ((radius * self.camera.points(depth)) as f32).max(5.0);
-            self.parts.push((depth, Part::Ball { at: p, radius, fill: self.faded(fill, depth), sign }));
+            self.parts
+                .push((depth - self.near, Part::Ball { at: p, radius, fill: self.faded(fill, depth), sign }));
         }
     }
 

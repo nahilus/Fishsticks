@@ -1,0 +1,46 @@
+title = "Falling into a black hole"
+sections = "38.9"
+scene = "fall-in"
+idea = "The edge, light and tides"
+remember = [
+    "At the edge of a black hole, light that is sent outwards stands still. Inside, it is carried in.",
+    "Whoever falls in notices nothing special at the edge. But from there on, no way leads out.",
+    "Small holes tear things apart far outside of their edge. Very large ones do not.",
+]
+example = "With 4 million Suns, the hole in the middle of our galaxy would let you cross its edge without a scratch. A hole of 10 Suns would tear you apart long before."
+challenge = "Drag yourself to just above the edge and let go. How much longer does home have to wait for that flash than for the ones before?"
+formulas = ["Tides", "Edge of a black hole", "Clocks run slow near a mass"]
+
+[[step]]
+say = "You fall into the black hole in the middle of our galaxy. Each time your clock has gone round, you send a flash home. The two arrows show how far light can get from where you are."
+then = ["large", "drop"]
+until = 250.0
+
+[[step]]
+ask = "What happens to a flash that you send outwards when you are inside the edge?"
+options = ["It gets out, since light is the fastest there is", "It moves inwards too"]
+answer = 1
+because = "Think of space as a river that flows into the hole. At the edge it flows as fast as light. Further in it is faster, so even light that swims against it is carried in."
+then = ["inside"]
+until = 270.0
+note = "Edge of a black hole"
+
+[[step]]
+ask = "What does it feel like to cross the edge of this very large hole?"
+options = ["You are torn apart", "You feel nothing special"]
+answer = 1
+because = "What hurts is not gravity itself but the difference between head and foot. This hole is so wide that both are pulled almost alike at its edge."
+then = ["edge"]
+until = 340.0
+note = "Tides"
+
+[[step]]
+ask = "And near a hole of only 10 Suns?"
+options = ["The same", "You are torn apart before you get there"]
+answer = 1
+because = "Its edge is only 30 km from the middle. There, your feet are pulled harder than your head by more than ten million times your weight."
+law = "REL-19"
+holds = true
+then = ["small"]
+until = 510.0
+note = "Tides"

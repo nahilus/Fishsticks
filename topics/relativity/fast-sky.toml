@@ -1,0 +1,35 @@
+title = "The sky near light speed"
+sections = "38.6, 38.4"
+scene = "fast-sky"
+idea = "What a fast traveller sees"
+remember = [
+    "For a fast traveller, the stars crowd together ahead.",
+    "Light from ahead comes in bluer and brighter, and light from behind redder and darker.",
+]
+example = "Earth goes round the Sun at 30 km/s. That is enough to shift every star by up to 0.006° in the course of a year, which James Bradley saw in 1727."
+challenge = "Find Orion at rest. Then push the lever up and look for the Southern Cross. At rest it is far off to the side."
+formulas = ["Stars crowd ahead (aberration)", "Doppler effect of light"]
+
+[[step]]
+say = "You sit in a ship and look ahead. In the middle is Orion. The ring marks the stars that are right beside you. The ones outside of the ring are behind you."
+then = ["rest"]
+until = 1.0
+
+[[step]]
+ask = "You speed up to 95 % of light speed. Where do the stars go?"
+options = ["They rush past, out of the picture", "They crowd together ahead"]
+answer = 1
+because = "As with rain on a windscreen, light comes at you more from the front when you move. Even stars that are behind you now show up ahead. Films with stars that fly outwards have it the wrong way round."
+law = "REL-20"
+holds = true
+then = ["fast"]
+until = 2.5
+
+[[step]]
+ask = "And what happens to their colour?"
+options = ["Nothing", "Bluer ahead, redder at the sides", "Redder everywhere"]
+answer = 1
+because = "You run into the light from ahead, so its waves arrive more often: bluer and brighter. At the sides, stars turn red and then too dark to see."
+law = "WAV-7"
+holds = true
+until = 4.0

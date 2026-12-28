@@ -538,14 +538,7 @@ pub static CATALOGUE: &[Law] = &[
         "38.9",
         Converging,
     ),
-    entry(
-        "REL-19",
-        "Tides",
-        "stretch = 2GML/r³",
-        "Things short beside r, in free fall",
-        "38.9",
-        Limiting,
-    ),
+    entry("REL-19", "Tides", "stretch = 2GML/r³", "Things short beside r, in free fall", "38.9", Limiting),
     entry(
         "REL-20",
         "Stars crowd ahead (aberration)",

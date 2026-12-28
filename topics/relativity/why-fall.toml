@@ -1,0 +1,35 @@
+title = "Why does a ball fall?"
+sections = "38.9"
+scene = "why-fall"
+idea = "Gravity as bent time"
+remember = [
+    "Clocks run faster high up, and slower when they move.",
+    "Something that falls freely takes the path on which its own clock counts the most time.",
+    "That is the straightest way through bent time. No force is needed to explain it.",
+]
+example = "A ball in the air for 2 seconds gains about 0.000 000 000 000 000 36 seconds on a clock in your hand. No other way up and down in 2 seconds gains more."
+challenge = "Choose the Moon. There the clock has 4 seconds. Try to find the best path by hand, and then press \"Let it fly\"."
+formulas = ["Free paths take the most time", "Clocks run slow near a mass"]
+
+[[step]]
+say = "Here is a game. You throw a clock up, and must have it back in your hand after 2 seconds. High up, clocks run a little faster. But a clock that moves runs a little slower. You choose its path."
+then = ["low"]
+until = 1.5
+
+[[step]]
+ask = "How do you make it gain the most time?"
+options = ["Leave it on the ground", "Send it up as far as you can", "Send it up, but not too far"]
+answer = 2
+because = "To go 12 m up and be back in time, it has to rush, and that costs more than the height gives. On the ground it gains nothing at all. The best is in between."
+then = ["high"]
+until = 4.0
+
+[[step]]
+ask = "The green path is how an ordinary ball flies when you throw it. How good is it at this game?"
+options = ["Not very good, a ball knows nothing of clocks", "It is the very best"]
+answer = 1
+because = "Out of all paths, a free ball takes the one with the most time on its own clock. In bent time, that is what going straight means. This is what Einstein put in place of a pull that reaches across empty space."
+law = "REL-16"
+holds = true
+then = ["free"]
+until = 7.0

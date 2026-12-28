@@ -90,10 +90,8 @@ pub fn check_most_time(star: &Star, free: &[V3], piece: f64, tried: &[V3]) -> Ve
     let rest = free[0];
     let (best, other) = (gained(star, rest, free, piece), gained(star, rest, tried, piece));
     // Straight pieces in place of a curve lose a little time.
-    let gone: f64 = free
-        .windows(3)
-        .map(|w| (w[2] - w[1] * 2.0 + w[0]).length_squared() / (24.0 * piece * C * C))
-        .sum();
+    let gone: f64 =
+        free.windows(3).map(|w| (w[2] - w[1] * 2.0 + w[0]).length_squared() / (24.0 * piece * C * C)).sum();
     let attos = 1e18;
     let slack = (2.0 * gone + 1e-9 * best.abs().max(other.abs())) * attos;
     verdict("REL-16", None, (other - best).max(0.0) * attos, 0.0, slack.max(1e-12), "as")

@@ -1,0 +1,48 @@
+title = "What a black hole looks like"
+sections = "38.9"
+scene = "hole-picture"
+idea = "Light around a black hole"
+remember = [
+    "A black hole can be seen by the glowing gas around it, and by the dark disc that it leaves in the middle.",
+    "Light from behind the hole bends over it, so you see the back of the ring.",
+    "The side that comes towards you is brighter.",
+]
+example = "In 2019, telescopes all over Earth together took the first picture: the hole in the galaxy M87, 6.5 billion times as heavy as the Sun. The dark disc looks as wide as a doughnut on the Moon."
+challenge = "Set the spin to 98 %. Which way does the dark disc move, and how close does the gas come?"
+formulas = ["Last steady orbit", "Gravity bends light", "Doppler effect of light"]
+
+[[step]]
+say = "Gas circles a black hole in a thin, flat ring, like the rings of Saturn. You look at it almost from the side."
+then = ["level"]
+until = 400.0
+
+[[step]]
+ask = "What is the bright arch above the dark disc?"
+options = ["A second ring that stands upright", "The back of the flat ring"]
+answer = 1
+because = "Light that leaves the back of the ring upwards is bent over the hole and down to you. You see what is behind the hole, as if it were folded up."
+law = "REL-5"
+holds = true
+until = 1500.0
+note = "Gravity bends light"
+
+[[step]]
+ask = "Why is one side brighter than the other?"
+options = ["There is more gas", "There, the gas comes towards you"]
+answer = 1
+because = "The gas moves at up to half of the speed of light. Light from gas that comes towards you is pressed together: bluer and brighter. The other side is redder and darker."
+law = "REL-5"
+holds = true
+until = 2600.0
+note = "Doppler effect of light"
+
+[[step]]
+ask = "You fly up and look down on the ring. What do you expect?"
+options = ["The arch is gone, and it looks like a ring", "The arch is still there"]
+answer = 0
+because = "From above, both sides move across your view, and the light from all of them comes to you in much the same way. The gap in the middle is wider than the hole: that close, gas cannot circle, and falls in."
+law = "REL-5"
+holds = true
+then = ["above"]
+until = 3600.0
+note = "Last steady orbit"

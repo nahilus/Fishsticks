@@ -75,11 +75,9 @@ fn a_spacetime_and_its_inverse_agree_and_motion_keeps_its_length() {
             let r = way(&mut dice) * dice.range(0.3, 9.0) * size;
             let x = [0.0, r.x, r.y, r.z];
             let (up, down) = (space.upper(&x), space.metric(&x));
-            for i in 0..4 {
-                for k in 0..4 {
-                    let one: f64 = (0..4).map(|j| up[i][j] * down[j][k]).sum();
-                    assert!((one - f64::from(u8::from(i == k))).abs() < 1e-9, "{space:?} {r}");
-                }
+            for (i, k) in (0..16).map(|n| (n / 4, n % 4)) {
+                let one: f64 = (0..4).map(|j| up[i][j] * down[j][k]).sum();
+                assert!((one - f64::from(u8::from(i == k))).abs() < 1e-9, "{space:?} {r}");
             }
             let here = Frame::hovering(space, r * (2.0 / (r.length() / size).min(1.0))).unwrap();
             let u = here.thrown(way(&mut dice) * 0.6);

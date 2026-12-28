@@ -80,6 +80,8 @@ impl Sub for Dual {
 
 impl Mul for Dual {
     type Output = Self;
+    // The product rule has a sum in it.
+    #[allow(clippy::suspicious_arithmetic_impl)]
     fn mul(self, o: Self) -> Self {
         Self { v: self.v * o.v, d: both(&self.d, &o.d, |a, b| a * o.v + self.v * b) }
     }

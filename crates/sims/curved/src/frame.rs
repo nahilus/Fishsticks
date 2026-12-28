@@ -1,7 +1,7 @@
 //! Someone somewhere, with a clock and three rulers at right angles. Speeds and
 //! directions are always those that such an observer measures on the spot.
 
-use crate::space::{Four, Space, product, through};
+use crate::space::{Four, Hole, Space, product, through};
 use fs_core::V3;
 
 #[derive(Clone, Copy, Debug)]
@@ -21,6 +21,16 @@ impl Frame {
         let at = [0.0, r.x, r.y, r.z];
         let slow = -space.metric(&at)[0][0];
         (slow > 1e-12).then(|| Self::moving(space, at, [1.0 / slow.sqrt(), 0.0, 0.0, 0.0]))
+    }
+
+    /// One who came straight in from rest, very far from a mass without a spin.
+    /// This goes on inside the edge, where nobody can hover.
+    pub fn falling(hole: Hole, r: V3) -> Self {
+        let f = (hole.edge() / r.length()).sqrt();
+        let p = r.normalize() * (-f / (1.0 + f));
+        let at = [0.0, r.x, r.y, r.z];
+        let space = Space::Hole(hole);
+        Self::moving(space, at, space.flow(&at, &[-1.0, p.x, p.y, p.z]).0)
     }
 
     /// One who moves with dx/dτ = `u`, of any length that is not zero.
@@ -67,6 +77,11 @@ impl Frame {
     /// One who passes here at `v`, in parts of c.
     pub fn boosted(&self, v: V3) -> Self {
         Self::moving(self.space, self.at, self.thrown(v))
+    }
+
+    /// Their own motion, dx/dτ.
+    pub fn u(&self) -> Four {
+        self.axes[0]
     }
 
     /// The momentum that goes with a motion.

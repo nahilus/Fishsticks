@@ -15,7 +15,7 @@
         optics/     rays, lenses, slits, films, filters
         quantum/    matter waves, levels, atoms, photons
         nuclei/     decay, reactions, a chain reaction
-        holes/      paths and clocks near a black hole
+        curved/     paths, light and clocks in any given spacetime
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas

@@ -18,7 +18,7 @@ Scenes keep their ids, so that lessons and links go on working. Old code goes on
 
 | Part | Engine | Now | After |
 | --- | --- | --- | --- |
-| Relativity | Spacetime with a metric: things and light go along geodesics | 5 programs | `sims/holes` grows into it |
+| Relativity | Spacetime with a metric: things and light go along geodesics | `sims/curved` | Built, see [curved.md](engine/curved.md) |
 | Light as waves | Maxwell's equations on a flat grid, `sims/fields/src/flat.rs` | 7 programs | One optical table |
 | Quantum physics | Schrödinger's equation in any landscape | 7 programs | One landscape to draw, in one or two directions |
 | Nuclei and particles | A list of particles and nuclei, and events that keep the counts | 3 programs | One chamber |
@@ -29,8 +29,8 @@ Scenes keep their ids, so that lessons and links go on working. Old code goes on
 | | |
 | --- | --- |
 | Bench | A metric (flat, round mass, spinning mass, growing universe, bent surface), and in it clocks, ships, light and observers |
-| Moves onto it | `gps`, `black-hole`, `dark-sky`, `muons` |
-| Keeps its own | `light-clock`, `twins`, `lightning`, `crash`: they are in the world of bodies, which has Minkowski spacetime. `fast-charge`: Maxwell |
+| Moves onto it | `gps`, `black-hole`, `dark-sky` |
+| Keeps its own | `light-clock`, `twins`, `lightning`, `crash`: they are in the world of bodies, which has Minkowski spacetime. `fast-charge`: Maxwell. `muons`: decay by chance |
 | New | The interval that all observers agree on, with cause and effect. Why things fall: the path with the most time. Straight lines on a bent surface. How a mass bends space, and time. What a fast traveller sees. A black hole that spins. Falling in, with tides. Waves of gravity from two black holes |
 
 ### Light as waves
