@@ -1335,6 +1335,7 @@ dependencies = [
  "fs-particles",
  "fs-quantum",
  "fs-solids",
+ "fs-stars",
  "fs-waves",
 ]
 
@@ -1402,6 +1403,13 @@ version = "0.1.0"
 dependencies = [
  "fs-core",
  "glam",
+]
+
+[[package]]
+name = "fs-stars"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
 ]
 
 [[package]]
