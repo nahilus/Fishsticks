@@ -46,6 +46,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Choosing or adding an environment | [environments.md](docs/environments.md) |
 | Crates and folders | [structure.md](docs/structure.md) |
 | What to build next | [roadmap.md](docs/roadmap.md) |
+| One engine per modern topic, astronomy, their books | [modern.md](docs/modern.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
 | Questions, the textbook passages, the language model | [app/ask.md](docs/app/ask.md) |
 | Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
