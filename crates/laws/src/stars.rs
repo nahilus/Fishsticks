@@ -33,9 +33,9 @@ pub fn check_star(star: &Star, accuracy: f64) -> Vec<Verdict> {
         let near = 100.0 * (accuracy * (1.0 + forces.abs().max(motion.abs())));
         let still = motion.abs() < 2e-3;
         let why = (!still).then_some(if motion < 0.0 {
-            "The two are equal only when nothing moves. Here gravity is stronger, and pulls it together"
+            "The two are equal only when nothing moves. Here gravity is stronger, and pulls it together."
         } else {
-            "The two are equal only when nothing moves. Here pressure is stronger, and drives it apart"
+            "The two are equal only when nothing moves. Here pressure is stronger, and drives it apart."
         });
         let expected = if still { 0.0 } else { 100.0 * motion };
         let near = if still { near + 0.2 } else { near };
@@ -146,7 +146,7 @@ pub fn check_wink(wink: &Wink) -> Vec<Verdict> {
         return vec![];
     }
     let there = 100.0 * wink.depth_there();
-    let why = (!even).then_some("This formula is for a star that is equally bright all over. Here it is darker near its edge, as real stars are");
+    let why = (!even).then_some("This formula is for a star that is equally bright all over. Here it is darker near its edge, as real stars are.");
     let expected = if even { 0.0 } else { there - plain };
     // The star's light changes a little across the planet.
     let slack = plain * (0.004 + if even { 0.0 } else { 2.0 * k * k + 0.25 * wink.above * k });
@@ -197,7 +197,7 @@ pub fn check_galaxy(galaxy: &Galaxy, accuracy: f64) -> Vec<Verdict> {
             let outwards = (at(dt) + at(-dt) - 2.0 * r) / (dt * dt);
             let says = outwards * r / (circle * circle);
             let why = Some(
-                "This formula is for round paths. Here many stars leave their circles, since the pull does not fit their speed",
+                "This formula is for round paths. Here many stars leave their circles, since the pull does not fit their speed.",
             );
             out.push(verdict("AST-9", why, 100.0 * found, 100.0 * says, 0.1 + 0.1 * found.abs(), "%"));
         }
@@ -272,7 +272,7 @@ pub fn check_tide(mass: f64, far: f64) -> Verdict {
         return verdict(
             "AST-16",
             Some(
-                "This formula is for a body that is far away. Here it is so close that the near side is pulled much more than the far side is let go",
+                "This formula is for a body that is far away. Here it is so close that the near side is pulled much more strongly than the formula says.",
             ),
             off,
             150.0 * ratio,

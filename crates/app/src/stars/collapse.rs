@@ -37,7 +37,9 @@ static ALL: LazyLock<Vec<(f64, f64, bool)>> = LazyLock::new(|| {
     let all = all_dead(170);
     // Between the two kinds, electrons go into the nuclei, and nothing can stand.
     let kind = |d: &Dead| !(fs_stars::matter::CAPTURE..NEUTRONS).contains(&d.middle);
-    let one = |w: &[Dead]| (w[0].rest / SUN_MASS, w[0].radius / 1e3, w[1].rest > w[0].rest && kind(&w[1]));
+    let one = |w: &[Dead]| {
+        (w[0].rest / SUN_MASS, w[0].radius / 1e3, w[1].rest > w[0].rest && kind(&w[0]) && kind(&w[1]))
+    };
     all.windows(2).map(one).collect()
 });
 
