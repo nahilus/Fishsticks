@@ -301,8 +301,8 @@ impl Lab for Fusion {
             let text = format!("{} of {}", self.tries[1], "10 000");
             line("Of many more tries", text, CHALK);
         }
-        let foot = p.at(v3(x, -3.75, 0.0));
-        label(&night, foot, Align2::CENTER_CENTER, "Middle of the Sun: 15 million °C", CHALK);
+        let foot = p.at(v3(x, -3.55, 0.0));
+        label(&night, foot, Align2::CENTER_CENTER, "Middle of the Sun:\n15 million °C", CHALK);
     }
 
     fn controls(&mut self, ui: &mut Ui) -> Edit {

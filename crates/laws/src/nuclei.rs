@@ -69,7 +69,9 @@ fn check_chance(c: &Chamber) -> Vec<Verdict> {
     let lumps = &c.lumps;
     if all > 0.0 && c.fed {
         // The number stays, so it is off by all that would have decayed.
-        let why = Some("It needs a number of nuclei that is not topped up. Here new ones keep coming in.");
+        let why = Some(
+            "This formula is for a sample that is left alone. Here new nuclei keep coming in to replace those that decay.",
+        );
         out.push(verdict("NUC-1", why, off, would, 1e-9 * all, "nuclei"));
     } else if all > 0.0 {
         out.push(verdict("NUC-1", None, off, 0.0, five(scatter.sqrt()), "nuclei"));
@@ -184,7 +186,11 @@ pub fn check_flight(reaction: &Reaction, came: &[Flying], out: &[Flying]) -> Vec
     let strange = count(&|f| f.what.strange);
     if came.iter().chain(out).any(|f| f.what.strange != 0) {
         let weak = reaction.force() == Force::Weak && strange != 0.0;
-        let why = weak.then_some("The weak force is at work");
+        let why = weak.then_some(
+            "Strangeness stays the same under the strong and the electromagnetic \
+                                  force. Here the weak force is at work, and it can change strangeness by \
+                                  1.",
+        );
         // One more or one less, by whether the strange quark went or came.
         let expected = if weak { strange.signum() } else { 0.0 };
         all.push(verdict("NUC-7", why, strange, expected, 0.0, ""));

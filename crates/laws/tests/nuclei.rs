@@ -14,6 +14,7 @@ use fs_nuclei::{
     Chamber, Flavour, PARTICLES, Particle, Quark, Reaction, Sabotage, Shower, Wrong, decay, find, hill,
     nuclide, nuclides, quarks, reactor,
 };
+use std::f64::consts::LN_2;
 
 #[track_caller]
 fn is(all: &[Verdict], id: &str, state: State) {
@@ -215,7 +216,7 @@ fn ranges_agree_with_the_tables_of_nist() {
 fn light_of_caesium_in_lead() {
     // Half of it is stopped by 5.6 mm.
     let mu = LEAD.fade(0.6617);
-    assert!((0.0052..0.0062).contains(&(0.6931 / mu)), "{}", 0.6931 / mu);
+    assert!((0.0052..0.0062).contains(&(LN_2 / mu)), "{}", LN_2 / mu);
 }
 
 /// How many of each get to a counter that covers all beyond the plate.

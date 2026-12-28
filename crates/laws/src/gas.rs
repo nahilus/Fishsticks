@@ -79,7 +79,9 @@ pub fn check_gas(watch: &Watch, gas: &Gas, by: V3, accuracy: f64) -> Vec<Verdict
         } else {
             let alone = (watch.kinetic + work) / watch.kinetic / slow;
             let tolerance = 2.0 * (gas.potential() / gas.kinetic(V3::ZERO)) + scatter + accuracy;
-            let scope = not("The piston moved too fast for the gas to stay even");
+            let scope =
+                not("This formula is for a slow squeeze, in which the gas stays even throughout. Here the \
+                 piston moved too fast for the gas to keep up.");
             say("KIN-5", scope, vec![ratio - 1.0], vec![alone - 1.0], tolerance, "");
         }
     }
@@ -99,12 +101,19 @@ pub fn check_gas(watch: &Watch, gas: &Gas, by: V3, accuracy: f64) -> Vec<Verdict
             // Each molecule finds a little less room than there is.
             say("KIN-1", Scope::Applies, vec![excess - crowding * nkt], vec![0.0], error, "J");
         } else {
-            let scope = not("The molecules fill too much of the box");
+            let scope =
+                not("An ideal gas has molecules so small that their size does not matter. Here they fill a \
+                 good part of the box, so each has less room to move and they push harder.");
             say("KIN-1", scope, vec![excess], vec![crowding * nkt], error, "J");
         }
     }
     let bulk = 0.5 * gas.total_mass() * by.length_squared();
-    let own = if bulk > 0.0 { not("The observer moves past the gas") } else { Scope::Applies };
+    let own = if bulk > 0.0 {
+        not("Temperature counts only the random motion of the molecules. Here the observer moves past the \
+             gas, so they also see all the molecules drift together, and that is not heat.")
+    } else {
+        Scope::Applies
+    };
     let walls: Vec<f64> = (0..2 * gas.directions()).filter_map(|w| gas.wall_temperature(w)).collect();
     if let Some(&wall) = walls.first() {
         // Set by the walls, found from the molecules.

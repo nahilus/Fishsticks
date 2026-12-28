@@ -21,7 +21,11 @@ pub fn check_fall(path: &Path) -> Vec<Verdict> {
         if far - near > 1e-3 * near {
             let (exact, weak) = (shift(path.hole, near, far), shift_weak(path.hole, near, far));
             let strong = exact - weak > 0.05 * weak;
-            let why = strong.then_some("Gravity is strong here");
+            let why = strong.then_some(
+                "This formula is for weak gravity. Here the orbit comes so close \
+                                        to the black hole that gravity is strong, and the orbit turns \
+                                        further than the formula says.",
+            );
             // Close to the last orbit there is, a small change of the energy
             // turns the orbit much further.
             let steps = step * exact * exact.max(1.0) + step;
@@ -45,7 +49,10 @@ pub fn check_fall(path: &Path) -> Vec<Verdict> {
 pub fn check_bend(hole: Hole, aside: f64, turned: f64) -> Option<Verdict> {
     let (exact, weak) = (bend(hole, aside)?, bend_weak(hole, aside));
     let strong = exact - weak > 0.05 * weak;
-    let why = strong.then_some("The light passes close by");
+    let why = strong.then_some(
+        "This formula is for light that passes far away. Here the light passes so \
+                                close that it bends more than the formula says.",
+    );
     let slack = 1e-3 * exact;
     let (expected, tolerance) = if strong { (exact - weak, slack) } else { (0.0, exact - weak + slack) };
     let unit = "°";

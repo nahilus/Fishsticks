@@ -14,26 +14,28 @@
                     light waves on a flat grid
         optics/     rays, lenses, slits, films, filters
         quantum/    matter waves, levels, atoms, photons
-        nuclei/     decay, reactions, a chain reaction
+        nuclei/     one chamber: decay, reactions, rays, quarks
         holes/      paths and clocks near a black hole
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas
       scene/        scenes, presets, commands and scripts
       ask/          searching a textbook by words and by meaning
+      update/       finding and installing a newer desktop app
       session/      clock, timeline, undo, plots, lessons, notes
       render/       wgpu shapes and their shader
       app/          desktop and browser: canvas, panels, command line, files
     topics/         one folder per topic, with its lessons and notes
     books/          text of a free textbook, under its own licence
-    tools/          book, mind: make what `ask` searches with
+    tools/          book, mind: make what `ask` searches with. nuclides: makes the map of nuclei
+                    release: pack, list and sign the desktop app
                     replay: desktop and WebAssembly give the same bits
 
 A later stage adds `sims/circuits`.
 
 ## Who may depend on whom
 
-    app → ask, session, render, scene, laws
+    app → ask, session, render, scene, laws, update (desktop only)
     session → scene, laws
     scene → sims, expr
     laws → sims, core

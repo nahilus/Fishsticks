@@ -87,8 +87,10 @@ Lists the laws for this system and observer. Each shows one of:
 | --- | --- |
 | Holds | Momentum: changes by 0 ± 3 × 10⁻¹⁵ of its size |
 | Holds within an approximation | Range formula: 0.0003% off, constant g allows 0.001% |
-| Does not apply | Mechanical energy: friction made 9.4 J of heat |
+| Does not apply | In its own section, "Does not apply here", under the laws that hold |
 | Broken | A bug in Fishsticks. Offers to save a report |
+
+A law that does not apply gives its reason in whole sentences for a student: what the law needs, then, from the word "Here", what is different in this scene. It has no coloured dot, since nothing is wrong. The reasons are written where each law is checked, in `crates/laws/src`.
 
 Each law shows its formula. Clicking one opens it in the [notebook](notebook.md). Codes such as `MOM-2` are for the code and these documents, and never shown to students.
 

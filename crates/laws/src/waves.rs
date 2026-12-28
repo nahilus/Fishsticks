@@ -87,7 +87,9 @@ pub fn check_driven(start: &Driven, now: &Driven, accuracy: f64) -> Vec<Verdict>
     let mut out = vec![if gone {
         verdict("OSC-5", Scope::Applies, measured, vec![0.0; 2], tolerance, "m")
     } else {
-        let scope = no("The motion from the start has not died away");
+        let scope =
+            no("This formula is for the steady swing that is left after a while. Here the wobble from the \
+             start has not died away yet.");
         verdict("OSC-5", scope, measured, vec![left.0, left.1 / w], tolerance, "m")
     }];
 
@@ -102,7 +104,12 @@ pub fn check_driven(start: &Driven, now: &Driven, accuracy: f64) -> Vec<Verdict>
     let step = own.max(w) * now.step_size();
     let tolerance = (accuracy + step * step / 6.0) * scale;
     out.push(verdict("ENE-1", Scope::Applies, vec![change + heat - work], vec![0.0], tolerance, "J"));
-    let scope = if work.abs() <= tolerance { Scope::Applies } else { no("The push does work on it") };
+    let scope = if work.abs() <= tolerance {
+        Scope::Applies
+    } else {
+        no("Energy stays the same only when none enters or leaves. Here something keeps pushing, which \
+             adds or takes away energy.")
+    };
     let expected = if work.abs() <= tolerance { 0.0 } else { work };
     out.push(verdict("ENE-2", scope, vec![change + heat], vec![expected], tolerance, "J"));
     out
@@ -405,7 +412,12 @@ fn energy_verdicts(
     let tolerance = accuracy * scale + 2.0 * doubt;
     let measured = change + left - work;
     let absorbed = heat > tolerance;
-    let scope = if absorbed { no("Drag turns the wave into heat") } else { Scope::Applies };
+    let scope = if absorbed {
+        no("A wave keeps its energy only when nothing soaks it up. Here drag slowly turns the wave into \
+             heat.")
+    } else {
+        Scope::Applies
+    };
     let expected = if absorbed { -heat } else { 0.0 };
     vec![
         verdict("WAV-3", scope, vec![measured], vec![expected], tolerance, "J"),
@@ -566,7 +578,10 @@ fn doppler(s: &Sheet, accuracy: f64) -> Vec<Verdict> {
     let mut out = vec![verdict("WAV-6", Scope::Applies, measured, expected, tolerance, "Hz")];
     if !light.is_empty() {
         let (measured, expected) = light.into_iter().unzip();
-        let scope = no("Sound has a medium, so it matters who moves through it");
+        let scope =
+            no("This formula is for light, which needs nothing to travel through. Here the wave is sound, \
+             which travels through air, so it matters whether the source or the listener moves through \
+             that air.");
         out.push(verdict("WAV-7", scope, measured, expected, tolerance, "Hz"));
     }
     out
@@ -586,7 +601,9 @@ fn ahead(s: &Sheet, source: &Speaker, v: f64) -> Vec<Verdict> {
         return vec![];
     }
     let formula = source.frequency * v / (v - source.velocity.length());
-    let scope = no("The source is faster than its sound, which piles up into a cone behind it");
+    let scope =
+        no("This formula is for a source slower than its own waves. Here it outruns its sound, which piles \
+         up into a cone behind it. Whoever the cone has not reached hears nothing.");
     let measured = heard.iter().map(|h| if *h < 0.01 { -formula } else { 0.0 }).collect();
     let tolerance = 1e-9 * formula.abs();
     vec![verdict("WAV-6", scope, measured, vec![-formula; heard.len()], tolerance, "Hz")]
