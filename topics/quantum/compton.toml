@@ -1,0 +1,36 @@
+title = "Light bounces off electrons"
+sections = "39.3"
+scene = "compton"
+idea = "Light has momentum"
+remember = [
+    "Light hits an electron as one ball hits another. Energy and momentum are kept.",
+    "The photon loses energy, so its wave gets longer. The more it turns, the longer.",
+    "So light comes in packets that carry momentum, p = h/λ.",
+]
+example = "X-rays that come straight back are 4.9 pm longer, whatever their wavelength. For visible light, 500 000 pm long, nobody would notice."
+challenge = "Make the wave of the lamp longer. Does the change get smaller, or does it only look small beside the longer wave?"
+formulas = ["Light bounces off electrons (Compton)", "Light comes in packets"]
+
+[[step]]
+say = "X-rays from the left hit electrons at rest, one photon at a time. The detector counts those that come its way, and measures their wavelength."
+until = 2e-10
+
+[[step]]
+ask = "Light that goes nearly straight on has hardly hit anything. How does its wavelength change?"
+options = ["Not at all", "It gets much longer", "It gets shorter"]
+answer = 0
+then = ["ahead"]
+because = "A ball that only grazes another keeps its energy, and so does light. It arrives with the wavelength of the lamp."
+law = "QUA-15"
+holds = true
+until = 3e-10
+
+[[step]]
+ask = "And light that comes straight back?"
+options = ["The same as before", "Its wave is longer", "Its wave is shorter"]
+answer = 1
+then = ["behind"]
+because = "This is a full hit. The electron flies off with much of the energy. What is left for the photon is less, and less energy means a longer wave. If light were only a wave, it would come back unchanged."
+law = "QUA-15"
+holds = true
+until = 5e-10

@@ -1,0 +1,37 @@
+title = "One light becomes a thousand"
+sections = "41.9"
+scene = "laser"
+idea = "How a laser works"
+remember = [
+    "Light that passes an atom with energy to spare can make it give off a copy: same colour, same direction, in step.",
+    "Atoms at rest swallow light just as easily. So more than half of the atoms must be lifted first.",
+    "Mirrors send the light back and forth, so that it is copied again and again.",
+]
+example = "A laser pointer gives 1 mW, less than a hundredth of a small bulb. But all of it goes one way, into a spot as small as a lentil, even across a room."
+challenge = "Find the lowest setting of the lamp at which there is still a beam. Then change what the right mirror lets out. When is the beam strongest?"
+formulas = ["Light copies itself (Einstein)", "Light comes in packets"]
+
+[[step]]
+say = "The dots are atoms in a rod of ruby. The lamp lifts some of them, which then shine yellow. Each falls back after a while and sends out red light, any way it likes. That is how a glowing thing shines."
+show = ["dim"]
+until = 1e-8
+
+[[step]]
+ask = "You turn the lamp up until more than half of the atoms are lifted. What happens?"
+options = ["The same glow, only brighter", "A strong beam along the rod"]
+answer = 1
+then = ["bright"]
+because = "Light that passes a lifted atom is copied. Once lifted atoms outnumber the others, it is copied more often than it is swallowed. What runs along the rod comes back from the mirrors and grows and grows."
+law = "QUA-19"
+holds = true
+until = 3e-8
+
+[[step]]
+ask = "The lamp stays bright, but you take the mirrors away. What is left?"
+options = ["The same beam", "Only a glow"]
+answer = 1
+then = ["bare"]
+because = "Light now passes the rod only once, which is too short to be copied many times. The atoms stay lifted until they fall by themselves, and shine any way they like."
+law = "QUA-19"
+holds = true
+until = 5e-8

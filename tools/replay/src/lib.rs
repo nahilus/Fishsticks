@@ -11,7 +11,7 @@ use fs_holes::{Hole, Path, bend};
 use fs_nuclei::{Pile, Reaction, Sample, Shower};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
-use fs_quantum::{Gaps, Tube, levels, tube::METALS};
+use fs_quantum::{Gaps, Laser, Pairs, Plan, Scale, Shells, Start, Track, Tube, levels, tube::METALS};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
 const BODIES: u32 = 6;
@@ -23,7 +23,7 @@ const LIGHT: u32 = 3;
 /// In three dimensions.
 const SOLID: u32 = 5;
 /// Quantum waves, nuclei and strong gravity.
-const MODERN: u32 = 4;
+const MODERN: u32 = 5;
 pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID + MODERN;
 
 #[unsafe(no_mangle)]
@@ -39,7 +39,8 @@ pub extern "C" fn digest(scene: u32) -> u64 {
             0 => trapped(),
             1 => gaps(),
             2 => nuclei(),
-            _ => falling(),
+            3 => falling(),
+            _ => bench(),
         };
     }
     let before = before - SOLID;
@@ -144,9 +145,45 @@ fn trapped() -> u64 {
 /// Both gaps, one of them watched.
 fn gaps() -> u64 {
     let gaps = Gaps { width: 1.5e-9, apart: 5e-9, open: [true; 2], watched: true };
-    let mut sheet = fs_quantum::Sheet::new(ELECTRON, 1e-9, 8.0, gaps);
+    let mut sheet = fs_quantum::Sheet::new(ELECTRON, 1e-9, 8.0, Plan::wall(gaps, 1e-9 / 8.0));
     (0..150).for_each(|_| sheet.step());
     mix(sheet.caught().iter().copied().chain((0..2000).map(|i| sheet.density(i * 21))))
+}
+
+/// A molecule that shakes, an atom's shells, spins and a laser.
+fn bench() -> u64 {
+    let scale = Scale { points: 240, side: 5e-12, step: 5e-18, levels: 2 };
+    let start = Start { at: 6e-10, wide: 1e-10, energy: 0.0 };
+    let atoms = vec![fs_quantum::Thing::atom(4.5e-10), fs_quantum::Thing::atom(7.5e-10)];
+    let mut track = Track::new(scale, 0.0, atoms, false, start);
+    track.loose = true;
+    track.settle(0);
+    (0..300).for_each(|_| track.step());
+    track.look(5e-11);
+    let carbon = Shells::new(6, true);
+    let mut row = fs_quantum::Row::new(&[0.0, 1.0, 2.5]);
+    let mut pairs = Pairs::new([0.3, 1.4]);
+    let mut laser = Laser::new(6.0, 0.8);
+    (0..1500).for_each(|_| {
+        row.step();
+        pairs.step();
+        laser.step();
+    });
+    pairs.many(500);
+    mix(track
+        .psi()
+        .iter()
+        .flat_map(|z| [z.re, z.im])
+        .chain(track.atoms().flat_map(|a| [a.at, a.speed]))
+        .chain([
+            carbon.frees(),
+            carbon.radius(),
+            laser.lifted() as f64,
+            laser.counts.copied as f64,
+            laser.power,
+        ])
+        .chain(row.magnets.iter().map(|m| f64::from(m.out[0])))
+        .chain(pairs.seen.iter().map(|s| f64::from(s[0]))))
 }
 
 fn nuclei() -> u64 {
