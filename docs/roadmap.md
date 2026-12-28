@@ -34,11 +34,13 @@ Stage 10: solids in 3D that spin, hit, slide, roll and stack, with ROT-3, ROT-7 
 
 Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, with OPT-1 to OPT-12, 15 scenes and 15 lessons. Most scenes start from daily life, such as a fish in a pond, a camera or a rainbow. A 16th, with its lesson, came later: moving slits that draw a dark ring in the light.
 
-Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [curved.md](engine/curved.md). Two particles that share one wave are not built.
+Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [curved.md](engine/curved.md).
 
-Modern physics, second round ([modern.md](modern.md)): relativity has one engine for any given spacetime, with REL-5, REL-8 and REL-16 to REL-23, and eight more scenes with a lesson each. Astronomy, light as waves, quantum physics and nuclei are to follow.
+Modern physics, second round ([modern.md](modern.md)): relativity has one engine for any given spacetime, with REL-5, REL-8 and REL-16 to REL-23, and eight more scenes with a lesson each. Astronomy, light as waves and nuclei are to follow.
 
-Course: Learn leads through 45 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
+Quantum physics on one bench: a landscape that the hand can draw holds the electron in most scenes, and nine scenes joined: uncertainty, a ring of atoms, molecules, metals, shells, spin, pairs, Compton's bounce and the laser, with QUA-12 to QUA-19 and a lesson each. See [quantum.md](engine/quantum.md).
+
+Course: Learn leads through 49 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
 
 Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 176 laws and equations. Nothing in the app needs the textbook.
 

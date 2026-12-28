@@ -1,0 +1,29 @@
+title = "Ripples in a ring of atoms"
+sections = "39.4 and 40.2"
+scene = "corral"
+
+[[step]]
+say = "In 1993, 48 atoms of iron were put one by one in a ring on copper. A microscope then felt the electrons that live on the copper. Here one of them starts in the middle."
+until = 1.5e-13
+
+[[step]]
+ask = "The microscope is slow: it sees all moments added up. What does it find inside the ring?"
+options = ["An even glow", "Rings, like ripples that stand still", "One bright dot that is the electron"]
+answer = 1
+then = ["slow"]
+because = "The electron is a wave. It bounces off the atoms and meets itself, as ripples do in a round bowl. In some places the waves always add up, and in others they always cancel. The picture of these rings was one of the first in which people saw matter as a wave."
+law = "QUA-1"
+holds = true
+until = 7e-13
+note = "Wavelength of matter"
+
+[[step]]
+ask = "The ring is pulled into an oval, and the electron starts at one of its two focal points. Where will it gather again?"
+options = ["At the other focal point", "In the middle", "Nowhere"]
+answer = 0
+then = ["oval"]
+because = "In an oval, all ways from one focal point to the other are equally long, so all parts of the wave arrive there together. Whispering galleries do this with sound. With a real oval of atoms, an atom at one point was even seen as a ghost at the other."
+law = "QUA-1"
+holds = true
+until = 9e-13
+note = "Wavelength of matter"

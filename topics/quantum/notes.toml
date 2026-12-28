@@ -41,7 +41,7 @@ symbols = [
 ]
 holds = "Always"
 laws = ["QUA-10"]
-scenes = ["photoelectric", "dots", "glow"]
+scenes = ["photoelectric", "dots", "glow", "compton", "laser"]
 
 [[note]]
 name = "Light frees electrons"
@@ -68,7 +68,8 @@ symbols = [
     'v: speed (m/s)',
 ]
 holds = "Always. The second formula is for speeds far below that of light"
-scenes = ["electrons"]
+scenes = ["electrons", "corral"]
+main_in = ["corral"]
 
 [[note]]
 name = "Where it is found is chance"
@@ -91,7 +92,7 @@ about = "The electron is always somewhere. As its wave moves, spreads and splits
 symbols = ['ψ: the wave of the electron', 'x: place (m)']
 holds = "Always. What leaves the scene is counted too"
 laws = ["QUA-1"]
-scenes = ["trap", "tunnel", "electrons"]
+scenes = ["trap", "tunnel", "electrons", "squeeze", "corral", "molecule", "metal"]
 
 [[note]]
 name = "Schrödinger's equation"
@@ -107,7 +108,7 @@ symbols = [
     't: time (s)',
 ]
 holds = "Speeds far below that of light"
-scenes = ["trap", "tunnel", "electrons"]
+scenes = ["trap", "tunnel", "electrons", "squeeze", "corral", "molecule", "metal"]
 
 [[note]]
 name = "Average energy stays"
@@ -116,7 +117,7 @@ about = "An electron in a trap can be a mix of several energies. Which one you w
 symbols = ['E_{"average"}: average of the energies you would find, over many tries (J)']
 holds = "While the potential energy does not change with time"
 laws = ["QUA-2"]
-scenes = ["trap", "tunnel"]
+scenes = ["trap", "tunnel", "squeeze"]
 
 [[note]]
 name = "Averages follow Newton"
@@ -129,7 +130,7 @@ symbols = [
 ]
 holds = "Always"
 laws = ["QUA-4"]
-scenes = ["trap", "tunnel"]
+scenes = ["trap", "tunnel", "squeeze"]
 
 [[note]]
 name = "Place and momentum are never both sharp"
@@ -142,7 +143,8 @@ symbols = [
 ]
 holds = "Always"
 laws = ["QUA-3"]
-scenes = ["trap"]
+scenes = ["trap", "squeeze"]
+main_in = ["squeeze"]
 
 [[note]]
 name = "Energies in a box"
@@ -231,3 +233,129 @@ symbols = [
 ]
 holds = "Always. The small kick back of the atom is left out"
 scenes = ["atom"]
+
+[[note]]
+name = "Light bounces off electrons (Compton)"
+formulas = ['λ′ − λ = frac{h}{mc}(1 − cos φ)']
+about = "Light that hits an electron bounces off as a ball does. It gives energy to the electron, so it flies on with a longer wave. How much longer depends only on how far it turns."
+symbols = [
+    'λ: wavelength before (m)',
+    'λ′: wavelength after (m)',
+    'h: 6.626 × 10⁻³⁴ J·s',
+    'm: mass of the electron (kg)',
+    'c: speed of light (m/s)',
+    'φ: angle by which the light turns',
+]
+holds = "An electron that was at rest, and hardly held"
+laws = ["QUA-15"]
+scenes = ["compton"]
+main_in = ["compton"]
+
+[[note]]
+name = "A spin has two answers"
+formulas = ['P = cos^2 frac{θ}{2}']
+about = "An electron acts as a tiny magnet. Measure it along any direction, and it points either along it or against it, never in between. After that, it does point that way. Turn the next magnet, and only a chance is left."
+symbols = [
+    'P: chance to find it along the new direction',
+    'θ: angle between the direction it had and the new one',
+]
+holds = "Electrons, and all else with a spin of one half"
+laws = ["QUA-12"]
+scenes = ["spin"]
+main_in = ["spin"]
+
+[[note]]
+name = "Pairs answer together"
+formulas = ['P_{"opposite"} = cos^2 frac{θ}{2}']
+about = "Two particles can share one state. Then neither has an answer of its own, yet along the same direction they always turn out opposite, however far apart they are. This is called entanglement. Nobody can send a message with it, since each answer alone is pure chance."
+symbols = [
+    'P_{"opposite"}: chance that the two answers are opposite',
+    'θ: angle between the two directions in which they are measured',
+]
+holds = "A pair of spins that add up to zero"
+laws = ["QUA-13"]
+scenes = ["bell"]
+main_in = ["bell"]
+
+[[note]]
+name = "Bell's limit"
+formulas = ['|S| ≤ 2', 'S = E_{ab} + E_{a′b} + E_{ab′} − E_{a′b′}']
+about = "Suppose that each particle carries a list of its answers. Then this sum of four comparisons can never be above 2. Real pairs reach 2.83. So the lists do not exist, or signals go faster than light. The Nobel Prize of 2022 was for this test."
+symbols = [
+    'S: sum over the four ways to choose the directions',
+    'E: part of the pairs that are opposite, less the part that are the same',
+    'a, a′: the two directions to choose from on the left',
+    'b, b′: the two on the right',
+]
+holds = "Particles that carry all their answers with them. Pairs that share one state do not keep to it"
+laws = ["QUA-14"]
+scenes = ["bell"]
+
+[[note]]
+name = "No two alike (Pauli)"
+formulas = ['N ≤ 2(2l + 1)']
+about = "No two electrons can be in the same state. A level has room for two, one with each spin, times the number of directions its wave can have. All further electrons must go higher and further out. That gives atoms their size, and elements their character."
+symbols = [
+    'N: electrons that fit into one group of states',
+    'l: 0 for a round wave (s), 1 for one with two halves (p), and so on',
+]
+holds = "Always, for electrons, protons and neutrons. Light does not keep to it"
+laws = ["QUA-16"]
+scenes = ["shells", "metal"]
+main_in = ["shells"]
+
+[[note]]
+name = "Half of the pull goes into motion"
+formulas = ['2K + U = 0']
+about = "The closer electrons are held, the faster they must move. In every atom at rest, their energy of motion is half as large as the energy of all pulls and pushes. The same holds for planets and stars."
+symbols = [
+    'K: energy of motion of all electrons (J)',
+    'U: energy of the pulls and pushes between all charges (J). It is below zero',
+]
+holds = "Forces that fall as 1/r²"
+laws = ["QUA-18"]
+scenes = ["shells"]
+
+[[note]]
+name = "Neighbours split a level"
+formulas = ['E_k = E − 2t cos frac{kπ}{N + 1}']
+about = "Bring atoms so close that an electron can pass from one to the next. Then each level becomes as many as there are atoms, close together. With many atoms this is a band. An electron can move on only if there is a free level just above, as in a metal."
+symbols = [
+    'E_k: energy of level k of the band (J)',
+    'k: 1, 2, 3 up to N',
+    'E: energy in one atom alone, a little shifted by its neighbours (J)',
+    't: how easily an electron passes to the next atom (J)',
+    'N: number of atoms',
+]
+holds = "Equal atoms at equal distances that hold their electrons tightly"
+laws = ["QUA-17"]
+scenes = ["metal"]
+main_in = ["metal"]
+
+[[note]]
+name = "An electron can hold two atoms together"
+formulas = ['E = E_{"electron"} + frac{ke^2}{R}']
+about = "Two nuclei push each other away. But an electron with room around both has a longer wave, and so less energy, than around one. At a certain distance the sum is lowest, and there the atoms stay. This is a chemical bond."
+symbols = [
+    'E: energy of the whole (J)',
+    'E_{"electron"}: energy of the electron with both nuclei near (J)',
+    'k: 8.99 × 10⁹ N·m²/C²',
+    'e: charge of a proton, 1.602 × 10⁻¹⁹ C',
+    'R: distance between the nuclei (m)',
+]
+holds = "One electron and two nuclei. Here all of them are on a line, which makes the bond longer than the real one"
+scenes = ["molecule"]
+main_in = ["molecule"]
+
+[[note]]
+name = "Light copies itself (Einstein)"
+formulas = ['P_{"copy"} = P_{"swallow"}']
+about = "Light that passes an atom with energy to spare can make it give off the same light, in the same direction. At an atom at rest it is swallowed, and just as easily. So light grows only if more than half of the atoms have been lifted. That is a laser."
+symbols = [
+    'P_{"copy"}: chance that light passing a lifted atom is copied',
+    'P_{"swallow"}: chance that light passing an atom at rest is swallowed',
+]
+holds = "Light whose photons fit the step between two levels of the atom"
+laws = ["QUA-19"]
+scenes = ["laser"]
+main_in = ["laser"]

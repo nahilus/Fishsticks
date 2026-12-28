@@ -1,6 +1,7 @@
-//! Schrödinger's equation on a flat sheet with a wall that has gaps, and a
-//! screen that soaks up the wave. Each step goes along x and then along y, both
-//! as in `line`, so probability is kept to rounding.
+//! The landscape bench seen from above: Schrödinger's equation on a flat sheet,
+//! with a wall that has gaps, posts, hills, and a screen that soaks up the wave.
+//! Each step goes along x and then along y, both as in `line`, so probability is
+//! kept to rounding.
 
 use crate::HBAR;
 use fs_core::Random;
@@ -19,6 +20,35 @@ pub struct Gaps {
     pub watched: bool,
 }
 
+/// Something round. Places are measured from the middle of the sheet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Post {
+    pub at: [f64; 2],
+    pub radius: f64,
+    /// U on it, in joules. Without it, nothing gets in.
+    pub high: Option<f64>,
+}
+
+/// How the electron begins.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flight {
+    pub at: [f64; 2],
+    /// One standard deviation of its place, along x and y.
+    pub wide: [f64; 2],
+    /// Its velocity, as a part of the speed that the sheet was made for.
+    pub way: [f64; 2],
+}
+
+/// What stands on the sheet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Plan {
+    pub gaps: Option<Gaps>,
+    pub posts: Vec<Post>,
+    /// The screen is there. Without it, the right edge is as the others.
+    pub screen: bool,
+    pub flight: Flight,
+}
+
 /// Points along x and y. The wall and the screen stand at these columns.
 pub const SIZE: [usize; 2] = [240, 180];
 pub const WALL: [usize; 2] = [78, 82];
@@ -35,11 +65,14 @@ pub struct Sheet {
     side: f64,
     step: f64,
     speed: f64,
-    gaps: Gaps,
+    plan: Plan,
+    solid: Vec<bool>,
+    /// What half a step on the hills does to the wave, if there are any.
+    hills: Vec<Complex>,
     /// The wave while the watcher has seen nothing, and while it has.
     waves: [Vec<Complex>; 2],
     along: Vec<[Complex; 2]>,
-    across: Vec<[Complex; 2]>,
+    athwart: Vec<[Complex; 2]>,
     soak: [Vec<f64>; 2],
     /// Probability that the screen took in, row by row, in this step and so far.
     caught: Vec<f64>,
@@ -48,10 +81,20 @@ pub struct Sheet {
     steps: u64,
 }
 
+impl Plan {
+    /// A wall with gaps, a screen, and an electron that flies at them, for cells
+    /// of this size.
+    pub fn wall(gaps: Gaps, side: f64) -> Self {
+        let at = [(44.0 - (SIZE[0] - 1) as f64 / 2.0) * side, 0.0];
+        let flight = Flight { at, wide: [9.0 * side, 30.0 * side], way: [1.0, 0.0] };
+        Self { gaps: Some(gaps), posts: vec![], screen: true, flight }
+    }
+}
+
 impl Sheet {
     /// An electron, or something else with a mass, of a given wavelength. A
     /// wavelength is `per` cells long.
-    pub fn new(mass: f64, wave: f64, per: f64, gaps: Gaps) -> Self {
+    pub fn new(mass: f64, wave: f64, per: f64, plan: Plan) -> Self {
         let side = wave / per;
         let speed = fs_core::constants::NATURE.h / (wave * mass);
         let mut s = Self {
@@ -60,10 +103,12 @@ impl Sheet {
             // It moves on by this part of a cell in a step.
             step: 0.6 * side / speed,
             speed,
-            gaps,
+            plan,
+            solid: vec![],
+            hills: vec![],
             waves: [vec![], vec![]],
             along: vec![],
-            across: vec![],
+            athwart: vec![],
             soak: [vec![0.0; SIZE[0]], vec![0.0; SIZE[1]]],
             caught: vec![0.0; SIZE[1]],
             now: vec![0.0; SIZE[1]],
@@ -75,24 +120,41 @@ impl Sheet {
             let part = (deep - i.min(deep)) as f64 / deep as f64;
             0.6 * energy * part * part
         };
-        s.soak[0] = (0..SIZE[0]).map(|x| ramp(x, EDGE).max(ramp(SIZE[0] - 1 - x, SIZE[0] - SOAKS))).collect();
+        let right = if s.plan.screen { SIZE[0] - SOAKS } else { EDGE };
+        s.soak[0] = (0..SIZE[0]).map(|x| ramp(x, EDGE).max(ramp(SIZE[0] - 1 - x, right))).collect();
         s.soak[1] = (0..SIZE[1]).map(|y| ramp(y, EDGE).max(ramp(SIZE[1] - 1 - y, EDGE))).collect();
         s.build();
         s.fire();
         s
     }
 
-    /// A cell of wall.
+    /// Nothing gets into this cell.
     pub fn solid(&self, x: usize, y: usize) -> bool {
-        (WALL[0]..WALL[1]).contains(&x) && self.gap(y).is_none()
+        self.solid[y * SIZE[0] + x]
+    }
+
+    fn blocks(&self, x: usize, y: usize) -> bool {
+        let wall = self.plan.gaps.is_some() && (WALL[0]..WALL[1]).contains(&x) && self.gap(y).is_none();
+        wall || self.plan.posts.iter().any(|p| p.high.is_none() && self.on(p, x, y))
+    }
+
+    fn on(&self, p: &Post, x: usize, y: usize) -> bool {
+        let (dx, dy) = (self.across(x) - p.at[0], self.height(y) - p.at[1]);
+        dx * dx + dy * dy < p.radius * p.radius
     }
 
     /// Which gap this row goes through: 0 is the upper one.
     pub fn gap(&self, y: usize) -> Option<usize> {
+        let gaps = self.plan.gaps?;
         let high = self.height(y);
-        let near = |centre: f64| (high - centre).abs() < 0.5 * self.gaps.width;
-        let half = 0.5 * self.gaps.apart;
-        (0..2).find(|&k| self.gaps.open[k] && near([half, -half][k]))
+        let near = |centre: f64| (high - centre).abs() < 0.5 * gaps.width;
+        let half = 0.5 * gaps.apart;
+        (0..2).find(|&k| gaps.open[k] && near([half, -half][k]))
+    }
+
+    /// Of a column to the right of the middle, in metres.
+    pub fn across(&self, x: usize) -> f64 {
+        (x as f64 - (SIZE[0] - 1) as f64 / 2.0) * self.side
     }
 
     /// Of a row above the middle, in metres.
@@ -104,7 +166,16 @@ impl Sheet {
         let turn = self.step / (2.0 * HBAR);
         let tie = HBAR * HBAR / (2.0 * self.mass * self.side * self.side) * turn;
         let [w, h] = SIZE;
-        let solid: Vec<bool> = (0..w * h).map(|i| self.solid(i % w, i / w)).collect();
+        self.solid = (0..w * h).map(|i| self.blocks(i % w, i / w)).collect();
+        let solid = &self.solid;
+        let hills: Vec<Post> = self.plan.posts.iter().filter(|p| p.high.is_some()).copied().collect();
+        if !hills.is_empty() {
+            let high = |i: usize| {
+                let here = hills.iter().filter(|p| self.on(p, i % w, i / w));
+                here.map(|p| p.high.unwrap_or(0.0)).sum::<f64>()
+            };
+            self.hills = (0..w * h).map(|i| Complex::turned(-high(i) * turn)).collect();
+        }
         for way in 0..2 {
             let mut all = vec![[Complex::default(); 2]; w * h];
             let back = [1, w][way];
@@ -120,44 +191,56 @@ impl Sheet {
                 let pivot = Complex::ONE / (whole - complex(0.0, -tie) * before);
                 all[i] = [complex(0.0, -tie) * pivot, pivot];
             }
-            *[&mut self.along, &mut self.across][way] = all;
+            *[&mut self.along, &mut self.athwart][way] = all;
         }
     }
 
-    /// Start the next one from the left.
+    /// Start the next one.
     pub fn fire(&mut self) {
         let [w, h] = SIZE;
         let k = self.mass * self.speed / HBAR;
-        let (at, long, wide) = (44.0, 9.0, 30.0);
-        let middle = (h - 1) as f64 / 2.0;
+        let Flight { at, wide, way } = self.plan.flight;
         let one = |i: usize| {
-            if self.solid(i % w, i / w) {
+            if self.solid[i] {
                 return Complex::default();
             }
-            let (x, y) = ((i % w) as f64, (i / w) as f64 - middle);
-            let (a, b) = ((x - at) / (2.0 * long), y / (2.0 * wide));
-            Complex::turned(k * x * self.side) * exp(-a * a - b * b)
+            let (x, y) = (self.across(i % w) - at[0], self.height(i / w) - at[1]);
+            let (a, b) = (x / (2.0 * wide[0]), y / (2.0 * wide[1]));
+            Complex::turned(k * (way[0] * x + way[1] * y)) * exp(-a * a - b * b)
         };
         let mut wave: Vec<Complex> = (0..w * h).map(one).collect();
         let all = wave.iter().map(|z| z.square()).sum::<f64>() * self.side * self.side;
         wave.iter_mut().for_each(|z| *z = *z * (1.0 / all.sqrt()));
-        let empty = if self.gaps.watched { vec![Complex::default(); w * h] } else { vec![] };
+        let empty = if self.watched() { vec![Complex::default(); w * h] } else { vec![] };
         self.waves = [wave, empty];
         self.caught.fill(0.0);
         self.now.fill(0.0);
         self.missed = Sum::default();
     }
 
+    fn watched(&self) -> bool {
+        self.plan.gaps.is_some_and(|g| g.watched)
+    }
+
     pub fn step(&mut self) {
         self.now.fill(0.0);
+        self.climb();
         self.go_along();
         self.go_across();
+        self.climb();
         self.steps += 1;
+    }
+
+    /// Half a step of the hills alone.
+    fn climb(&mut self) {
+        for wave in self.waves.iter_mut().filter(|v| !v.is_empty()) {
+            wave.iter_mut().zip(&self.hills).for_each(|(z, turn)| *z = *z * *turn);
+        }
     }
 
     /// The upper gap leads to the sheet on which the watcher has seen it.
     fn cross(&mut self) {
-        if !self.gaps.watched {
+        if !self.watched() {
             return;
         }
         let w = SIZE[0];
@@ -193,7 +276,11 @@ impl Sheet {
                 }
                 let soaked = |x: usize| rate * self.soak[0][x] * half[x].square();
                 self.missed.add((0..EDGE).map(soaked).sum());
-                self.now[y] += (SOAKS..w).map(soaked).sum::<f64>();
+                if self.plan.screen {
+                    self.now[y] += (SOAKS..w).map(soaked).sum::<f64>();
+                } else {
+                    self.missed.add((w - EDGE..w).map(soaked).sum());
+                }
             }
         }
         for (all, now) in self.caught.iter_mut().zip(&self.now) {
@@ -211,7 +298,7 @@ impl Sheet {
             let mut half = wave.clone();
             for y in 0..h {
                 let (done, rest) = half.split_at_mut(y * w);
-                let solve = &self.across[y * w..(y + 1) * w];
+                let solve = &self.athwart[y * w..(y + 1) * w];
                 for x in 0..w {
                     let last = if y > 0 { done[(y - 1) * w + x] } else { Complex::default() };
                     rest[x] = (rest[x] - off * last) * solve[x][1];
@@ -219,7 +306,7 @@ impl Sheet {
             }
             for y in (0..h - 1).rev() {
                 let (here, after) = half.split_at_mut((y + 1) * w);
-                let solve = &self.across[y * w..(y + 1) * w];
+                let solve = &self.athwart[y * w..(y + 1) * w];
                 for x in 0..w {
                     here[y * w + x] = here[y * w + x] - solve[x][0] * after[x];
                 }
@@ -252,8 +339,8 @@ impl Sheet {
         self.speed
     }
 
-    pub fn gaps(&self) -> Gaps {
-        self.gaps
+    pub fn plan(&self) -> &Plan {
+        &self.plan
     }
 
     /// Chance per square metre of finding it in this cell.

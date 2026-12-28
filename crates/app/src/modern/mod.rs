@@ -2,15 +2,19 @@
 //! docs/engine/quantum.md and nuclei.md.
 
 mod atom;
+mod bounce;
 mod chain;
 mod dots;
-mod electrons;
 mod glow;
+mod land;
+mod magnets;
 mod metal;
 mod muons;
+mod pairs;
+mod plain;
 mod reactions;
-mod trap;
-mod tunnel;
+mod ruby;
+mod shells;
 mod wood;
 
 use crate::lab::Edit;
@@ -18,15 +22,19 @@ use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Stroke, Ui};
 use fs_core::{V3, v3};
 
 pub use atom::atom;
+pub use bounce::compton;
 pub use chain::chain;
 pub use dots::dots;
-pub use electrons::electrons;
 pub use glow::glow;
+pub use land::{metal as band, molecule, squeeze, trap, tunnel};
+pub use magnets::spin;
 pub use metal::metal;
 pub use muons::muons;
+pub use pairs::bell;
+pub use plain::{corral, electrons};
 pub use reactions::reactions;
-pub use trap::trap;
-pub use tunnel::tunnel;
+pub use ruby::laser;
+pub use shells::shells;
 pub use wood::wood;
 
 pub(crate) const GOOD: Color32 = Color32::from_rgb(0x7F, 0xE0, 0xA4);
