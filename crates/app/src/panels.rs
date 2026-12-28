@@ -414,17 +414,35 @@ fn laws(app: &mut Fishsticks, ui: &mut Ui) {
     }
 }
 
-fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, verdicts: Vec<fs_laws::Verdict>, untested: bool) {
+fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, mut verdicts: Vec<fs_laws::Verdict>, untested: bool) {
     if untested {
         ui.label(RichText::new("Nothing has happened yet. Press Play to test these.").color(theme::SOFT_INK));
     }
-    for v in verdicts {
+    // What went wrong comes first, and what says nothing about this scene last.
+    let rank = |v: &fs_laws::Verdict| match v.state() {
+        _ if untested => 0,
+        State::Broken => 0,
+        State::Holds => 1,
+        State::FailsAsPredicted => 2,
+    };
+    verdicts.sort_by_key(rank);
+    let apart = verdicts.iter().position(|v| rank(v) == 2);
+    for (i, v) in verdicts.into_iter().enumerate() {
+        if apart == Some(i) {
+            ui.add_space(6.0);
+            ui.separator();
+            ui.label(RichText::new("Does not apply here").strong());
+            let note = "Nothing is wrong. Each of these laws needs something that is not so in this scene.";
+            ui.label(RichText::new(note).small().color(theme::SOFT_INK));
+            ui.add_space(2.0);
+        }
         let (colour, state) = match v.state() {
             _ if untested => (None, String::new()),
             State::Holds => (Some(theme::GREEN), "holds".into()),
-            State::FailsAsPredicted => (Some(theme::YELLOW), "does not apply".into()),
+            State::FailsAsPredicted => (None, String::new()),
             State::Broken => (Some(theme::RED), "broken".into()),
         };
+        let mut why = (String::new(), String::new());
         let numbers = match (&v.scope, v.state()) {
             _ if untested => String::new(),
             (_, State::Broken) => {
@@ -441,22 +459,34 @@ fn verdict_list(app: &mut Fishsticks, ui: &mut Ui, verdicts: Vec<fs_laws::Verdic
             }
             (Scope::DoesNotApply { reason }, _) => {
                 let size = v.expected.iter().map(|x| x * x).sum::<f64>().sqrt();
-                format!("{reason}: {}, as predicted", format::quantity(size, v.unit))
+                // What the law needs, and what is different here, each on a line.
+                let (needs, here) = reason.split_once(" Here ").unwrap_or(("", reason));
+                why = (needs.to_owned(), format!("Here {here}"));
+                format!("Used here anyway, it would be off by {}.", format::quantity(size, v.unit))
             }
         };
         let opened = crate::notebook::entry(ui, v.law.name, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
-                match colour {
-                    Some(c) => ui.painter().circle_filled(rect.center(), 5.0, c),
-                    None => ui.painter().circle_stroke(rect.center(), 4.5, Stroke::new(1.5, theme::SOFT_INK)),
-                };
+                // The heading says it for those that do not apply.
+                if apart.is_none_or(|a| i < a) {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
+                    match colour {
+                        Some(c) => ui.painter().circle_filled(rect.center(), 5.0, c),
+                        None => {
+                            ui.painter().circle_stroke(rect.center(), 4.5, Stroke::new(1.5, theme::SOFT_INK))
+                        }
+                    };
+                }
                 ui.label(RichText::new(v.law.name).strong());
                 ui.label(RichText::new(state).small().color(theme::SOFT_INK));
             });
             if let Some(f) = note(v.law.id).and_then(|n| n.formulas.first()) {
                 formula::show(ui, f, 14.0);
+            }
+            if !why.1.is_empty() {
+                ui.label(RichText::new(why.0).color(theme::SOFT_INK));
+                ui.label(why.1);
             }
             if !numbers.is_empty() {
                 ui.label(RichText::new(numbers).small().color(theme::SOFT_INK));
@@ -718,6 +748,29 @@ pub mod tests {
             look(&mut app, l.id, &[Plots]);
         }
         assert!(wide.is_empty(), "{} are too wide:\n{}", wide.len(), wide.join("\n"));
+    }
+
+    /// What the law needs, then what is different here.
+    #[test]
+    fn a_law_that_does_not_apply_says_why_in_whole_sentences() {
+        let mut found = std::collections::BTreeSet::new();
+        for id in PRESETS.iter().map(|p| p.id).chain(LABS.iter().map(|l| l.id)) {
+            let mut app = Fishsticks::start(Some(id));
+            for _ in 0..4 {
+                let to = app.clock().step_number() + 100;
+                app.clock().seek(to);
+                for v in app.laws(ACCURACY).into_iter().chain(contact_laws(&app)) {
+                    if let Scope::DoesNotApply { reason } = v.scope {
+                        found.insert((v.law.name, reason, id));
+                    }
+                }
+            }
+        }
+        assert!(!found.is_empty());
+        for (law, reason, id) in &found {
+            println!("{id}: {law}: {reason}");
+            assert!(reason.contains(". Here ") && reason.ends_with('.'), "{id}: {law}: {reason}");
+        }
     }
 
     #[test]

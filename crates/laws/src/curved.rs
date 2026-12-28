@@ -30,7 +30,10 @@ pub fn check_interval(a: Event, b: Event, v: V3) -> Vec<Verdict> {
     let (t, t2) = (b.t - a.t, b2.t - a2.t);
     let expected = gamma * (t - v.dot(b.r - a.r) / (C * C)) - t;
     let moves = v != V3::ZERO && expected != 0.0;
-    let why = moves.then_some("The other observer moves");
+    let why = moves.then_some(
+        "Everyone finds the same time only when they are at rest with each other. Here one flies past the \
+         other, so they find different times between the same two events.",
+    );
     out.push(verdict("REL-23", why, t2 - t, expected, tolerance.sqrt() / C * 1e-6 + 1e-18, "s"));
     out
 }

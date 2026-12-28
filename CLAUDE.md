@@ -49,6 +49,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | One engine per modern topic, astronomy, their books | [modern.md](docs/modern.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
 | Questions, the textbook passages, the language model | [app/ask.md](docs/app/ask.md) |
+| Updates and releases of the desktop app | [app/updates.md](docs/app/updates.md) |
 | Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
 | The catalog of scenes and its pictures | [app/catalog.md](docs/app/catalog.md) |
 | Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
