@@ -1,0 +1,36 @@
+title = "Build a nucleus"
+sections = "43.1 to 43.3"
+scene = "nucleus"
+idea = "What holds a nucleus together"
+remember = [
+    "A nucleus is made of protons and neutrons. The number of protons says which element it is.",
+    "Protons push each other away. A much stronger force holds neighbours together, but it only reaches the next few.",
+    "Neutrons help to hold it together. Too few or too many, and the nucleus decays.",
+    "A nucleus weighs less than its pieces. The missing mass is the energy that was set free when they joined.",
+]
+example = "Helium has two protons and two neutrons. Joined, they weigh 0.75 % less than apart, which is 28.3 MeV. For the same mass, that is some twenty million times what burning coal gives."
+challenge = "Start with hydrogen and go up. Which is the heaviest stable nucleus with as many neutrons as protons? The map helps."
+formulas = ["Binding energy", "A nucleus is like a drop"]
+
+[[step]]
+say = "One proton and one neutron: heavy hydrogen. Drag more of them in from the heaps. The map on the right shows all nuclei ever seen, white where they are stable. Tap it to jump to any of them."
+
+[[step]]
+ask = "Helium with two protons and two neutrons is very stable. Can you add one more neutron?"
+options = ["Yes, more neutrons hold better", "No, it falls out at once"]
+answer = 1
+because = "All four fit together so well that a fifth finds no place. There is no stable nucleus with five pieces at all, which is one reason why stars take so long to make heavier elements."
+show = ["alpha"]
+then = ["helium-5"]
+until = 0.000000004
+note = "Binding energy"
+
+[[step]]
+ask = "In which nuclei is each piece held most tightly?"
+options = ["In the lightest", "In the middle, near iron", "In the heaviest"]
+answer = 1
+because = "Light nuclei have too few neighbours to hold on to. In heavy ones, protons far apart push each other away. So energy is set free both when light nuclei join and when heavy ones split."
+show = ["iron-56"]
+law = "NUC-13"
+holds = true
+until = 0.000000006

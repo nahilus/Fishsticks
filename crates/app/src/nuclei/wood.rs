@@ -1,16 +1,18 @@
 //! Atoms of carbon-14 as a clock: how old is old wood?
 
-use super::{GOOD, HALF, HIGH, SUN, big};
+use super::{Window, tint};
 use crate::camera::Camera;
 use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
+use crate::modern::{GOOD, HALF, HIGH, SUN, big};
 use crate::optics::{CHALK, FAINT, Paper, dashes, words};
 use crate::waves::slide;
 use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2};
 use fs_core::math::exp;
 use fs_core::{V3, v3};
-use fs_laws::{Verdict, check_sample};
-use fs_nuclei::Sample;
+use fs_laws::{Verdict, check_chamber};
+use fs_nuclei::matter::AIR;
+use fs_nuclei::{Chamber, find};
 use std::rc::Rc;
 
 const YEAR: f64 = 3.155_76e7;
@@ -23,6 +25,9 @@ const CHART: [f64; 4] = [0.9, 6.2, -3.1, 2.6];
 /// The lens: middle and radius.
 const LENS: V3 = v3(-2.35, 0.2, 0.0);
 const WIDE: f64 = 2.45;
+/// The lens looks at atoms in a piece of air this wide, so that their electrons can
+/// be seen to fly.
+const REAL: f64 = 0.3;
 const TREE: V3 = v3(-5.5, -3.7, 0.0);
 
 /// Old things, by their age before our time.
@@ -31,18 +36,32 @@ const THINGS: [(f64, &str); 3] =
 
 #[derive(Clone)]
 pub struct Wood {
-    sample: Sample,
+    chamber: Chamber,
     count: usize,
     /// How many are left, at each step since it was cut.
     past: Rc<Vec<u32>>,
-    /// Those that decayed lately, and when.
-    pops: Vec<(usize, u64)>,
 }
 
 pub fn wood() -> Box<dyn Lab> {
-    let mut sample = Sample::new(300, HALF_LIFE, STEP, 1949);
-    sample.feed(true);
-    Box::new(Wood { sample, count: 300, past: Rc::default(), pops: vec![] })
+    Box::new(Wood { chamber: grown(300, 1949), count: 300, past: Rc::default() })
+}
+
+/// Places in the lens, spread evenly, as seeds in a sunflower.
+fn seat(i: usize, count: usize) -> V3 {
+    let r = 0.95 * ((i as f64 + 0.5) / count as f64).sqrt();
+    fs_core::math::turn(V3::X * r, 2.399_963 * i as f64)
+}
+
+/// A living tree, with so many atoms.
+fn grown(count: usize, seed: u64) -> Chamber {
+    let mut c = Chamber::new([REAL; 2], STEP, seed);
+    c.fill = &AIR;
+    c.fed = true;
+    c.fade = 8;
+    let carbon = find("carbon-14").expect("listed");
+    (0..count).for_each(|i| c.add_atom(carbon, seat(i, count) * REAL));
+    c.mark();
+    c
 }
 
 fn along(t: f64) -> f64 {
@@ -50,22 +69,27 @@ fn along(t: f64) -> f64 {
 }
 
 impl Wood {
-    /// Places in the lens, spread evenly, as seeds in a sunflower.
-    fn seat(&self, i: usize) -> V3 {
-        let r = WIDE * 0.95 * ((i as f64 + 0.5) / self.count as f64).sqrt();
-        fs_core::math::turn(V3::X * r, 2.399_963 * i as f64)
+    fn left(&self) -> usize {
+        self.chamber.originals().first().map_or(0, |o| o.2)
+    }
+
+    /// How many should be left after so long, as a part of all.
+    fn part(&self, t: f64) -> f64 {
+        exp(-t / HALF_LIFE * std::f64::consts::LN_2)
     }
 
     fn plant(&mut self) {
-        self.sample.refill(self.count);
-        self.sample.feed(true);
+        // Another tree has other luck.
+        let (steps, seed) = (self.chamber.step_number(), self.chamber.random.bits());
+        self.chamber = grown(self.count, seed);
+        self.chamber.begin_at(steps);
         self.past = Rc::default();
-        self.pops.clear();
     }
 
     fn cut(&mut self) {
-        self.sample.feed(false);
-        self.past = Rc::new(vec![self.sample.left() as u32]);
+        self.chamber.fed = false;
+        self.chamber.mark();
+        self.past = Rc::new(vec![self.count as u32]);
     }
 
     fn draw_tree(&self, p: &Paper, painter: &Painter) {
@@ -77,7 +101,7 @@ impl Wood {
         };
         shape(&[(-1.0, 0.0), (1.0, 0.0), (1.0, -0.08), (-1.0, -0.08)], Color32::from_rgb(0x3E, 0x5C, 0x40));
         let unit = p.camera.scale as f32;
-        if self.sample.fed {
+        if self.chamber.fed {
             shape(&[(-0.17, 0.0), (0.17, 0.0), (0.12, 1.3), (-0.12, 1.3)], bark);
             for (x, y, r) in [(-0.38, 1.6, 0.5), (0.38, 1.6, 0.5), (0.0, 2.1, 0.58)] {
                 painter.circle_filled(at(x, y), r * unit, Color32::from_rgb(0x3F, 0x9A, 0x57));
@@ -90,7 +114,7 @@ impl Wood {
                 shape(&[(x - 0.05, 0.8), (x + 0.05, 0.8), (x + 0.08, 0.0), (x - 0.02, 0.0)], bark);
             }
         }
-        let text = if self.sample.fed { "Tap to cut" } else { "Tap to plant" };
+        let text = if self.chamber.fed { "Tap to cut" } else { "Tap to plant" };
         words(painter, at(0.0, -0.16), Align2::CENTER_TOP, text, SUN);
     }
 
@@ -102,7 +126,7 @@ impl Wood {
         painter.line_segment([p.at(v3(left, foot, 0.0)), p.at(v3(left, top + 0.2, 0.0))], axis);
         for k in 1..=5 {
             let t = f64::from(k) * HALF_LIFE;
-            let part = exp(-self.sample.rate * t);
+            let part = self.part(t);
             let ink = Stroke::new(1.0, FAINT.gamma_multiply(0.6));
             dashes(painter, spot(t, 0.0), spot(t, part), ink);
             dashes(painter, spot(0.0, part), spot(t, part), ink);
@@ -119,11 +143,11 @@ impl Wood {
         words(painter, under, Align2::CENTER_TOP, "Years since it was cut", FAINT);
         let curve = |i: i32| {
             let t = LONG * f64::from(i) / 100.0;
-            spot(t, exp(-self.sample.rate * t))
+            spot(t, self.part(t))
         };
         painter.line((0..=100).map(curve).collect(), Stroke::new(1.6, CHALK));
         for (i, (age, name)) in THINGS.iter().enumerate() {
-            let at = spot(age * YEAR, exp(-self.sample.rate * age * YEAR));
+            let at = spot(age * YEAR, self.part(age * YEAR));
             painter.circle_filled(at, 3.5, SUN);
             let to = Vec2::new(9.0, -6.0 - 2.0 * i as f32);
             words(painter, at + to, Align2::LEFT_CENTER, *name, SUN);
@@ -138,7 +162,7 @@ impl Wood {
         let frame = Rect::from_two_pos(spot(0.0, 1.0), spot(LONG, 0.0));
         crate::plots::reading(painter, "wood", frame, GOOD, |q| {
             let t = LONG * f64::from((q.x - frame.left()) / frame.width()).clamp(0.0, 1.0);
-            let expected = exp(-self.sample.rate * t);
+            let expected = self.part(t);
             let years = format!("after {:.0} years", (t / YEAR / 10.0).round() * 10.0);
             let step = (t / STEP).round() as usize;
             Some(match self.past.get(step) {
@@ -162,15 +186,13 @@ impl Lab for Wood {
 
     fn step(&mut self) {
         // Beyond the chart, nothing is left to see.
-        if !self.sample.fed && self.sample.since().0 >= LONG {
+        if !self.chamber.fed && self.chamber.since() >= LONG {
             self.plant();
         }
-        self.sample.step();
-        let now = self.sample.step_number();
-        self.pops.extend(self.sample.latest().iter().map(|&i| (i, now)));
-        self.pops.retain(|(_, at)| now - at < 8);
-        if !self.sample.fed {
-            Rc::make_mut(&mut self.past).push(self.sample.left() as u32);
+        self.chamber.step();
+        if !self.chamber.fed {
+            let left = self.left() as u32;
+            Rc::make_mut(&mut self.past).push(left);
         }
     }
 
@@ -179,7 +201,7 @@ impl Lab for Wood {
     }
 
     fn step_number(&self) -> u64 {
-        self.sample.step_number()
+        self.chamber.step_number()
     }
 
     fn copy(&self) -> Box<dyn Lab> {
@@ -187,14 +209,13 @@ impl Lab for Wood {
     }
 
     fn laws(&self, _: f64) -> Vec<Verdict> {
-        check_sample(&self.sample)
+        check_chamber(&self.chamber)
     }
 
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
-        vec![
-            ("Atoms of carbon-14 left", self.sample.left() as f64, ""),
-            ("What half-lives say", self.sample.says()[0], ""),
-        ]
+        let part = if self.chamber.fed { 1.0 } else { self.part(self.chamber.since()) };
+        let says = self.count as f64 * part;
+        vec![("Atoms of carbon-14 left", self.left() as f64, ""), ("What half-lives say", says, "")]
     }
 
     /// Lengths here are only those of the drawing.
@@ -215,7 +236,7 @@ impl Lab for Wood {
     }
 
     fn stage(&mut self, step: &fs_session::Step) {
-        if step.show.iter().any(|s| s == "cut") && self.sample.fed {
+        if step.show.iter().any(|s| s == "cut") && self.chamber.fed {
             self.cut();
         }
     }
@@ -225,8 +246,9 @@ impl Lab for Wood {
         let inside = p.within(p.night(-HALF, HALF));
         self.draw_tree(&p, &inside);
         let unit = camera.scale as f32;
+        let window = Window { middle: LENS, half: [WIDE; 2], zoom: WIDE / REAL };
         let lens = p.at(LENS);
-        let from = p.at(TREE + v3(0.1, if self.sample.fed { 1.2 } else { 0.87 }, 0.0));
+        let from = p.at(TREE + v3(0.1, if self.chamber.fed { 1.2 } else { 0.87 }, 0.0));
         for s in [-1.0_f32, 1.0] {
             let edge = lens + Vec2::new(-0.75 * s.max(-0.2), 0.75 * s) * WIDE as f32 * unit;
             inside.line_segment([from, edge], Stroke::new(1.0, FAINT.gamma_multiply(0.5)));
@@ -235,26 +257,28 @@ impl Lab for Wood {
         inside.circle(lens, WIDE as f32 * unit, back, Stroke::new(2.0, CHALK));
         let size = (0.62 * WIDE * (1.0 / self.count as f64).sqrt()) as f32 * unit;
         for i in 0..self.count {
-            let at = p.at(LENS + self.seat(i));
-            if self.sample.is_left(i) {
+            let at = p.at(window.out(self.chamber.atoms[i].r));
+            if self.chamber.atoms[i].what.id == "carbon-14" {
                 inside.circle_filled(at, size, GOOD);
             } else {
                 inside.circle_filled(at, size * 0.6, FAINT.gamma_multiply(0.35));
             }
         }
-        for (i, born) in &self.pops {
-            let age = (self.sample.step_number() - born) as f32 / 8.0;
-            let ring = Stroke::new(2.0, SUN.gamma_multiply(1.0 - age));
-            inside.circle_stroke(p.at(LENS + self.seat(*i)), size + 14.0 * age, ring);
+        super::draw_flashes(&p, &inside, &window, &self.chamber, 0.22, 8.0);
+        // The electron of each decay leaves a track in the air.
+        for t in self.chamber.tracks().iter().filter(|t| t.what.id == "electron") {
+            let age = t.ended.map_or(0, |e| self.chamber.step_number() - e) as f32 / 8.0;
+            let seen = t.points.iter().take_while(|r| r.length() < REAL).map(|&r| p.at(window.out(r)));
+            inside.line(seen.collect(), Stroke::new(1.6, tint(t.what).gamma_multiply(1.0 - age)));
         }
         let under = lens + Vec2::new(0.0, WIDE as f32 * unit + 6.0);
-        words(&inside, under, Align2::CENTER_TOP, "Its atoms of carbon-14", CHALK);
+        words(&inside, under, Align2::CENTER_TOP, "Its atoms of carbon-14, and their electrons", CHALK);
         self.draw_chart(&p, &inside);
-        let (t, first) = self.sample.since();
-        let text = if self.sample.fed {
+        let (t, first) = (self.chamber.since(), self.count);
+        let text = if self.chamber.fed {
             "Alive: new carbon keeps coming in".to_owned()
         } else {
-            let part = 100.0 * self.sample.left() as f64 / first as f64;
+            let part = 100.0 * self.left() as f64 / first as f64;
             format!("{part:.0} % left after {:.0} years", t / YEAR)
         };
         let at = p.at(v3((CHART[0] + CHART[1]) / 2.0 - 0.6, 3.5, 0.0));
@@ -280,7 +304,7 @@ impl Lab for Wood {
         if touch.phase != Phase::Down || off.x.abs() > 1.1 || !(-0.6..2.9).contains(&off.y) {
             return None;
         }
-        if self.sample.fed {
+        if self.chamber.fed {
             self.cut();
         } else {
             self.plant();

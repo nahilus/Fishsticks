@@ -1,16 +1,21 @@
-//! Nuclei and particles: chance, counted properties, and reactions that keep
-//! energy and momentum. See docs/engine/nuclei.md.
+//! Nuclei and particles: one chamber for all of them, a map of all nuclei, and
+//! reactions that keep what nature counts. See docs/engine/nuclei.md.
 
-pub mod chain;
+pub mod chamber;
+pub mod decay;
+pub mod hill;
+pub mod matter;
+pub mod nuclide;
 pub mod particle;
+pub mod quarks;
 pub mod reaction;
-pub mod sample;
 pub mod shower;
 
-pub use chain::{Pile, Place};
-pub use particle::{PARTICLES, Particle, find};
-pub use reaction::{Flying, Force, Reaction, Wrong};
 #[cfg(feature = "sabotage")]
-pub use sample::Sabotage;
-pub use sample::Sample;
+pub use chamber::Sabotage;
+pub use chamber::{Chamber, reactor};
+pub use nuclide::{Nuclide, nuclide, nuclides};
+pub use particle::{PARTICLES, Particle, find};
+pub use quarks::{Flavour, Quark};
+pub use reaction::{Flying, Force, Reaction, Wrong};
 pub use shower::{Muon, Shower};

@@ -1,0 +1,27 @@
+title = "How uranium becomes lead"
+sections = "43.5 and 43.6"
+scene = "uranium"
+
+[[step]]
+say = "This is one nucleus of uranium from a rock. Each move on the map is a decay. Two protons and two neutrons fly out in alpha decay. In beta decay a neutron becomes a proton."
+
+[[step]]
+ask = "How long does the first step take?"
+options = ["Some years", "Billions of years, on average"]
+answer = 1
+because = "Half of the uranium that was there when the Earth formed is still there. Its decay is one source of the heat inside the Earth."
+then = ["wait"]
+law = "NUC-1"
+holds = true
+until = 0.0000000012
+
+[[step]]
+ask = "Radon is one of the steps, and a gas. Why does it matter to people?"
+options = ["It gathers in cellars and gets into the lungs", "It burns"]
+answer = 0
+because = "Radon lasts for some days, long enough to seep out of the ground. In the lungs, its decays hit living cells. Fresh air in the cellar helps."
+show = ["radon-222"]
+then = ["wait"]
+law = "NUC-3"
+holds = true
+until = 0.0000000024

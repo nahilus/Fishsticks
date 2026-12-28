@@ -1,0 +1,41 @@
+title = "Pull a proton apart"
+sections = "44.8 and 44.9"
+scene = "quarks"
+idea = "What protons are made of"
+remember = [
+    "Protons and neutrons are made of three quarks each: up, up, down for a proton, and up, down, down for a neutron.",
+    "Quarks have charges of ⅔ and −⅓, but whatever they make has a whole charge.",
+    "Nobody can pull a quark out. The energy it takes makes new quarks, which tie up the ends.",
+]
+example = "The three quarks of a proton weigh 9 MeV, and the proton weighs 938. The other 99 % is energy: quarks in motion, and the strings between them. So most of what your scales show is energy."
+challenge = "Make an antiproton from the quarks below. Then tap a down quark in a neutron, and see what comes out."
+formulas = ["Quarks make whole charges", "Strings between quarks"]
+
+[[step]]
+say = "A proton: two up quarks and a down quark, tied by strings. They race around at nearly the speed of light."
+show = ["proton"]
+law = "NUC-12"
+holds = true
+until = 0.000000000000000000000006
+
+[[step]]
+ask = "You pull one quark out, further and further. What do you get?"
+options = ["A single quark", "A new particle made of two quarks"]
+answer = 1
+because = "The string pulls just as hard at any length, so it stores more and more energy. In the end it snaps, and that energy has become a quark and an antiquark. One goes to each end."
+show = ["proton"]
+then = ["pull"]
+law = "NUC-12"
+holds = true
+until = 0.000000000000000000000012
+
+[[step]]
+ask = "In a neutron, a down quark can become an up quark. What does the neutron become?"
+options = ["A proton", "Another neutron"]
+answer = 0
+because = "Up, up, down is a proton. An electron and an antineutrino carry off the charge and the rest of the energy. This is beta decay, seen from inside."
+show = ["neutron"]
+then = ["turn"]
+law = "NUC-6"
+holds = true
+until = 0.000000000000000000000018

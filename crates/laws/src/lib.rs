@@ -24,7 +24,7 @@ pub use fluids::{check_flow, check_path, check_pipe, check_tank};
 pub use gas::{DILUTE, check_gas};
 pub use heat::{PlateStart, check_cylinder, check_plate};
 pub use holes::{check_bend, check_clock, check_fall};
-pub use nuclei::{check_flight, check_pile, check_sample, check_shower};
+pub use nuclei::{check_chamber, check_drop, check_flight, check_shower, gamow};
 pub use optics::{
     check_bench, check_film, check_flat, check_focus, check_mirror, check_round, check_row, check_slits,
     far_behind, spot,

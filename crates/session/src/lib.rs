@@ -297,7 +297,8 @@ impl State {
         if (step == start || step.is_multiple_of(self.gap)) && !self.saves.contains_key(&step) {
             let save = Save { world: self.world.clone(), books: self.books.clone() };
             self.saves.insert(step, Arc::new(save));
-            if self.saves.len() > SAVES {
+            // Changes by hand keep their saves, so only the others count and get thinned out.
+            if self.saves.len() > SAVES + self.edits.len() {
                 self.gap *= 2;
                 let (gap, first, edits) = (self.gap, self.first, &self.edits);
                 self.saves.retain(|s, _| s.is_multiple_of(gap) || *s == first || edits.contains(s));

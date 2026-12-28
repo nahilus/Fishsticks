@@ -48,5 +48,5 @@ lessons = ["quantum/photoelectric", "quantum/one-by-one", "quantum/trap", "quant
 
 [[unit]]
 name = "Inside the nucleus"
-about = "Decay by chance, and energy out of mass."
-lessons = ["nuclei/wood", "nuclei/chain"]
+about = "What holds matter together, decay by chance, and energy out of mass."
+lessons = ["nuclei/nucleus", "nuclei/wood", "nuclei/shields", "nuclei/chain", "nuclei/fusion", "nuclei/quarks"]

@@ -153,6 +153,11 @@ const FILES: &[(&str, &str)] = lessons![
     "nuclei/wood",
     "nuclei/reactions",
     "nuclei/chain",
+    "nuclei/nucleus",
+    "nuclei/uranium",
+    "nuclei/shields",
+    "nuclei/fusion",
+    "nuclei/quarks",
 ];
 
 /// Part of the core course.
