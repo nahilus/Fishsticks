@@ -34,6 +34,8 @@ mod sight;
 mod solids;
 mod theme;
 mod timeline;
+#[cfg(not(target_arch = "wasm32"))]
+mod update;
 mod vectors;
 mod waves;
 
@@ -59,7 +61,9 @@ fn main() -> eframe::Result {
         "fishsticks",
         options,
         Box::new(|cc| Ok(Box::new(Fishsticks::new(cc, scene.as_deref())))),
-    )
+    )?;
+    update::start_next();
+    Ok(())
 }
 
 #[cfg(target_arch = "wasm32")]
