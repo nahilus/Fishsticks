@@ -6,7 +6,7 @@ Students do not have the textbook. Never send them to it: name the topic, write 
 
 ## The course
 
-`topics/course.toml` is what Learn shows: twelve units in order, from motion to the universe, with 57 lessons on the ideas that matter most. It is written for high school students, so it takes nothing for granted that no earlier lesson has said.
+`topics/course.toml` is what Learn shows: twelve units in order, from motion to the universe, with 65 lessons on the ideas that matter most. It is written for high school students, so it takes nothing for granted that no earlier lesson has said.
 
 A lesson that is not in the course is still there. Learn offers it while its scene is open, under "Questions about the open scene".
 

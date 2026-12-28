@@ -13,8 +13,8 @@ symbols = [
 ]
 holds = "Many nuclei, or many tries"
 laws = ["NUC-1"]
-scenes = ["wood"]
-main_in = ["wood"]
+scenes = ["wood", "uranium", "shields"]
+main_in = ["wood", "uranium"]
 
 [[note]]
 name = "Nuclei do not age"
@@ -36,7 +36,7 @@ symbols = [
 ]
 holds = "Always"
 laws = ["NUC-3"]
-scenes = ["reactions", "chain"]
+scenes = ["reactions", "chain", "fusion", "nucleus", "uranium"]
 main_in = ["reactions"]
 
 [[note]]
@@ -109,3 +109,122 @@ symbols = [
 holds = "On average, for many neutrons"
 scenes = ["chain"]
 main_in = ["chain"]
+
+[[note]]
+name = "Light fades in matter"
+formulas = ['I = I_0 e^{−μx}', 'x_{1/2} = frac{"0.693"}{μ}']
+about = "Each millimetre of lead stops the same part of the gamma rays that reach it. So a thick wall lets very few through, but never quite none."
+symbols = [
+    'I: rays that get through',
+    'I_0: rays that come in',
+    'μ: part stopped in a metre, larger for lead than for air (1/m)',
+    'x: thickness (m)',
+    'x_{1/2}: thickness that stops half, about 6 mm of lead for caesium (m)',
+]
+holds = "Many rays of one energy, and what is scattered counts as stopped"
+laws = ["NUC-9"]
+scenes = ["shields"]
+main_in = ["shields"]
+
+[[note]]
+name = "Fast charges slow down in matter (Bethe)"
+formulas = [
+    '−frac{dK}{dx} = Cρ frac{Z}{A} frac{z^2}{β^2} L',
+    'L = frac{1}{2} ln frac{2m_e c^2 β^2 γ^2 K_{"max"}}{I^2} − β^2',
+]
+about = "Alpha and beta rays push the electrons of atoms aside, and each push costs a little energy. Slow and strongly charged ones lose the most. That is why paper stops an alpha particle and not an electron."
+symbols = [
+    'K: energy of motion (J)',
+    'x: way in the matter (m)',
+    'C: the same number for everything, 0.0307 MeV·m²/kg',
+    'ρ: density (kg/m³)',
+    'Z, A: protons, and protons and neutrons, in each atom of the matter',
+    'z: charge of the ray in units of e, 2 for alpha',
+    'L: a number between 2 and 10 that changes slowly with speed',
+    'β: its speed as a part of that of light',
+    'γ: 1/√(1 − β²)',
+    'm_e: mass of an electron (kg)',
+    'c: speed of light (m/s)',
+    'K_{"max"}: the most energy that one push can give an electron (J)',
+    'I: mean energy to shake up an atom of the matter (J)',
+]
+holds = "Faster than the electrons in the atoms. For beta rays L is a little different"
+laws = ["NUC-10"]
+scenes = ["shields"]
+
+[[note]]
+name = "Through the hill between nuclei (Gamow)"
+formulas = ['P = e^{−2G}', 'G = frac{sqrt{2mE}}{ħ} r_E (arccos sqrt{u} − sqrt{u(1 − u)})']
+about = "Two nuclei push each other away. They seldom have the energy to touch, but there is a small chance to tunnel through. The hotter it is, the thinner is the rest of the hill, and the better the chance."
+symbols = [
+    'P: chance to get through',
+    'G: how thick and high the hill is for them',
+    'm: mass that counts for the two together, m₁m₂/(m₁ + m₂) (kg)',
+    'E: energy of the two (J)',
+    'ħ: Planck constant over 2π (J·s)',
+    'r_E: distance at which they turn back (m)',
+    'u: distance at which they touch, as a part of r_E',
+]
+holds = "Too slow to climb the hill, and head on"
+laws = ["NUC-11"]
+scenes = ["fusion"]
+main_in = ["fusion"]
+
+[[note]]
+name = "Quarks make whole charges"
+formulas = ['q = q_1 + q_2 + q_3', 'B = frac{1}{3}(n − bar{n})']
+about = "Up quarks have two thirds of a charge, down and strange ones minus one third. They only come in threes, or as a quark with an antiquark, and then the charges add up to whole numbers."
+symbols = [
+    'q: charge of the particle, in units of e',
+    'q_1, q_2, q_3: charge of each quark: ⅔ or −⅓, and turned round for antiquarks',
+    'B: baryon number',
+    'n: number of quarks',
+    'bar{n}: number of antiquarks',
+]
+holds = "Always. Four and five quarks together have been seen too, for a very short time"
+laws = ["NUC-12"]
+scenes = ["quarks"]
+main_in = ["quarks"]
+
+[[note]]
+name = "Binding energy"
+formulas = ['E_b = (Zm_p + Nm_n − m)c^2']
+about = "A nucleus weighs less than its pieces. The missing mass left as energy when they joined, and you would have to pay it back to pull them apart."
+symbols = [
+    'E_b: energy that holds the nucleus together (J)',
+    'Z: number of protons',
+    'N: number of neutrons',
+    'm_p, m_n: mass of a proton and of a neutron (kg)',
+    'm: mass of the nucleus (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "Always"
+scenes = ["nucleus"]
+main_in = ["nucleus"]
+
+[[note]]
+name = "A nucleus is like a drop"
+formulas = ['E_b = C_1 A − C_2 A^{2/3} − C_3 frac{Z(Z − 1)}{A^{1/3}} − C_4 frac{(N − Z)^2}{A}']
+about = "Each piece holds on to its neighbours, as in a drop of water. Pieces at the surface have fewer neighbours, protons push each other away, and it costs energy to have many more neutrons than protons."
+symbols = [
+    'E_b: energy that holds the nucleus together (MeV)',
+    'A: protons and neutrons together',
+    'Z: number of protons',
+    'N: number of neutrons',
+    'C_1, C_2, C_3, C_4: 15.7, 17.8, 0.71 and 23.6 MeV, found by measuring many nuclei',
+]
+holds = "More than 20 protons and neutrons, near the stable nuclei. Good to a few parts in a hundred"
+laws = ["NUC-13"]
+scenes = ["nucleus"]
+
+[[note]]
+name = "Strings between quarks"
+formulas = ['E = σr']
+about = "The pull between quarks does not get weaker with distance. The energy grows with each bit of length, until it is enough to make a new quark and antiquark."
+symbols = [
+    'E: energy in the string (J)',
+    'σ: pull of the string, about 160 000 newtons (N)',
+    'r: length of the string (m)',
+]
+holds = "Longer than about half a proton, and until it snaps near 1.25 fm"
+scenes = ["quarks"]

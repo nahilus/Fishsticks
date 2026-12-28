@@ -14,8 +14,8 @@
         optics/     rays, lenses, slits, films, filters, light waves on a flat
                     grid and the optical table
         quantum/    matter waves, levels, atoms, photons
-        nuclei/     decay, reactions, a chain reaction
-        holes/      paths and clocks near a black hole
+        nuclei/     one chamber: decay, reactions, rays, quarks
+        curved/     paths, light and clocks in any given spacetime
         stars/      stars from cloud to black hole, galaxies, the universe,
                     Moon, seasons, tides
       compute/      compute shaders: shared setup, and a file for each topic
@@ -29,7 +29,7 @@
       app/          desktop and browser: canvas, panels, command line, files
     topics/         one folder per topic, with its lessons and notes
     books/          text of a free textbook, under its own licence
-    tools/          book, mind: make what `ask` searches with
+    tools/          book, mind: make what `ask` searches with. nuclides: makes the map of nuclei
                     release: pack, list and sign the desktop app
                     replay: desktop and WebAssembly give the same bits
 

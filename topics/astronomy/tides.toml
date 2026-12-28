@@ -1,7 +1,7 @@
 title = "Why are there two high tides a day?"
 sections = "13.4"
 scene = "tides"
-idea = "Tides"
+idea = "Tides in the sea"
 remember = [
     "The Moon pulls the near side of the Earth more than the middle, and the far side less. This stretches the sea.",
     "There are two hills of water. As the Earth turns, a harbour goes through both.",
@@ -9,7 +9,7 @@ remember = [
 ]
 example = "Tides go with 1/d³. The Sun is 27 million times as heavy as the Moon, but 389 times further away: 27 million / 389³ = 0.46. So its tide is a little under half of that of the Moon."
 challenge = "Bring the Moon closer until the tide is twice as high. How far away is it then?"
-formulas = ["Tides"]
+formulas = ["Tides in the sea"]
 
 [[step]]
 say = "You look down on the north pole. The red dot is a harbour that turns with the Earth, and the chart shows its water. For now, only the Moon pulls."

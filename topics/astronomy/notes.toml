@@ -50,7 +50,7 @@ laws = ["AST-14"]
 scenes = ["seasons"]
 
 [[note]]
-name = "Tides"
+name = "Tides in the sea"
 formulas = ['Δg = frac{2GMr}{d^3}']
 about = "Gravity is weaker further away, so the Moon pulls the near side of the Earth more than the middle, and the middle more than the far side. That stretches the sea both ways. Half the distance would mean eight times the tide."
 symbols = [

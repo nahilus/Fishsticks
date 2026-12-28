@@ -2,7 +2,7 @@
 
 use crate::{Verdict, verdict};
 use fs_core::math::TAU;
-use fs_holes::{Hole, Path, bend, bend_weak, shift, shift_weak, still};
+use fs_curved::{Hole, Path, Space, bend, bend_weak, shift, shift_weak, still};
 
 const DEGREE: f64 = TAU / 360.0;
 
@@ -10,7 +10,8 @@ const DEGREE: f64 = TAU / 360.0;
 pub fn check_fall(path: &Path) -> Vec<Verdict> {
     // Steps are of the fourth order, and there are many of them.
     let step = path.fine * path.fine * path.fine * path.fine;
-    let slow = path.hole.slow(path.r.length()).max(1e-9);
+    let Space::Hole(hole) = path.space else { return vec![] };
+    let slow = hole.slow(path.distance()).max(1e-9);
     let tolerance = 100.0 * step * (1.0 + path.turned.abs()) / slow.sqrt();
     let mut out = vec![];
     if !path.fallen() {
@@ -19,7 +20,7 @@ pub fn check_fall(path: &Path) -> Vec<Verdict> {
     if let (Some(found), Some([near, far])) = (path.shift(), path.ends()) {
         // A circle has no closest point.
         if far - near > 1e-3 * near {
-            let (exact, weak) = (shift(path.hole, near, far), shift_weak(path.hole, near, far));
+            let (exact, weak) = (shift(hole, near, far), shift_weak(hole, near, far));
             let strong = exact - weak > 0.05 * weak;
             let why = strong.then_some(
                 "This formula is for weak gravity. Here the orbit comes so close \

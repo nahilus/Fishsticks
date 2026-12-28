@@ -25,6 +25,7 @@ mod make;
 mod mind;
 mod modern;
 mod notebook;
+mod nuclei;
 mod optics;
 mod panels;
 #[cfg(not(target_arch = "wasm32"))]
@@ -32,6 +33,7 @@ mod pictures;
 mod plots;
 mod sight;
 mod solids;
+mod spacetime;
 mod stars;
 mod theme;
 mod timeline;

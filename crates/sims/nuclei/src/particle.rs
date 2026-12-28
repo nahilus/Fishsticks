@@ -1,4 +1,5 @@
-//! What reactions are made of. Masses are in MeV/c².
+//! What reactions are made of. Masses are in MeV/c². The other nuclei, over
+//! three thousand, are in nuclide.rs.
 //!
 //! Particles: Particle Data Group. Nuclei: atomic masses (AME 2020) less those
 //! of their electrons. The energy that binds the electrons is left out, up to
@@ -55,8 +56,23 @@ const fn nucleus(
     new(id, name, symbol, atom * UNIT - charge as f64 * ELECTRON, charge, baryon, [0, 0], 0, spin)
 }
 
-const PROTON: f64 = 938.272_089_43;
-const NEUTRON: f64 = 939.565_421_94;
+/// The antimatter twin: the same mass and spin, all counts turned round.
+const fn anti(id: &'static str, name: &'static str, symbol: &'static str, of: Particle) -> Particle {
+    let [e, m] = of.lepton;
+    new(id, name, symbol, of.mass, -of.charge, -of.baryon, [-e, -m], -of.strange, of.spin)
+}
+
+const LAMBDA: Particle = new("lambda", "Lambda", "Λ", 1115.683, 0, 1, [0, 0], -1, 1);
+const DELTA_UP: Particle = new("delta-plus-plus", "Delta", "Δ⁺⁺", 1232.0, 2, 1, [0, 0], 0, 3);
+const DELTA_DOWN: Particle = new("delta-minus", "Delta", "Δ⁻", 1232.0, -1, 1, [0, 0], 0, 3);
+const SIGMA_PLUS: Particle = new("sigma-plus", "Sigma", "Σ⁺", 1189.37, 1, 1, [0, 0], -1, 1);
+const SIGMA_MINUS: Particle = new("sigma-minus", "Sigma", "Σ⁻", 1197.449, -1, 1, [0, 0], -1, 1);
+const XI_ZERO: Particle = new("xi-zero", "Xi", "Ξ⁰", 1314.86, 0, 1, [0, 0], -2, 1);
+const XI_MINUS: Particle = new("xi-minus", "Xi", "Ξ⁻", 1321.71, -1, 1, [0, 0], -2, 1);
+const OMEGA: Particle = new("omega", "Omega", "Ω⁻", 1672.45, -1, 1, [0, 0], -3, 3);
+
+pub(crate) const PROTON: f64 = 938.272_089_43;
+pub(crate) const NEUTRON: f64 = 939.565_421_94;
 const MUON: f64 = 105.658_375_5;
 const PION: f64 = 139.570_39;
 
@@ -78,7 +94,26 @@ pub static PARTICLES: &[Particle] = &[
     new("pion-zero", "Pion", "π⁰", 134.976_8, 0, 0, [0, 0], 0, 0),
     new("kaon-plus", "Kaon", "K⁺", 493.677, 1, 0, [0, 0], 1, 0),
     new("kaon-zero", "Kaon", "K⁰", 497.611, 0, 0, [0, 0], 1, 0),
-    new("lambda", "Lambda", "Λ", 1115.683, 0, 1, [0, 0], -1, 1),
+    new("kaon-minus", "Kaon", "K⁻", 493.677, -1, 0, [0, 0], -1, 0),
+    new("antikaon-zero", "Antikaon", "anti-K⁰", 497.611, 0, 0, [0, 0], -1, 0),
+    new("phi", "Phi", "φ", 1019.461, 0, 0, [0, 0], 0, 2),
+    LAMBDA,
+    DELTA_UP,
+    DELTA_DOWN,
+    SIGMA_PLUS,
+    SIGMA_MINUS,
+    XI_ZERO,
+    XI_MINUS,
+    OMEGA,
+    new("antineutron", "Antineutron", "anti-n", NEUTRON, 0, -1, [0, 0], 0, 1),
+    anti("antilambda", "Antilambda", "anti-Λ", LAMBDA),
+    anti("antidelta-plus-plus", "Antidelta", "anti-Δ⁺⁺", DELTA_UP),
+    anti("antidelta-minus", "Antidelta", "anti-Δ⁻", DELTA_DOWN),
+    anti("antisigma-plus", "Antisigma", "anti-Σ⁺", SIGMA_PLUS),
+    anti("antisigma-minus", "Antisigma", "anti-Σ⁻", SIGMA_MINUS),
+    anti("antixi-zero", "Antixi", "anti-Ξ⁰", XI_ZERO),
+    anti("antixi-minus", "Antixi", "anti-Ξ⁻", XI_MINUS),
+    anti("antiomega", "Antiomega", "anti-Ω⁻", OMEGA),
     nucleus("deuteron", "Heavy hydrogen", "²H", 2.014_101_777_84, 1, 2, 2),
     nucleus("triton", "Tritium", "³H", 3.016_049_281_32, 1, 3, 1),
     nucleus("helium-3", "Helium-3", "³He", 3.016_029_321_97, 2, 3, 1),
@@ -92,11 +127,14 @@ pub static PARTICLES: &[Particle] = &[
     nucleus("calcium-40", "Calcium-40", "⁴⁰Ca", 39.962_590_851, 20, 40, 0),
     nucleus("krypton-92", "Krypton-92", "⁹²Kr", 91.926_173_1, 36, 92, 0),
     nucleus("barium-141", "Barium-141", "¹⁴¹Ba", 140.914_404, 56, 141, 3),
+    // Full of energy still, which leaves as a gamma ray of 662 keV.
+    nucleus("barium-137m", "Barium-137m", "¹³⁷ᵐBa", 136.906_537_5, 56, 137, 11),
     nucleus("uranium-235", "Uranium-235", "²³⁵U", 235.043_928_1, 92, 235, 7),
     nucleus("neptunium-237", "Neptunium-237", "²³⁷Np", 237.048_171_6, 93, 237, 5),
     nucleus("americium-241", "Americium-241", "²⁴¹Am", 241.056_827_3, 95, 241, 5),
 ];
 
+/// One of those above, or any nucleus on the map, such as `radon-222`.
 pub fn find(id: &str) -> Option<&'static Particle> {
-    PARTICLES.iter().find(|p| p.id == id)
+    PARTICLES.iter().find(|p| p.id == id).or_else(|| crate::nuclide::named(id))
 }

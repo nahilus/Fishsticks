@@ -23,8 +23,8 @@ An environment fixes the spacetime, the interactions on offer and the approximat
 | Rays | Media at rest | Surfaces | OPT-1 to 5, 9, 11, 12 | OPT-5 away from the axis | 34, 35 |
 | High speed | Minkowski | Point collisions, given E and B, light | REL-5 to 11, MOM-2 | REL-4, CON-1 | 38, 39 |
 | Quantum | Galilean | Potential U | QUA-1 to 9 | Classical path in tunnelling | 40 to 42 |
-| Decay and reactions | Minkowski | Reactions, chance | NUC-1 to 8, REL-7, QUA-10 | Rest mass alone | 39, 43, 44 |
-| Near a black hole | Curved, given | Free fall, light | REL-12 to 15 | GRA-3 | 38, beyond |
+| Decay and reactions | Minkowski | Reactions, chance | NUC-1 to 13, REL-7, QUA-10 | Rest mass alone | 39, 43, 44 |
+| Curved spacetime: a hole, a star, a wave | Curved, given | Free fall, light | REL-5, REL-12 to 23 | GRA-3 | 38, beyond |
 | Inside a star | Galilean; dead stars curved | Own gravity, pressure, heat, fusion | AST-1 to 4, ENE-1 | AST-1 while it moves | 13, beyond |
 | The universe | Growing space | Matter, dark energy | AST-10 to 12 | None | Beyond |
 

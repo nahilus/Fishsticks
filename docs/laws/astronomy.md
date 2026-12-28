@@ -19,6 +19,6 @@ Book sections 13.4 and 13.6, and beyond the book: chapters of OpenStax *Astronom
 | AST-13 | The Sun at noon | height = 90° − \|φ − δ\| | Always | | Rounding |
 | AST-14 | Length of a day | cos h = −tan φ tan δ | The Sun as a point, and no air | | Limiting |
 | AST-15 | How much of the Moon is lit | lit = (1 − cos θ)/2 | The Sun is far away | Off by up to the Moon's distance over the Sun's | Limiting |
-| AST-16 | Tides | Δg = 2GMr/d³ | r is much smaller than d | Off by about 3r/2d | Limiting |
+| AST-16 | Tides in the sea | Δg = 2GMr/d³ | r is much smaller than d | Off by about 3r/2d | Limiting |
 
 `crates/laws/tests/stars.rs` runs them. These scenes also use ENE-1 (stars), ROT-2 (galaxy), WAV-7 and QUA-11 (starlight).

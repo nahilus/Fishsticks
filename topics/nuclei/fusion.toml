@@ -1,0 +1,37 @@
+title = "Make a spark of the Sun"
+sections = "43.10"
+scene = "fusion"
+idea = "Fusion, and why the Sun shines"
+remember = [
+    "When light nuclei join, a little mass turns into a lot of energy. That is what the Sun lives on.",
+    "Nuclei push each other away, so they must be very hot and fast to come close.",
+    "Even then, they do not climb the hill between them. Now and then they tunnel through it.",
+]
+example = "A gram of heavy hydrogen and tritium gives as much heat as about 11 tonnes of coal. The nuclei must be hotter than 100 million °C for that."
+challenge = "Find the energy at which one try in ten works. How hot is that? Then try helium-3, which has twice the charge."
+formulas = ["Through the hill between nuclei (Gamow)", "Energy from mass"]
+
+[[step]]
+say = "Two kinds of heavy hydrogen fly at each other. Below, you see the hill between them. The yellow ball climbs as they get closer, and rolls back where their energy ends."
+show = ["60"]
+until = 0.0000000000000000002
+
+[[step]]
+ask = "They are not fast enough to get over the hill. Can they ever join?"
+options = ["No, never", "Yes, now and then"]
+answer = 1
+because = "They are waves as well as grains, and a wave does not stop dead at the hill. A few get through the red part, and join. At this energy, about one try in eleven works."
+then = ["many"]
+law = "NUC-11"
+holds = true
+until = 0.0000000000000000004
+
+[[step]]
+ask = "Make it colder: a sixth of the energy. What happens to the chance?"
+options = ["A sixth is left", "Almost nothing is left"]
+answer = 1
+because = "The hill to get through becomes both thicker and higher, and the chance falls very steeply. That is why the Sun burns so slowly, and why a power plant must be hotter than the Sun."
+then = ["10"]
+law = "NUC-4"
+holds = true
+until = 0.0000000000000000006

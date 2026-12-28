@@ -7,7 +7,7 @@ say = "In a hospital scanner, an electron meets its antimatter twin, and both tu
 show = ["PET scan"]
 law = "NUC-4"
 holds = true
-until = 2.0
+until = 0.000000002
 
 [[step]]
 ask = "Take one of the two photons away. Can it still happen?"
@@ -25,7 +25,7 @@ because = "The new electron counts as 1, so something must count as −1. An ant
 show = ["Lone neutron"]
 law = "NUC-6"
 holds = true
-until = 4.0
+until = 0.000000004
 
 [[step]]
 ask = "To make an antiproton from protons, a beam needs far more energy than the new mass. Why?"
@@ -35,4 +35,4 @@ because = "The beam brings momentum, and that must stay. So the pieces cannot be
 show = ["Making antimatter"]
 law = "NUC-8"
 holds = true
-until = 6.0
+until = 0.000000006

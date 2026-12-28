@@ -3,11 +3,13 @@
 
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
+use fs_curved::{Hole, Path, bend};
 use fs_fields::presets;
 use fs_fluids::{Flow, Pump};
 use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
-use fs_holes::{Hole, Path, bend};
-use fs_nuclei::{Pile, Reaction, Sample, Shower};
+use fs_nuclei::chamber::{Slab, Source};
+use fs_nuclei::matter::{AIR, ALUMINIUM};
+use fs_nuclei::{Chamber, Reaction, Shower, find, reactor};
 use fs_optics::flat::{Filling, Flat, Glow};
 use fs_optics::table::{Piece, Shine, Table, What};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
@@ -192,24 +194,40 @@ fn bench() -> u64 {
 }
 
 fn nuclei() -> u64 {
-    let mut wood = Sample::new(500, 1.8e11, 1e9, 6);
+    let get = |id: &str| find(id).expect("listed");
+    let mut wood = Chamber::new([1.0, 1.0], 1e9, 6);
+    (0..500).for_each(|i| wood.add_atom(get("carbon-14"), V3::X * (0.001 * f64::from(i))));
     (0..200).for_each(|_| wood.step());
     let mut sky = Shower::new(1e4, 0.99, 1e6, 2e-7, 7);
     (0..1000).for_each(|_| sky.step());
-    let mut pile = Pile::new([12, 8], 3, 8);
-    pile.add(v3(6.0, 4.0, 0.0));
+    let mut pile = reactor([12, 8], 0.055, 1e-6, 8);
+    (0..4).for_each(|_| pile.shoot(get("neutron"), v3(0.01, 0.0, 0.0), V3::X * 0.1));
     (0..1500).for_each(|_| pile.step());
+    // Rays through air, a magnet's field and metal.
+    let mut rays = Chamber::new([0.16, 0.1], 2e-11, 10);
+    (rays.fill, rays.field) = (&AIR, 0.05);
+    for id in ["americium-241", "strontium-90", "barium-137m"] {
+        rays.sources.push(Source { what: get(id), r: V3::ZERO, often: 1e9, spread: 3.0 });
+    }
+    rays.slabs.push(Slab { stuff: &ALUMINIUM, at: V3::X * 0.05, half: [0.002, 0.1], thinner: 4.0 });
+    (0..400).for_each(|_| rays.step());
+    let mut quarks = Chamber::new([4e-15, 3e-15], 1e-26, 11);
+    quarks.add_bag(get("proton"), V3::ZERO);
+    (0..300).for_each(|_| quarks.step());
     let decay = Reaction::of(&["neutron"], &["proton", "electron", "antineutrino"]);
     let out = decay.happen(0.0, &mut Random::new(9)).unwrap_or_default();
-    mix([wood.left() as f64, sky.ended().1 as f64, pile.neutrons().len() as f64]
+    let flying = |c: &Chamber| c.flyers().iter().flat_map(|f| f.p.to_array()).collect::<Vec<_>>();
+    mix([wood.atoms.len() as f64, sky.ended().1 as f64, pile.happened as f64, rays.heat.get()]
         .into_iter()
-        .chain(pile.neutrons().iter().flat_map(|n| n.r.to_array()))
+        .chain(flying(&pile))
+        .chain(flying(&rays))
+        .chain(quarks.bags.iter().flat_map(|b| b.quarks.iter().flat_map(|q| q.r.to_array())))
         .chain(out.iter().flat_map(|f| f.p.to_array())))
 }
 
 /// A ship and a flash of light close to a black hole.
 fn falling() -> u64 {
-    let hole = Hole { mass: 8.5e36 };
+    let hole = Hole::round(8.5e36);
     let r = V3::X * hole.edge();
     let mut ship = Path::thrown(hole, r * 6.0, V3::Y * 9e7);
     let mut flash = Path::flash(hole, r * -9.0 + V3::Y * 3.0 * hole.edge(), V3::X);
@@ -218,7 +236,7 @@ fn falling() -> u64 {
         flash.advance(4.0);
     }
     let end = [ship.own(), bend(hole, 4.0 * hole.edge()).unwrap_or(0.0)];
-    mix(ship.r.to_array().into_iter().chain(flash.r.to_array()).chain(end))
+    mix(ship.r().to_array().into_iter().chain(flash.r().to_array()).chain(end))
 }
 
 /// A cloud that falls in, and a dead core that is fed.

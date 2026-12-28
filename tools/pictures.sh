@@ -11,7 +11,8 @@ screen=()
 if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
     screen=(xvfb-run -a -s "-screen 0 1280x800x24")
 fi
-"${screen[@]}" target/release/fishsticks --pictures "$raw" "$@"
+# An empty place for what the app remembers, such as the size of its window.
+XDG_DATA_HOME="$raw/data" "${screen[@]}" target/release/fishsticks --pictures "$raw" "$@"
 # Fewer colours make them a third of the size, and the app holds them all.
 for f in "$raw"/*.png; do
     convert "$f" -strip -dither None -colors 128 "PNG8:crates/app/pictures/$(basename "$f")"

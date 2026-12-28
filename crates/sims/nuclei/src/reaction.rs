@@ -150,71 +150,142 @@ impl Reaction {
     }
 
     /// Let it happen, once. `None` if the energy is too low.
-    ///
-    /// Every way of flying apart that keeps energy and momentum is as likely as
-    /// its share of all of them. The forces at work may prefer some; that is
-    /// left out.
     pub fn happen(&self, kinetic: f64, random: &mut Random) -> Option<Vec<Flying>> {
         let (p, e) = total(&self.incoming(kinetic));
+        self.happen_with(p, e, random)
+    }
+
+    /// The same, with this momentum and energy in all.
+    ///
+    /// Every way of flying apart that keeps both is as likely as its share of
+    /// all of them. The forces at work may prefer some, which is left out, but
+    /// for one case: in beta decay, the chance also goes with the energies of
+    /// the electron and the neutrino, as Fermi found.
+    pub fn happen_with(&self, p: V3, e: f64, random: &mut Random) -> Option<Vec<Flying>> {
+        let light: Vec<usize> = (0..self.after.len()).filter(|&i| self.after[i].lepton != [0, 0]).collect();
+        let beta = light.len() == 2 && self.after.len() == 3 && self.before[0].baryon > 0;
+        if !beta {
+            return fly_apart(&self.after, p, e, random);
+        }
         let whole = (e * e - p.length_squared()).sqrt();
-        let masses: Vec<f64> = self.after.iter().map(|p| p.mass).collect();
-        let free = whole - masses.iter().sum::<f64>();
-        let n = masses.len();
-        if n < 2 || free <= 0.0 {
-            return None;
-        }
-        // Split off one after the other: pick the masses of what remains, and
-        // keep a pick as often as it has room to fly in.
-        let mut groups = vec![0.0; n];
-        let most: f64 = (1..n)
-            .map(|i| {
-                let rest: f64 = masses[..i].iter().sum();
-                apart(rest + free + masses[i], rest, masses[i])
-            })
-            .product();
-        for _ in 0..100_000 {
-            let mut cuts: Vec<f64> = (0..n - 2).map(|_| random.range(0.0, 1.0)).collect();
-            cuts.sort_by(f64::total_cmp);
-            let mut sum = 0.0;
-            for i in 0..n {
-                sum += masses[i];
-                groups[i] = sum
-                    + match i {
-                        0 => 0.0,
-                        _ if i == n - 1 => free,
-                        _ => free * cuts[i - 1],
-                    };
-            }
-            let room: f64 = (1..n).map(|i| apart(groups[i], groups[i - 1], masses[i])).product();
-            if random.range(0.0, most) <= room {
-                break;
+        let heavy: f64 = self.after.iter().filter(|p| p.lepton == [0, 0]).map(|p| p.mass).sum();
+        let most = 0.25 * (whole - heavy) * (whole - heavy);
+        for _ in 0..1000 {
+            let out = fly_apart(&self.after, V3::ZERO, whole, random)?;
+            if random.range(0.0, most) <= light.iter().map(|&i| out[i].energy()).product() {
+                return Some(seen_moving(out, p / e));
             }
         }
-        // Fly apart, each time as seen by the group that breaks up.
-        let mut out: Vec<Flying> = vec![Flying { what: self.after[0], p: V3::ZERO }];
-        for i in 1..n {
-            let size = apart(groups[i], groups[i - 1], masses[i]);
-            let up = random.range(-1.0, 1.0);
-            let round = random.range(0.0, TAU);
-            let flat = (1.0 - up * up).sqrt();
-            let way = v3(flat * cos(round), flat * sin(round), up);
-            if i == 1 {
-                // The first of all may have no mass, and then it is never at rest.
-                out[0].p = way * size;
-                out.push(Flying { what: self.after[1], p: -way * size });
-                continue;
-            }
-            let v = way * (size / UNITS.energy(way * size, groups[i - 1]));
-            for f in &mut out {
-                f.p = UNITS.relative_momentum(f.p, f.what.mass, -v);
-            }
-            out.push(Flying { what: self.after[i], p: -way * size });
+        fly_apart(&self.after, p, e, random)
+    }
+}
+
+/// Pieces with this momentum and energy in all, and at random otherwise. `None`
+/// if the energy is too low.
+pub fn fly_apart(after: &[&'static Particle], p: V3, e: f64, random: &mut Random) -> Option<Vec<Flying>> {
+    let whole = (e * e - p.length_squared()).sqrt();
+    let masses: Vec<f64> = after.iter().map(|p| p.mass).collect();
+    let free = whole - masses.iter().sum::<f64>();
+    let n = masses.len();
+    if n < 2 || free <= 0.0 {
+        return None;
+    }
+    // Split off one after the other: pick the masses of what remains, and
+    // keep a pick as often as it has room to fly in.
+    let mut groups = vec![0.0; n];
+    let most: f64 = (1..n)
+        .map(|i| {
+            let rest: f64 = masses[..i].iter().sum();
+            apart(rest + free + masses[i], rest, masses[i])
+        })
+        .product();
+    for _ in 0..100_000 {
+        let mut cuts: Vec<f64> = (0..n - 2).map(|_| random.range(0.0, 1.0)).collect();
+        cuts.sort_by(f64::total_cmp);
+        let mut sum = 0.0;
+        for i in 0..n {
+            sum += masses[i];
+            groups[i] = sum
+                + match i {
+                    0 => 0.0,
+                    _ if i == n - 1 => free,
+                    _ => free * cuts[i - 1],
+                };
         }
-        let v = p / e;
+        let room: f64 = (1..n).map(|i| apart(groups[i], groups[i - 1], masses[i])).product();
+        if random.range(0.0, most) <= room {
+            break;
+        }
+    }
+    // Fly apart, each time as seen by the group that breaks up.
+    let mut out: Vec<Flying> = vec![Flying { what: after[0], p: V3::ZERO }];
+    for i in 1..n {
+        let size = apart(groups[i], groups[i - 1], masses[i]);
+        let up = random.range(-1.0, 1.0);
+        let round = random.range(0.0, TAU);
+        let flat = (1.0 - up * up).sqrt();
+        let way = v3(flat * cos(round), flat * sin(round), up);
+        if i == 1 {
+            // The first of all may have no mass, and then it is never at rest.
+            out[0].p = way * size;
+            out.push(Flying { what: after[1], p: -way * size });
+            continue;
+        }
+        let v = way * (size / UNITS.energy(way * size, groups[i - 1]));
         for f in &mut out {
             f.p = UNITS.relative_momentum(f.p, f.what.mass, -v);
         }
-        Some(out)
+        out.push(Flying { what: after[i], p: -way * size });
+    }
+    Some(seen_moving(out, p / e))
+}
+
+/// The same pieces for someone who sees all of them go by at this velocity.
+fn seen_moving(mut out: Vec<Flying>, v: V3) -> Vec<Flying> {
+    for f in &mut out {
+        f.p = UNITS.relative_momentum(f.p, f.what.mass, -v);
+    }
+    out
+}
+
+/// Two that are close and push each other, as they were far apart, if this is their
+/// momentum and energy in all.
+pub(crate) fn from_far(two: [Flying; 2], p: V3, e: f64) -> Vec<Flying> {
+    let v = p / e;
+    let whole = (e * e - p.length_squared()).sqrt();
+    let [a, b] = two;
+    let now = UNITS.relative_momentum(a.p, a.what.mass, v);
+    let size = apart(whole, a.what.mass, b.what.mass);
+    let way = now.normalize_or(V3::X) * size;
+    seen_moving(vec![Flying { p: way, ..a }, Flying { p: -way, ..b }], v)
+}
+
+/// Turn what happened so that it lies in the plane of the picture. All ways round
+/// are as likely, so this only chooses which ones are shown. It works for up to
+/// three pieces from something at rest, and for two from something that moves in
+/// the plane. Others stay as they are.
+pub fn lay_flat(out: &mut [Flying], random: &mut Random) {
+    let (p, e) = total(out);
+    let still = p.length() < 1e-9 * e;
+    if still && out.len() <= 3 {
+        let along = out[0].p.normalize_or(V3::X);
+        // The one with the most to the side says where the plane is.
+        let side = |f: &Flying| f.p - along * f.p.dot(along);
+        let across = out[1..].iter().map(side).max_by(|a, b| a.length().total_cmp(&b.length()));
+        let across = across.filter(|a| a.length() > 1e-9 * out[0].p.length());
+        let across = across.map_or(V3::ZERO, V3::normalize);
+        let angle = random.range(0.0, TAU);
+        let (x, y) = (v3(cos(angle), sin(angle), 0.0), v3(-sin(angle), cos(angle), 0.0));
+        for f in out {
+            f.p = x * f.p.dot(along) + y * f.p.dot(across);
+        }
+    } else if out.len() == 2 && p.z.abs() < 1e-9 * e {
+        let along = p.normalize();
+        let across = v3(-along.y, along.x, 0.0) * if random.range(-1.0, 1.0) < 0.0 { -1.0 } else { 1.0 };
+        let side = (out[0].p - along * out[0].p.dot(along)).length();
+        for (f, s) in out.iter_mut().zip([side, -side]) {
+            f.p = along * f.p.dot(along) + across * s;
+        }
     }
 }
 
