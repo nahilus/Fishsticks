@@ -157,6 +157,11 @@ pub const LABS: &[Entry] = &[
     Entry { id: "one-slit", title: "Light through a gap", topic: Topic::Light, build: optics::one_slit },
     Entry { id: "two-slits", title: "Two slits", topic: Topic::Light, build: optics::two_slits },
     Entry { id: "dark-ring", title: "Draw a ring with slits", topic: Topic::Light, build: optics::dark_ring },
+    Entry { id: "grating", title: "What is in the lamp?", topic: Topic::Light, build: optics::grating },
+    Entry { id: "speckle", title: "Why laser light sparkles", topic: Topic::Light, build: optics::speckle },
+    Entry { id: "blue-sky", title: "Why the sky is blue", topic: Topic::Light, build: optics::blue_sky },
+    Entry { id: "two-arms", title: "Measure less than a wave", topic: Topic::Light, build: optics::two_arms },
+    Entry { id: "ether", title: "The wind that was not there", topic: Topic::Light, build: optics::ether },
     Entry { id: "lens-waves", title: "Rays or waves?", topic: Topic::Light, build: optics::lens_waves },
     Entry { id: "headlights", title: "One light or two?", topic: Topic::Light, build: optics::headlights },
     Entry { id: "soap", title: "Colours of a soap film", topic: Topic::Light, build: optics::soap },
@@ -260,6 +265,10 @@ pub trait Lab {
     fn step_number(&self) -> u64;
     /// The whole state. Rewinding goes back to a copy and steps on from it.
     fn copy(&self) -> Box<dyn Lab>;
+    /// How many copies to keep for that. A lab whose state is large keeps fewer.
+    fn saves(&self) -> usize {
+        SAVES
+    }
     /// Every law that is checked here, since the last change by hand.
     fn laws(&self, accuracy: f64) -> Vec<Verdict>;
     /// Numbers to follow over the run: name, value, unit. Always the same ones
@@ -652,7 +661,7 @@ impl State {
         if (step == start || step.is_multiple_of(self.gap)) && !self.saves.contains_key(&step) {
             self.saves.insert(step, Rc::new(self.lab.copy()));
             // Changes by hand keep their saves, so only the others count and get thinned out.
-            if self.saves.len() > SAVES + self.edits.len() {
+            if self.saves.len() > self.lab.saves() + self.edits.len() {
                 self.gap *= 2;
                 let (gap, edits) = (self.gap, &self.edits);
                 self.saves.retain(|s, _| s.is_multiple_of(gap) || *s == first || edits.contains(s));

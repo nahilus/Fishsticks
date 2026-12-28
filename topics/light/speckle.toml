@@ -1,0 +1,31 @@
+title = "Why a laser spot sparkles"
+sections = "36.1 and 37.1"
+scene = "speckle"
+
+[[step]]
+say = "Shine a laser pointer at a wall, and the spot is full of tiny grains. Here laser light goes through rough glass, which does the same. Dark and bright places appear behind it."
+show = ["laser", "brightness"]
+until = 1.0e-13
+
+[[step]]
+ask = "The light that arrives is smooth. Where do the grains come from?"
+options = ["The glass is dirty", "Waves from all the bumps add up or cancel", "The laser flickers"]
+answer = 1
+because = "Light from each bump has gone a different way. Where the crests happen to meet, it is bright. Where they cancel, it is dark. You see that light is a wave with your bare eyes."
+law = "OPT-15"
+holds = true
+until = 1.5e-13
+
+[[step]]
+ask = "Now a lamp takes the place of the laser. What will happen to the grains?"
+options = ["They fade", "They get stronger", "They stay the same"]
+answer = 0
+because = "The spots of a lamp shine out of step. Each spot makes grains at other places, and together they even out. So a lit wall looks smooth."
+then = ["lamp"]
+law = "OPT-15"
+holds = true
+until = 2.8e-13
+
+[[step]]
+say = "Next time you have a laser pointer, look at its spot on a wall and move your head. The grains seem to run along. Never look into the beam."
+note = "Grains in laser light (speckle)"

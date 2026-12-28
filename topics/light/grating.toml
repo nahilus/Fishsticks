@@ -1,0 +1,33 @@
+title = "Read the light of a star"
+sections = "37.4 and 41.1"
+scene = "grating"
+
+[[step]]
+say = "Hydrogen glows in this lamp. Its light looks pink, but it is a mix of a few pure colours. Behind the wall with its many slits, each goes its own way."
+show = ["hydrogen", "many slits"]
+until = 8e-14
+
+[[step]]
+ask = "Which colour is turned aside most?"
+options = ["Red, with the longest waves", "Violet, with the shortest waves", "All the same"]
+answer = 0
+because = "Light from one slit must fall behind that from the next by a whole wave. A longer wave needs a larger angle for that."
+law = "OPT-16"
+holds = true
+until = 1.6e-13
+
+[[step]]
+ask = "Now only three slits are open. What happens to the lines?"
+options = ["They move apart", "They get wider and melt together", "They get sharper"]
+answer = 1
+because = "With few slits, light fades slowly to both sides of a bright direction. With many, a tiny step aside is enough to cancel it. Real gratings have thousands of slits."
+then = ["three slits"]
+law = "OPT-16"
+holds = true
+until = 2.6e-13
+
+[[step]]
+say = "Mercury has other lines, and so has every gas. They are like a fingerprint. This is how we know what stars are made of, and helium was found in the Sun before anyone had it in a bottle."
+show = ["mercury", "many slits"]
+note = "Telling colours apart (grating)"
+until = 3.6e-13
