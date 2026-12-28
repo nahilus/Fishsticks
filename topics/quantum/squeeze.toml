@@ -1,0 +1,35 @@
+title = "Squeeze an electron"
+sections = "39.8"
+scene = "squeeze"
+idea = "The uncertainty principle"
+remember = [
+    "The better the place of a particle is known, the less its momentum is, and the other way round. This is Heisenberg's uncertainty principle.",
+    "It is not a fault of our instruments. A short wave is made of many wavelengths, and each wavelength is another momentum.",
+    "It is why nothing can be at perfect rest in one place, and why atoms have a size.",
+]
+example = "An electron squeezed into the size of an atom, 0.05 nm, has speeds that differ by 1200 km/s. A grain of sand whose place is known to a thousandth of a millimetre would drift by less than the width of an atom in a year."
+challenge = "Squeeze the electron as far as it goes and let go. Then make it as wide as you can and let go. Which one stays together longer?"
+formulas = ["Place and momentum are never both sharp"]
+
+[[step]]
+say = "The blue wave below shows where an electron may be found. The green one above shows how fast it may be going. This electron is spread over a few nanometres, and is almost at rest."
+until = 6e-15
+
+[[step]]
+ask = "You squeeze the blue wave into a smaller space. What happens to the green one?"
+options = ["It gets narrower too", "It gets wider", "Nothing"]
+answer = 1
+because = "A short wave cannot be made of one wavelength alone. It takes many, and each wavelength of matter is another momentum. So the better you know where it is, the less you know how fast it goes."
+then = ["squeezed"]
+law = "QUA-3"
+holds = true
+until = 7e-15
+
+[[step]]
+ask = "Now you let go of the squeezed electron. What does it do?"
+options = ["It stays small", "It flies apart quickly", "It spreads as slowly as before"]
+answer = 1
+because = "Its parts have very different speeds, some to the left and some to the right. A moment later they are far apart. The wider one, whose speeds were all alike, kept its shape much longer."
+law = "QUA-3"
+holds = true
+until = 2e-14

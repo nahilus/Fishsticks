@@ -36,11 +36,13 @@ Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, 
 
 One optical table: all scenes of light as a wave are set-ups of one engine, with OPT-13 to OPT-17 and five new scenes: two arms, the ether, a grating, the blue sky and grains in laser light. [light.md](engine/light.md) says which scenes keep a program of their own, and why.
 
-Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Two particles that share one wave, and black holes that spin, are not built.
+Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Black holes that spin are not built.
 
-Course: Learn leads through 41 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
+Quantum physics on one bench: a landscape that the hand can draw holds the electron in most scenes, and nine scenes joined: uncertainty, a ring of atoms, molecules, metals, shells, spin, pairs, Compton's bounce and the laser, with QUA-12 to QUA-19 and a lesson each. See [quantum.md](engine/quantum.md).
 
-Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 182 laws and equations. Nothing in the app needs the textbook.
+Course: Learn leads through 45 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
+
+Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 191 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 

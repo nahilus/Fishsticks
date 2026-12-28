@@ -112,6 +112,12 @@ pub enum Icon {
     HalfMirror,
     Rough,
     Dust,
+    Hill,
+    Pit,
+    Hump,
+    Bowl,
+    Spread,
+    Camera,
 }
 
 impl Icon {
@@ -271,6 +277,14 @@ impl Icon {
             Self::Dust => {
                 "D 6 7 1.4 D 12 4.5 1.4 D 17.5 8 1.4 D 9 12 1.4 D 15 13 1.4 D 20 16 1.4 D 5.5 17 1.4 D 12 19 1.4"
             }
+            Self::Hill => "M 2 19 7 19 7 6 17 6 17 19 22 19",
+            Self::Pit => "M 2 6 7 6 7 19 17 19 17 6 22 6",
+            Self::Hump => "M 2 19 6 18.5 8.5 15 10.5 8.5 12 6.5 13.5 8.5 15.5 15 18 18.5 22 19",
+            Self::Bowl => "M 3 5 5 12 8 17 12 19 16 17 19 12 21 5",
+            Self::Spread => {
+                "M 2 18 7 17 9.5 13 12 5 14.5 13 17 17 22 18 M 6 21.5 18 21.5 M 8 19.8 6 21.5 8 23 M 16 19.8 18 21.5 16 23"
+            }
+            Self::Camera => "M 3 7 8 7 9.5 4.5 14.5 4.5 16 7 21 7 21 19 3 19 Z O 12 13 3.6",
             Self::Angle => "M 20 19 4 19 16 6 M A 4 19 9 -45 0",
         }
     }
@@ -447,6 +461,12 @@ mod tests {
             Icon::Strobe,
             Icon::Around,
             Icon::Scenes,
+            Icon::Hill,
+            Icon::Pit,
+            Icon::Hump,
+            Icon::Bowl,
+            Icon::Spread,
+            Icon::Camera,
             Icon::Angle,
         ] {
             icon.paint(&painter, Rect::from_min_size(Pos2::ZERO, Vec2::splat(24.0)), theme::INK, theme::RED);
