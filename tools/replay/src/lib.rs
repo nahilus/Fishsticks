@@ -239,17 +239,22 @@ fn falling() -> u64 {
     mix(ship.r().to_array().into_iter().chain(flash.r().to_array()).chain(end))
 }
 
-/// A cloud that falls in, and a dead core that is fed.
+/// A cloud that falls in, and a dead core that is fed until only neutrons hold
+/// it up.
 fn stars() -> u64 {
     use fs_core::constants::SUN_MASS;
     let mut cloud = Star::cloud(SUN_MASS, 1e15, 10.0, 0.0, 40);
-    let mut core = Star::dead(1e12, 40);
-    core.grow(0.2 * SUN_MASS);
     for _ in 0..400 {
         cloud.go(3e9, 200);
-        core.go(1e-3, 200);
     }
-    mix([&cloud, &core].into_iter().flat_map(|s| s.r.iter().chain(&s.u).copied()))
+    let mut core = Star::dead(1e11, 24);
+    (core.calm, core.cooling) = (2.0, 2.0);
+    core.grow(1.6 * SUN_MASS / core.rest.iter().sum::<f64>());
+    core.go(10.0, 20_000);
+    assert!(core.rho[0] > 1e17, "it falls in");
+    let all: Vec<f64> = [&cloud, &core].into_iter().flat_map(|s| s.r.iter().chain(&s.u).copied()).collect();
+    assert!(all.iter().all(|x| x.is_finite()));
+    mix(all)
 }
 
 /// Stars that go round a galaxy, and space that grows.
