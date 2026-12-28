@@ -2,7 +2,7 @@
 
 An interactive physics lab for desktop and browser, in Rust, wgpu, WGSL and WebAssembly.
 
-Motion, gravity, springs, drag, rotation, contact with friction and special relativity work in 2D, with a scene and a short lesson for each of chapters 2 to 13 and relativity. Every arrow, number and law is relative to an observer you choose, and the laws of physics are the tests.
+Over a hundred scenes, sorted by topic, go from motion, gravity and collisions through waves, heat, electricity and light to relativity, quantum physics, nuclei and the stars. A course of 65 short lessons leads through the main ideas, and a notebook explains every law and formula. Every arrow, number and law is relative to an observer you choose, and the laws of physics are the tests.
 
 ## Use it
 
