@@ -31,6 +31,9 @@ impl Default for Constants {
     }
 }
 
+/// ε₀, measured to about 2 parts in 10¹⁰ (CODATA 2022).
+pub const EPSILON: f64 = 8.854_187_818_8e-12;
+
 pub const EARTH_MASS: f64 = 5.972_2e24;
 /// Mean radius.
 pub const EARTH_RADIUS: f64 = 6.371_0e6;

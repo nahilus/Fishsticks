@@ -33,3 +33,13 @@ because = "Less light, and yet it gets brighter there! With one slit closed, not
 then = ["one slit"]
 until = 2.2e-13
 note = "Two slits"
+
+[[step]]
+ask = "A laser made these stripes. Now a wide lamp takes its place, with both slits open. What happens?"
+options = ["The same stripes", "The stripes blur away", "More stripes"]
+answer = 1
+because = "Light from each spot of the lamp makes stripes of its own, a bit further up or down. Together they fill each other's gaps. That is why you do not see stripes behind every blind."
+then = ["two slits", "lamp"]
+law = "OPT-17"
+holds = true
+until = 3.4e-13

@@ -4,11 +4,12 @@
 use fs_bodies::{Drag, Force, Medium, NewBody, Solid, Surface, World};
 use fs_core::{Random, Spacetime, V3, v3};
 use fs_curved::{Hole, Path, bend};
-use fs_fields::flat::{Filling, Flat, Glow};
 use fs_fields::presets;
 use fs_fluids::{Flow, Pump};
 use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
 use fs_nuclei::{Pile, Reaction, Sample, Shower};
+use fs_optics::flat::{Filling, Flat, Glow};
+use fs_optics::table::{Piece, Shine, Table, What};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
 use fs_quantum::{Gaps, Laser, Pairs, Plan, Scale, Shells, Start, Track, Tube, levels, tube::METALS};
@@ -19,7 +20,7 @@ const FIELDS: u32 = presets::SETTINGS.len() as u32 + 2;
 const WAVES: u32 = 3;
 /// Gas, liquid and heat.
 const MATTER: u32 = 4;
-const LIGHT: u32 = 3;
+const LIGHT: u32 = 4;
 /// In three dimensions.
 const SOLID: u32 = 5;
 /// Quantum waves, nuclei and strong gravity.
@@ -52,7 +53,8 @@ pub extern "C" fn digest(scene: u32) -> u64 {
         return match scene - before {
             0 => rays(),
             1 => slits(),
-            _ => films(),
+            2 => films(),
+            _ => table(),
         };
     }
     if scene >= BODIES + FIELDS + WAVES {
@@ -269,6 +271,23 @@ fn slits() -> u64 {
     flat.watch(2.3e-6);
     flat.run(400);
     flat.digest()
+}
+
+/// Light of two gases on the optical table, through half a mirror and bits of glass.
+fn table() -> u64 {
+    let lamp = |gas, y| Piece::new(What::Beam { shine: Shine::Gas(gas), wide: 0.0, half: 1.5e-6 }, 2.0, y);
+    let dust = What::Dust { half: [1e-6, 1e-6], count: 12, radius: 6e-8, seed: 5 };
+    let mut table = Table::new(
+        [160, 160],
+        vec![
+            lamp(0, 3.0),
+            lamp(4, 5.0),
+            Piece::new(What::Coat { half: 1.5e-6 }, 3.5, 3.5).turned(0.7),
+            Piece::new(dust, 5.0, 5.0),
+        ],
+    );
+    table.run(400);
+    mix(table.strands().iter().map(|s| s.flat.digest() as f64).chain(table.brightness()))
 }
 
 /// Round openings, films and filters.

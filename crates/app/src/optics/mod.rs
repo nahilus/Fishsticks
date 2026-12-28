@@ -1,7 +1,6 @@
 //! Light as labs: rays on a bench, waves behind slits and lenses, soap films,
 //! filters, and some of everyday life. See docs/engine/light.md.
 
-mod behind;
 pub(crate) mod colour;
 mod film;
 mod filters;
@@ -11,8 +10,7 @@ mod lake;
 mod photo;
 mod rainbow;
 mod rays;
-mod ring;
-mod round;
+mod table;
 
 use crate::camera::Camera;
 use crate::lab::Lab;
@@ -24,7 +22,6 @@ use eframe::egui::{
 use fs_core::V3;
 use fs_optics::Ray;
 
-pub use behind::{lens_waves, one_slit, two_slits};
 pub use film::soap;
 pub use filters::filters;
 pub use fish::fish;
@@ -33,7 +30,7 @@ pub use lake::lake;
 pub use photo::photo;
 pub use rainbow::rainbow;
 pub use rays::{fibre, mirror, prism, refraction, telescope};
-pub use ring::dark_ring;
+pub use table::{blue_sky, dark_ring, ether, grating, lens_waves, one_slit, speckle, two_arms, two_slits};
 
 /// A dark room, in which light shows.
 pub(crate) const NIGHT: Color32 = Color32::from_rgb(0x14, 0x1A, 0x1C);

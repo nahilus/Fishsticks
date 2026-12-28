@@ -19,8 +19,8 @@ Scenes keep their ids, so that lessons and links go on working. Old code goes on
 | Part | Engine | Now | After |
 | --- | --- | --- | --- |
 | Relativity | Spacetime with a metric: things and light go along geodesics | `sims/curved` | Built, see [curved.md](engine/curved.md) |
-| Light as waves | Maxwell's equations on a flat grid, `sims/fields/src/flat.rs` | 7 programs | One optical table |
-| Quantum physics | Schrödinger's equation in any landscape | 7 programs | One landscape to draw, in one or two directions |
+| Light as waves | Maxwell's equations on a flat grid | `sims/optics`: `flat.rs`, `table.rs` | Built, see [light.md](engine/light.md) |
+| Quantum physics | Schrödinger's equation in any landscape | `sims/quantum` | Built, see [quantum.md](engine/quantum.md) |
 | Nuclei and particles | A list of particles and nuclei, and events that keep the counts | 3 programs | One chamber |
 | Astronomy | A star as shells of gas that gravity pulls in and pressure holds up | Nothing | New: `sims/stars` |
 
@@ -38,8 +38,8 @@ Scenes keep their ids, so that lessons and links go on working. Old code goes on
 | | |
 | --- | --- |
 | Bench | Lamps, walls with gaps, glass of any shape, mirrors, films, a screen, on one grid |
-| Moves onto it | `one-slit`, `two-slits`, `lens-waves`, `dark-ring`, and `soap` if a film can be fine enough for the grid |
-| Keeps its own | `headlights`: a round opening needs three dimensions. `filters` and `glare`: turning light needs both directions of swing. `antenna`, `light-pushes`: the grid in space |
+| Moves onto it | `one-slit`, `two-slits`, `lens-waves`, `dark-ring` |
+| Keeps its own | `headlights`: a round opening needs three dimensions. `filters` and `glare`: turning light needs both directions of swing. `antenna`, `light-pushes`: the grid in space. `soap`: a film is centimetres high but thinner than a wave, which no grid here can hold |
 | New | Two arms that measure less than a wave (Michelson), also for the ether that was not there. A grating, and the colours of a lamp or a star. Why the sky is blue. Why laser light speckles, and lamps do not |
 
 ### Quantum physics

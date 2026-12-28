@@ -2,12 +2,16 @@
 //! docs/laws/light.md.
 
 use crate::{Scope, Verdict, verdict};
-use fs_core::math::{TAU, asin, atan, cos};
-use fs_fields::flat::Flat;
+use fs_core::math::{PI, TAU, asin, atan, cos, ln, sin};
+use fs_core::{V3, v3};
 use fs_optics::bench::angle_to;
+use fs_optics::flat::Flat;
 use fs_optics::moving::Beam;
 use fs_optics::opening::far_from;
-use fs_optics::{Bench, Complex, Film, Kind, Round, Row, Slits, Trace, complex::complex, split};
+use fs_optics::table::{Arms, Piece, Shine, Strand, Table, What};
+use fs_optics::{
+    AIR, Bench, Complex, Film, GLASSES, Kind, Round, Row, Slits, Trace, complex::complex, rod, split,
+};
 
 const DEGREE: f64 = TAU / 360.0;
 
@@ -299,4 +303,216 @@ pub fn check_film(film: &Film, wave: f64) -> Verdict {
          reflects. Here both do, or neither does, so a different thickness shines most.",
     );
     verdict("OPT-11", why, found, if why.is_some() { 0.5 } else { 0.0 }, 1e-5, "λ")
+}
+
+// ---- the optical table
+
+/// Every law of what stands on the table. Those about patterns wait until the
+/// light has settled, and speak only where nothing else is in the way.
+pub fn check_table(table: &Table) -> Vec<Verdict> {
+    let mut out = vec![];
+    for s in table.strands() {
+        check_flat(&s.flat).into_iter().for_each(|v| enter(&mut out, v));
+    }
+    if !table.settled() {
+        return out;
+    }
+    if let Some(arms) = table.arms() {
+        out.extend(check_arms(table, &arms));
+    }
+    let solid = |p: &&Piece| !matches!(p.what, What::Meter { .. } | What::Beam { .. });
+    let mut lamps = table.things().iter().filter(|p| matches!(p.what, What::Beam { .. }));
+    let mut others = table.things().iter().filter(solid);
+    let (Some(lamp), None, Some(thing), None) = (lamps.next(), lamps.next(), others.next(), others.next())
+    else {
+        return out;
+    };
+    let What::Beam { shine, wide, half } = lamp.what else { return out };
+    if lamp.angle != 0.0 || thing.angle != 0.0 || lamp.at.x > thing.at.x {
+        return out;
+    }
+    // The light, and a wall, go on past the top and the bottom of the table.
+    let covers =
+        |at: V3, half: f64| at.y - half <= table.margin() && at.y + half >= table.size().y - table.margin();
+    let even = covers(lamp.at, half);
+    match thing.what {
+        What::Wall { slits, half } if even && covers(thing.at, half) => {
+            if wide == 0.0 {
+                for s in table.strands() {
+                    check_slits(&slits, s.wave(), None, s.far()).into_iter().for_each(|v| enter(&mut out, v));
+                    check_sharp(&slits, s).into_iter().for_each(|v| enter(&mut out, v));
+                }
+            } else if slits.count == 2 {
+                out.push(check_step(&slits, wide, table.strands()));
+            }
+        }
+        What::Glass { kind: Kind::Lens { high, .. }, frame } if even && covers(thing.at, high + frame) => {
+            if let (Shine::One(_), true, Some(focus)) = (shine, wide == 0.0, table.focus()) {
+                out.extend(check_focus(&table.strands()[0].flat, 1, 2.0 * high, focus.x - thing.at.x));
+            }
+        }
+        What::Dust { .. } if wide == 0.0 && table.strands().len() > 2 => {
+            out.extend(check_dust(table, thing, half))
+        }
+        What::Rough { half, deep, .. } if even && covers(thing.at, half) => {
+            // The way through must differ by more than a wave from place to place.
+            if deep * (GLASSES[0].index(table.strands()[0].wave()) - 1.0) > 0.9 * table.strands()[0].wave() {
+                out.push(check_speckle(table));
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Light that comes back together from two arms, some of it to the meter and the
+/// rest towards the lamp.
+fn check_arms(table: &Table, arms: &Arms) -> Option<Verdict> {
+    let lamp = table.things().iter().find(|p| p.shines())?;
+    if table.strands().iter().any(|s| s.tilt() != 0.0) {
+        return None;
+    }
+    let near = What::Meter { half: 0.6e-6 };
+    let ahead = Piece { what: near, ..arms.meter };
+    let back = Piece { what: near, at: lamp.at - v3(0.4e-6, 0.0, 0.0), angle: 0.0 };
+    let mut out = vec![];
+    for (s, (a, b)) in table.strands().iter().zip(table.meter(&ahead).into_iter().zip(table.meter(&back))) {
+        let turns = arms.ahead(s.wave(), V3::ZERO);
+        let says = cos(PI * turns) * cos(PI * turns);
+        // Where it changes fast with the way, so does the error.
+        enter(&mut out, verdict("OPT-13", None, a / (a + b) - says, 0.0, 0.1, "of the light"));
+    }
+    out.pop()
+}
+
+/// How narrow the first bright place beside the middle is.
+fn check_sharp(slits: &Slits, strand: &Strand) -> Option<Verdict> {
+    let first = strand.wave() / slits.apart;
+    if slits.count < 3 || first * (1.0 + 1.0 / slits.count as f64) > 0.97 || slits.width > 0.7 * slits.apart {
+        return None;
+    }
+    let far = strand.far();
+    let gap = 1.0 / slits.count as f64;
+    let dark = |side: f64| {
+        let ends = [1.0 + side * 0.6 * gap, 1.0 + side * 1.4 * gap].map(|x| x * first);
+        extreme(&far, ends[0].min(ends[1]), ends[0].max(ends[1]), false) / first
+    };
+    let found = (dark(1.0) - dark(-1.0)) / 2.0 / gap;
+    Some(verdict("OPT-16", None, found - 1.0, 0.0, 0.05, "λ/(mN)"))
+}
+
+/// How much stripes of two slits stand out in light from a wide lamp.
+fn check_step(slits: &Slits, wide: f64, strands: &[Strand]) -> Verdict {
+    let wave = strands[0].wave();
+    let all: Vec<_> = strands.iter().map(|s| (s.share, s.far())).collect();
+    let far = |sin: f64| all.iter().map(|(share, far)| share * far(sin)).sum::<f64>();
+    // Between the middle and the first bright places, for the light that each slit
+    // alone sends there.
+    let beside = 0.5 * wave / slits.apart;
+    let one = Slits { count: 1, ..*slits };
+    let (middle, between) = (far(0.0), (far(beside) + far(-beside)) / 2.0 / one.far(beside, wave));
+    let found = (middle - between) / (middle + between);
+    let x = PI * slits.apart * wide / wave;
+    verdict("OPT-17", None, found - sin(x) / x, 0.0, 0.08, "")
+}
+
+/// How the light thrown aside by dust grows towards short waves.
+fn check_dust(table: &Table, dust: &Piece, beam: f64) -> Option<Verdict> {
+    let What::Dust { half, radius, count, .. } = dust.what else { return None };
+    let bits: Vec<V3> = dust.bits().into_iter().map(|b| dust.outwards(b)).collect();
+    // Two lines beside the dust, as far from the beam as the table allows.
+    let room = table.margin() + 0.3e-6;
+    let heights = [room, table.size().y - room];
+    if heights.iter().any(|y| (y - dust.at.y).abs() < beam.max(half[1]) + 1.2e-6) {
+        return None;
+    }
+    let cell = table.strands()[0].flat.side();
+    let spot = |i: i32, y: f64| v3(dust.at.x + f64::from(i) * 2.0 * cell, y, 0.0);
+    let spots: Vec<V3> = heights.iter().flat_map(|&y| (-40..=40).map(move |i| spot(i, y))).collect();
+    let index = |r: &V3| (r.x / cell).round() as usize + table.cells()[0] * (r.y / cell).round() as usize;
+    const TURNS: usize = 36;
+    let (mut points, mut exact) = (vec![], vec![]);
+    for s in table.strands() {
+        let (bright, k) = (s.flat.bright(), TAU / s.wave());
+        let found: f64 = spots.iter().map(|r| bright(index(r))).sum();
+        // What one bit throws to each side, by the exact sum of round waves.
+        let glass = GLASSES[0].index(s.wave()) / AIR;
+        let aside: Vec<f64> =
+            (0..=TURNS).map(|i| rod(radius, glass, s.wave(), PI * i as f64 / TURNS as f64)).collect();
+        // Light that meets a second bit, or light too faint beside the beam, is
+        // another story.
+        let lost = aside.iter().sum::<f64>() * TAU / aside.len() as f64 * count as f64 / (2.0 * half[1]);
+        if lost > 1.2 || lost < 0.05 {
+            return None;
+        }
+        // Where the bits happen to stand makes speckles. Huygens' wavelets, one
+        // from each bit and all of the same strength, have the same ones.
+        let (mut same, mut thrown, mut plain) = (0.0, 0.0, 0.0);
+        for r in &spots {
+            let mut sum = Complex::default();
+            for b in &bits {
+                let way = *r - *b;
+                let far = way.length();
+                sum = sum + Complex::turned(k * (b.x + far)) * (1.0 / far.sqrt());
+                let turn = fs_core::math::acos((way.x / far).clamp(-1.0, 1.0)) / PI * TURNS as f64;
+                thrown += aside[turn.round() as usize] / far;
+                plain += 1.0 / far;
+            }
+            same += sum.square();
+        }
+        points.push((ln(s.wave()), ln(found / same)));
+        exact.push((ln(s.wave()), ln(thrown / plain)));
+    }
+    let (found, exact) = (-slope(&points) - 3.0, -slope(&exact) - 3.0);
+    // Light that meets two bits blurs the speckles, so the power is off by 0.5 on
+    // average over many clouds of this size.
+    const NOISE: f64 = 1.5;
+    let why = (exact.abs() > NOISE).then_some(
+        "Rayleigh's law needs bits much smaller than a wave. Here they are too large, and throw the other \
+         colours aside too.",
+    );
+    let (expected, tolerance) = if why.is_some() { (exact, NOISE) } else { (0.0, NOISE + exact.abs()) };
+    Some(verdict("OPT-14", why, found, expected, tolerance, "in the power of 1/λ"))
+}
+
+/// Of the straight line with the least sum of squares.
+fn slope(points: &[(f64, f64)]) -> f64 {
+    let n = points.len() as f64;
+    let mean = points.iter().fold((0.0, 0.0), |m, p| (m.0 + p.0 / n, m.1 + p.1 / n));
+    let sums = points.iter().fold((0.0, 0.0), |s, p| {
+        let x = p.0 - mean.0;
+        (s.0 + x * (p.1 - mean.1), s.1 + x * x)
+    });
+    sums.0 / sums.1
+}
+
+/// How grainy light looks behind rough glass, over the directions near straight
+/// ahead.
+fn check_speckle(table: &Table) -> Verdict {
+    const WIDE: f64 = 0.36;
+    const N: usize = 240;
+    let all: Vec<_> = table.strands().iter().map(|s| (s.share, s.far())).collect();
+    let far = |sin: f64| all.iter().map(|(share, far)| share * far(sin)).sum::<f64>();
+    let bright: Vec<f64> = (0..=N).map(|i| far(WIDE * (2.0 * i as f64 / N as f64 - 1.0))).collect();
+    let mean = bright.iter().sum::<f64>() / bright.len() as f64;
+    let spread = bright.iter().map(|b| (b - mean) * (b - mean)).sum::<f64>() / bright.len() as f64;
+    let found = spread.sqrt() / mean;
+    // Two parts of a lamp give patterns that differ once they are further apart
+    // than one grain is wide.
+    let strands = table.strands();
+    let high = table.size().y - 2.0 * table.margin();
+    let shared = |a: &Strand, b: &Strand| {
+        let x = PI * high * (sin(a.tilt()) - sin(b.tilt())) / a.wave();
+        let same = if x.abs() < 1e-9 { 1.0 } else { sin(x) / x };
+        if a.wave() == b.wave() { a.share * b.share * same * same } else { 0.0 }
+    };
+    let grain: f64 =
+        strands.iter().flat_map(|a| strands.iter().map(move |b| shared(a, b))).sum::<f64>().sqrt();
+    let says = 1.0 / (strands.len() as f64).sqrt();
+    let why = (grain > 1.15 * says).then_some(
+        "The law needs patterns that have nothing to do with each other. Here the parts of the lamp are so \
+         close together that their patterns overlap.",
+    );
+    let expected = if why.is_some() { grain - says } else { 0.0 };
+    verdict("OPT-15", why, found - says, expected, 0.55 * grain, "")
 }
