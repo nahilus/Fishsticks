@@ -256,9 +256,9 @@ impl Lab for Wood {
         let back = Color32::from_rgb(0x1C, 0x25, 0x27);
         inside.circle(lens, WIDE as f32 * unit, back, Stroke::new(2.0, CHALK));
         let size = (0.62 * WIDE * (1.0 / self.count as f64).sqrt()) as f32 * unit;
-        for i in 0..self.count {
-            let at = p.at(window.out(self.chamber.atoms[i].r));
-            if self.chamber.atoms[i].what.id == "carbon-14" {
+        for a in self.chamber.atoms.iter().take(self.count) {
+            let at = p.at(window.out(a.r));
+            if a.what.id == "carbon-14" {
                 inside.circle_filled(at, size, GOOD);
             } else {
                 inside.circle_filled(at, size * 0.6, FAINT.gamma_multiply(0.35));
