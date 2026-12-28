@@ -25,6 +25,7 @@ mod make;
 mod mind;
 mod modern;
 mod notebook;
+mod nuclei;
 mod optics;
 mod panels;
 #[cfg(not(target_arch = "wasm32"))]

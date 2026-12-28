@@ -45,6 +45,8 @@ const OTHERS: &[(&str, f64, f64)] = &[
     ("corral", 4.0, 1.0),
     ("spin", 9.0, 1.0),
     ("shells", 1.0, 1.0),
+    ("uranium", 20.0, 1.0),
+    ("shields", 6.0, 1.0),
 ];
 
 pub struct Shoot {
@@ -69,7 +71,8 @@ impl Shoot {
 pub fn run(folder: PathBuf, only: &[String]) -> eframe::Result {
     let size = [WINDOW[0] * FINE, WINDOW[1] * FINE];
     let viewport = egui::ViewportBuilder::default().with_inner_size(size).with_decorations(false);
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    // Not the size of the last window, or each run would be closer up than the one before.
+    let options = eframe::NativeOptions { viewport, persist_window: false, ..Default::default() };
     let shoot = Shoot::new(folder, only);
     let make = |cc: &eframe::CreationContext<'_>| {
         cc.egui_ctx.set_zoom_factor(FINE);

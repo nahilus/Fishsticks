@@ -8,7 +8,7 @@ use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::solids::SolidLab;
-use crate::{modern, optics, theme, waves};
+use crate::{modern, nuclei, optics, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -228,14 +228,19 @@ pub const LABS: &[Entry] = &[
     Entry { id: "spin", title: "Magnets that sort atoms", topic: Topic::Quantum, build: modern::spin },
     Entry { id: "bell", title: "Two particles, one state", topic: Topic::Quantum, build: modern::bell },
     Entry { id: "laser", title: "One light becomes a thousand", topic: Topic::Quantum, build: modern::laser },
-    Entry { id: "wood", title: "How old is old wood?", topic: Topic::Nuclei, build: modern::wood },
+    Entry { id: "wood", title: "How old is old wood?", topic: Topic::Nuclei, build: nuclei::wood },
     Entry {
         id: "reactions",
         title: "What can turn into what?",
         topic: Topic::Nuclei,
-        build: modern::reactions,
+        build: nuclei::reactions,
     },
-    Entry { id: "chain", title: "Hold back a chain reaction", topic: Topic::Nuclei, build: modern::chain },
+    Entry { id: "chain", title: "Hold back a chain reaction", topic: Topic::Nuclei, build: nuclei::chain },
+    Entry { id: "nucleus", title: "Build a nucleus", topic: Topic::Nuclei, build: nuclei::nucleus },
+    Entry { id: "uranium", title: "How uranium becomes lead", topic: Topic::Nuclei, build: nuclei::uranium },
+    Entry { id: "shields", title: "What can paper stop?", topic: Topic::Nuclei, build: nuclei::shields },
+    Entry { id: "fusion", title: "Make a spark of the Sun", topic: Topic::Nuclei, build: nuclei::fusion },
+    Entry { id: "quarks", title: "Pull a proton apart", topic: Topic::Nuclei, build: nuclei::quarks },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
@@ -655,7 +660,8 @@ impl State {
         let start = self.edits.last().copied().unwrap_or(first);
         if (step == start || step.is_multiple_of(self.gap)) && !self.saves.contains_key(&step) {
             self.saves.insert(step, Rc::new(self.lab.copy()));
-            if self.saves.len() > self.lab.saves() {
+            // Changes by hand keep their saves, so only the others count and get thinned out.
+            if self.saves.len() > self.lab.saves() + self.edits.len() {
                 self.gap *= 2;
                 let (gap, edits) = (self.gap, &self.edits);
                 self.saves.retain(|s, _| s.is_multiple_of(gap) || *s == first || edits.contains(s));
@@ -1043,6 +1049,24 @@ mod tests {
         assert_eq!((x(&b), b.head(), b.can_undo()), (old, 300, false));
         b.redo();
         assert_eq!(x(&b), 0.7);
+    }
+
+    /// Every frame of a slow drag is a change at a step of its own.
+    #[test]
+    fn a_long_drag_can_be_rewound() {
+        let mut b = bench();
+        poke(&mut b, Phase::Down, 0.5);
+        let mut seen = vec![];
+        for i in 1..500 {
+            b.seek(3 * i);
+            poke(&mut b, Phase::Move, (i as f64 * 0.37).fract());
+            seen.push((3 * i, x(&b)));
+        }
+        b.seek(9000);
+        for (step, was) in seen {
+            b.seek(step);
+            assert_eq!(x(&b), was);
+        }
     }
 
     /// Lessons about bodies are checked in `crates/session/tests/lessons.rs`.

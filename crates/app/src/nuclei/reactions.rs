@@ -1,17 +1,19 @@
 //! Put particles together, and see whether nature allows it.
 
-use super::{BAD, GOOD, HALF, HIGH, Hand, SUN, arrow, big, choose, either};
+use super::{Window, ball, draw_chamber, draw_flashes, label};
 use crate::camera::Camera;
 use crate::format::number;
 use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
+use crate::modern::{BAD, GOOD, HALF, HIGH, Hand, SUN, arrow, big, choose, either};
 use crate::optics::{CHALK, FAINT, Paper, words};
 use crate::waves::slide_far;
-use eframe::egui::{Align2, Color32, FontId, Painter, Rect, Stroke, StrokeKind, Ui, Vec2};
-use fs_core::math::pow;
+use eframe::egui::{Align2, Color32, Painter, Rect, Stroke, StrokeKind, Ui, Vec2};
+use fs_core::constants::NATURE;
 use fs_core::{Random, V3, v3};
-use fs_laws::{Verdict, check_flight};
-use fs_nuclei::{Flying, Particle, Reaction, Wrong, find};
+use fs_laws::{Verdict, check_chamber};
+use fs_nuclei::reaction::UNITS;
+use fs_nuclei::{Chamber, Flying, Particle, Reaction, Wrong, find};
 
 /// Before and after, by example. The names say where it happens.
 const EXAMPLES: [(&str, &[&str], &[&str], f64); 9] = [
@@ -51,12 +53,14 @@ const ROW: usize = 9;
 /// Boxes for before and after: half their size, and their middles.
 const BOX: V3 = v3(2.75, 0.72, 0.0);
 const MIDDLES: [V3; 2] = [v3(-3.5, 0.55, 0.0), v3(3.5, 0.55, 0.0)];
-/// Where they fly.
-const ARENA: V3 = v3(1.4, 2.95, 0.0);
+/// Where they fly: a metre of empty space.
+const ARENA: Window = Window { middle: v3(0.0, 2.88, 0.0), half: [6.5, 1.4], zoom: 13.0 };
+const TARGET: V3 = v3(-0.1, 0.0, 0.0);
 const MOST: usize = 5;
-const STEP: f64 = 0.01;
-/// Steps from one try to the next.
-const TURN: u64 = 260;
+const STEP: f64 = 2e-11;
+/// Seconds of watching from one try to the next, and until they meet.
+const TURN: f64 = 2.8;
+const MEET: f64 = 0.7;
 
 #[derive(Clone, Copy, Debug)]
 struct Held {
@@ -69,10 +73,13 @@ pub struct Reactions {
     reaction: Reaction,
     /// Kinetic energy of the beam, in MeV.
     kinetic: f64,
-    out: Option<Vec<Flying>>,
-    step: u64,
+    /// Whether nature lets it happen.
+    works: bool,
+    chamber: Chamber,
+    /// Seconds of the chamber in one of watching, so that all can be seen.
+    pace: f64,
+    /// Step of the latest try.
     since: u64,
-    dice: Random,
     hand: Hand<Held>,
 }
 
@@ -80,10 +87,10 @@ pub fn reactions() -> Box<dyn Lab> {
     let mut lab = Reactions {
         reaction: Reaction { before: vec![], after: vec![] },
         kinetic: 0.0,
-        out: None,
-        step: 0,
+        works: false,
+        chamber: Chamber::new(ARENA.chamber(), STEP, 1932),
+        pace: 1e-9,
         since: 0,
-        dice: Random::new(1932),
         hand: Hand::default(),
     };
     lab.example(0);
@@ -94,36 +101,8 @@ fn tray(i: usize) -> V3 {
     v3(-5.6 + 1.4 * (i % ROW) as f64, -2.55 - 1.15 * (i / ROW) as f64, 0.0)
 }
 
-fn tint(p: &Particle) -> Color32 {
-    let [r, g, b] = match p {
-        _ if p.id == "photon" => [0xF2, 0xC2, 0x3A],
-        _ if p.lepton != [0, 0] && p.charge == 0 => [0x7C, 0x8B, 0x86],
-        _ if p.lepton != [0, 0] => [0x4F, 0xA3, 0xE0],
-        _ if p.baryon < 0 => [0xB0, 0x6A, 0xD9],
-        _ if p.baryon > 1 => [0xD9, 0x7A, 0x3A],
-        _ if p.baryon == 1 && p.charge == 0 => [0x9A, 0xA6, 0xA0],
-        _ if p.baryon == 1 => [0xE2, 0x57, 0x4C],
-        _ => [0x3F, 0xB0, 0x8A],
-    };
-    Color32::from_rgb(r, g, b)
-}
-
-/// A name with raised marks, set smaller where it is long.
-fn ball(p: &Paper, painter: &Painter, what: &Particle, at: V3, size: f64) {
-    let r = (size * p.camera.scale) as f32;
-    let at = p.at(at);
-    painter.circle(at, r, tint(what), Stroke::new(1.4, CHALK));
-    let long = what.symbol.chars().count() as f32;
-    let letters = (1.15 * r).min(3.0 * r / long).clamp(6.0, 22.0);
-    // Two lines for what would be too small in one.
-    if let Some(rest) = what.symbol.strip_prefix("anti-") {
-        for (text, up, size) in [("anti", 0.36, 0.55), (rest, -0.24, 0.9)] {
-            let at = at - Vec2::new(0.0, up * r);
-            painter.text(at, Align2::CENTER_CENTER, text, FontId::proportional(size * r), Color32::BLACK);
-        }
-        return;
-    }
-    painter.text(at, Align2::CENTER_CENTER, what.symbol, FontId::proportional(letters), Color32::BLACK);
+fn token(p: &Paper, painter: &Painter, what: &Particle, at: V3, size: f64) {
+    ball(painter, what, p.at(at), (size * p.camera.scale) as f32);
 }
 
 impl Reactions {
@@ -135,9 +114,46 @@ impl Reactions {
     }
 
     fn again(&mut self) {
-        self.since = self.step;
-        let works = !self.reaction.before.is_empty() && self.reaction.wrong().is_empty();
-        self.out = if works { self.reaction.happen(self.kinetic, &mut self.dice) } else { None };
+        let r = &self.reaction;
+        let c = &mut self.chamber;
+        self.since = c.step_number();
+        // Dice of its own, so that asking changes nothing.
+        let mut dice = Random::new(1);
+        let can = !r.before.is_empty() && r.wrong().is_empty();
+        let out = if can { r.happen(self.kinetic, &mut dice) } else { None };
+        self.works = out.is_some();
+        c.clear();
+        while !c.atoms.is_empty() {
+            c.take_atom(0);
+        }
+        (c.calm, c.loose, c.draws) = (true, true, true);
+        (c.reach, c.fade) = (0.004, 100_000);
+        c.rules = if self.works && r.before.len() > 1 { vec![r.clone()] } else { vec![] };
+        // The slowest that matters should cross half the room in good time. The
+        // heaviest of them hardly moves.
+        let speed = |f: &Flying| UNITS.velocity(f.p, f.what.mass).length() * NATURE.c;
+        let mut out = out.unwrap_or_else(|| r.incoming(self.kinetic));
+        out.sort_by(|a, b| a.what.mass.total_cmp(&b.what.mass));
+        if out.len() > 1 {
+            out.pop();
+        }
+        let slow = out.iter().filter(|f| f.what.mass > 0.0).map(speed).filter(|&v| v > 0.0);
+        let slow = slow.fold(f64::INFINITY, f64::min).min(NATURE.c);
+        self.pace = 0.5 / (slow * 1.4);
+        let came = r.incoming(self.kinetic);
+        if let Some(last) = came.last() {
+            c.add_atom(last.what, TARGET);
+        }
+        if came.len() > 1 {
+            let far = (speed(&came[0]) * MEET * self.pace).min(0.38);
+            c.shoot(came[0].what, TARGET - V3::X * far, came[0].p);
+        }
+        c.mark();
+    }
+
+    /// Seconds of watching since the latest try.
+    fn watched(&self) -> f64 {
+        (self.chamber.step_number() - self.since) as f64 * STEP / self.pace
     }
 
     fn side(&mut self, k: usize) -> &mut Vec<&'static Particle> {
@@ -188,42 +204,18 @@ impl Reactions {
     }
 
     fn draw_flight(&self, p: &Paper, painter: &Painter) {
-        let t = (self.step - self.since) as f64 / TURN as f64;
-        let came = self.reaction.incoming(self.kinetic);
-        // Speeds are shown as they are, as parts of c, but the slowest are lifted
-        // so that a heavy nucleus is seen to move at all.
-        let shown = |f: &Flying| {
-            let u = f.p / f.energy();
-            let size = u.length();
-            if size == 0.0 { V3::ZERO } else { v3(u.x, u.y, 0.0) / size * pow(size, 0.35) }
-        };
-        const MEET: f64 = 0.3;
-        let clip = Rect::from_two_pos(p.at(ARENA - v3(5.2, 1.35, 0.0)), p.at(ARENA + v3(5.2, 1.35, 0.0)));
-        let painter = painter.with_clip_rect(clip.intersect(painter.clip_rect()));
-        let show = |f: &Flying, at: V3| {
-            let size = 0.16 + 0.05 * fs_core::math::cbrt(f64::from(f.what.baryon.abs()));
-            ball(p, &painter, f.what, at, size.max(0.2));
-        };
-        if t < MEET || self.out.is_none() {
-            let back = (MEET - t).max(0.0) * 9.0;
-            for (i, f) in came.iter().enumerate() {
-                let aside = if self.out.is_none() && came.len() > 1 { 0.3 * (i as f64 - 0.5) } else { 0.0 };
-                show(f, ARENA - shown(f) * back + V3::X * aside);
-            }
-            return;
+        let c = &self.chamber;
+        let inside = draw_chamber(p, painter, &ARENA, c, 0);
+        draw_flashes(p, &inside, &ARENA, c, 0.4, 0.4 * self.pace / STEP);
+        for a in &c.atoms {
+            token(p, &inside, a.what, ARENA.out(a.r), 0.3);
         }
-        let Some(out) = &self.out else { return };
-        let far = (t - MEET) * 9.0;
-        let burst = ((t - MEET) / 0.12) as f32;
-        if burst < 1.0 {
-            let ring = Stroke::new(3.0, SUN.gamma_multiply(1.0 - burst));
-            painter.circle_stroke(p.at(ARENA), 6.0 + 40.0 * burst, ring);
+        for f in c.flyers() {
+            token(p, &inside, f.what, ARENA.out(f.r), 0.24);
         }
-        for f in out {
-            let way = shown(f) * far;
-            let trail = Stroke::new(1.6, tint(f.what).gamma_multiply(0.6));
-            painter.line_segment([p.at(ARENA), p.at(ARENA + way)], trail);
-            show(f, ARENA + way);
+        if !self.works && self.watched() > MEET {
+            let at = p.at(ARENA.middle + V3::Y * 0.9);
+            label(&inside, at, Align2::CENTER_CENTER, "Nothing happens", BAD);
         }
     }
 }
@@ -236,8 +228,15 @@ impl Lab for Reactions {
     }
 
     fn step(&mut self) {
-        self.step += 1;
-        if self.step - self.since >= TURN {
+        self.chamber.step();
+        if self.works
+            && self.reaction.before.len() == 1
+            && self.watched() > MEET
+            && !self.chamber.atoms.is_empty()
+        {
+            self.chamber.change_atom(0, self.reaction.clone());
+        }
+        if self.watched() >= TURN {
             self.again();
         }
     }
@@ -247,7 +246,11 @@ impl Lab for Reactions {
     }
 
     fn step_number(&self) -> u64 {
-        self.step
+        self.chamber.step_number()
+    }
+
+    fn speed(&self) -> f64 {
+        self.pace
     }
 
     fn copy(&self) -> Box<dyn Lab> {
@@ -255,10 +258,7 @@ impl Lab for Reactions {
     }
 
     fn laws(&self, _: f64) -> Vec<Verdict> {
-        match &self.out {
-            Some(out) => check_flight(&self.reaction, &self.reaction.incoming(self.kinetic), out),
-            None => vec![],
-        }
+        check_chamber(&self.chamber)
     }
 
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
@@ -300,12 +300,12 @@ impl Lab for Reactions {
         }
         let ends =
             [MIDDLES[0] + V3::X * (BOX.x + 0.12), MIDDLES[1] - V3::X * (BOX.x + 0.12)].map(|r| p.at(r));
-        let works = self.out.is_some();
+        let works = self.works;
         arrow(&inside, ends[0], ends[1], Stroke::new(4.0, if works { GOOD } else { BAD }));
         for k in 0..2 {
             let all = [&self.reaction.before, &self.reaction.after][k];
             for (i, what) in all.iter().enumerate() {
-                ball(&p, &inside, what, self.seat(k, i), 0.47);
+                token(&p, &inside, what, self.seat(k, i), 0.47);
             }
         }
         // The scales.
@@ -329,10 +329,10 @@ impl Lab for Reactions {
             );
         }
         for (i, id) in TRAY.iter().enumerate() {
-            ball(&p, &inside, find(id).expect("listed"), tray(i), 0.42);
+            token(&p, &inside, find(id).expect("listed"), tray(i), 0.42);
         }
         if let Some(h) = self.hand.held {
-            ball(&p, &inside, h.what, h.at, 0.52);
+            token(&p, &inside, h.what, h.at, 0.52);
             let at = p.at(h.at + V3::Y * 0.6);
             words(&inside, at, Align2::CENTER_BOTTOM, h.what.name, CHALK);
         }

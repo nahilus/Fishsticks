@@ -1,0 +1,36 @@
+title = "What can paper stop?"
+sections = "43.5 and 43.11"
+scene = "shields"
+idea = "Alpha, beta and gamma rays"
+remember = [
+    "Alpha rays are nuclei of helium. Paper stops them, or a few centimetres of air.",
+    "Beta rays are fast electrons. A few millimetres of metal stop them.",
+    "Gamma rays are light of high energy. Lead thins them out, half of them in each 6 mm or so.",
+]
+example = "The rays of caesium lose half their number in 6 mm of lead. Behind 6 cm, ten such layers, a thousandth is left."
+challenge = "Switch on the magnet. Which rays bend which way, and which do not bend at all? What does that say about their charge?"
+formulas = ["Light fades in matter", "Fast charges slow down in matter (Bethe)"]
+
+[[step]]
+say = "Three lumps send out rays, as nuclei do when they decay. The counter on the right counts what arrives. The top one is from a smoke alarm."
+until = 0.000000004
+
+[[step]]
+ask = "Which of the three does a sheet of paper stop?"
+options = ["None", "Alpha", "Beta", "All"]
+answer = 1
+because = "An alpha particle is heavy and slow, with twice the charge. It pushes against so many electrons that a tenth of a millimetre is enough. It does not even get far in air."
+then = ["paper"]
+law = "NUC-4"
+holds = true
+until = 0.000000012
+
+[[step]]
+ask = "Now one centimetre of lead. What gets through?"
+options = ["Nothing", "Some gamma rays"]
+answer = 1
+because = "Each ray of light goes on untouched until it hits something. A thicker plate leaves fewer, but there is no thickness that stops them all for sure."
+then = ["lead"]
+law = "NUC-9"
+holds = true
+until = 0.000000022
