@@ -1,0 +1,46 @@
+title = "Magnets that sort atoms"
+sections = "41.6"
+scene = "spin"
+idea = "Spin, and what measuring does"
+remember = [
+    "Every electron acts as a tiny magnet. This is its spin.",
+    "Measure a spin along any direction, and there are only two answers: along or against.",
+    "Measuring one direction wipes out what you knew about another. A spin cannot have both.",
+]
+example = "The chance to stay along the arrow is cos²(θ/2). For magnets turned by 60° it is 75 %, by 90° it is 50 %, and by 180° nothing."
+challenge = "With two magnets, find the angle at which 25 % come out along the second arrow. Then tap the stop to let the other beam through."
+formulas = ["A spin has two answers"]
+
+[[step]]
+say = "Atoms of silver fly out of an oven. Each is a tiny magnet and points anywhere. The strong magnet pushes them up or down, by how they point."
+show = ["one"]
+until = 4e-4
+
+[[step]]
+ask = "They point anywhere, so where do they land?"
+options = ["Spread out evenly", "In only two places", "All in the middle"]
+answer = 1
+because = "Stern and Gerlach saw this in 1922, and nobody had expected it. A spin that is measured points along the magnet's arrow or against it, and never halfway."
+law = "QUA-12"
+holds = true
+until = 2.4e-3
+
+[[step]]
+ask = "Those that came out along the arrow go into a second magnet that stands sideways. What now?"
+options = ["All go one way", "Half and half", "They land in the middle"]
+answer = 1
+then = ["sideways"]
+because = "They are known to point up. That says nothing about left or right, so chance decides."
+law = "QUA-12"
+holds = true
+until = 5e-3
+
+[[step]]
+ask = "Now a third magnet, upright like the first. All the atoms that reach it went up in the first one. What do they do?"
+options = ["All go up again", "Half go up, half go down"]
+answer = 1
+then = ["third"]
+because = "The magnet in the middle asked about sideways, and that wiped out the answer about up and down. A spin cannot have both at once. It is the same rule as for place and momentum."
+law = "QUA-12"
+holds = true
+until = 9e-3

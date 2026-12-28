@@ -1,0 +1,48 @@
+title = "From one atom to a metal"
+sections = "42.4 to 42.6"
+scene = "metal"
+idea = "Why copper conducts and glass does not"
+remember = [
+    "Put atoms side by side, and each of their energies becomes a band of many, close together.",
+    "Two electrons fit on each level. They fill the band from the lowest one up.",
+    "In a metal the band is only part full, so a tiny push can move electrons. If it is full, the next free place is far up, and nothing moves.",
+]
+example = "In copper the next free level is about 10⁻²² eV away, so any battery moves electrons. In diamond it is 5.5 eV away, and visible light cannot lift them."
+challenge = "Take away atoms until one is left, and watch the cloud. When can the electron still wander?"
+formulas = ["Neighbours split a level", "No two alike (Pauli)"]
+
+[[step]]
+say = "Two atoms, each a pit that holds an electron. Alone, each would have one low energy. Side by side, there are two, one a little lower and one a little higher. The blue dots show which ones are taken."
+show = ["2 atoms", "1 electrons"]
+until = 8e-15
+
+[[step]]
+ask = "Now there are ten atoms in a row. How many levels does the lowest one become?"
+options = ["Still one", "Two", "Ten"]
+answer = 2
+then = ["10 atoms"]
+because = "One level for each atom. With as many atoms as in a wire there are so many, so close together, that they form a band. The cloud is one electron that was let go on the first atom. It wanders from atom to atom."
+law = "QUA-17"
+holds = true
+until = 2e-14
+
+[[step]]
+ask = "Each atom gives one electron, and each level has room for two. How full is the band?"
+options = ["Half full", "Full", "Empty"]
+answer = 0
+because = "Ten electrons take the five lowest of ten levels. Just above them is a free one. The smallest push from a battery can lift electrons to it, and they move along. This is a metal."
+law = "QUA-1"
+holds = true
+until = 3e-14
+note = "No two alike (Pauli)"
+
+[[step]]
+ask = "What if each atom gives two electrons?"
+options = ["It conducts twice as well", "It no longer conducts"]
+answer = 1
+then = ["2 electrons"]
+because = "Now the band is full. There is no free level nearby, only far above. A small push can do nothing. This is how glass and diamond keep their electrons in place. In semiconductors the step is small enough for warmth or light to help."
+law = "QUA-17"
+holds = true
+until = 4e-14
+note = "No two alike (Pauli)"

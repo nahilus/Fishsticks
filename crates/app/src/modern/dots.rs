@@ -1,6 +1,7 @@
 //! Crystals so small that their size sets their colour, as in many TVs.
 
-use super::{BLUE, HALF, HIGH, Hand, big};
+use super::land::EARTH;
+use super::{BLUE, HALF, HIGH, Hand, SUN, big};
 use crate::camera::Camera;
 use crate::lab::{Edit, Lab, Phase, Touch};
 use crate::optics::colour::{name, pure, shown};
@@ -24,8 +25,11 @@ const RANGE: [f64; 2] = [1.75 * NM, 4.5 * NM];
 /// Units of the drawing for a nanometre.
 const SCALE: f64 = 0.62;
 const CENTRE: V3 = v3(-2.6, -0.4, 0.0);
-/// The levels: left, right, foot, and units for an eV.
-const LADDER: [f64; 4] = [2.2, 4.6, -2.4, 1.42];
+/// The landscape: left, right, where the hole's begins, and units for an eV.
+const LADDER: [f64; 4] = [1.7, 6.3, -2.35, 1.3];
+/// Units for a nanometre there, and how high its walls are drawn.
+const ACROSS: f64 = 0.42;
+const WALL: f64 = 1.35;
 const LAMP: f64 = 450e-9;
 const STEP: f64 = 2e-10;
 /// It takes about 20 ns to shine, so this many steps go by between flashes.
@@ -66,30 +70,50 @@ impl Dots {
         (self.step % TURN) as f64 / TURN as f64
     }
 
+    /// The landscape through the middle of the crystal, as on the bench: above for
+    /// the electron, and below, upside down, for the hole that it leaves.
     fn draw_ladder(&self, p: &Paper, painter: &Painter) {
         let [left, right, foot, unit] = LADDER;
-        let line = |e: f64, ink: Color32, wide: f32| {
-            let y = foot + unit * e;
-            painter.line_segment([p.at(v3(left, y, 0.0)), p.at(v3(right, y, 0.0))], Stroke::new(wide, ink));
-            y
+        let x = 0.5 * (left + right);
+        let half = self.radius / NM * ACROSS;
+        let y = |e: f64| foot + unit * e;
+        let block = |a: [f64; 2], b: [f64; 2]| {
+            let room = Rect::from_two_pos(p.at(v3(a[0], a[1], 0.0)), p.at(v3(b[0], b[1], 0.0)));
+            painter.rect_filled(room, 0.0, EARTH);
         };
-        let up = energy(self.radius) / EV;
-        line(0.0, CHALK, 2.4);
-        let top = line(up, CHALK, 2.4);
-        let bulk = line(GAP, FAINT.gamma_multiply(0.7), 1.2);
-        let note = p.at(v3(right, bulk, 0.0)) + Vec2::new(6.0, 0.0);
-        words(painter, note, Align2::LEFT_CENTER, "In a large\ncrystal", FAINT);
-        let part = self.part();
-        let (x, high) = (0.5 * (left + right), (0.2..0.62).contains(&part));
-        painter.circle(p.at(v3(x, if high { top } else { foot }, 0.0)), 7.0, BLUE, Stroke::new(1.4, CHALK));
-        if (0.62..0.9).contains(&part) {
-            let (a, b) = (p.at(v3(x, top - 0.1, 0.0)), p.at(v3(x, foot + 0.2, 0.0)));
+        let up = in_box(1, self.radius, LIGHT) / EV;
+        let down = in_box(1, self.radius, HOLE) / EV;
+        let lifted = (0.2..0.62).contains(&self.part());
+        for (s, floor, level) in [(1.0, GAP, up), (-1.0, 0.0, down)] {
+            let (floor, top) = (y(floor), y(floor) + s * WALL);
+            block([left, floor], [right, floor - s * 0.14]);
+            block([left, floor], [x - half, top]);
+            block([x + half, floor], [right, top]);
+            let (a, b) = (x - half, x + half);
+            let edge = [(left, top), (a, top), (a, floor), (b, floor), (b, top), (right, top)];
+            painter.line(edge.map(|(x, y)| p.at(v3(x, y, 0.0))).to_vec(), Stroke::new(2.0, CHALK));
+            let line = floor + s * unit * level;
+            let ends = [p.at(v3(a, line, 0.0)), p.at(v3(b, line, 0.0))];
+            painter.line_segment(ends, Stroke::new(1.6, SUN));
+            let wave = |i: i32| {
+                let d = f64::from(i) / 30.0;
+                let high = if i == 0 { 1.0 } else { sin(PI * d) / (PI * d) };
+                p.at(v3(x + d * half, line + s * 0.5 * high * high, 0.0))
+            };
+            let ink = if lifted { BLUE } else { FAINT.gamma_multiply(0.6) };
+            painter.line((-30..=30).map(wave).collect(), Stroke::new(2.0, ink));
+        }
+        let (high, low) = (y(GAP + up), y(-down));
+        let at = v3(x, if lifted { high } else { low }, 0.0);
+        painter.circle(p.at(at), 6.5, BLUE, Stroke::new(1.4, CHALK));
+        if (0.62..0.9).contains(&self.part()) {
+            let (a, b) = (p.at(v3(x, high - 0.1, 0.0)), p.at(v3(x, low + 0.2, 0.0)));
             painter.arrow(a, b - a, Stroke::new(3.0, tint(self.radius)));
         }
-        let above = p.at(v3(x, top, 0.0)) - Vec2::new(0.0, 12.0);
-        words(painter, above, Align2::CENTER_BOTTOM, format!("{up:.2} eV"), CHALK);
-        let under = p.at(v3(x, foot, 0.0)) + Vec2::new(0.0, 12.0);
-        words(painter, under, Align2::CENTER_TOP, "Energy of the electron", FAINT);
+        let text = format!("{:.2} eV", energy(self.radius) / EV);
+        words(painter, p.at(v3(x + 0.2, y(0.5 * GAP), 0.0)), Align2::LEFT_CENTER, text, CHALK);
+        let under = p.at(v3(x, y(0.0) - WALL, 0.0)) + Vec2::new(0.0, 6.0);
+        words(painter, under, Align2::CENTER_TOP, "Energy, straight through the crystal", FAINT);
     }
 }
 
