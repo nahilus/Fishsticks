@@ -38,8 +38,8 @@ Scenes keep their ids, so that lessons and links go on working. Old code goes on
 | | |
 | --- | --- |
 | Bench | Lamps, walls with gaps, glass of any shape, mirrors, films, a screen, on one grid |
-| Moves onto it | `one-slit`, `two-slits`, `lens-waves`, `dark-ring`, and `soap` if a film can be fine enough for the grid |
-| Keeps its own | `headlights`: a round opening needs three dimensions. `filters` and `glare`: turning light needs both directions of swing. `antenna`, `light-pushes`: the grid in space |
+| Moves onto it | `one-slit`, `two-slits`, `lens-waves`, `dark-ring` |
+| Keeps its own | `headlights`: a round opening needs three dimensions. `filters` and `glare`: turning light needs both directions of swing. `antenna`, `light-pushes`: the grid in space. `soap`: a film is centimetres high but thinner than a wave, which no grid here can hold |
 | New | Two arms that measure less than a wave (Michelson), also for the ether that was not there. A grating, and the colours of a lamp or a star. Why the sky is blue. Why laser light speckles, and lamps do not |
 
 ### Quantum physics
