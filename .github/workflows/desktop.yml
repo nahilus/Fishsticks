@@ -83,3 +83,11 @@ jobs:
           gh release create "v$version" download/* --draft --target "$GITHUB_SHA" \
             --title "Fishsticks $version" --notes-file notes.md
           gh release edit "v$version" --draft=false --latest
+  # The browser version moves on together with the desktop app.
+  web:
+    needs: publish
+    uses: ./.github/workflows/web.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
