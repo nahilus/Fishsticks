@@ -1,0 +1,31 @@
+title = "A ruler made of light"
+sections = "36.6"
+scene = "two-arms"
+
+[[step]]
+say = "The slanted glass is half a mirror. It sends half of the light up and lets half go on. Both halves come back from a mirror, meet again, and run down to the meter."
+show = ["waves"]
+until = 1.6e-13
+
+[[step]]
+ask = "The meter is bright. Now the mirror on the right moves back by 0.15 µm, a quarter of a wave. What will the meter show?"
+options = ["Hardly any change", "Half as much light", "Dark"]
+answer = 2
+because = "Light runs to the mirror and back, so its way grows by half a wave. Crests from one arm now meet troughs from the other, and they cancel."
+then = ["quarter wave"]
+law = "OPT-13"
+holds = true
+until = 3.4e-13
+
+[[step]]
+ask = "The meter is dark, but the lamp shines on. Where did the light go?"
+options = ["It is used up", "Back towards the lamp", "It hides in the mirrors"]
+answer = 1
+because = "The half mirror has two ways out. What cancels on one adds up on the other. The energy in the picture is all accounted for."
+law = "MAG-6"
+holds = true
+until = 4.4e-13
+
+[[step]]
+say = "So a move far smaller than a wave is plain to see. In 2015, detectors with arms 4 km long used this to feel a wave in space itself, from two black holes that merged. It changed the arms by less than a thousandth of the width of a proton. Drag the mirrors and try to make the meter bright again."
+note = "Two arms (Michelson)"

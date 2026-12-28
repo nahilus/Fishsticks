@@ -1,0 +1,30 @@
+title = "Blue sky, red sunset"
+sections = "37.6"
+scene = "blue-sky"
+
+[[step]]
+say = "White sunlight comes from the left and meets the air. Most goes straight on, but tiny bits throw a little of it to all sides. The rings show the colour that an eye would see there."
+show = ["white", "brightness"]
+until = 8e-14
+
+[[step]]
+ask = "Which colours are thrown to the side most?"
+options = ["Long, red waves", "Short, blue waves", "All alike"]
+answer = 1
+because = "The shorter the wave, the better a tiny bit throws it aside. In real air, blue light is scattered some four times as much as red. So the sky is blue wherever you look away from the Sun."
+law = "OPT-14"
+holds = true
+until = 1.2e-13
+
+[[step]]
+ask = "In the evening, sunlight crosses far more air before it reaches you. What colour is the light that is left?"
+options = ["Blue", "White", "Yellow to red"]
+answer = 2
+because = "The blue has been thrown out of the way, over places where it is still day. Look at the ring on the right: what goes straight on has lost its blue."
+then = ["much air"]
+note = "Small bits scatter blue (Rayleigh)"
+until = 2.2e-13
+
+[[step]]
+say = "Why not violet, which has even shorter waves? The Sun sends less of it, and our eyes see it badly. And drops in a cloud are larger than the waves. They throw all colours aside alike, so clouds are white. Make the bits larger and see."
+note = "Small bits scatter blue (Rayleigh)"

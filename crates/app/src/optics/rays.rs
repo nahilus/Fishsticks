@@ -151,6 +151,50 @@ fn centimetres(x: f64) -> String {
     format!("{} cm", number((x * 1000.0).round() / 10.0))
 }
 
+/// Something of glass, as on the table for waves too.
+pub(super) fn draw_glass(p: &Paper, painter: &Painter, t: &Thing, picked: bool) {
+    let fill = match t.kind.glass().map(|g| g.name) {
+        Some("Water") => Color32::from_rgba_unmultiplied(0x4C, 0x9F, 0xD0, 70),
+        Some("Heavy glass") => Color32::from_rgba_unmultiplied(0xB6, 0xC4, 0xA8, 80),
+        Some("Diamond") => Color32::from_rgba_unmultiplied(0xD8, 0xE4, 0xF4, 95),
+        _ => Color32::from_rgba_unmultiplied(0x9C, 0xC8, 0xC4, 70),
+    };
+    let line = Stroke::new(if picked { 2.4 } else { 1.4 }, if picked { theme::YELLOW } else { CHALK });
+    let place = |r: V3| p.at(t.outwards(r));
+    if let Kind::Lens { bends, high, .. } = t.kind {
+        // A hollow lens is no convex shape, so it is filled in slices.
+        let faces = Kind::faces(bends, high);
+        let mut mesh = Mesh::default();
+        for i in 0..=24u32 {
+            let y = high * (f64::from(i) / 12.0 - 1.0);
+            let sag = |k: usize| fs_optics::shape::sag(bends[k], y);
+            mesh.colored_vertex(place(v3(faces[0] + sag(0), y, 0.0)), fill);
+            mesh.colored_vertex(place(v3(faces[1] - sag(1), y, 0.0)), fill);
+            if i > 0 {
+                let k = 2 * i;
+                mesh.add_triangle(k - 2, k - 1, k);
+                mesh.add_triangle(k - 1, k, k + 1);
+            }
+        }
+        painter.add(Shape::mesh(mesh));
+    } else {
+        let edges = t.kind.edges();
+        // Corners in order. A half disc is its round side, closed.
+        let round = matches!(t.kind, Kind::Half { .. });
+        let points: Vec<Pos2> = if matches!(t.kind, Kind::Drop { .. }) {
+            edges.iter().flat_map(|e| e.points(32)).map(place).collect()
+        } else if round {
+            edges[1].points(32).into_iter().map(place).collect()
+        } else {
+            edges.iter().map(|e| place(e.points(1)[0])).collect()
+        };
+        painter.add(Shape::convex_polygon(points, fill, Stroke::NONE));
+    }
+    for e in t.kind.edges() {
+        painter.line(e.points(24).into_iter().map(place).collect(), line);
+    }
+}
+
 impl RayLab {
     fn new(text: &'static str, about: About, first: (usize, &'static str), things: Vec<Thing>) -> Self {
         let bench = Bench::new(1.0, things);
@@ -235,49 +279,6 @@ impl RayLab {
 
     // ---- drawing
 
-    fn draw_glass(&self, p: &Paper, painter: &Painter, t: &Thing, picked: bool) {
-        let fill = match t.kind.glass().map(|g| g.name) {
-            Some("Water") => Color32::from_rgba_unmultiplied(0x4C, 0x9F, 0xD0, 70),
-            Some("Heavy glass") => Color32::from_rgba_unmultiplied(0xB6, 0xC4, 0xA8, 80),
-            Some("Diamond") => Color32::from_rgba_unmultiplied(0xD8, 0xE4, 0xF4, 95),
-            _ => Color32::from_rgba_unmultiplied(0x9C, 0xC8, 0xC4, 70),
-        };
-        let line = Stroke::new(if picked { 2.4 } else { 1.4 }, if picked { theme::YELLOW } else { CHALK });
-        let place = |r: V3| p.at(t.outwards(r));
-        if let Kind::Lens { bends, high, .. } = t.kind {
-            // A hollow lens is no convex shape, so it is filled in slices.
-            let faces = Kind::faces(bends, high);
-            let mut mesh = Mesh::default();
-            for i in 0..=24u32 {
-                let y = high * (f64::from(i) / 12.0 - 1.0);
-                let sag = |k: usize| fs_optics::shape::sag(bends[k], y);
-                mesh.colored_vertex(place(v3(faces[0] + sag(0), y, 0.0)), fill);
-                mesh.colored_vertex(place(v3(faces[1] - sag(1), y, 0.0)), fill);
-                if i > 0 {
-                    let k = 2 * i;
-                    mesh.add_triangle(k - 2, k - 1, k);
-                    mesh.add_triangle(k - 1, k, k + 1);
-                }
-            }
-            painter.add(Shape::mesh(mesh));
-        } else {
-            let edges = t.kind.edges();
-            // Corners in order. A half disc is its round side, closed.
-            let round = matches!(t.kind, Kind::Half { .. });
-            let points: Vec<Pos2> = if matches!(t.kind, Kind::Drop { .. }) {
-                edges.iter().flat_map(|e| e.points(32)).map(place).collect()
-            } else if round {
-                edges[1].points(32).into_iter().map(place).collect()
-            } else {
-                edges.iter().map(|e| place(e.points(1)[0])).collect()
-            };
-            painter.add(Shape::convex_polygon(points, fill, Stroke::NONE));
-        }
-        for e in t.kind.edges() {
-            painter.line(e.points(24).into_iter().map(place).collect(), line);
-        }
-    }
-
     fn draw_thing(&self, p: &Paper, painter: &Painter, i: usize) {
         let (t, picked) = (&self.bench.things[i], self.picked == Some(i));
         let place = |r: V3| p.at(t.outwards(r));
@@ -320,7 +321,7 @@ impl RayLab {
                 painter.line_segment(ends, Stroke::new(9.0, if picked { theme::YELLOW } else { FAINT }));
                 painter.line_segment(ends, Stroke::new(6.0, Color32::BLACK));
             }
-            _ => self.draw_glass(p, painter, t, picked),
+            _ => draw_glass(p, painter, t, picked),
         }
         if picked {
             let knob = p.at(self.knob_at(i));

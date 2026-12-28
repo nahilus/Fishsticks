@@ -34,6 +34,8 @@ Stage 10: solids in 3D that spin, hit, slide, roll and stack, with ROT-3, ROT-7 
 
 Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, with OPT-1 to OPT-12, 15 scenes and 15 lessons. Most scenes start from daily life, such as a fish in a pond, a camera or a rainbow. A 16th, with its lesson, came later: moving slits that draw a dark ring in the light.
 
+One optical table: all scenes of light as a wave are set-ups of one engine, with OPT-13 to OPT-17 and five new scenes: two arms, the ether, a grating, the blue sky and grains in laser light. [light.md](engine/light.md) says which scenes keep a program of their own, and why.
+
 Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Two particles that share one wave, and black holes that spin, are not built.
 
 Course: Learn leads through 41 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
