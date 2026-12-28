@@ -287,7 +287,11 @@ impl Wink {
         }
         // The part of the ring at r that lies within k of the planet's middle.
         let part = |r: f64| {
-            if off + r <= k { 1.0 } else { acos(((r * r + off * off - k * k) / (2.0 * r * off)).clamp(-1.0, 1.0)) / PI }
+            if off + r <= k {
+                1.0
+            } else {
+                acos(((r * r + off * off - k * k) / (2.0 * r * off)).clamp(-1.0, 1.0)) / PI
+            }
         };
         // Rings that are wholly covered, then those that are cut. Steps are finer
         // near both ends, where the covered part changes fast.

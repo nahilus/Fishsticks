@@ -282,8 +282,12 @@ fn play(app: &mut Fishsticks, ui: &mut Ui) {
         let found = match v.state() {
             State::Holds => format!("{}: holds.", v.law.name),
             State::FailsAsPredicted => format!(
-                "{}: does not apply. The change is {}, as predicted.",
+                "{}: does not apply here. {} The change is {}, as predicted.",
                 v.law.name,
+                match &v.scope {
+                    fs_laws::Scope::DoesNotApply { reason } => reason,
+                    fs_laws::Scope::Applies => "",
+                },
                 format::quantity(v.failure(), v.unit)
             ),
             State::Broken => format!("{}: broken. This is a bug in Fishsticks.", v.law.name),

@@ -114,6 +114,8 @@ pub struct Fishsticks {
     pub notebook: Notebook,
     pub ask: crate::ask::Ask,
     pub catalog: Catalog,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub updates: crate::update::Updates,
     /// Taking pictures for the catalog, and nothing else.
     #[cfg(not(target_arch = "wasm32"))]
     pub shoot: Option<crate::pictures::Shoot>,
@@ -153,7 +155,11 @@ impl Fishsticks {
         let renderer = Renderer::new(&gpu.device, gpu.target_format, 1);
         gpu.renderer.write().callback_resources.insert(renderer);
         let (learnt, shelf) = (learn::stored(cc.storage), vectors::stored(cc.storage));
-        Self { learnt, shelf, ..Self::start(scene) }
+        #[cfg_attr(target_arch = "wasm32", expect(unused_mut))]
+        let mut app = Self { learnt, shelf, ..Self::start(scene) };
+        #[cfg(not(target_arch = "wasm32"))]
+        app.updates.look(&cc.egui_ctx);
+        app
     }
 
     /// Everything but the window, which tests do without.
@@ -190,6 +196,8 @@ impl Fishsticks {
             notebook: Notebook::default(),
             ask: Default::default(),
             catalog: Catalog::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            updates: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             shoot: None,
             find_law: None,
@@ -653,6 +661,8 @@ impl Fishsticks {
         if self.lab.is_none() {
             crate::hotbar::show(self, &ctx, self.canvas);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::update::show(self, &ctx, self.canvas);
         crate::plots::enlarged(self, &ctx);
         if self.clock().playing() {
             ctx.request_repaint();

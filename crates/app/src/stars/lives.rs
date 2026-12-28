@@ -121,10 +121,10 @@ impl Lives {
     }
 
     fn draw_chart(&self, p: &Paper, painter: &Painter) {
-        let x = [(30_000.0, "30 000"), (10_000.0, "10 000"), (5000.0, "5000"), (3000.0, "3000 °C")];
+        let x = [(30_000.0, "30 000"), (10_000.0, "10 000"), (5000.0, "5000"), (3000.0, "3000")];
         let y = [(0.01, "0.01"), (1.0, "1"), (100.0, "100"), (1e4, "10 000"), (1e6, "1 million")];
         let x = x.map(|(t, text)| (t + 273.0, text));
-        CHART.axes(p, painter, &x, &y, ["Temperature of the surface", "Light, in Suns"]);
+        CHART.axes(p, painter, &x, &y, ["Temperature of the surface (°C)", "Light, in Suns"]);
         // Where they all begin.
         let first: Vec<_> = (0..Life::COUNT).map(|i| p.at(spot(&Life::new(i).at(0.0)))).collect();
         painter.line(first, Stroke::new(5.0, FAINT.gamma_multiply(0.35)));

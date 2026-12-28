@@ -12,7 +12,7 @@ use fs_nuclei::{Pile, Reaction, Sample, Shower};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
 use fs_quantum::{Gaps, Tube, levels, tube::METALS};
-use fs_stars::{Galaxy, Matter, Star, universe::Universe};
+use fs_stars::{Galaxy, Star, universe::Universe};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
 const BODIES: u32 = 6;
@@ -192,7 +192,7 @@ fn stars() -> u64 {
         cloud.go(3e9, 200);
         core.go(1e-3, 200);
     }
-    mix([&cloud, &core].into_iter().flat_map(|s| s.r.iter().chain(&s.v).copied()))
+    mix([&cloud, &core].into_iter().flat_map(|s| s.r.iter().chain(&s.u).copied()))
 }
 
 /// Stars that go round a galaxy, and space that grows.
@@ -202,7 +202,7 @@ fn far_away() -> u64 {
         galaxy.step(5e13);
         space.step(5e14);
     }
-    mix(galaxy.suns.iter().flat_map(|s| s.r.to_array()).chain([space.a]))
+    mix(galaxy.stars.iter().flat_map(|s| s.r.to_array()).chain([space.a]))
 }
 
 /// A ball flung at cans, dominoes pulled over, a tumble, a gyroscope and toys.

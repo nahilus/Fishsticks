@@ -47,6 +47,8 @@ pub enum Scope {
     /// Something it needs is missing. It must then fail, by the amount in
     /// `Verdict::expected`.
     DoesNotApply {
+        /// For a student, in whole sentences: what the law needs, and then,
+        /// from the word "Here", what is different in this scene.
         reason: String,
     },
 }
@@ -93,6 +95,11 @@ impl Verdict {
         }
     }
 }
+
+/// Why laws of motion fail for an observer who is pushed about.
+const UNSTEADY: &str = "This law is for an observer that nothing pushes or turns. Here the observer rides on \
+                        something that is pushed or turned, if only a little, so to them everything else \
+                        changes its motion with nothing pushing it.";
 
 /// One number that the law says is zero, and what it should be out of scope.
 fn verdict(

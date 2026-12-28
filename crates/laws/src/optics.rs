@@ -77,9 +77,11 @@ pub fn check_bench(bench: &Bench, trace: &Trace) -> Vec<Verdict> {
         }
         let far = missing.abs() > 1.5 * doubt && missing.abs() > 0.025 * (f.power.abs() + 1.0 / f.object);
         let why = far.then_some(if blur.abs() > 0.5 * missing.abs() {
-            "Some light passes far from the middle, and meets elsewhere"
+            "This formula is for light that passes close to the middle. Here some of it passes far from \
+             the middle, and meets at a different place."
         } else {
-            "The lens is thick"
+            "This formula is for a thin lens. Here the lens is thick, so the light also travels some way \
+             inside it, which shifts the image."
         });
         let (expected, tolerance) = if far { (missing, doubt) } else { (0.0, doubt + missing.abs()) };
         enter(&mut out, verdict("OPT-5", why, seen.inverse - f.thin(), expected, tolerance, "1/m"));
@@ -91,7 +93,11 @@ pub fn check_bench(bench: &Bench, trace: &Trace) -> Vec<Verdict> {
 /// towards the light when above zero. `back` is what this observer sees.
 pub fn check_mirror(came: Beam, back: Beam, normal: fs_core::V3, beta: f64) -> Verdict {
     let (i, r) = (angle_to(came.way, normal), angle_to(back.way, normal));
-    let why = (beta != 0.0).then_some("The mirror moves for this observer");
+    let why = (beta != 0.0).then_some(
+        "The two angles are equal only for a mirror at rest. Here the \
+                                       mirror moves for this observer, which changes the angle at which \
+                                       light leaves it.",
+    );
     // Einstein, 1905, section 8.
     let c = cos(i);
     let turned = ((1.0 + beta * beta) * c + 2.0 * beta) / (1.0 + 2.0 * beta * c + beta * beta);
@@ -155,7 +161,11 @@ pub fn check_slits(
         let mut why = None;
         let mut tolerance = 1.5 * pull + 0.02;
         if pull > 0.06 {
-            why = Some("Each slit alone sends much less light to the side");
+            why = Some(
+                "This formula treats each slit as if it sent light evenly to all sides. Here each slit \
+                 sends much less light to the side than straight on, which pulls the bright places \
+                 inwards.",
+            );
             (expected, tolerance) = (-pull, 0.3 * pull + 0.02);
         }
         if let Some(screen) = screen {
@@ -172,7 +182,10 @@ pub fn check_slits(
             }
             let near = a / first - 1.0;
             if near.abs() > 0.02 {
-                why = Some("The screen is so near that the two paths are not side by side");
+                why = Some(
+                    "This formula is for a screen far away, where the paths from the two slits run side \
+                     by side. Here the screen is so near that they do not.",
+                );
                 (expected, tolerance) = (near, 1.5 * pull + 0.02);
             }
         }
@@ -184,7 +197,10 @@ pub fn check_slits(
             // Brightness where it should be dark, from the part of the path
             // length that grows as the square of the height in the slit.
             let size = slits.width * slits.width / (TAU * wave * screen) * (1.0 - first * first);
-            let why = Some("The screen is so near that the paths are not side by side");
+            let why = Some(
+                "This formula is for a screen far away, where the paths from all parts of the slit run \
+                 side by side. Here the screen is so near that they do not.",
+            );
             let measured = pattern(first) / pattern(0.0);
             out.push(verdict("OPT-7", why, measured, size * size, 0.15 * size * size, ""));
         } else {
@@ -201,7 +217,10 @@ pub fn check_slits(
 pub fn check_focus(flat: &Flat, watched: usize, opening: f64, far: f64) -> Option<Verdict> {
     let wide = spot(flat, watched)? / opening;
     let expected = SPOT * flat.glow.wave * far / (opening * opening);
-    let why = (expected > 0.1).then_some("The waves are not small against the lens");
+    let why = (expected > 0.1).then_some(
+        "Light can be drawn as rays only when its waves are tiny next to everything else. Here they are \
+         not tiny next to the lens, so the light spreads into a wide spot and not a point.",
+    );
     let (expected, tolerance) =
         if why.is_some() { (expected, 0.3 * expected) } else { (0.0, 1.3 * expected) };
     Some(verdict("OPT-10", why, wide, expected, tolerance, "of the lens"))
@@ -252,7 +271,10 @@ pub fn check_row(row: &Row) -> Vec<Verdict> {
         let theta = if one_way > 0.5 { f.angle - before.angle() } else { 0.0 };
         let says = cos(theta) * cos(theta);
         let found = after.total() / before.total() - says;
-        let why = (one_way < 1.0 - 1e-9).then_some("The light swings every way, so half of it passes");
+        let why = (one_way < 1.0 - 1e-9).then_some(
+            "This formula is for light that swings in a single direction. Here the light swings in more \
+             than one, so there is no single angle to put into the formula.",
+        );
         let expected = if why.is_some() { (1.0 + one_way * cos(2.0 * theta)) / 2.0 - says } else { 0.0 };
         let new = verdict("OPT-9", why, found, expected, 1e-12, "");
         // One that holds says more about the law than one that is out of scope.
@@ -272,6 +294,9 @@ pub fn check_row(row: &Row) -> Vec<Verdict> {
 pub fn check_film(film: &Film, wave: f64) -> Verdict {
     let thick = film.extreme(0.0, wave, true);
     let found = 2.0 * film.film * thick / wave - 0.5;
-    let why = (!film.one_flip()).then_some("Both surfaces turn the wave over, or neither does");
+    let why = (!film.one_flip()).then_some(
+        "This formula is for a film where just one of the two surfaces turns the wave upside down as it \
+         reflects. Here both do, or neither does, so a different thickness shines most.",
+    );
     verdict("OPT-11", why, found, if why.is_some() { 0.5 } else { 0.0 }, 1e-5, "λ")
 }

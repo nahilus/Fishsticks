@@ -12,7 +12,7 @@ Book sections 13.4 and 13.6, and beyond the book: chapters of OpenStax *Astronom
 | AST-6 | Distance from a shift | d = 1 AU/p | p is small | Off by about p²/3 | Limiting |
 | AST-7 | What a star lives on | P t = 0.0071 f M_H c² | While hydrogen burns in the middle, with f between 0.1 and 0.6 | | Limiting |
 | AST-8 | Depth of a planet's wink | drop = (R_planet/R_star)² | The star looks equally bright all over | Darker near its edge: scaled by how bright the star is behind the planet | Limiting |
-| AST-9 | Weigh a galaxy by its turn | v² = GM/r | Round paths | For a flat disc: off by the difference between the pull of a disc and of a ball | Converging |
+| AST-9 | Weigh a galaxy by its turn | v² = GM/r | Round paths | Off circles: by how much the star speeds up outwards | Converging |
 | AST-10 | Everything recedes (Hubble) | v = Hd | Space grows evenly | | Converging |
 | AST-11 | How space grows (Friedmann) | (da/dt)² = H₀²(Ω_m/a + Ω_Λa² + Ω_k) | Matter is spread evenly | | Converging |
 | AST-12 | Light stretches with space | λ_seen/λ_sent = a_now/a_then | Always | | Converging |

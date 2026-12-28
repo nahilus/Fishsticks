@@ -258,7 +258,9 @@ impl Lab for Light {
             _ => ("Stands still. Drag it to the left or right".into(), FAINT),
         };
         let at = p.at(v3(-6.5, -0.55, 0.0));
-        super::lines(&inside, at, p.at(v3(-4.15, 0.0, 0.0)).x - at.x, text, ink);
+        // Up to the names of the lamps, whose letters shrink less than the paper.
+        let names = p.at(v3(BAND[0], 0.0, 0.0)).x - 85.0 * crate::optics::letters(&inside);
+        super::lines(&inside, at, names - at.x, text, ink);
     }
 
     fn touch(&mut self, touch: Touch) -> Option<Edit> {

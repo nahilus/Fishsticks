@@ -94,6 +94,12 @@ fn course(matter: f64, dark: f64) -> Vec<[f64; 2]> {
     out
 }
 
+/// What light covers in a step in which space goes from one size to another, at
+/// the size of today and in units of the drawing.
+fn covered(before: f64, after: f64) -> f64 {
+    NATURE.c * STEP * 0.5 * (1.0 / before + 1.0 / after.max(1e-3)) / UNIT
+}
+
 impl Growing {
     fn new(matter: f64, dark: f64) -> Self {
         Self {
@@ -117,7 +123,22 @@ impl Growing {
         (ALL[i] - self.look) * self.space.a
     }
 
-    /// A galaxy that is far, but still in the picture.
+    /// How far light gets, at the size of today and in units of the drawing,
+    /// until space has doubled or some seconds went by.
+    fn range(&self) -> f64 {
+        let (mut space, mut gone) = (self.space.clone(), 0.0);
+        for _ in 0..420 {
+            let before = space.a;
+            space.step(STEP);
+            if space.a > 2.1 * self.space.a || space.crunched() {
+                break;
+            }
+            gone += covered(before, space.a);
+        }
+        gone
+    }
+
+    /// The furthest galaxy in the picture whose light gets here in time.
     fn sender(&self) -> Option<usize> {
         let fits = |&i: &usize| {
             let r = (ALL[i] - ALL[self.home]) * self.space.a;
@@ -127,9 +148,14 @@ impl Growing {
                 && !(r.x > 2.6 && r.y < -0.8)
         };
         let far = |i: usize| (ALL[i] - ALL[self.home]).length();
+        let range = self.range();
         // From the left, where nothing is in the way.
         let left = |i: &usize| ALL[*i].x < ALL[self.home].x - 1.0;
-        (0..ALL.len()).filter(fits).filter(left).max_by(|a, b| far(*a).total_cmp(&far(*b)))
+        (0..ALL.len())
+            .filter(fits)
+            .filter(left)
+            .filter(|&i| far(i) < range)
+            .max_by(|a, b| far(*a).total_cmp(&far(*b)))
     }
 
     fn send(&mut self) {
@@ -191,7 +217,7 @@ impl Lab for Growing {
         self.step += 1;
         let before = self.space.a;
         self.space.step(STEP);
-        let far = NATURE.c * STEP * 0.5 * (1.0 / before + 1.0 / self.space.a.max(1e-3)) / UNIT;
+        let far = covered(before, self.space.a);
         if let Some(f) = &mut self.flash {
             f.gone += far;
             if f.gone >= (ALL[f.from] - ALL[self.home]).length() {
@@ -377,5 +403,20 @@ impl Light for Color32 {
     /// Light enough to read.
     fn max_light(self) -> Self {
         Color32::from_rgb(self.r().max(0x90), self.g().max(0x70), self.b().max(0x70))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn light_arrives_with_longer_waves() {
+        let mut s = Growing::new(0.315, 0.685);
+        for _ in 0..500 {
+            s.step();
+        }
+        let longer = s.longer.expect("light has arrived by now");
+        assert!((1.5..2.2).contains(&longer), "{longer}");
     }
 }

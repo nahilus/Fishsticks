@@ -41,4 +41,4 @@
 
 ## Sources
 
-The numbers are measured ones or from open papers: Asplund and others 2009 (what the Sun is made of), Hurley, Pols and Tout 2000 (lives), Read and others 2009 (neutron matter), Heger and others 2003 (how stars end), Karukes and others 2015 (NGC 3198), Knutson and others 2007 (HD 209458), Planck 2018 (the universe). The method for shells follows May and White 1966. Collins, *The Fundamentals of Stellar Astrophysics*, is a free book for more. The choice of topics follows OpenStax *Astronomy 2e*, cited by chapter only.
+The numbers are measured ones or from open papers: Asplund and others 2009 (what the Sun is made of), Hurley, Pols and Tout 2000 (lives), Read and others 2009 (neutron matter), Heger and others 2003 (how stars end), Karukes and others 2015 (NGC 3198), arXiv astro-ph/0504579 (HD 209458), Planck 2018 (the universe). The method for shells follows May and White 1966. Collins, *The Fundamentals of Stellar Astrophysics*, is a free book for more. The choice of topics follows OpenStax *Astronomy 2e*, cited by chapter only.

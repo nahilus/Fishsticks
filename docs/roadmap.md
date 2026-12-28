@@ -36,9 +36,11 @@ Stage 12: rays, lenses, mirrors, films, filters and light waves on a flat grid, 
 
 Stage 13: matter waves, light in packets, decay, reactions, and orbits, light and clocks near a black hole, with QUA-1 to QUA-11, NUC-1 to NUC-8, REL-9 and REL-12 to REL-15, 14 scenes and 14 lessons. See [quantum.md](engine/quantum.md), [nuclei.md](engine/nuclei.md) and [holes.md](engine/holes.md). Two particles that share one wave, and black holes that spin, are not built.
 
-Course: Learn leads through 41 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
+Astronomy: one engine for stars that shine, clouds that fall in and dead cores up to a black hole, and beside it a galaxy, growing space, starlight, planets of other stars, the Moon, seasons and tides, with AST-1 to AST-16, 12 scenes and 12 lessons. [stars.md](engine/stars.md) lists its limits.
 
-Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 176 laws and equations. Nothing in the app needs the textbook.
+Course: Learn leads through 53 lessons in twelve units, from motion to the universe, with general relativity and floating among them. See [lessons.md](app/lessons.md).
+
+Topics and notebook: scenes and lessons are sorted into 18 named topics. The [notebook](app/notebook.md) holds 197 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 

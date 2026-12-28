@@ -10,6 +10,8 @@ use super::life::Stage::{self, *};
 type Point = (f64, Stage, f64, f64, f64);
 
 #[rustfmt::skip]
+// One number happens to be near e.
+#[allow(clippy::approx_constant)]
 pub const TRACKS: &[(f64, &[Point])] = &[
     (0.1, &[
         (0.0, Main, 0.1, -2.992, -0.871), (1252198.18, Main, 0.1, -2.998, -0.849),

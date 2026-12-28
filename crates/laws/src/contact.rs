@@ -34,7 +34,10 @@ pub fn check_contact(world: &World) -> Vec<Verdict> {
         let rounding = if i.points > 1 { 5e-7 } else { 1e-10 } * speed + 1e-14;
         // The engine says when it gave up on a bounce, and the law then fails
         // by the whole rebound.
-        let why = (i.used != e).then_some("The next bounce is shorter than two time steps");
+        let why = (i.used != e).then_some(
+            "Each bounce should keep a fixed share of the speed. Here the next bounce would be too tiny \
+             for the app to follow, so it lets the object come to rest instead.",
+        );
         // Where it did not approach, another point pushed it.
         if i.approach > rounding {
             enter("CON-1", why, i.separation - e * i.approach, (i.used - e) * i.approach, rounding, "m/s");
@@ -48,18 +51,30 @@ pub fn check_contact(world: &World) -> Vec<Verdict> {
         let heat = i.heat + i.friction_heat;
         let size = 1e-10 * (i.impulse + i.rub.abs()) * (speed + 1e-4);
         let why = if i.points > 1 {
-            Some("Several points share the impact")
+            Some(
+                "This formula is for a hit at a single point. Here several points hit at once and share \
+                 the push.",
+            )
         } else if i.rub != 0.0 {
-            Some("Friction adds its own heat")
+            Some(
+                "This formula counts only the heat from squashing. Here the surfaces also rub as they \
+                 hit, and friction makes more heat.",
+            )
         } else {
             None
         };
         let more = if why.is_some() { rubbed + extra } else { 0.0 };
         enter("CON-2", why, heat - rule, more, size, "J");
         let why = if i.rub != 0.0 {
-            Some("Friction acts")
+            Some(
+                "A hit loses no motion only if it is perfectly bouncy and without friction. Here the \
+                 surfaces rub as they hit, so some motion turns into heat.",
+            )
         } else if i.used < 1.0 {
-            Some("The bounce is not elastic")
+            Some(
+                "A hit loses no motion only if it is perfectly bouncy. Here the objects bounce back \
+                 slower than they came, so some motion turns into heat.",
+            )
         } else {
             None
         };

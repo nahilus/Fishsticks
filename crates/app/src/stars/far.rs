@@ -197,12 +197,14 @@ impl Lab for Distance {
         };
         // Half of the whole way, which is what the formula takes.
         let angle = AU / self.far.distance / ARCSECOND;
-        line(0.9, "Shift", format!("{:.2} arcseconds", angle), SUN);
-        line(4.1, "So it is this far", format!("{} light years", number(digits(self.years(), 3))), GOOD);
+        // On a phone there is no room for the whole word.
+        let unit = if crate::optics::letters(&inside) < 1.0 { "arcsec" } else { "arcseconds" };
+        line(0.9, "Shift", format!("{angle:.2} {unit}"), SUN);
+        line(3.8, "So it is this far", format!("{} light years", number(digits(self.years(), 3))), GOOD);
         // A coin 2 cm wide that looks as large as this shift.
         let coin = 0.02 / (angle * ARCSECOND) / 1e3;
         let text = format!(
-            "As small as a coin {coin:.0} km away. Its light: {:.1} % of that from {:.2} light years",
+            "Like a coin {coin:.0} km away. Its light: {:.1} % of that at {:.2} light years",
             100.0 * self.far.bright(),
             PARSEC / LIGHT_YEAR
         );

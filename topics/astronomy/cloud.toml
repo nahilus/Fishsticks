@@ -12,7 +12,7 @@ challenge = "Find the warmest cloud that still becomes a star. Then make the clo
 formulas = ["How heavy a cloud must be", "How long it takes to fall in"]
 
 [[step]]
-say = "This dark cloud has as much matter as the Sun, but is ten million times as wide. It has −256 °C, and just holds itself up."
+say = "This dark cloud has as much matter as the Sun, but is more than a million times as wide. It has −256 °C, and just holds itself up."
 until = 284018400000.0
 
 [[step]]
