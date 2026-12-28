@@ -27,7 +27,7 @@ show = ["proton"]
 then = ["pull"]
 law = "NUC-12"
 holds = true
-until = 0.000000000000000000000012
+until = 0.0000000000000000000000072
 
 [[step]]
 ask = "In a neutron, a down quark can become an up quark. What does the neutron become?"
@@ -38,4 +38,4 @@ show = ["neutron"]
 then = ["turn"]
 law = "NUC-6"
 holds = true
-until = 0.000000000000000000000018
+until = 0.0000000000000000000000086
