@@ -1,6 +1,6 @@
 # Updates
 
-The desktop app updates itself from [GitHub Releases](https://github.com/nahilus/Fishsticks/releases), which costs nothing and needs no server. The browser always loads the newest page, so it has none of this.
+The desktop app updates itself from [GitHub Releases](https://github.com/nahilus/Fishsticks/releases), which costs nothing and needs no server. The [browser version](https://nahilus.github.io/Fishsticks/) always loads the newest page, so it has none of this.
 
 ## What the person sees
 
@@ -32,9 +32,15 @@ The app sends nothing about the person or the computer. GitHub sees the address 
 1. Raise `version` in `Cargo.toml` and add a part with that number to `NEWS.md`. Merge it into the default branch.
 2. On GitHub, open *Actions → Desktop → Run workflow*, tick *Publish this version to everyone*, and run it.
 
-It builds for Windows, Mac (both kinds in one app) and Linux, signs the list, and publishes when every file is there. Without the tick it only builds.
+It builds for Windows, Mac (both kinds in one app) and Linux, signs the list, and publishes when every file is there. Without the tick it only builds. After the release it also puts the browser version on GitHub Pages.
 
 A release of anything else, such as a new search model, must have *Set as the latest release* off. Otherwise nobody is offered an update until the next version.
+
+## The browser version
+
+`tools/release/web.sh` builds the page with Trunk and puts the search model beside it, from the release `search-model-1`. The workflow *Web* publishes it to GitHub Pages at the end of every published version. Run it by hand to publish the page without a new desktop version.
+
+Pages has to be on once: *Settings → Pages → Source: GitHub Actions*. Browsers may keep the old page for up to ten minutes. A link to a scene works on this address, since it holds the whole scene.
 
 ## The key
 
