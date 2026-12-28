@@ -1150,10 +1150,10 @@ dependencies = [
  "fs-bodies",
  "fs-compute",
  "fs-core",
+ "fs-curved",
  "fs-fields",
  "fs-fluids",
  "fs-heat",
- "fs-holes",
  "fs-laws",
  "fs-nuclei",
  "fs-optics",
@@ -1283,6 +1283,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-curved"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
+]
+
+[[package]]
 name = "fs-expr"
 version = "0.1.0"
 dependencies = [
@@ -1314,22 +1321,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-holes"
-version = "0.1.0"
-dependencies = [
- "fs-core",
-]
-
-[[package]]
 name = "fs-laws"
 version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-curved",
  "fs-fields",
  "fs-fluids",
  "fs-heat",
- "fs-holes",
  "fs-nuclei",
  "fs-optics",
  "fs-particles",
@@ -2891,10 +2891,10 @@ version = "0.1.0"
 dependencies = [
  "fs-bodies",
  "fs-core",
+ "fs-curved",
  "fs-fields",
  "fs-fluids",
  "fs-heat",
- "fs-holes",
  "fs-nuclei",
  "fs-optics",
  "fs-particles",

@@ -7,7 +7,7 @@ use fs_fields::flat::{Filling, Flat, Glow};
 use fs_fields::presets;
 use fs_fluids::{Flow, Pump};
 use fs_heat::{Cycle, Cylinder, Edge, Engine, Pin, Plate, SOLIDS};
-use fs_holes::{Hole, Path, bend};
+use fs_curved::{Hole, Path, bend};
 use fs_nuclei::{Pile, Reaction, Sample, Shower};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
@@ -167,7 +167,7 @@ fn nuclei() -> u64 {
 
 /// A ship and a flash of light close to a black hole.
 fn falling() -> u64 {
-    let hole = Hole { mass: 8.5e36 };
+    let hole = Hole::round(8.5e36);
     let r = V3::X * hole.edge();
     let mut ship = Path::thrown(hole, r * 6.0, V3::Y * 9e7);
     let mut flash = Path::flash(hole, r * -9.0 + V3::Y * 3.0 * hole.edge(), V3::X);
@@ -176,7 +176,7 @@ fn falling() -> u64 {
         flash.advance(4.0);
     }
     let end = [ship.own(), bend(hole, 4.0 * hole.edge()).unwrap_or(0.0)];
-    mix(ship.r.to_array().into_iter().chain(flash.r.to_array()).chain(end))
+    mix(ship.r().to_array().into_iter().chain(flash.r().to_array()).chain(end))
 }
 
 /// A ball flung at cans, dominoes pulled over, a tumble, a gyroscope and toys.

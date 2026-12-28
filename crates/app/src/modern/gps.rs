@@ -8,7 +8,7 @@ use eframe::egui::{Align2, Color32, Painter, Rect, Stroke, Ui, Vec2};
 use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE};
 use fs_core::math::turn;
 use fs_core::{V3, v3};
-use fs_holes::{Hole, Path, circling, still};
+use fs_curved::{Hole, Path, circling, still};
 use fs_laws::{Verdict, check_clock};
 
 const EARTH: Hole = Hole { mass: EARTH_MASS };

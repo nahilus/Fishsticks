@@ -4,6 +4,7 @@
 mod books;
 mod catalogue;
 mod contact;
+pub mod curved;
 mod fields;
 mod fluids;
 mod gas;

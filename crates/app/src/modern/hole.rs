@@ -8,7 +8,7 @@ use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Stroke, Ui, Vec2};
 use fs_core::constants::{NATURE, SUN_MASS};
 use fs_core::math::{TAU, atan2, cos, sin};
 use fs_core::{V3, v3};
-use fs_holes::{Hole, Path};
+use fs_curved::{Hole, Path};
 use fs_laws::{Verdict, check_fall};
 use std::rc::Rc;
 
