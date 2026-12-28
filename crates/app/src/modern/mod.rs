@@ -3,32 +3,40 @@
 //! of their own.
 
 mod atom;
+mod bounce;
 mod dots;
-mod electrons;
 mod glow;
 mod gps;
 mod hole;
+mod land;
+mod magnets;
 mod metal;
 mod muons;
+mod pairs;
+mod plain;
+mod ruby;
+mod shells;
 mod sky;
-mod trap;
-mod tunnel;
 
 use crate::lab::Edit;
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Stroke, Ui};
 use fs_core::{V3, v3};
 
 pub use atom::atom;
+pub use bounce::compton;
 pub use dots::dots;
-pub use electrons::electrons;
 pub use glow::glow;
 pub use gps::gps;
 pub use hole::hole;
+pub use land::{metal as band, molecule, squeeze, trap, tunnel};
+pub use magnets::spin;
 pub use metal::metal;
 pub use muons::muons;
+pub use pairs::bell;
+pub use plain::{corral, electrons};
+pub use ruby::laser;
+pub use shells::shells;
 pub use sky::sky;
-pub use trap::trap;
-pub use tunnel::tunnel;
 
 pub(crate) const GOOD: Color32 = Color32::from_rgb(0x7F, 0xE0, 0xA4);
 pub(crate) const BAD: Color32 = Color32::from_rgb(0xFF, 0x7B, 0x72);

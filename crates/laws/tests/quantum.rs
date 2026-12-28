@@ -1,19 +1,20 @@
-//! Stage 13: QUA-1 to QUA-11, on waves along a line and on a sheet, on atoms
-//! and on light in packets.
+//! QUA-1 to QUA-19: waves along a line, on a sheet and on the bench, spins,
+//! atoms, and light in packets.
 
 use fs_core::constants::{ELECTRON_MASS as M, EV, NATURE};
 use fs_core::math::{PI, exp};
 use fs_core::{Complex, Random};
 use fs_laws::harness::{close, converges};
 use fs_laws::{
-    State, Trap, Verdict, check_atom, check_barrier, check_glow, check_levels, check_line, check_screen,
-    check_sheet, check_tube,
+    State, Trap, Verdict, check_atom, check_barrier, check_bounce, check_glow, check_laser, check_levels,
+    check_line, check_magnets, check_pairs, check_screen, check_sheet, check_shells, check_track, check_tube,
 };
 use fs_quantum::atom::HYDROGEN;
 use fs_quantum::levels::{levels, through};
 use fs_quantum::sheet::{SCREEN, SIZE, WALL, pick};
 use fs_quantum::tube::METALS;
-use fs_quantum::{Gaps, HBAR, Line, Sabotage, Sheet, Tube, glow};
+use fs_quantum::{Flight, Gaps, HBAR, Laser, Line, Pairs, Plan, Post, Row, Sabotage, Scale, Shape, Sheet};
+use fs_quantum::{Shells, Start, Target, Thing, Tie, Track, Tube, glow};
 
 const NM: f64 = 1e-9;
 const FS: f64 = 1e-15;
@@ -281,7 +282,7 @@ fn gaps(watched: bool) -> Gaps {
 }
 
 fn flown(gaps: Gaps) -> Sheet {
-    let mut s = Sheet::new(M, 1.2 * NM, 12.0, gaps);
+    let mut s = Sheet::new(M, 1.2 * NM, 12.0, Plan::wall(gaps, 0.1 * NM));
     (0..620).for_each(|_| s.step());
     s
 }
@@ -386,4 +387,215 @@ fn qua_11_holds_from_ice_to_the_hottest_stars() {
         let sigma = 2.0 * PI * PI * PI * PI * PI * k4 / (15.0 * n.h * n.h * n.h * n.c * n.c);
         close(glow::power(t), sigma * t * t * t * t, 1e-3);
     }
+}
+
+// ---- the bench
+
+fn trap(ground: f64, things: Vec<Thing>, open: bool) -> Track {
+    let scale = Scale { points: 199, side: 0.01 * NM, step: 2e-17, levels: 12 };
+    let start = Start { at: 0.5 * NM, wide: 0.14 * NM, energy: 0.3 * EV };
+    Track::new(scale, ground * EV, things, open, start)
+}
+
+/// The bench finds the law that goes with what stands on it.
+#[test]
+fn the_bench_knows_its_laws() {
+    let block = |high: f64| Thing::new(Shape::Block, NM, NM, high * EV);
+    let bowl = Thing::new(Shape::Bowl, NM, 2.0 * NM, 4.0 * EV);
+    for (ground, things, id, state) in [
+        (0.0, vec![], "QUA-5", State::Holds),
+        (1.0, vec![], "QUA-5", State::Holds),
+        (2.0, vec![block(-2.0)], "QUA-5", State::FailsAsPredicted),
+        (0.0, vec![bowl], "QUA-6", State::Holds),
+    ] {
+        let mut t = trap(ground, things, false);
+        (0..300).for_each(|_| t.step());
+        is(&check_track(&t), id, state);
+        is(&check_track(&t), "QUA-1", State::Holds);
+    }
+    // Once a hand draws, no formula is claimed.
+    let mut t = trap(0.0, vec![], false);
+    t.draw(50, &[EV; 20]);
+    (0..100).for_each(|_| t.step());
+    let all = check_track(&t);
+    assert!(!all.iter().any(|v| v.law.id == "QUA-5"));
+    is(&all, "QUA-2", State::FailsAsPredicted);
+    assert!(all.iter().all(|v| v.state() != State::Broken), "{all:?}");
+}
+
+#[test]
+fn qua_1_to_4_and_8_hold_on_open_ground_with_anything_on_it() {
+    let scale = Scale { points: 480, side: 0.025 * NM, step: 4e-17, levels: 4 };
+    let start = Start { at: 2.4 * NM, wide: 0.6 * NM, energy: EV };
+    let hill = Thing::new(Shape::Block, 6.0 * NM, 0.45 * NM, 1.5 * EV);
+    let mut t = Track::new(scale, 0.0, vec![hill], true, start);
+    for _ in 0..20 {
+        (0..120).for_each(|_| t.step());
+        let all = check_track(&t);
+        is(&all, "QUA-8", State::FailsAsPredicted);
+        assert!(all.iter().all(|v| v.state() != State::Broken), "{all:?}");
+    }
+    assert!(t.found[0] + t.found[1] > 2, "{:?}", t.found);
+}
+
+fn molecule(apart: f64) -> Track {
+    let scale = Scale { points: 299, side: 4e-12, step: 1e-17, levels: 2 };
+    let start = Start { at: 0.6 * NM, wide: 0.08 * NM, energy: 0.0 };
+    let two = [-0.5, 0.5].map(|s| Thing::atom((0.6 + s * apart) * NM));
+    let mut t = Track::new(scale, 0.0, two.to_vec(), false, start);
+    t.settle(0);
+    t.loose = true;
+    t
+}
+
+#[test]
+fn ene_2_holds_while_two_atoms_swing_and_catches_nuclei_that_feel_nothing() {
+    for apart in [0.12, 0.25, 0.35] {
+        let mut t = molecule(apart);
+        for _ in 0..8 {
+            (0..250).for_each(|_| t.step());
+            let all = check_track(&t);
+            println!("{apart} {:?} {:?}", t.total_change().map(|e| e / EV), all.last().unwrap().tolerance);
+            is(&all, "ENE-2", State::Holds);
+            is(&all, "QUA-1", State::Holds);
+        }
+    }
+    let mut t = molecule(0.12);
+    t.numb = true;
+    (0..1500).for_each(|_| t.step());
+    is(&check_track(&t), "ENE-2", State::Broken);
+}
+
+fn chain(count: usize, gap: f64, deep: f64) -> Track {
+    let scale = Scale { points: 440, side: 0.01 * NM, step: 2e-17, levels: 24 };
+    let first = 2.205 - 0.5 * gap * (count - 1) as f64;
+    let one = |i: usize| Thing::new(Shape::Block, (first + gap * i as f64) * NM, 0.2 * NM, -deep * EV);
+    let start = Start { at: 2.2 * NM, wide: 0.14 * NM, energy: 0.0 };
+    Track::new(scale, 0.0, (0..count).map(one).collect(), false, start)
+}
+
+#[test]
+fn qua_17_holds_for_pits_that_hold_tightly() {
+    for count in 3..=8 {
+        for (gap, deep) in [(0.4, 14.0), (0.4, 18.0), (0.45, 12.0), (0.5, 12.0)] {
+            let v = check_track(&chain(count, gap, deep)).pop().unwrap();
+            println!("{count} {gap} {deep}: {} {} {}", v.law.id, v.measured[0], v.tolerance);
+            assert_eq!((v.law.id, v.state()), ("QUA-17", State::Holds), "{v:?}");
+        }
+    }
+    // One pit deeper than the others, and nothing is claimed.
+    let mut t = chain(5, 0.4, 14.0);
+    t.alter(2, |p| p.high *= 1.3);
+    assert!(check_track(&t).iter().all(|v| v.law.id != "QUA-17"));
+}
+
+#[test]
+fn a_sheet_with_posts_and_hills_loses_nothing() {
+    let posts = (0..12).map(|i| {
+        let a = f64::from(i) * PI / 6.0;
+        let at = [fs_core::math::cos(a) * 3.0 * NM, fs_core::math::sin(a) * 3.0 * NM];
+        Post { at, radius: 0.3 * NM, high: (i % 3 == 0).then_some(0.5 * EV) }
+    });
+    let flight = Flight { at: [0.4 * NM, 0.0], wide: [0.5 * NM; 2], way: [0.3, 0.2] };
+    let plan = Plan { gaps: None, posts: posts.collect(), screen: false, flight };
+    let mut s = Sheet::new(M, 1.2 * NM, 12.0, plan);
+    for _ in 0..4 {
+        (0..80).for_each(|_| s.step());
+        let v = check_sheet(&s);
+        assert_eq!(v.state(), State::Holds, "{v:?}");
+    }
+    assert!(s.missed() > 0.05 && s.probability() > 0.05, "{} {}", s.missed(), s.probability());
+}
+
+// ---- spins
+
+#[test]
+fn qua_12_holds_for_magnets_at_any_angle_and_catches_wrong_chances() {
+    for angles in [&[0.0][..], &[0.0, 0.0], &[0.0, 1.0], &[0.3, 2.2, -0.7], &[0.0, PI / 2.0, 0.0]] {
+        let mut row = Row::new(angles);
+        if let Some(m) = row.magnets.get_mut(1) {
+            m.keeps = false;
+        }
+        (0..30_000).for_each(|_| row.step());
+        let v = check_magnets(&row).unwrap();
+        assert_eq!(v.state(), State::Holds, "{angles:?} {v:?}");
+    }
+    let mut row = Row::new(&[0.0, 0.6]);
+    row.blurred = true;
+    (0..30_000).for_each(|_| row.step());
+    assert_eq!(check_magnets(&row).unwrap().state(), State::Broken);
+}
+
+#[test]
+fn qua_13_and_14_tell_a_shared_state_from_lists() {
+    for (tie, state) in [(Tie::Shared, State::Holds), (Tie::Lists, State::FailsAsPredicted)] {
+        for turn in [0.0, 30.0, 45.0, 60.0, 120.0, 180.0_f64] {
+            let mut p = Pairs::new([0.0, turn.to_radians()]);
+            p.tie = tie;
+            p.many(4000);
+            let v = &check_pairs(&p)[0];
+            // At 0°, 90° and 180° lists do as well.
+            let same = [0.0, 180.0].contains(&turn);
+            assert_eq!(v.state(), if same { State::Holds } else { state.clone() }, "{turn} {v:?}");
+        }
+    }
+    let test = |tie| {
+        let mut p = Pairs::new([0.0, PI / 4.0]);
+        (p.tie, p.test) = (tie, true);
+        p.many(8000);
+        p
+    };
+    let (shared, lists) = (test(Tie::Shared), test(Tie::Lists));
+    is(&check_pairs(&shared), "QUA-14", State::FailsAsPredicted);
+    is(&check_pairs(&lists), "QUA-14", State::Holds);
+    close(shared.sum().unwrap()[0], 2.0 * 2.0_f64.sqrt(), 0.04);
+    // Answers from lists, taken for a shared state, are found out.
+    let mut false_claim = lists;
+    false_claim.tie = Tie::Shared;
+    is(&check_pairs(&false_claim), "QUA-14", State::Broken);
+    is(&check_pairs(&false_claim), "QUA-13", State::Broken);
+}
+
+// ---- bounces, shells, lasers
+
+#[test]
+fn qua_15_holds_and_catches_newtons_electron() {
+    for wave in [1e-12, 5e-12, 70e-12] {
+        let mut t = Target::new(wave, 1.5);
+        t.many(2000);
+        assert_eq!(check_bounce(&t).state(), State::Holds, "{:?}", check_bounce(&t));
+        t.slow = true;
+        t.many(100);
+        assert_eq!(check_bounce(&t).state(), State::Broken, "{wave}");
+    }
+}
+
+#[test]
+fn qua_16_and_18_hold_in_atoms() {
+    for z in [1, 2, 3, 10, 11, 18, 20] {
+        for v in check_shells(&Shells::new(z, true)) {
+            assert_eq!(v.state(), State::Holds, "{z}: {v:?}");
+        }
+        let [pauli, half] = check_shells(&Shells::new(z, false));
+        assert_eq!(pauli.state(), if z > 2 { State::FailsAsPredicted } else { State::Holds }, "{pauli:?}");
+        assert_eq!(half.state(), State::Holds, "{half:?}");
+    }
+    // An atom that is not at rest with itself is noticed.
+    let mut atom = Shells::new(10, true);
+    atom.motion *= 1.01;
+    assert_eq!(check_shells(&atom)[1].state(), State::Broken);
+}
+
+#[test]
+fn qua_19_holds_in_a_laser_and_no_light_is_lost_count_of() {
+    let run = |unfair: bool| {
+        let mut l = Laser::new(3.0, 0.8);
+        l.unfair = unfair;
+        (0..6000).for_each(|_| l.step());
+        check_laser(&l)
+    };
+    let fair = run(false);
+    is(&fair, "ENE-1", State::Holds);
+    is(&fair, "QUA-19", State::Holds);
+    is(&run(true), "QUA-19", State::Broken);
 }
