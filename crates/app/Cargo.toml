@@ -24,6 +24,7 @@ fs-fields.workspace = true
 fs-laws.workspace = true
 fs-optics.workspace = true
 fs-solids.workspace = true
+fs-stars.workspace = true
 fs-particles.workspace = true
 fs-render.workspace = true
 fs-scene.workspace = true

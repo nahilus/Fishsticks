@@ -10,7 +10,7 @@ symbols = [
 ]
 holds = "A dark surface that swallows all light that hits it"
 laws = ["QUA-11"]
-scenes = ["glow"]
+scenes = ["glow", "starlight"]
 main_in = ["glow"]
 
 [[note]]

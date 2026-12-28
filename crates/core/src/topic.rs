@@ -20,11 +20,12 @@ pub enum Topic {
     Relativity,
     Quantum,
     Nuclei,
+    Astronomy,
 }
 
 impl Topic {
     /// In the order to learn them.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::Motion,
         Self::Forces,
         Self::Energy,
@@ -42,6 +43,7 @@ impl Topic {
         Self::Relativity,
         Self::Quantum,
         Self::Nuclei,
+        Self::Astronomy,
     ];
 
     /// For people.
@@ -64,6 +66,7 @@ impl Topic {
             Self::Relativity => "Relativity",
             Self::Quantum => "Quantum physics",
             Self::Nuclei => "Nuclei and particles",
+            Self::Astronomy => "Astronomy",
         }
     }
 
@@ -87,6 +90,7 @@ impl Topic {
             Self::Relativity => "relativity",
             Self::Quantum => "quantum",
             Self::Nuclei => "nuclei",
+            Self::Astronomy => "astronomy",
         }
     }
 

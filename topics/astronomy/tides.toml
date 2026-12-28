@@ -1,0 +1,40 @@
+title = "Why are there two high tides a day?"
+sections = "13.4"
+scene = "tides"
+idea = "Tides in the sea"
+remember = [
+    "The Moon pulls the near side of the Earth more than the middle, and the far side less. This stretches the sea.",
+    "There are two hills of water. As the Earth turns, a harbour goes through both.",
+    "The Sun does the same, about half as strongly. In line with the Moon it adds to the tide, and at a right angle it takes from it.",
+]
+example = "Tides go with 1/d³. The Sun is 27 million times as heavy as the Moon, but 389 times further away: 27 million / 389³ = 0.46. So its tide is a little under half of that of the Moon."
+challenge = "Bring the Moon closer until the tide is twice as high. How far away is it then?"
+formulas = ["Tides in the sea"]
+
+[[step]]
+say = "You look down on the north pole. The red dot is a harbour that turns with the Earth, and the chart shows its water. For now, only the Moon pulls."
+show = ["moon only"]
+until = 86400.0
+
+[[step]]
+ask = "One hill of water is under the Moon. Why is there another on the far side?"
+options = [
+    "The water there is thrown off",
+    "The Earth is pulled away from that water",
+    "The Moon pulls it from the other side",
+]
+answer = 1
+because = "The Moon pulls the whole Earth towards it, and the water behind it less than that. So that water is left behind a little. The arrows show what is left when the pull on the middle is taken away."
+until = 172800.0
+law = "AST-16"
+holds = true
+
+[[step]]
+ask = "Now the Sun pulls too. When are the tides largest?"
+options = ["At new and full moon", "At half moon", "Always the same"]
+answer = 0
+because = "Then Sun and Moon stand in one line, and stretch the sea the same way. At half moon the Sun fills up some of what the Moon drains."
+then = ["with the sun", "in line"]
+until = 259200.0
+law = "AST-16"
+holds = true

@@ -1,0 +1,37 @@
+title = "How do we know how far a star is?"
+sections = "Astronomy 2e, chapter 19"
+scene = "star-distance"
+idea = "Distances to the stars"
+remember = [
+    "As the Earth goes round the Sun, near stars shift a little against far ones. The nearer, the more.",
+    "The distance is that from here to the Sun, divided by half of that shift.",
+    "Light thins out: twice as far looks four times fainter.",
+]
+example = "The nearest bright star, Alpha Centauri, shifts by 0.75 arcseconds. So it is 3.26 / 0.75 = 4.4 light years away: the light that you see left it over four years ago."
+challenge = "Drag the star to Vega. How many times smaller is its shift than that of Sirius?"
+formulas = ["Distance from a shift", "Light thins out with distance"]
+
+[[step]]
+say = "Hold up a finger and look at it with one eye, then with the other. It jumps against what is behind it. In half a year the Earth moves 300 million km to the side, so near stars jump too. Watch one through the telescope."
+show = ["near"]
+until = 35064000.0
+
+[[step]]
+ask = "The star is moved twice as far away. What happens to its shift?"
+options = ["It doubles", "It halves", "It stays the same"]
+answer = 1
+because = "From twice as far, our path round the Sun looks half as wide. That is why this only works for stars that are near enough."
+then = ["twice"]
+until = 70128000.0
+law = "AST-6"
+holds = true
+
+[[step]]
+ask = "And how much of its light reaches us now?"
+options = ["Half as much", "A quarter as much", "The same"]
+answer = 1
+because = "Its light has spread over a ball twice as wide, which has four times the area. This way we can find how far a star is even where its shift is too small to see."
+until = 72757800.0
+law = "AST-5"
+note = "Light thins out with distance"
+holds = true

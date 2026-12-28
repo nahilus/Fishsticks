@@ -19,6 +19,7 @@ Each law has an equation, a scope, a predicted failure outside its scope, and a 
 | [light.md](light.md) | Reflection, refraction, interference | 34 to 37 |
 | [quantum.md](quantum.md) | Probability, energy levels, uncertainty | 39 to 42 |
 | [nuclear-particles.md](nuclear-particles.md) | Decay, reactions, conserved numbers | 43, 44 |
+| [astronomy.md](astronomy.md) | Stars, black holes, galaxies, the universe, Moon, seasons, tides | 13, beyond |
 
 ## Reading a table
 

@@ -22,7 +22,7 @@ Scenes keep their ids, so that lessons and links go on working. Old code goes on
 | Light as waves | Maxwell's equations on a flat grid | `sims/optics`, one optical table | Built, see [light.md](engine/light.md) |
 | Quantum physics | Schrödinger's equation in any landscape | `sims/quantum`, one landscape to draw | Built, see [quantum.md](engine/quantum.md) |
 | Nuclei and particles | A list of particles and nuclei, and events that keep the counts | `sims/nuclei`, one chamber | Built, see [nuclei.md](engine/nuclei.md) |
-| Astronomy | A star as shells of gas that gravity pulls in and pressure holds up | Nothing | New: `sims/stars` |
+| Astronomy | A star as shells of gas that gravity pulls in and pressure holds up | `sims/stars` | Built, see [stars.md](engine/stars.md) |
 
 ### Relativity
 

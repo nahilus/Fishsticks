@@ -59,3 +59,27 @@ lessons = [
 name = "Inside the nucleus"
 about = "What holds matter together, decay by chance, and energy out of mass."
 lessons = ["nuclei/nucleus", "nuclei/wood", "nuclei/shields", "nuclei/chain", "nuclei/fusion", "nuclei/quarks"]
+
+[[unit]]
+name = "The sky from here"
+about = "The Moon, the seasons and the sea, and what starlight tells."
+lessons = [
+    "astronomy/moon",
+    "astronomy/seasons",
+    "astronomy/tides",
+    "astronomy/star-distance",
+    "astronomy/starlight",
+    "astronomy/wink",
+]
+
+[[unit]]
+name = "Stars and the universe"
+about = "How stars are born, live and die, and space that grows."
+lessons = [
+    "astronomy/squeeze-star",
+    "astronomy/cloud",
+    "astronomy/star-lives",
+    "astronomy/collapse",
+    "astronomy/galaxy",
+    "astronomy/expanding",
+]

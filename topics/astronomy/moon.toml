@@ -1,0 +1,56 @@
+title = "Why does the Moon change shape?"
+sections = "Astronomy 2e, chapter 4"
+scene = "moon"
+idea = "Phases of the Moon, and eclipses"
+remember = [
+    "The Sun always lights one half of the Moon. The phase is how much of that half we can see.",
+    "New moon is when the Moon stands on the side of the Sun, and full moon when it stands opposite.",
+    "The shadow of the Earth reaches the Moon only in an eclipse. The path of the Moon is tilted, so that is rare.",
+]
+example = "The Moon goes from new to full in about 15 days, so each day about 7 % more of it is lit. If you see a half moon today, it will be full in about a week."
+challenge = "Drag the Moon to where it is half lit and shrinking. At what time of day would it stand highest?"
+formulas = ["How much of the Moon is lit", "Eclipses"]
+
+[[step]]
+say = "On the left you look down on the Earth and the Moon from above. Sunlight comes from the right and always lights half of the Moon. On the right is the Moon as you see it from the Earth."
+show = ["half"]
+until = 255144.2976
+
+[[step]]
+ask = "Where must the Moon be so that we see all of its bright side?"
+options = [
+    "Between us and the Sun",
+    "On the far side of us from the Sun",
+    "At a right angle to the Sun",
+]
+answer = 1
+because = "Then we look at it from the same side as the Sun does, and see the whole lit half. Between us and the Sun, it turns its dark half to us."
+then = ["full"]
+until = 510288.5952
+law = "AST-15"
+holds = true
+
+[[step]]
+ask = "Then why does our shadow not make every full moon dark?"
+options = [
+    "The Moon is too bright",
+    "The shadow is too short",
+    "The Moon mostly passes above or below the shadow",
+]
+answer = 2
+because = "The path of the Moon is tilted by 5°. Look at the picture from the side: the Moon can pass 5 times the radius of the Earth above the shadow."
+then = ["leaning", "full"]
+until = 765432.8928
+law = "AST-15"
+holds = true
+
+[[step]]
+ask = "About twice a year, a full moon does meet the shadow. How does the Moon look then?"
+options = ["It turns dark red", "It turns into a thin crescent", "It cannot be seen at all"]
+answer = 0
+because = "A little sunlight still gets there, bent round the Earth by our air. The air takes the blue out of it, as at sunset, and red is left."
+then = ["eclipse"]
+until = 893005.0416
+law = "AST-15"
+note = "Eclipses"
+holds = true
