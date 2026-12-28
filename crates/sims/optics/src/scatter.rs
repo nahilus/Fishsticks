@@ -19,7 +19,7 @@ fn bessel(count: usize, x: f64) -> (Vec<f64>, Vec<f64>) {
     };
     let js: Vec<f64> = (0..=count).map(j).collect();
     // Neumann's series, then the relation between neighbours.
-    const EULER: f64 = 0.577_215_664_901_532_9;
+    const EULER: f64 = std::f64::consts::EULER_GAMMA;
     let mut y0 = 2.0 / PI * (ln(x / 2.0) + EULER) * js[0];
     for k in 1..12 + x as usize {
         let sign = if k % 2 == 0 { -1.0 } else { 1.0 };

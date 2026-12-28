@@ -69,7 +69,7 @@ fn most_slits(tall: f64) -> usize {
 /// Keep slits apart from each other, and on the table.
 fn fit(slits: &mut Slits, tall: f64) {
     if slits.count > 1 {
-        slits.apart = whole(slits.apart, UM, (tall / slits.count as f64).min(4.0 * UM).max(UM));
+        slits.apart = whole(slits.apart, UM, (tall / slits.count as f64).clamp(UM, 4.0 * UM));
     }
     let widest = if slits.count > 1 { (0.8 * slits.apart).min(4.0 * UM) } else { 6.0 * UM };
     slits.width = (slits.width.clamp(0.4 * UM, widest) / CELL + 1e-6).floor() * CELL;

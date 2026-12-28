@@ -40,7 +40,7 @@ Stage 13: matter waves, light in packets, decay, reactions, and orbits, light an
 
 Course: Learn leads through 41 lessons in ten units, from motion to the nucleus, with general relativity and floating among them. See [lessons.md](app/lessons.md).
 
-Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 176 laws and equations. Nothing in the app needs the textbook.
+Topics and notebook: scenes and lessons are sorted into 17 named topics. The [notebook](app/notebook.md) holds 182 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 

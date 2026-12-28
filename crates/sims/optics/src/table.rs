@@ -796,7 +796,7 @@ impl Table {
         let right = near(lamp.angle, 0.0) && level(lamp.at.y, coat.at.y) && lamp.at.x < coat.at.x;
         let below =
             level(meter.at.x, coat.at.x) && meter.at.y < coat.at.y && near(meter.angle.abs(), TAU / 4.0);
-        (right && below && near(coat.angle, -TAU / 8.0)).then(|| Arms {
+        (right && below && near(coat.angle, -TAU / 8.0)).then_some(Arms {
             across: across.at.x - coat.at.x,
             up: up.at.y - coat.at.y,
             meter: *meter,
