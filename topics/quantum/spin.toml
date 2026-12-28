@@ -14,7 +14,7 @@ formulas = ["A spin has two answers"]
 [[step]]
 say = "Atoms of silver fly out of an oven. Each is a tiny magnet and points anywhere. The strong magnet pushes them up or down, by how they point."
 show = ["one"]
-until = 4e-4
+until = 1e-4
 
 [[step]]
 ask = "They point anywhere, so where do they land?"
