@@ -1,0 +1,7 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Size of a black hole"
+formulas = ['r_s = frac{2GM}{c^2}']
+about = "x"
+symbols = ['r_s: radius from which nothing gets out (m)']

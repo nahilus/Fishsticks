@@ -8,7 +8,7 @@ use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::solids::SolidLab;
-use crate::{modern, optics, theme, waves};
+use crate::{modern, optics, stars, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -212,6 +212,33 @@ pub const LABS: &[Entry] = &[
         build: modern::reactions,
     },
     Entry { id: "chain", title: "Hold back a chain reaction", topic: Topic::Nuclei, build: modern::chain },
+    Entry { id: "moon", title: "Why the Moon changes shape", topic: Topic::Astronomy, build: stars::moon },
+    Entry { id: "seasons", title: "Why is summer warm?", topic: Topic::Astronomy, build: stars::seasons },
+    Entry {
+        id: "tides",
+        title: "Why the sea rises twice a day",
+        topic: Topic::Astronomy,
+        build: stars::tides,
+    },
+    Entry { id: "star-distance", title: "How far is a star?", topic: Topic::Astronomy, build: stars::far },
+    Entry {
+        id: "starlight",
+        title: "Read the light of a star",
+        topic: Topic::Astronomy,
+        build: stars::light,
+    },
+    Entry { id: "wink", title: "A planet makes its star blink", topic: Topic::Astronomy, build: stars::wink },
+    Entry { id: "squeeze-star", title: "Squeeze the Sun", topic: Topic::Astronomy, build: stars::star },
+    Entry { id: "cloud", title: "A cloud becomes a star", topic: Topic::Astronomy, build: stars::cloud },
+    Entry { id: "star-lives", title: "Heavy stars die young", topic: Topic::Astronomy, build: stars::lives },
+    Entry { id: "collapse", title: "Make a black hole", topic: Topic::Astronomy, build: stars::collapse },
+    Entry { id: "galaxy", title: "Weigh what you cannot see", topic: Topic::Astronomy, build: stars::galaxy },
+    Entry {
+        id: "expanding",
+        title: "Every galaxy moves away",
+        topic: Topic::Astronomy,
+        build: stars::expanding,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {

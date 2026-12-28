@@ -59,6 +59,7 @@ const PAGES: &[(Topic, &str)] = pages![
     Relativity "relativity",
     Quantum "quantum",
     Nuclei "nuclei",
+    Astronomy "astronomy",
 ];
 
 static NOTES: LazyLock<Vec<Note>> = LazyLock::new(|| {
