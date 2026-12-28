@@ -39,8 +39,8 @@ An accelerating observer is given, at each moment, the inertial frame moving wit
 
 Light is a particle or a wave moving at c for every observer. In Minkowski scenes, light clocks and signals are ordinary objects, not effects drawn on top.
 
-## Curved spacetime, later
+## Curved spacetime
 
-A curved scene supplies a metric g(x). Free bodies follow geodesics. The first metric is that of a single spherical mass, for small test bodies and light. Checks: orbits shift by 6πGM/(c²a(1 − e²)) per turn, light bends by 4GM/(c²b), clocks at rest run at √(1 − 2GM/rc²), and everything approaches Newton far away. Solving for the metric itself is out of scope.
+A curved scene supplies a metric g(x). Free bodies follow geodesics. There are metrics for a round mass, a hole that spins, a star and a wave of gravity, for small test bodies and light. See [curved.md](curved.md). Checks: orbits shift by 6πGM/(c²a(1 − e²)) per turn, light bends by 4GM/(c²b), clocks at rest run at √(1 − 2GM/rc²), and everything approaches Newton far away. Solving for the metric itself is out of scope.
 
 To leave room for this now, code outside the `spacetime` module may not add positions together, assume distances are straight lines, or assume one shared time.

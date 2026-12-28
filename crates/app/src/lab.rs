@@ -8,7 +8,7 @@ use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::solids::SolidLab;
-use crate::{modern, nuclei, optics, theme, waves};
+use crate::{modern, nuclei, optics, spacetime, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -173,19 +173,67 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Relativity,
         build: || FieldLab::boxed(presets::fast_charge),
     },
+    Entry {
+        id: "interval",
+        title: "What everyone agrees on",
+        topic: Topic::Relativity,
+        build: spacetime::interval,
+    },
+    Entry {
+        id: "fast-sky",
+        title: "The sky near light speed",
+        topic: Topic::Relativity,
+        build: spacetime::stars,
+    },
     Entry { id: "muons", title: "A rain you cannot see", topic: Topic::Relativity, build: modern::muons },
-    Entry { id: "gps", title: "Why maps need Einstein", topic: Topic::Relativity, build: modern::gps },
+    Entry {
+        id: "why-fall",
+        title: "Why does a ball fall?",
+        topic: Topic::Relativity,
+        build: spacetime::throw,
+    },
+    Entry {
+        id: "straight",
+        title: "Walk straight on a bent world",
+        topic: Topic::Relativity,
+        build: spacetime::straight,
+    },
+    Entry {
+        id: "bent-space",
+        title: "How a star bends space",
+        topic: Topic::Relativity,
+        build: spacetime::funnel,
+    },
+    Entry { id: "gps", title: "Why maps need Einstein", topic: Topic::Relativity, build: spacetime::gps },
     Entry {
         id: "black-hole",
         title: "Throw things past a black hole",
         topic: Topic::Relativity,
-        build: modern::hole,
+        build: spacetime::hole,
     },
     Entry {
         id: "dark-sky",
         title: "The sky behind a black hole",
         topic: Topic::Relativity,
-        build: modern::sky,
+        build: spacetime::sky,
+    },
+    Entry {
+        id: "hole-picture",
+        title: "What a black hole looks like",
+        topic: Topic::Relativity,
+        build: spacetime::disc,
+    },
+    Entry {
+        id: "fall-in",
+        title: "Fall into a black hole",
+        topic: Topic::Relativity,
+        build: spacetime::fall,
+    },
+    Entry {
+        id: "ripples",
+        title: "Two black holes collide",
+        topic: Topic::Relativity,
+        build: spacetime::ripples,
     },
     Entry { id: "glow", title: "Why hot things glow", topic: Topic::Quantum, build: modern::glow },
     Entry {

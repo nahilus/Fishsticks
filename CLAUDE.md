@@ -37,7 +37,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Rays, lenses, films, filters, light waves on the optical table | [engine/light.md](docs/engine/light.md) |
 | Waves of matter, levels, atoms, photons | [engine/quantum.md](docs/engine/quantum.md) |
 | The chamber: decay, rays, fusion, quarks | [engine/nuclei.md](docs/engine/nuclei.md) |
-| Black holes, bent light, clocks in gravity | [engine/holes.md](docs/engine/holes.md) |
+| Curved spacetime: black holes, geodesics, clocks, waves of gravity | [engine/curved.md](docs/engine/curved.md) |
 | Saving, rewinding, replaying | [engine/time-and-replay.md](docs/engine/time-and-replay.md) |
 | Work on the graphics card | [engine/compute.md](docs/engine/compute.md) |
 | Rust types and traits | [engine/api.md](docs/engine/api.md) |
@@ -46,6 +46,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Choosing or adding an environment | [environments.md](docs/environments.md) |
 | Crates and folders | [structure.md](docs/structure.md) |
 | What to build next | [roadmap.md](docs/roadmap.md) |
+| One engine per modern topic, astronomy, their books | [modern.md](docs/modern.md) |
 | The interface | [app/README.md](docs/app/README.md), then one app file |
 | Questions, the textbook passages, the language model | [app/ask.md](docs/app/ask.md) |
 | Updates and releases of the desktop app | [app/updates.md](docs/app/updates.md) |

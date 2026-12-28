@@ -1,13 +1,10 @@
-//! Modern physics as labs: matter waves, light in packets, and gravity as
-//! Einstein has it. See docs/engine/quantum.md and holes.md. Nuclei have a folder
-//! of their own.
+//! Modern physics as labs: matter waves and light in packets. See
+//! docs/engine/quantum.md. Nuclei and curved spacetime have folders of their own.
 
 mod atom;
 mod bounce;
 mod dots;
 mod glow;
-mod gps;
-mod hole;
 mod land;
 mod magnets;
 mod metal;
@@ -16,7 +13,6 @@ mod pairs;
 mod plain;
 mod ruby;
 mod shells;
-mod sky;
 
 use crate::lab::Edit;
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Stroke, Ui};
@@ -26,8 +22,6 @@ pub use atom::atom;
 pub use bounce::compton;
 pub use dots::dots;
 pub use glow::glow;
-pub use gps::gps;
-pub use hole::hole;
 pub use land::{metal as band, molecule, squeeze, trap, tunnel};
 pub use magnets::spin;
 pub use metal::metal;
@@ -36,7 +30,6 @@ pub use pairs::bell;
 pub use plain::{corral, electrons};
 pub use ruby::laser;
 pub use shells::shells;
-pub use sky::sky;
 
 pub(crate) const GOOD: Color32 = Color32::from_rgb(0x7F, 0xE0, 0xA4);
 pub(crate) const BAD: Color32 = Color32::from_rgb(0xFF, 0x7B, 0x72);

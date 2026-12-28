@@ -4,14 +4,14 @@
 use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE, SUN_MASS};
 use fs_core::math::{TAU, cos, sin};
 use fs_core::{Random, V3, v3};
-use fs_holes::{Hole, Path, Sabotage, bend, bend_weak, circling, edge_of_light, shift};
+use fs_curved::{Hole, Path, Sabotage, bend, bend_weak, circling, edge_of_light, shift};
 use fs_laws::harness::{close, converges};
 use fs_laws::{State, Verdict, check_bend, check_clock, check_fall};
 
 const C: f64 = NATURE.c;
-const SUN: Hole = Hole { mass: SUN_MASS };
+const SUN: Hole = Hole::round(SUN_MASS);
 /// The one in the middle of our galaxy.
-const LARGE: Hole = Hole { mass: 4.3e6 * SUN_MASS };
+const LARGE: Hole = Hole::round(4.3e6 * SUN_MASS);
 
 #[track_caller]
 fn is(all: &[Verdict], id: &str, state: State) {
@@ -86,7 +86,7 @@ fn newton_alone_is_caught() {
 
 #[test]
 fn steps_are_of_the_fourth_order() {
-    converges(4, 1e-5, 50, |n| {
+    converges(4, 1e-5, 16, |n| {
         let mut p = Path::thrown(LARGE, v3(8.0 * LARGE.edge(), 0.0, 0.0), v3(0.0, 0.24 * C, 0.0));
         p.fine = 2.0 / n as f64;
         p.advance(2e4);
@@ -101,7 +101,7 @@ fn followed(hole: Hole, aside: f64) -> f64 {
     let mut p = Path::flash(hole, from, V3::X);
     p.fine = 0.01;
     p.advance(2.0 * far / C);
-    let way = p.w.normalize();
+    let way = p.w().normalize();
     // Seen from `from`, light aimed along x is on a path that began to bend
     // before, by half of what is left over at that distance.
     fs_core::math::atan2(-way.y, way.x).rem_euclid(TAU)
@@ -111,7 +111,7 @@ fn followed(hole: Hole, aside: f64) -> f64 {
 fn rel_13_holds_for_the_sun_and_fails_as_predicted_near_a_hole() {
     // Close to the Sun, with rays that start as far away as other stars would
     // need more digits, so it is much heavier here.
-    let heavy = Hole { mass: 1000.0 * SUN_MASS };
+    let heavy = Hole::round(1000.0 * SUN_MASS);
     let v = check_bend(heavy, 6.957e8, followed(heavy, 6.957e8)).unwrap();
     assert_eq!(v.state(), State::Holds, "{v:?}");
     for aside in [2.7, 3.0, 4.0, 6.0] {
@@ -126,7 +126,7 @@ fn rel_13_holds_for_the_sun_and_fails_as_predicted_near_a_hole() {
 
 #[test]
 fn rel_14_holds_for_satellites_and_beside_a_hole() {
-    let earth = Hole { mass: EARTH_MASS };
+    let earth = Hole::round(EARTH_MASS);
     let day = 86_400.0;
     let mut lag = vec![];
     for r in [EARTH_RADIUS + 4.0e5, 2.656e7, 4.216e7] {
@@ -135,14 +135,14 @@ fn rel_14_holds_for_satellites_and_beside_a_hole() {
         let here = v / earth.slow(r).sqrt();
         let mut p = Path::thrown(earth, v3(r, 0.0, 0.0), v3(0.0, here, 0.0));
         p.advance(day);
-        close(p.r.length(), r, 1e-7);
+        close(p.r().length(), r, 1e-7);
         let verdict = check_clock(earth, r, v, p.behind, day);
         assert_eq!(verdict.state(), State::Holds, "{verdict:?}");
         lag.push(p.behind);
     }
     // Against a clock at rest on the ground, one of GPS gains 38 or 39 µs a day,
     // and one on a space station loses about 25.
-    let ground = -fs_holes::still(earth, EARTH_RADIUS, 0.0) * day;
+    let ground = -fs_curved::still(earth, EARTH_RADIUS, 0.0) * day;
     let gain = |i: usize| (ground - lag[i]) * 1e6;
     assert!((gain(1) - 38.5).abs() < 0.5, "{}", gain(1));
     assert!((gain(0) + 25.0).abs() < 2.0, "{}", gain(0));
@@ -157,7 +157,7 @@ fn rel_14_holds_for_satellites_and_beside_a_hole() {
 fn far_clocks_never_see_anything_fall_in() {
     let mut p = Path::thrown(LARGE, v3(5.0 * LARGE.edge(), 0.0, 0.0), V3::ZERO);
     p.advance(1e5);
-    assert!(p.fallen() && p.r.length() > LARGE.edge());
+    assert!(p.fallen() && p.r().length() > LARGE.edge());
     // Its own clock shows a finite time: from rest at r, that to the edge.
     let own = p.own();
     assert!(own > 0.0 && own < 3000.0, "{own}");

@@ -33,6 +33,7 @@ mod pictures;
 mod plots;
 mod sight;
 mod solids;
+mod spacetime;
 mod theme;
 mod timeline;
 #[cfg(not(target_arch = "wasm32"))]

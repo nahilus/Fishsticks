@@ -1,4 +1,5 @@
-//! Shapes of whole paths, from exact integrals, and the rules for weak gravity.
+//! Shapes of whole paths near a mass that does not spin, from exact integrals,
+//! and the rules for weak gravity. A second way to what `Path` finds by steps.
 
 use crate::Hole;
 use fs_core::constants::NATURE;
@@ -104,7 +105,7 @@ mod tests {
 
     #[test]
     fn known_numbers() {
-        let sun = Hole { mass: 1.988_4e30 };
+        let sun = Hole::round(1.988_4e30);
         // Mercury: 43 seconds of arc in a century of 415.2 orbits.
         let one = shift(sun, 4.600e10, 6.982e10);
         let century = one * 415.2 * 360.0 * 3600.0 / TAU;

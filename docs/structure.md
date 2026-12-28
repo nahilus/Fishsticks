@@ -15,7 +15,7 @@
                     grid and the optical table
         quantum/    matter waves, levels, atoms, photons
         nuclei/     one chamber: decay, reactions, rays, quarks
-        holes/      paths and clocks near a black hole
+        curved/     paths, light and clocks in any given spacetime
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas

@@ -10,11 +10,11 @@ use eframe::egui::{Align2, Color32, Painter, Rect, Stroke, Ui, Vec2};
 use fs_core::constants::SUN_MASS;
 use fs_core::math::{TAU, acos, asin, atan2, cos, exp, sin};
 use fs_core::{Random, V3, v3};
-use fs_holes::{Hole, bend, edge_of_light, sweep};
+use fs_curved::{Hole, bend, edge_of_light, sweep};
 use fs_laws::{Verdict, check_bend};
 use std::sync::LazyLock;
 
-const HOLE: Hole = Hole { mass: 4.3e6 * SUN_MASS };
+const HOLE: Hole = Hole::round(4.3e6 * SUN_MASS);
 const DOTS: [usize; 2] = [340, 220];
 /// Radians to each side of the middle of the view.
 const WIDE: f64 = 0.52;
@@ -125,7 +125,7 @@ fn spot(d: V3) -> [f64; 2] {
     [(turn / TAU + 0.5) * MAP[0] as f64, (0.5 - 2.0 * up / TAU) * MAP[1] as f64]
 }
 
-fn colour(d: V3) -> [f32; 3] {
+pub(super) fn colour(d: V3) -> [f32; 3] {
     let [x, y] = spot(d);
     let [w, h] = MAP;
     let (x, y) = ((x - 0.5).max(0.0), (y - 0.5).clamp(0.0, h as f64 - 1.001));
@@ -231,9 +231,10 @@ impl Lab for Behind {
             .and_then(|_| {
                 // The same turn, by following the light to a far place and back.
                 let far = 4000.0 * aside;
-                let mut p = fs_holes::Path::flash(HOLE, v3(-far, aside, 0.0), V3::X);
+                let mut p = fs_curved::Path::flash(HOLE, v3(-far, aside, 0.0), V3::X);
                 p.advance(2.0 * far / fs_core::constants::NATURE.c);
-                check_bend(HOLE, aside, atan2(-p.w.y, p.w.x).rem_euclid(TAU))
+                let w = p.w();
+                check_bend(HOLE, aside, atan2(-w.y, w.x).rem_euclid(TAU))
             })
             .into_iter()
             .collect()

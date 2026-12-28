@@ -34,12 +34,12 @@ lessons = ["optics/refraction", "optics/camera", "optics/prism", "light/two-slit
 [[unit]]
 name = "Special relativity"
 about = "What follows if light has the same speed for everyone."
-lessons = ["relativity/light-clock", "relativity/muons", "relativity/crash"]
+lessons = ["relativity/light-clock", "relativity/muons", "relativity/interval", "relativity/crash"]
 
 [[unit]]
 name = "General relativity"
 about = "Gravity as the shape of space and time."
-lessons = ["relativity/falling", "relativity/gps", "relativity/dark-sky", "relativity/black-hole"]
+lessons = ["relativity/falling", "relativity/why-fall", "relativity/straight", "relativity/gps", "relativity/dark-sky", "relativity/black-hole", "relativity/ripples"]
 
 [[unit]]
 name = "The quantum world"

@@ -1,19 +1,26 @@
 //! Throw things past a black hole.
 
-use super::{BLUE, HALF, HIGH, Hand, SUN, arrow, big, choose};
+use super::{
+    BLUE, HALF, HIGH, Hand, SUN, arrow, big, broken, choose, clock, dark, either, flash, new_row_if_narrow,
+};
 use crate::camera::Camera;
+use crate::icons::Icon;
 use crate::lab::{Edit, Lab, Phase, Touch};
 use crate::optics::{CHALK, FAINT, Paper, words};
+use crate::waves::slide;
 use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Stroke, Ui, Vec2};
 use fs_core::constants::{NATURE, SUN_MASS};
 use fs_core::math::{TAU, atan2, cos, sin};
 use fs_core::{V3, v3};
-use fs_holes::{Hole, Path};
+use fs_curved::{Frame, Hole, Path, circles_of_light, last_circle};
+use fs_laws::curved::check_dragging;
 use fs_laws::{Verdict, check_fall};
 use std::rc::Rc;
 
-/// The one in the middle of our galaxy.
-const HOLE: Hole = Hole { mass: 4.3e6 * SUN_MASS };
+/// The one in the middle of our galaxy, but without a spin.
+const HOLE: Hole = Hole::round(4.3e6 * SUN_MASS);
+/// The most spin that the slider gives. 1 is out of reach for real ones too.
+const FASTEST: f64 = 0.98;
 const STEP: f64 = 4.0;
 /// Units of the drawing for the radius of the hole, and where it is.
 const UNIT: f64 = 0.36;
@@ -43,13 +50,14 @@ struct Thrown {
 pub struct Around {
     all: Vec<Thrown>,
     what: What,
+    hole: Hole,
     step: u64,
     /// Where the finger went down, and where it is.
     hand: Hand<(V3, V3)>,
 }
 
 pub fn hole() -> Box<dyn Lab> {
-    let mut lab = Around { all: vec![], what: What::Ship, step: 0, hand: Hand::default() };
+    let mut lab = Around { all: vec![], what: What::Ship, hole: HOLE, step: 0, hand: Hand::default() };
     lab.throw(v3(9.0, 0.0, 0.0), v3(0.0, 0.246, 0.0), What::Ship);
     Box::new(lab)
 }
@@ -87,9 +95,13 @@ impl Around {
     /// From a place in radii of the hole, with a velocity in parts of c.
     fn throw(&mut self, r: V3, v: V3, what: What) {
         let r = r * HOLE.edge();
+        // Close to a hole that spins, nobody can stand still to throw.
+        if r.length() < 1.02 * self.hole.edge() || Frame::hovering(self.hole.into(), r).is_none() {
+            return;
+        }
         let (path, newton) = match what {
-            What::Ship => (Path::thrown(HOLE, r, v * NATURE.c), newton(r, v * NATURE.c)),
-            What::Light => (Path::flash(HOLE, r, v), vec![]),
+            What::Ship => (Path::thrown(self.hole, r, v * NATURE.c), newton(r, v * NATURE.c)),
+            What::Light => (Path::flash(self.hole, r, v), vec![]),
         };
         if self.all.len() >= 6 {
             self.all.remove(0);
@@ -103,6 +115,17 @@ impl Around {
         v.clamp_length_max(0.95)
     }
 
+    /// The mass stays, and all that flew is gone, as it flew round another hole.
+    fn set_spin(&mut self, spin: f64) {
+        self.hole.spin = spin;
+        self.all.clear();
+    }
+
+    /// From r to the distance on the map, in radii of a hole that does not spin.
+    fn on_map(&self, r: f64) -> f64 {
+        (r * r + self.hole.turn() * self.hole.turn()).sqrt() / HOLE.edge()
+    }
+
     fn latest(&self) -> Option<&Path> {
         self.all.iter().rev().map(|t| &t.path).find(|p| !p.light)
     }
@@ -114,6 +137,10 @@ impl Lab for Around {
             match s.as_str() {
                 "circle" => self.throw(v3(1.5, 0.0, 0.0), V3::Y, What::Light),
                 "fall" => self.throw(v3(0.0, -4.0, 0.0), v3(0.2, 0.0, 0.0), What::Ship),
+                "spin" => {
+                    self.set_spin(0.95);
+                    self.throw(v3(4.0, 0.0, 0.0), V3::ZERO, What::Ship);
+                }
                 _ => {}
             }
         }
@@ -121,17 +148,18 @@ impl Lab for Around {
 
     fn about(&self) -> &str {
         "Far from a black hole, things fall as they do round the Sun. Close to it, orbits turn into flowers, \
-         light goes round corners, and clocks almost stop. Pull anywhere to throw a ship, or a flash of light."
+         light goes round corners, and clocks almost stop. If the hole spins, it drags everything round with it. \
+         Pull anywhere to throw a ship, or a flash of light."
     }
 
     fn step(&mut self) {
         self.step += 1;
         for t in &mut self.all {
-            if t.path.r.length() > FAR * HOLE.edge() {
+            if t.path.r().length() > FAR * HOLE.edge() {
                 continue;
             }
             t.path.advance(STEP);
-            let at = t.path.r / HOLE.edge();
+            let at = t.path.r() / HOLE.edge();
             let trail = Rc::make_mut(&mut t.trail);
             if !t.path.fallen() {
                 trail.push([at.x as f32, at.y as f32]);
@@ -158,7 +186,7 @@ impl Lab for Around {
         // The latest says the most. The others are checked for anything broken.
         let mut out: Vec<Verdict> = vec![];
         for t in self.all.iter().rev() {
-            for v in check_fall(&t.path) {
+            for v in check_fall(&t.path).into_iter().chain(check_dragging(&t.path)) {
                 match out.iter_mut().find(|o| o.law == v.law) {
                     Some(old) if v.residual() > v.tolerance => *old = v,
                     Some(_) => {}
@@ -171,9 +199,9 @@ impl Lab for Around {
 
     fn readings(&self) -> Vec<(&'static str, f64, &'static str)> {
         let c = NATURE.c;
-        let (far, speed, own) = self
-            .latest()
-            .map_or((0.0, 0.0, 0.0), |p| (p.r.length() / HOLE.edge(), p.speed_here().length() / c, p.own()));
+        let (far, speed, own) = self.latest().map_or((0.0, 0.0, 0.0), |p| {
+            (p.r().length() / HOLE.edge(), p.speed_here().map_or(0.0, |v| v.length() / c), p.own())
+        });
         vec![
             ("Distance, in radii of the hole", far, ""),
             ("Speed, for someone who hovers there", 100.0 * speed, "% of c"),
@@ -204,47 +232,65 @@ impl Lab for Around {
         let unit = (camera.scale * UNIT) as f32;
         let middle = p.at(AT);
         // Where light can circle, and the last place where a ship can.
-        for (r, text) in [(1.5, "light can circle here"), (3.0, "last steady orbit")] {
+        let [near, far] = circles_of_light(self.hole);
+        let spins = self.hole.spin > 0.0;
+        let light = if spins { "light can circle here, against the spin" } else { "light can circle here" };
+        let rings = [(near, ""), (far, light), (last_circle(self.hole), "last steady orbit")];
+        for (i, (r, text)) in rings.into_iter().enumerate() {
+            if i == 0 && !spins {
+                continue;
+            }
+            let r = self.on_map(r);
             let ring: Vec<Pos2> = (0..=90)
                 .map(|i| p.at(AT + fs_core::math::turn(V3::X * (r * UNIT), TAU * f64::from(i) / 90.0)))
                 .collect();
-            let line = Stroke::new(1.0, FAINT.gamma_multiply(0.8));
-            inside.extend(eframe::egui::Shape::dashed_line(&ring, line, 4.0, 5.0));
-            if r > 2.0 && camera.scale > 40.0 {
+            broken(&inside, &ring, Stroke::new(1.0, FAINT.gamma_multiply(0.8)));
+            if (r > 2.4 || (spins && i == 1)) && camera.scale > 40.0 {
                 let at = middle + Vec2::new(0.0, r as f32 * unit + 3.0);
                 words(&inside, at, Align2::CENTER_TOP, text, FAINT.gamma_multiply(0.9));
             }
         }
-        for i in 1..=5 {
-            let wide = unit * (1.0 + 0.09 * i as f32);
-            inside.circle_filled(middle, wide, Color32::from_rgb(0xFF, 0xB3, 0x5C).gamma_multiply(0.10));
+        if spins {
+            // In here, nothing can keep from going round.
+            let wide = self.on_map(HOLE.edge()) as f32 * unit;
+            inside.circle_filled(middle, wide, Color32::from_rgb(0x8A, 0x6C, 0xD8).gamma_multiply(0.35));
         }
-        inside.circle(middle, unit, Color32::BLACK, Stroke::new(1.4, Color32::from_rgb(0xFF, 0xC9, 0x85)));
+        let size = self.on_map(self.hole.horizon()) as f32 * unit;
+        dark(&inside, middle, size);
+        if spins {
+            // How fast it turns, slowed down as all here is.
+            let turn = self.hole.spin * 0.5 * NATURE.c / self.hole.horizon() * self.step as f64 * STEP;
+            for k in 0..3 {
+                let from = turn + TAU * f64::from(k) / 3.0;
+                let arc: Vec<Pos2> = (0..=8)
+                    .map(|i| {
+                        let a = (from + 0.09 * f64::from(i)) as f32;
+                        middle + size * 0.72 * Vec2::new(a.cos(), -a.sin())
+                    })
+                    .collect();
+                inside.line(arc, Stroke::new(2.0, Color32::from_rgb(0xB8, 0xA0, 0xF0)));
+            }
+        }
         let at = |q: &[f32; 2]| p.at(AT + v3(f64::from(q[0]), f64::from(q[1]), 0.0) * UNIT);
         let last = self.all.iter().rposition(|t| !t.path.light);
         for (i, t) in self.all.iter().enumerate() {
             let ink = if t.path.light { SUN } else { BLUE };
             if Some(i) == last && t.newton.len() > 1 {
                 let all: Vec<Pos2> = t.newton.iter().map(at).collect();
-                inside.extend(eframe::egui::Shape::dashed_line(&all, Stroke::new(1.2, FAINT), 5.0, 6.0));
+                broken(&inside, &all, Stroke::new(1.2, FAINT));
             }
             let old = if Some(i) == last || t.path.light { 0.85 } else { 0.35 };
             inside.line(t.trail.iter().map(at).collect(), Stroke::new(1.6, ink.gamma_multiply(old)));
-            if t.path.fallen() || t.path.r.length() > FAR * HOLE.edge() {
+            if t.path.fallen() || t.path.r().length() > FAR * HOLE.edge() {
                 continue;
             }
-            let here = p.at(place(t.path.r));
+            let here = p.at(place(t.path.r()));
             if t.path.light {
-                inside.circle_filled(here, 4.0, SUN);
+                flash(&inside, here, 1.0);
                 continue;
             }
             // A clock for a ship. Its hand turns once in some minutes of its own.
-            inside.circle(here, 9.0, Color32::from_rgb(0xEA, 0xF4, 0xFA), Stroke::new(2.0, BLUE));
-            let turn = (t.path.own() / (4.0 * TICK)).fract() as f32 * std::f32::consts::TAU;
-            inside.line_segment(
-                [here, here + 7.0 * Vec2::angled(turn - 1.571)],
-                Stroke::new(1.8, Color32::BLACK),
-            );
+            clock(&inside, here, 9.0, t.path.own() / (4.0 * TICK), BLUE);
         }
         if let Some((from, to)) = self.hand.held {
             let v = Self::speed(from, to);
@@ -276,18 +322,26 @@ impl Lab for Around {
             // Which one to throw is not a change of the scene.
             choose(ui, &mut self.what, &[(What::Ship, "Ship"), (What::Light, "Light")]);
             ui.separator();
+            let mut edit = Edit::None;
             if ui.button("Many rays").on_hover_text("Light from the left, side by side").clicked() {
                 self.all.clear();
                 for y in [2.0, 2.65, 3.4, 4.6, 6.5, 9.0] {
                     self.throw(v3(-17.0, y, 0.0), V3::X, What::Light);
                 }
-                return Edit::New;
+                edit = Edit::New;
             }
             if ui.button("Clear").clicked() && !self.all.is_empty() {
                 self.all.clear();
-                return Edit::New;
+                edit = Edit::New;
             }
-            Edit::None
+            new_row_if_narrow(ui);
+            let mut spin = 100.0 * self.hole.spin;
+            let hint = "How fast the hole spins, of the most that is possible";
+            let turned = slide(ui, Icon::Spin, hint, &mut spin, 0.0..=100.0 * FASTEST, "%");
+            if turned != Edit::None {
+                self.set_spin(spin / 100.0);
+            }
+            either(edit, turned)
         })
         .inner
     }

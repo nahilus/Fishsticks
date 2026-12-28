@@ -1,0 +1,35 @@
+title = "How a star bends space"
+sections = "38.9"
+scene = "bent-space"
+idea = "Curved space and slow clocks"
+remember = [
+    "A mass bends both space and time around it.",
+    "The more tightly it is packed, the more.",
+    "Slow things such as balls and planets notice almost only the bent time. Light notices both alike.",
+]
+example = "In 1911, Einstein had only the bent time, and expected starlight to turn by about 0.9 seconds of arc at the Sun. In 1915 he had space as well, and expected about 1.7. In 1919, astronomers measured the light, and it was the larger number."
+challenge = "Press the star as small as it goes, and aim the light so that it turns by more than a quarter circle."
+formulas = ["Longer rulers near a mass", "Gravity bends light", "Clocks run slow near a mass"]
+
+[[step]]
+say = "This is a neutron star: more mass than the Sun, in a ball no wider than a city. The sheet is a slice of the space around it. It is drawn so that lengths along the sheet are what a ruler finds. Where it is blue, clocks run slow."
+show = ["wide"]
+until = 2.0
+
+[[step]]
+ask = "The star is pressed to half of its size, with the same mass. What happens to space around it?"
+options = ["Nothing, the mass is the same", "It bends more, close to the star"]
+answer = 1
+because = "Further out, nothing changes. But now there is room closer to the middle, and there space dips deeper and clocks run slower. The light turns more too."
+then = ["pressed"]
+until = 6.0
+note = "Longer rulers near a mass"
+
+[[step]]
+ask = "Suppose only space were bent, and clocks ran alike everywhere. How much would light still turn?"
+options = ["Just as much", "About half as much", "Not at all"]
+answer = 1
+because = "Bent space gives about half, and slow clocks give the other half. In \"Only time\", the sheet is flat, and the light still turns. A picture of a sheet with a dent shows only half of the story."
+then = ["space"]
+until = 10.0
+note = "Gravity bends light"
