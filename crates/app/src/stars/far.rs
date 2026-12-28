@@ -106,7 +106,8 @@ impl Distance {
         }
         // Where it stands in the course of a year.
         let spot = |angle: f64| {
-            let there = Far { angle, ..self.far.clone() };
+            let mut there = self.far.clone();
+            there.angle = angle;
             VIEW + V3::X * (there.shift() / ARCSECOND * FINE)
         };
         let [a, b] = [0.0, std::f64::consts::PI].map(|a| p.at(spot(a)));

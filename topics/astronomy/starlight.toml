@@ -1,0 +1,39 @@
+title = "How do we know what stars are made of?"
+sections = "Astronomy 2e, chapters 5 and 17"
+scene = "starlight"
+idea = "Lines in starlight"
+remember = [
+    "Atoms take out light of their own colours. The dark lines tell which atoms a star has.",
+    "The colour of a star tells how hot it is: red ones are cool, and blue ones are hot.",
+    "If all lines are moved to the red, the star flies away from us. If they are moved to the blue, it comes closer.",
+]
+example = "The red line of hydrogen belongs at 656 nm. In the light of a galaxy it is found at 689 nm, which is 5 % longer. So that galaxy flies away at about 5 % of the speed of light."
+challenge = "Make the star as hot as Sirius. Which lines get stronger, and which ones vanish?"
+formulas = ["Dark lines in starlight", "Doppler effect"]
+
+[[step]]
+say = "This is the light of the Sun, spread into its colours. Some colours are missing: the dark lines. Below are lamps, each filled with one kind of atom, and the colours they give off."
+show = ["sun", "Hydrogen"]
+
+[[step]]
+ask = "Is there calcium in the Sun?"
+options = [
+    "Yes, its lines are dark in the light of the Sun",
+    "No, its lines are missing",
+]
+answer = 0
+because = "Follow the dashed lines up from the lamp: each one meets a dark line. Calcium in the outer gas of the Sun takes out just those colours. Nobody had to go there."
+then = ["Calcium"]
+law = "QUA-11"
+note = "Dark lines in starlight"
+holds = true
+
+[[step]]
+ask = "Now the star flies away from us. Where do its dark lines go?"
+options = ["To the red", "To the blue", "They stay"]
+answer = 0
+because = "Each wave is sent from a little further away than the one before, so the waves arrive stretched. It is the same as the lower sound of an ambulance that drives away."
+then = ["away"]
+law = "WAV-7"
+note = "Doppler effect"
+holds = true

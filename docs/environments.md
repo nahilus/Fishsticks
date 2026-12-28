@@ -25,6 +25,8 @@ An environment fixes the spacetime, the interactions on offer and the approximat
 | Quantum | Galilean | Potential U | QUA-1 to 9 | Classical path in tunnelling | 40 to 42 |
 | Decay and reactions | Minkowski | Reactions, chance | NUC-1 to 8, REL-7, QUA-10 | Rest mass alone | 39, 43, 44 |
 | Near a black hole | Curved, given | Free fall, light | REL-12 to 15 | GRA-3 | 38, beyond |
+| Inside a star | Galilean; dead stars curved | Own gravity, pressure, heat, fusion | AST-1 to 4, ENE-1 | AST-1 while it moves | 13, beyond |
+| The universe | Growing space | Matter, dark energy | AST-10 to 12 | None | Beyond |
 
 Chapter 1 (units) is part of every environment.
 

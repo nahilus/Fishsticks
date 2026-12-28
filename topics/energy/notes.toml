@@ -78,7 +78,7 @@ symbols = [
 ]
 holds = "Always"
 laws = ["ENE-1"]
-scenes = ["towed", "belt", "falling-magnet"]
+scenes = ["towed", "belt", "falling-magnet", "squeeze-star", "cloud", "collapse"]
 
 [[note]]
 name = "Energy is conserved"

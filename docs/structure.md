@@ -16,6 +16,8 @@
         quantum/    matter waves, levels, atoms, photons
         nuclei/     decay, reactions, a chain reaction
         holes/      paths and clocks near a black hole
+        stars/      stars from cloud to black hole, galaxies, the universe,
+                    Moon, seasons, tides
       compute/      compute shaders: shared setup, and a file for each topic
       laws/         the catalogue, the checks, and the tests
       expr/         units and formulas

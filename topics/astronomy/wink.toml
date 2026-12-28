@@ -1,0 +1,35 @@
+title = "How do we find planets of other stars?"
+sections = "Astronomy 2e, chapter 21"
+scene = "wink"
+idea = "Planets of other stars"
+remember = [
+    "Planets of other stars are far too faint to see beside them.",
+    "If one passes in front of its star, the star gets a little fainter, again and again.",
+    "How much fainter tells the size of the planet: it is the part of the disc that is covered.",
+]
+example = "Jupiter is a tenth as wide as the Sun, so it covers 1/10 × 1/10 = 1 % of it. The Earth is only 1/109 as wide, and covers less than 1 part in 10 000."
+challenge = "Can you find a path on which the light hardly drops, though the planet is large?"
+formulas = ["Depth of a planet's wink"]
+
+[[step]]
+say = "A planet goes round this star every three and a half days. We cannot see it, but once in each turn it passes in front, and the light drops. The first such planet was found in 1999."
+show = ["jupiter", "middle"]
+until = 6.0
+
+[[step]]
+ask = "Instead of a planet like Jupiter, one like the Earth goes by. It is 11 times narrower. How much smaller is the drop?"
+options = ["11 times", "About 120 times", "It cannot drop at all"]
+answer = 1
+because = "What counts is the area that is covered, and that goes with the width times the width: 11 × 11 = 121. Such a small drop can be measured, but only from space."
+then = ["earth"]
+until = 8.0
+law = "AST-8"
+holds = false
+
+[[step]]
+ask = "Do we find every planet in this way?"
+options = ["Yes, if we wait long enough", "No, most never pass in front of their star"]
+answer = 1
+because = "The path must be seen edge on. For most stars it is not, and the planet passes above or below, where we do not notice it."
+then = ["jupiter", "miss"]
+until = 10.0

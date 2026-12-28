@@ -278,29 +278,32 @@ impl Wink {
     }
 
     /// Light that arrives, with 1 when nothing is in the way: found by adding up
-    /// the rings of the star and how much of each is covered.
+    /// how much of each ring of the star is covered.
     pub fn light(&self) -> f64 {
         let at = self.place();
         let (off, k) = ((at.x * at.x + at.y * at.y).sqrt(), self.planet / self.star);
         if at.z < 0.0 || off >= 1.0 + k {
             return 1.0;
         }
-        const N: i32 = 1500;
-        let (mut all, mut hidden) = (0.0, 0.0);
-        for i in 0..N {
-            let r = (f64::from(i) + 0.5) / f64::from(N);
-            let ring = r * self.glow(r);
-            all += ring;
-            // Part of the ring at r that lies within k of the planet's middle.
-            let part = if off + r <= k {
-                1.0
-            } else if r >= off + k || off >= r + k {
-                0.0
-            } else {
-                acos(((r * r + off * off - k * k) / (2.0 * r * off)).clamp(-1.0, 1.0)) / PI
-            };
-            hidden += ring * part;
+        // The part of the ring at r that lies within k of the planet's middle.
+        let part = |r: f64| {
+            if off + r <= k { 1.0 } else { acos(((r * r + off * off - k * k) / (2.0 * r * off)).clamp(-1.0, 1.0)) / PI }
+        };
+        // Rings that are wholly covered, then those that are cut. Steps are finer
+        // near both ends, where the covered part changes fast.
+        let whole = (k - off).max(0.0);
+        let mut hidden = 0.0;
+        for (from, to) in [(0.0, whole), ((off - k).max(whole), (off + k).min(1.0))] {
+            const N: i32 = 300;
+            for i in 0..N {
+                let turn = PI * (f64::from(i) + 0.5) / f64::from(N);
+                let r = 0.5 * (from + to - (to - from) * cos(turn));
+                let wide = 0.5 * (to - from) * sin(turn) * PI / f64::from(N);
+                hidden += r * self.glow(r) * part(r) * wide;
+            }
         }
+        // The light of the whole disc.
+        let all = 0.5 * (1.0 - self.dims[0] / 3.0 - self.dims[1] / 6.0);
         1.0 - hidden / all
     }
 

@@ -126,7 +126,7 @@ symbols = [
 ]
 holds = "No torque from outside about this point"
 laws = ["ROT-2"]
-scenes = ["skaters", "orbit"]
+scenes = ["skaters", "orbit", "galaxy"]
 main_in = ["skaters"]
 
 [[note]]

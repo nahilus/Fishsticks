@@ -12,6 +12,7 @@ use fs_nuclei::{Pile, Reaction, Sample, Shower};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
 use fs_quantum::{Gaps, Tube, levels, tube::METALS};
+use fs_stars::{Galaxy, Matter, Star, universe::Universe};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
 const BODIES: u32 = 6;
@@ -22,8 +23,8 @@ const MATTER: u32 = 4;
 const LIGHT: u32 = 3;
 /// In three dimensions.
 const SOLID: u32 = 5;
-/// Quantum waves, nuclei and strong gravity.
-const MODERN: u32 = 4;
+/// Quantum waves, nuclei, strong gravity, stars and galaxies.
+const MODERN: u32 = 6;
 pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID + MODERN;
 
 #[unsafe(no_mangle)]
@@ -39,7 +40,9 @@ pub extern "C" fn digest(scene: u32) -> u64 {
             0 => trapped(),
             1 => gaps(),
             2 => nuclei(),
-            _ => falling(),
+            3 => falling(),
+            4 => stars(),
+            _ => far_away(),
         };
     }
     let before = before - SOLID;
@@ -177,6 +180,29 @@ fn falling() -> u64 {
     }
     let end = [ship.own(), bend(hole, 4.0 * hole.edge()).unwrap_or(0.0)];
     mix(ship.r.to_array().into_iter().chain(flash.r.to_array()).chain(end))
+}
+
+/// A cloud that falls in, and a dead core that is fed.
+fn stars() -> u64 {
+    use fs_core::constants::SUN_MASS;
+    let mut cloud = Star::cloud(SUN_MASS, 1e15, 10.0, 0.0, 40);
+    let mut core = Star::dead(1e12, 40);
+    core.grow(0.2 * SUN_MASS);
+    for _ in 0..400 {
+        cloud.go(3e9, 200);
+        core.go(1e-3, 200);
+    }
+    mix([&cloud, &core].into_iter().flat_map(|s| s.r.iter().chain(&s.v).copied()))
+}
+
+/// Stars that go round a galaxy, and space that grows.
+fn far_away() -> u64 {
+    let (mut galaxy, mut space) = (Galaxy::new(200), Universe::ours());
+    for _ in 0..500 {
+        galaxy.step(5e13);
+        space.step(5e14);
+    }
+    mix(galaxy.suns.iter().flat_map(|s| s.r.to_array()).chain([space.a]))
 }
 
 /// A ball flung at cans, dominoes pulled over, a tumble, a gyroscope and toys.

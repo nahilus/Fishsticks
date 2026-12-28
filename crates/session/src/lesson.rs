@@ -153,6 +153,18 @@ const FILES: &[(&str, &str)] = lessons![
     "nuclei/wood",
     "nuclei/reactions",
     "nuclei/chain",
+    "astronomy/moon",
+    "astronomy/seasons",
+    "astronomy/tides",
+    "astronomy/star-distance",
+    "astronomy/starlight",
+    "astronomy/wink",
+    "astronomy/squeeze-star",
+    "astronomy/cloud",
+    "astronomy/star-lives",
+    "astronomy/collapse",
+    "astronomy/galaxy",
+    "astronomy/expanding",
 ];
 
 /// Part of the core course.

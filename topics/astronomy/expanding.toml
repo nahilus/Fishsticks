@@ -1,0 +1,57 @@
+title = "Are we in the middle of the universe?"
+sections = "13.6, and Astronomy 2e, chapter 29"
+scene = "expanding"
+idea = "Space grows"
+remember = [
+    "Far galaxies move away from us: twice as far, twice as fast.",
+    "It looks the same from every galaxy. Nobody is in the middle, since space itself grows.",
+    "Light is stretched on its way. Running it all back leads to a hot, dense start, 13.8 thousand million years ago.",
+]
+example = "Space grows by 67 km/s for each million parsecs (3.26 million light years). A galaxy 100 million parsecs away flies off at 6700 km/s."
+challenge = "Can you make a universe that falls together again?"
+formulas = ["Everything recedes (Hubble)", "Light stretches with space", "How space grows (Friedmann)"]
+
+[[step]]
+say = "Each small spiral is a galaxy, and the arrows show how fast it moves away from ours, the yellow one. The galaxies themselves do not grow. The coloured wave is light on its way to us."
+show = ["home", "ours"]
+until = 6.31152e+16
+
+[[step]]
+ask = "All others fly away from us. What would someone in another galaxy see?"
+options = [
+    "All fly away from them too",
+    "They fly away from us and pass by others",
+    "They see no movement",
+]
+answer = 0
+because = "If all distances grow by the same part, everyone sees the others go, and the furthest go fastest. It is like raisins in a cake that rises."
+then = ["elsewhere"]
+until = 1.57788e+17
+law = "AST-10"
+holds = true
+
+[[step]]
+ask = "Light sets out blue and is on its way while space doubles in size. How does it arrive?"
+options = ["Still blue", "With waves twice as long, beyond red", "It never arrives"]
+answer = 1
+because = "The wave grows with space. From how much it is stretched, we know how much smaller space was when it set out."
+then = ["home", "ours"]
+until = 3.15576e+17
+law = "AST-12"
+note = "Light stretches with space"
+holds = true
+
+[[step]]
+ask = "Matter pulls everything together. What if there were ten times as much, and no dark energy?"
+options = [
+    "Space would grow for ever",
+    "Space would stop growing and fall together",
+    "Nothing would change",
+]
+answer = 1
+because = "Gravity would win. In our universe there is too little matter for that, and dark energy even speeds the growth up. Nobody knows what dark energy is."
+then = ["heavy"]
+until = 6.31152e+17
+law = "AST-11"
+note = "How space grows (Friedmann)"
+holds = true

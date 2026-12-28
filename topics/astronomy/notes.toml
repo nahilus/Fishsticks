@@ -1,7 +1,281 @@
 # The notebook. See topics/README.md for the keys and how to write a formula.
 
 [[note]]
+name = "How much of the Moon is lit"
+formulas = ['"lit" = frac{1 − cos θ}{2}']
+about = "The Sun always lights half of the Moon. How much of that half we see depends only on the angle between Sun and Moon in our sky. At 0° it is dark, at 90° half is lit, and at 180° it is full."
+symbols = ['"lit": part of the round Moon that looks bright', 'θ: angle between the Sun and the Moon, seen from here (°)']
+holds = "The Sun is much further away than the Moon"
+laws = ["AST-15"]
+scenes = ["moon"]
+main_in = ["moon"]
+
+[[note]]
+name = "Eclipses"
+formulas = ['θ_{"path"} = "5.1"°', '"shadow width" = 2R_{"Earth"} − 2d frac{R_{"Sun"} − R_{"Earth"}}{d_{"Sun"}}']
+about = "The path of the Moon is tilted by 5°. Most months it passes above or below the line from the Sun to us. Only about twice a year does it cross that line at new or full moon, and then there is an eclipse."
+symbols = [
+    'θ_{"path"}: angle between the path of the Moon and that of the Earth (°)',
+    'R: radius (m)',
+    'd: distance behind the Earth (m)',
+    'd_{"Sun"}: distance of the Sun (m)',
+]
+scenes = ["moon"]
+
+[[note]]
+name = "The Sun at noon"
+formulas = ['h = 90° − |φ − δ|']
+about = "At noon the Sun stands highest. How high depends on where you live and on the day of the year. Straight overhead is 90°, and this happens only between the tropics."
+symbols = [
+    'h: height of the Sun over the horizon (°)',
+    'φ: your latitude, below zero in the south (°)',
+    'δ: latitude over which the Sun stands today, from −23.4° to 23.4° (°)',
+]
+holds = "Always. The air lifts the Sun by up to half a degree when it is low"
+laws = ["AST-13"]
+scenes = ["seasons"]
+main_in = ["seasons"]
+
+[[note]]
+name = "Length of a day"
+formulas = ['cos H = −tan φ tan δ']
+about = "Half of the daylight lasts as long as the Earth needs to turn by the angle H: 15° for each hour. At the equator it is always 12 hours. Near the poles the Sun may stay up, or down, for weeks."
+symbols = [
+    'H: how far the Earth turns from noon to sunset (°)',
+    'φ: your latitude (°)',
+    'δ: latitude over which the Sun stands today (°)',
+]
+holds = "The Sun as a point, and no air. Really, a day is a few minutes longer"
+laws = ["AST-14"]
+scenes = ["seasons"]
+
+[[note]]
+name = "Tides"
+formulas = ['Δg = frac{2GMr}{d^3}']
+about = "Gravity is weaker further away, so the Moon pulls the near side of the Earth more than the middle, and the middle more than the far side. That stretches the sea both ways. Half the distance would mean eight times the tide."
+symbols = [
+    'Δg: how much stronger it pulls on the near side than on the middle (m/s²)',
+    'G: gravitational constant (N·m²/kg²)',
+    'M: mass of the Moon, or of the Sun (kg)',
+    'r: radius of the Earth (m)',
+    'd: distance of the Moon, or of the Sun (m)',
+]
+holds = "r is much smaller than d. Real harbours differ a lot, since coasts are in the way of the water"
+laws = ["AST-16"]
+scenes = ["tides"]
+main_in = ["tides"]
+
+[[note]]
+name = "Distance from a shift"
+formulas = ['d = frac{"1 AU"}{p}', 'd ("light years") = frac{"3.26"}{p ("arcseconds")}']
+about = "In half a year we move from one side of the Sun to the other, and near stars seem to shift against far ones. The smaller the shift, the further the star."
+symbols = [
+    'd: distance of the star (m)',
+    '"AU": distance from the Earth to the Sun, 150 million km (m)',
+    'p: half of the whole shift in a year (radians)',
+]
+holds = "p is small, as for every star"
+laws = ["AST-6"]
+scenes = ["star-distance"]
+main_in = ["star-distance"]
+
+[[note]]
+name = "Light thins out with distance"
+formulas = ['I = frac{P}{4πd^2}']
+about = "Light spreads over a larger and larger ball. Twice as far, the same light covers four times the area, so a star looks four times fainter. If we know its power, its faintness tells the distance."
+symbols = ['I: light on each square metre (W/m²)', 'P: power of the star (W)', 'd: distance (m)']
+holds = "No dust in between"
+laws = ["AST-5"]
+scenes = ["star-distance"]
+
+[[note]]
+name = "Dark lines in starlight"
+formulas = ['hf = E_2 − E_1']
+about = "Each kind of atom takes in only light of certain colours: those with just the energy to lift one of its electrons to a higher level. So the dark lines in the light of a star tell which atoms it has."
+symbols = [
+    'h: Planck constant (J·s)',
+    'f: frequency of the light (Hz)',
+    'E_1, E_2: energies of two levels of the atom (J)',
+]
+holds = "How dark a line is depends on the temperature too"
+scenes = ["starlight"]
+main_in = ["starlight"]
+
+[[note]]
+name = "Depth of a planet's wink"
+formulas = ['"missing light" = (frac{R_{"planet"}}{R_{"star"}})^2']
+about = "A planet in front of its star covers a part of the bright disc. Jupiter would cover 1 % of the Sun, and the Earth less than 0.01 %. Thousands of planets have been found in this way."
+symbols = ['R_{"planet"}: radius of the planet (m)', 'R_{"star"}: radius of the star (m)']
+holds = "The star looks equally bright all over. Really it is darker near its edge"
+laws = ["AST-8"]
+scenes = ["wink"]
+main_in = ["wink"]
+
+[[note]]
+name = "Gravity against pressure"
+formulas = ['frac{dP}{dr} = −frac{GMρ}{r^2}', '3∫P dV = Σ frac{GMm}{r}']
+about = "Each layer of a star rests on the gas below it, which must push hard enough to carry all that lies above. If gravity is stronger the star shrinks, and if pressure is stronger it grows."
+symbols = [
+    'P: pressure (Pa)',
+    'r: distance from the middle (m)',
+    'G: gravitational constant (N·m²/kg²)',
+    'M: mass inside r (kg)',
+    'ρ: density (kg/m³)',
+    'V: volume (m³)',
+    'm: mass of a layer (kg)',
+]
+holds = "A star at rest, by the gravity of Newton"
+laws = ["AST-1"]
+scenes = ["squeeze-star", "cloud"]
+main_in = ["squeeze-star"]
+
+[[note]]
+name = "How long it takes to fall in"
+formulas = ['t = sqrt{frac{3π}{32Gρ}}']
+about = "If nothing pushed back, a ball of matter would fall into its middle in this time. For the Sun it is half an hour, and for a cloud between the stars a hundred thousand years. The size does not matter, only the density."
+symbols = ['t: time to fall in (s)', 'G: gravitational constant (N·m²/kg²)', 'ρ: density at the start (kg/m³)']
+holds = "Nothing pushes back. The formula is for an even ball at rest"
+laws = ["AST-2"]
+scenes = ["squeeze-star", "cloud"]
+
+[[note]]
+name = "How heavy a cloud must be"
+formulas = ['M = "1.18" frac{v^4}{sqrt{G^3 P}}']
+about = "Colder gas pushes back less. A cloud heavier than this cannot hold itself up and falls together into a star. Half the temperature means a quarter of the mass."
+symbols = [
+    'M: largest mass that can stay in balance (kg)',
+    'v: speed of sound in the cloud, which goes with the root of the temperature (m/s)',
+    'G: gravitational constant (N·m²/kg²)',
+    'P: pressure of the gas around the cloud (Pa)',
+]
+holds = "A round cloud that does not turn and has one temperature"
+scenes = ["cloud"]
+main_in = ["cloud"]
+
+[[note]]
+name = "What a star lives on"
+formulas = ['P t = "0.0071" f M c^2']
+about = "Four hydrogen nuclei become one of helium, which is 0.7 % lighter. That mass leaves as light. Heavy stars have more hydrogen, but shine so much brighter that it is gone sooner."
+symbols = [
+    'P: power of the star (W)',
+    't: time for which it lasts (s)',
+    'f: part of its hydrogen that gets hot enough to burn, about a tenth in the Sun and more in others',
+    'M: mass of its hydrogen (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "While hydrogen burns in the middle"
+laws = ["AST-7"]
+scenes = ["star-lives"]
+main_in = ["star-lives"]
+
+[[note]]
+name = "Light of a star"
+formulas = ['P = 4πR^2 σT^4']
+about = "A star shines more if it is larger, and much more if it is hotter. A red giant is cool, but so huge that it outshines the Sun a thousand times."
+symbols = [
+    'P: power (W)',
+    'R: radius (m)',
+    'σ: "5.67" × 10⁻⁸ W/(m²·K⁴)',
+    'T: temperature of the surface (K)',
+]
+holds = "Stars glow almost like a perfectly black body"
+scenes = ["star-lives"]
+
+[[note]]
+name = "Size of a dead star"
+formulas = ['frac{dP}{dr} = −frac{G(ρ + P/c^2)(M + 4πr^3P/c^2)}{r^2(1 − 2GM/rc^2)}']
+about = "Without a fire, only matter that cannot be packed closer holds a star up: first crowded electrons, then crowded neutrons. More mass makes such a star smaller. In the gravity of Einstein pressure has weight too, so in the end no push is strong enough."
+symbols = [
+    'P: pressure (Pa)',
+    'r: distance from the middle (m)',
+    'G: gravitational constant (N·m²/kg²)',
+    'ρ: density, energy included (kg/m³)',
+    'M: mass inside r (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "Cold and at rest. How hard crowded neutrons push is known only roughly"
+laws = ["AST-3"]
+scenes = ["collapse"]
+
+[[note]]
+name = "The heaviest white dwarf"
+formulas = ['M = "3.1" (frac{ħc}{G})^{3/2} frac{1}{(2m_u)^2} = "1.46 Suns"']
+about = "Crowded electrons can hold up no more than this, however small the star gets, since they cannot move faster than light. In real matter it is a little less, about 1.4 Suns. Beyond it, the core falls in."
+symbols = [
+    'M: largest mass (kg)',
+    'ħ: Planck constant over 2π (J·s)',
+    'c: speed of light (m/s)',
+    'G: gravitational constant (N·m²/kg²)',
+    'm_u: mass of a proton or neutron in a nucleus (kg)',
+]
+holds = "Two protons and neutrons for each electron"
+scenes = ["collapse"]
+
+[[note]]
 name = "Size of a black hole"
 formulas = ['r_s = frac{2GM}{c^2}']
-about = "x"
-symbols = ['r_s: radius from which nothing gets out (m)']
+about = "If all of a mass is inside this radius, nothing can leave it, not even light. For the Sun it would be 3 km, and for the Earth 9 mm."
+symbols = [
+    'r_s: radius from which nothing gets out (m)',
+    'G: gravitational constant (N·m²/kg²)',
+    'M: mass (kg)',
+    'c: speed of light (m/s)',
+]
+holds = "It does not spin"
+laws = ["AST-4"]
+scenes = ["collapse"]
+main_in = ["collapse"]
+
+[[note]]
+name = "Weigh a galaxy by its turn"
+formulas = ['v^2 = frac{GM}{r}']
+about = "The faster stars go round, the more mass must be inside their path to hold them. In most galaxies the outer stars are so fast that the mass must be several times what we see. The rest is called dark matter. Nobody knows what it is."
+symbols = [
+    'v: speed of a star on its path (m/s)',
+    'G: gravitational constant (N·m²/kg²)',
+    'M: mass inside the path (kg)',
+    'r: distance from the middle (m)',
+]
+holds = "Round paths. For a flat disc of stars the pull is up to a third different"
+laws = ["AST-9"]
+scenes = ["galaxy"]
+main_in = ["galaxy"]
+
+[[note]]
+name = "Everything recedes (Hubble)"
+formulas = ['v = Hd']
+about = "Twice as far, twice as fast. It looks the same from every galaxy, so nobody is in the middle. Space itself grows, and takes the galaxies along."
+symbols = [
+    'v: speed at which a galaxy moves away (m/s)',
+    'H: rate at which space grows, now 67 to 73 km/s for each million parsecs (1/s)',
+    'd: distance now (m)',
+]
+holds = "Galaxies that are far apart. Near ones are held together by gravity"
+laws = ["AST-10"]
+scenes = ["expanding"]
+main_in = ["expanding"]
+
+[[note]]
+name = "How space grows (Friedmann)"
+formulas = ['(frac{da}{dt})^2 = H_0^2 (frac{Ω_m}{a} + Ω_Λ a^2 + Ω_k)']
+about = "Matter slows the growth of space, and dark energy speeds it up. With enough matter, space would stop growing and fall together again. With what we measure, it grows for ever."
+symbols = [
+    'a: size of space, with 1 for today',
+    't: time (s)',
+    'H_0: rate of growth today (1/s)',
+    'Ω_m: matter, about 0.32 of what would make space flat',
+    'Ω_Λ: dark energy, about 0.68',
+    'Ω_k: what is missing to 1',
+]
+holds = "Matter is spread evenly, as it is on the largest scale"
+laws = ["AST-11"]
+scenes = ["expanding"]
+
+[[note]]
+name = "Light stretches with space"
+formulas = ['frac{λ_{"seen"}}{λ_{"sent"}} = frac{a_{"now"}}{a_{"then"}}']
+about = "While light is on its way, space grows, and the wave grows with it. Blue light may arrive red. The first light of all set out as a glow at 3000 K, and arrives as radio waves."
+symbols = ['λ: wavelength (m)', 'a: size of space']
+holds = "Always"
+laws = ["AST-12"]
+scenes = ["expanding"]

@@ -1,0 +1,47 @@
+title = "What holds the Sun up?"
+sections = "13.4 and 18.5, and Astronomy 2e, chapter 16"
+scene = "squeeze-star"
+idea = "Gravity against pressure"
+remember = [
+    "Gravity pulls the Sun together, and the pressure of its hot gas pushes back just as hard.",
+    "Squeeze it and it gets hotter and pushes back harder. So it holds itself in balance.",
+    "Fusion in the middle makes up for the light that gets out. Without it the Sun would shrink, over millions of years, and get hotter.",
+]
+example = "The middle of the Sun has 15 million degrees. The gas there must carry the weight of all that lies above: 250 thousand million times the pressure of our air."
+challenge = "Pull the surface out and let go. Does the fire burn faster or slower?"
+formulas = ["Gravity against pressure", "How long it takes to fall in"]
+
+[[step]]
+say = "The Sun, cut open. White in the middle is hottest. Blue arrows are gravity, and white ones pressure. They are equal, so nothing moves."
+until = 900.0
+
+[[step]]
+ask = "What happens if something squeezes the Sun?"
+options = ["It gets hotter inside, and pushes back", "It stays small", "It falls together"]
+answer = 0
+because = "Squeezed gas gets hotter, like the air in a bicycle pump. Pressure grows more than gravity does, so once it is let go, the Sun swings back."
+then = ["squeezed"]
+until = 4500.0
+law = "ENE-1"
+note = "Gravity against pressure"
+holds = true
+
+[[step]]
+ask = "Now the fire in the middle goes out. What happens to the temperature there?"
+options = ["It falls", "It rises"]
+answer = 1
+because = "Heat gets out, so pressure sinks a little and gravity squeezes the gas. That heats it more than was lost. Here this is sped up: really it would take 10 million years or more."
+then = ["free", "no fire"]
+until = 15000.0
+law = "AST-1"
+holds = true
+
+[[step]]
+ask = "And if nothing pushed back at all, how long would it take the Sun to fall together?"
+options = ["Half an hour", "A year", "A million years"]
+answer = 0
+because = "From the surface it takes only 29 minutes to the middle. That the Sun has stood for 4600 million years shows how good its balance is."
+then = ["no pressure"]
+until = 16500.0
+law = "AST-2"
+holds = true

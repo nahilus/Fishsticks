@@ -1,0 +1,40 @@
+title = "What holds a galaxy together?"
+sections = "13.6, and Astronomy 2e, chapter 26"
+scene = "galaxy"
+idea = "Dark matter"
+remember = [
+    "How fast stars go round tells how much matter is inside their path.",
+    "In the outer parts of galaxies, stars and gas go much faster than all visible matter can explain.",
+    "So there must be several times more matter that gives no light. Nobody knows yet what it is made of.",
+]
+example = "Gas 100 000 light years from the middle of this galaxy goes round at 150 km/s. That takes v²r/G = 160 thousand million Suns inside its path. Its stars and gas have only 35 thousand million."
+challenge = "Give the galaxy twice the unseen matter. Which part of the curve does not fit any more?"
+formulas = ["Weigh a galaxy by its turn"]
+
+[[step]]
+say = "A galaxy like ours, seen from above. The white dots on the chart are real: they show how fast the gas of the galaxy NGC 3198 goes round. The dashed line is what its stars and gas would need."
+until = 6059059200000000.0
+
+[[step]]
+ask = "Far out there are few stars. How fast should the outermost ones go, if only what we see has weight?"
+options = [
+    "Slower than those further in",
+    "As fast as those further in",
+    "Faster than those further in",
+]
+answer = 0
+because = "As with the planets: far from most of the mass, gravity is weak, and slow paths are enough. But the white dots do not come down. The outer stars are twice as fast as they should be."
+until = 9088588800000000.0
+law = "AST-9"
+holds = true
+
+[[step]]
+ask = "Now we take the unseen matter away. What do the outer stars do?"
+options = ["They fall to the middle", "They go on as before", "They fly off"]
+answer = 2
+because = "They are too fast for the pull that is left. But real galaxies have held together for thousands of millions of years. So something heavy must be there."
+then = ["only what shines"]
+until = 3.0295296e+16
+law = "ROT-2"
+note = "Weigh a galaxy by its turn"
+holds = true
