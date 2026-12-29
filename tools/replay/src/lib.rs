@@ -15,6 +15,7 @@ use fs_optics::table::{Piece, Shine, Table, What};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
 use fs_quantum::{Gaps, Laser, Pairs, Plan, Scale, Shells, Start, Track, Tube, levels, tube::METALS};
+use fs_space::{Body as Mass, Kind as Sort, NewBody as Placed, World as Everything};
 use fs_stars::{Galaxy, Star, universe::Universe};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
@@ -26,8 +27,8 @@ const MATTER: u32 = 4;
 const LIGHT: u32 = 4;
 /// In three dimensions.
 const SOLID: u32 = 5;
-/// Quantum waves, nuclei, strong gravity, stars and galaxies.
-const MODERN: u32 = 7;
+/// Quantum waves, nuclei, strong gravity, stars, galaxies and the shared space.
+const MODERN: u32 = 8;
 pub const SCENES: u32 = BODIES + FIELDS + WAVES + MATTER + LIGHT + SOLID + MODERN;
 
 #[unsafe(no_mangle)]
@@ -46,7 +47,8 @@ pub extern "C" fn digest(scene: u32) -> u64 {
             3 => falling(),
             4 => bench(),
             5 => stars(),
-            _ => far_away(),
+            6 => far_away(),
+            _ => shared(),
         };
     }
     let before = before - SOLID;
@@ -91,6 +93,32 @@ pub extern "C" fn digest(scene: u32) -> u64 {
 fn mix(values: impl IntoIterator<Item = f64>) -> u64 {
     let eat = |d: u64, x: f64| (d ^ x.to_bits()).wrapping_mul(0x0100_0000_01b3).rotate_left(23);
     values.into_iter().fold(0xcbf2_9ce4_8422_2325, eat)
+}
+
+/// Two heavy stars that spin, a world that falls in, and balls that bounce.
+fn shared() -> u64 {
+    let placed = |body, at, velocity, turning| Placed { body, at, velocity, turning };
+    let star = Mass::new(Sort::Dead, 2.8e30, 1.2e4);
+    let world = Mass::new(Sort::Planet, 6e24, 6.4e6);
+    let far = [
+        placed(star, v3(-1e8, 0.0, 0.0), v3(0.0, 0.0, 5e5), v3(0.0, 200.0, 50.0)),
+        placed(star, v3(1e8, 0.0, 0.0), v3(0.0, 0.0, -5e5), v3(90.0, 200.0, 0.0)),
+        placed(world, v3(3e8, 4e7, 0.0), v3(-3e5, 0.0, 4e5), V3::ZERO),
+    ];
+    let mut a = Everything::new(&far, 5.0, 1e4, 5e3);
+    (0..300).for_each(|_| a.step());
+    let ball = |charge, x: f64, v: f64| {
+        let body = Mass { charge, ..Mass::new(Sort::Ball, 0.1, 0.05) };
+        placed(body, v3(x, 0.02 * x, 0.0), v3(v, 0.0, 0.1), V3::ZERO)
+    };
+    let near = [ball(5e-7, -0.3, 0.2), ball(-5e-7, 0.3, -0.1), ball(0.0, 0.9, -0.7)];
+    let mut b = Everything::new(&near, 0.01, 1e-3, 60.0);
+    (0..300).for_each(|_| b.step());
+    let all = |w: &Everything| {
+        let places = (0..w.count()).map(|i| w.place(i));
+        places.flat_map(|p| [p.at, p.push, p.spin]).flat_map(|v| v.to_array()).collect::<Vec<_>>()
+    };
+    mix(all(&a).into_iter().chain(all(&b)).chain([a.error(), b.error()]))
 }
 
 /// Molecules, a piston, a warm wall, and enough of them to use threads.

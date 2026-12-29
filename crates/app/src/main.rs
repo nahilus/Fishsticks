@@ -33,6 +33,7 @@ mod pictures;
 mod plots;
 mod sight;
 mod solids;
+mod space;
 mod spacetime;
 mod stars;
 mod theme;

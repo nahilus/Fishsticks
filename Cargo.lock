@@ -1250,6 +1250,7 @@ dependencies = [
  "fs-scene",
  "fs-session",
  "fs-solids",
+ "fs-space",
  "fs-stars",
  "fs-update",
  "fs-waves",
@@ -1424,6 +1425,7 @@ dependencies = [
  "fs-particles",
  "fs-quantum",
  "fs-solids",
+ "fs-space",
  "fs-stars",
  "fs-waves",
 ]
@@ -1492,6 +1494,13 @@ version = "0.1.0"
 dependencies = [
  "fs-core",
  "glam",
+]
+
+[[package]]
+name = "fs-space"
+version = "0.1.0"
+dependencies = [
+ "fs-core",
 ]
 
 [[package]]
@@ -3065,6 +3074,7 @@ dependencies = [
  "fs-particles",
  "fs-quantum",
  "fs-solids",
+ "fs-space",
  "fs-stars",
  "fs-waves",
 ]

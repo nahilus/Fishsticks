@@ -107,7 +107,7 @@ impl Camera3 {
     /// Come closer by a factor, towards what is under `p`.
     pub fn zoom(&mut self, factor: f64, p: [f64; 2]) {
         let held = self.on_plane(p, self.centre, self.back());
-        self.distance = (self.distance / factor).clamp(1e-12, 1e12);
+        self.distance = (self.distance / factor).clamp(1e-12, 1e14);
         if let (Some(a), Some(b)) = (held, self.on_plane(p, self.centre, self.back())) {
             self.centre += a - b;
         }

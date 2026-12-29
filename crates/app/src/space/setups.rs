@@ -1,0 +1,255 @@
+//! What each scene of the shared space starts with. They differ only in what is
+//! there and how far one looks: the space, its effects and its things are the
+//! same. See docs/engine/space.md.
+
+use crate::icons::Icon;
+use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE, SUN_MASS};
+use fs_core::math::{TAU, cos, sin};
+use fs_core::{V3, v3};
+use fs_space::{Body, Effect, Kind, NewBody};
+
+const YEAR: f64 = 3.155_76e7;
+
+/// A thing to drag in.
+pub type Slot = (Icon, &'static str, fn() -> Body);
+
+pub struct Setup {
+    pub about: &'static str,
+    /// The thing to touch first, and what to do with it.
+    pub hint: (&'static str, &'static str),
+    pub things: Vec<(&'static str, NewBody)>,
+    pub slots: &'static [Slot],
+    /// What is seen, in metres from the middle.
+    pub reach: f64,
+    pub eye: [f64; 2],
+    pub step: f64,
+    /// Seconds in a second of watching.
+    pub speed: f64,
+    /// Metres by which things may be off.
+    pub precision: f64,
+    /// How far ahead effects are judged.
+    pub ahead: f64,
+    pub note: &'static str,
+    /// The effect this scene is about.
+    pub star: Effect,
+}
+
+fn new(body: Body, at: V3, velocity: V3, turning: V3) -> NewBody {
+    NewBody { body, at, velocity, turning }
+}
+
+/// On a circle about a mass at the origin, `turn` round it and tilted.
+fn orbit(body: Body, about: f64, r: f64, turn: f64, tilt: f64) -> NewBody {
+    let v = (NATURE.g * (about + body.mass) / r).sqrt();
+    let along = v3(-sin(turn), 0.0, -cos(turn));
+    let at = v3(cos(turn), 0.0, -sin(turn)) * r;
+    new(body, at, along * (v * cos(tilt)) + V3::Y * (v * sin(tilt)), V3::ZERO)
+}
+
+/// So that the whole of it stays where it is.
+fn at_rest(mut things: Vec<(&'static str, NewBody)>) -> Vec<(&'static str, NewBody)> {
+    let all: f64 = things.iter().map(|t| t.1.body.mass).sum();
+    let mean = |f: fn(&NewBody) -> V3| things.iter().map(|t| f(&t.1) * t.1.body.mass).sum::<V3>() / all;
+    let (middle, drift) = (mean(|b| b.at), mean(|b| b.velocity));
+    for (_, b) in &mut things {
+        b.at -= middle;
+        b.velocity -= drift;
+    }
+    things
+}
+
+fn charged(charge: f64) -> Body {
+    Body { charge, ..Body::new(Kind::Ball, 0.1, 0.05) }
+}
+
+fn sun() -> Body {
+    Body::new(Kind::Star, SUN_MASS, 6.957e8)
+}
+
+fn earth() -> Body {
+    Body { gives: 0.94, ..Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS) }
+}
+
+fn giant() -> Body {
+    Body { gives: 0.34, inertia: 0.22, ..Body::new(Kind::Planet, 5.683e26, 6.03e7) }
+}
+
+fn dead() -> Body {
+    Body::new(Kind::Dead, 1.4 * SUN_MASS, 1.2e4)
+}
+
+const FAR: &[Slot] = &[
+    (Icon::Rock, "Asteroid", || Body::new(Kind::Stone, 9.4e20, 4.7e5)),
+    (Icon::Planet, "Planet", earth),
+    (Icon::Ringed, "Giant planet", giant),
+    (Icon::Star, "Star", sun),
+    (Icon::Dead, "Neutron star", dead),
+    (Icon::Hole, "Black hole", || Body::hole(10.0 * SUN_MASS)),
+];
+
+const NEAR: &[Slot] = &[
+    (Icon::Ball, "Ball", || charged(0.0)),
+    (Icon::Positive, "Ball with positive charge", || charged(1e-6)),
+    (Icon::Negative, "Ball with negative charge", || charged(-1e-6)),
+    (Icon::Rock, "Stone", || Body::new(Kind::Stone, 2.0, 0.06)),
+];
+
+const ROCKS: &[Slot] = &[
+    (Icon::Rock, "Rock", rock),
+    (Icon::Block, "Boulder", || Body::new(Kind::Stone, 3.7e7, 15.0)),
+    (Icon::Planet, "Small world", world),
+];
+
+fn rock() -> Body {
+    Body::new(Kind::Stone, 4.6e6, 8.0)
+}
+
+/// About as large and heavy as the asteroid Bennu.
+fn world() -> Body {
+    Body { gives: 0.0, inertia: 0.4, ..Body::new(Kind::Planet, 7.33e10, 245.0) }
+}
+
+pub fn planets() -> Setup {
+    let planet = |mass: f64, radius: f64| Body { gives: 0.9, ..Body::new(Kind::Planet, mass, radius) };
+    let round = |body, r: f64, turn: f64, tilt: f64| orbit(body, SUN_MASS, r, turn, tilt);
+    let mut mercury = round(planet(3.301e23, 2.44e6), 4.6e10, 0.4, 0.122);
+    // At its closest to the Sun, where it is fastest.
+    mercury.velocity *= (1.0f64 + 0.2056).sqrt();
+    let turning = V3::Y * 7.29e-5;
+    let things = vec![
+        ("Sun", new(sun(), V3::ZERO, V3::ZERO, V3::Y * 2.87e-6)),
+        ("Mercury", mercury),
+        ("Venus", round(planet(4.867e24, 6.05e6), 1.082e11, 2.3, 0.059)),
+        ("Earth", NewBody { turning, ..round(earth(), 1.496e11, 4.0, 0.0) }),
+        ("Mars", NewBody { turning, ..round(planet(6.417e23, 3.39e6), 2.279e11, 5.5, 0.032) }),
+    ];
+    Setup {
+        about: "Everything here pulls on everything else, and nothing is on rails. Drag in a black hole, a \
+                star or another planet and see who survives. Under Effects you see which rules of nature \
+                matter here, and can switch each of them off.",
+        hint: ("Earth", "Drag a black hole from below to somewhere near"),
+        things: at_rest(things),
+        slots: FAR,
+        reach: 2.4e11,
+        eye: [0.45, 0.75],
+        step: 2e4,
+        speed: 0.08 * YEAR,
+        precision: 1e7,
+        ahead: 10.0 * YEAR,
+        note: "How large is an effect?",
+        star: Effect::Relativity,
+    }
+}
+
+pub fn dead_stars() -> Setup {
+    let (a, e) = (4e6, 0.6);
+    let near = a * (1.0 - e);
+    let v = (NATURE.g * 2.8 * SUN_MASS * (1.0 + e) / near).sqrt();
+    let turning = V3::Y * 200.0;
+    let things = vec![
+        ("Blue star", new(dead(), V3::X * (-0.5 * near), V3::Z * (0.5 * v), turning)),
+        ("Other star", new(dead(), V3::X * (0.5 * near), V3::Z * (-0.5 * v), turning)),
+    ];
+    Setup {
+        about: "Two neutron stars, each heavier than the Sun and only 24 km wide. By Newton's rule each \
+                would draw the same oval for ever. Watch how the ovals turn. Switch relativity off, and a \
+                pale outline shows where the stars really would be.",
+        hint: ("Blue star", "Open Effects and switch Relativity off"),
+        things,
+        slots: FAR,
+        reach: 4.6e6,
+        eye: [0.3, 0.95],
+        step: 0.012,
+        speed: 1.4,
+        precision: 1e5,
+        ahead: 100.0,
+        note: "Relativity, the first step beyond Newton",
+        star: Effect::Relativity,
+    }
+}
+
+pub fn bulge() -> Setup {
+    let planet = giant();
+    // It spins about an axis that leans, so that the moons do not go round its middle.
+    let axis = v3(sin(0.45), cos(0.45), 0.0);
+    let moon = |r: f64, turn: f64| {
+        orbit(Body { gives: 0.0, ..Body::new(Kind::Planet, 4e19, 2.5e6) }, planet.mass, r, turn, 0.0)
+    };
+    let things = vec![
+        ("Planet", new(planet, V3::ZERO, V3::ZERO, axis * (TAU / 38_000.0))),
+        ("Inner moon", moon(1.05e8, 0.3)),
+        ("Outer moon", moon(1.5e8, 2.6)),
+    ];
+    Setup {
+        about: "This planet turns once in ten and a half hours, as Saturn does, and that makes it wide \
+                around its middle. The extra belt pulls the moons sideways, so the planes of their orbits \
+                swing round. Switch the bulge off, and they stop.",
+        hint: ("Planet", "Open Effects and switch the bulge off"),
+        things: at_rest(things),
+        slots: FAR,
+        reach: 1.65e8,
+        eye: [0.35, 0.3],
+        step: 600.0,
+        speed: 5e4,
+        precision: 1e6,
+        ahead: 60.0 * 86_400.0,
+        note: "Spinning makes things wide",
+        star: Effect::Bulge,
+    }
+}
+
+pub fn floating() -> Setup {
+    let at = |x: f64, y: f64, z: f64, v: V3| (v3(x, y, z), v);
+    let put = |body, (at, v): (V3, V3)| new(body, at, v, V3::ZERO);
+    let things = vec![
+        ("Red ball", put(charged(1e-6), at(-0.35, 0.1, 0.0, v3(0.0, 0.03, 0.2)))),
+        ("Blue ball", put(charged(-1e-6), at(0.3, 0.0, 0.1, v3(0.0, -0.03, -0.2)))),
+        ("Ball", put(charged(0.0), at(0.75, 0.3, -0.2, v3(-0.09, -0.03, 0.02)))),
+        ("Stone", put(Body::new(Kind::Stone, 2.0, 0.06), at(0.0, -0.4, 0.0, v3(0.0, 0.02, 0.0)))),
+    ];
+    Setup {
+        about: "Things that float inside a space station. Balls with charge pull and push each other from \
+                afar, and all of them bounce. They have gravity too, but look under Effects: it is far too \
+                weak to matter here, so it was left out.",
+        hint: ("Red ball", "Drag it, or drag more from below"),
+        things,
+        slots: NEAR,
+        reach: 1.0,
+        eye: [0.35, 0.35],
+        step: 0.01,
+        speed: 1.0,
+        precision: 1e-3,
+        ahead: 60.0,
+        note: "How large is an effect?",
+        star: Effect::Electric,
+    }
+}
+
+pub fn small_world() -> Setup {
+    let ground = world();
+    let round = orbit(rock(), ground.mass, 330.0, 0.8, 0.3);
+    let up = |turn: f64, high: f64| v3(cos(turn), sin(turn), 0.25).normalize() * (253.0 + high);
+    let fall = |turn, high| new(rock(), up(turn, high), V3::ZERO, V3::ZERO);
+    let things = vec![
+        ("Small world", new(ground, V3::ZERO, V3::ZERO, V3::Y * 4.06e-4)),
+        ("Rock", round),
+        ("Falling rock", fall(1.9, 90.0)),
+        ("Other rock", fall(0.9, 140.0)),
+    ];
+    Setup {
+        about: "A world only 500 metres across, as heavy as the asteroid Bennu. Its pull is so weak that a \
+                gentle push sends a rock right round it. Rocks that fall bounce, rub and roll until the \
+                ground carries them along. Take one and give it a push with its arrow.",
+        hint: ("Rock", "Tap it, then pull the tip of its arrow"),
+        things: at_rest(things),
+        slots: ROCKS,
+        reach: 420.0,
+        eye: [0.4, 0.3],
+        step: 4.0,
+        speed: 480.0,
+        precision: 1.0,
+        ahead: 12.0 * 3600.0,
+        note: "How large is an effect?",
+        star: Effect::Friction,
+    }
+}

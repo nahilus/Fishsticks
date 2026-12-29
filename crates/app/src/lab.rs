@@ -8,7 +8,7 @@ use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::solids::SolidLab;
-use crate::{modern, nuclei, optics, spacetime, stars, theme, waves};
+use crate::{modern, nuclei, optics, space, spacetime, stars, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -316,6 +316,36 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Astronomy,
         build: stars::expanding,
     },
+    Entry {
+        id: "one-space",
+        title: "Drop a black hole on the planets",
+        topic: Topic::Experimental,
+        build: space::planets,
+    },
+    Entry {
+        id: "dead-stars",
+        title: "Two dead stars that turn their orbit",
+        topic: Topic::Experimental,
+        build: space::dead_stars,
+    },
+    Entry {
+        id: "wide-planet",
+        title: "A planet that spins itself wide",
+        topic: Topic::Experimental,
+        build: space::bulge,
+    },
+    Entry {
+        id: "floating-balls",
+        title: "Charged balls that float and bounce",
+        topic: Topic::Experimental,
+        build: space::floating,
+    },
+    Entry {
+        id: "small-world",
+        title: "Throw a rock round a small world",
+        topic: Topic::Experimental,
+        build: space::small_world,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
@@ -394,6 +424,13 @@ pub trait Lab {
     /// Other controls in the bar at the bottom: icons, and few of them.
     fn controls(&mut self, _ui: &mut Ui) -> Edit {
         Edit::None
+    }
+    /// A list of effects with a switch for each, for the panel of that name.
+    fn effects(&mut self, _ui: &mut Ui) -> Option<Edit> {
+        None
+    }
+    fn has_effects(&self) -> bool {
+        false
     }
     /// Told before every frame whether time runs, for a lab in which a hand moves
     /// things through time.
@@ -846,14 +883,38 @@ fn point_out(painter: &Painter, rect: Rect, at: Pos2, words: &str) {
     let size = text.size() + Vec2::new(22.0, 12.0);
     let half = size.x / 2.0 + 8.0;
     let x = at.x.clamp(rect.left() + half, (rect.right() - half).max(rect.left() + half));
-    // Above it, unless it would go under the cards in the upper corners.
-    let top = at.y - 32.0 - size.y;
-    let left = x - half - rect.left();
-    let names = left < 215.0 && top < rect.top() + 190.0 || left < 74.0 && top < rect.top() + 250.0;
-    let buttons = x + half > rect.right() - 70.0 && top < rect.top() + 245.0;
-    let above = top > rect.top() + 8.0 && !names && !buttons;
-    let y = if above { at.y - 32.0 - size.y / 2.0 } else { at.y + 32.0 + size.y / 2.0 };
-    let card = Rect::from_center_size(Pos2::new(x, y), size);
+    // Above it, unless it would go under the cards in the upper corners. Then
+    // below it, or a little to the side.
+    let taken: Vec<Rect> = ["camera", "scenes", "rounds"]
+        .into_iter()
+        .filter_map(|id| painter.ctx().memory(|m| m.area_rect(egui::Id::unique(id))))
+        .map(|r| r.expand(6.0))
+        .collect();
+    let mut asides = vec![x];
+    for r in &taken {
+        asides.extend([r.left() - size.x / 2.0, r.right() + size.x / 2.0]);
+    }
+    let mut best = (f32::INFINITY, true, Rect::NOTHING);
+    for above in [true, false] {
+        let y = at.y + (32.0 + size.y / 2.0) * if above { -1.0 } else { 1.0 };
+        for &x in &asides {
+            let card = Rect::from_center_size(Pos2::new(x, y), size);
+            let hidden = |r: &Rect| {
+                let both = r.intersect(card);
+                if both.is_positive() { both.area() } else { 0.0 }
+            };
+            let out = card.area() - card.intersect(rect.shrink(4.0)).area();
+            let cost = 100.0 * (taken.iter().map(hidden).sum::<f32>() + out)
+                // Its beak should still point at the place.
+                + 1000.0 * ((x - at.x).abs() - size.x / 2.0 + 8.0).max(0.0)
+                + (x - asides[0]).abs()
+                + if above { 0.0 } else { 40.0 };
+            if cost < best.0 {
+                best = (cost, above, card);
+            }
+        }
+    }
+    let (_, above, card) = best;
     let (edge, way) = if above { (card.bottom(), 1.0) } else { (card.top(), -1.0) };
     let foot = at.x.clamp(card.left() + 16.0, card.right() - 16.0);
     let beak = [Vec2::new(-8.0, -1.0), Vec2::new(8.0, -1.0), Vec2::new(0.0, 9.0)];
@@ -890,6 +951,13 @@ impl Fishsticks {
         (self.about, self.drag, self.enlarged) = (false, None, None);
         if matches!(self.panel, Some(Panel::Object | Panel::Energy)) {
             self.panel = None;
+        }
+        if bench.lab().has_effects() != (self.panel == Some(Panel::Effects)) {
+            // A scene about effects shows them from the start, unless a lesson runs.
+            let show = bench.lab().has_effects() && self.lesson.is_none();
+            self.panel =
+                if show { Some(Panel::Effects) } else { self.panel.filter(|&p| p != Panel::Effects) };
+            self.fresh |= show;
         }
         self.camera.observer = fs_bodies::World::START.into();
         self.camera.sight = Default::default();

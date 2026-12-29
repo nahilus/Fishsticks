@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/curved", "crates/sims/nuclei", "crates/sims/optics", "crates/sims/particles", "crates/sims/quantum", "crates/sims/solids", "crates/sims/stars", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "crates/ask", "crates/update", "tools/book", "tools/mind", "tools/replay"]
+members = ["crates/core", "crates/sims/bodies", "crates/sims/waves", "crates/sims/fields", "crates/sims/fluids", "crates/sims/heat", "crates/sims/curved", "crates/sims/nuclei", "crates/sims/optics", "crates/sims/particles", "crates/sims/quantum", "crates/sims/solids", "crates/sims/space", "crates/sims/stars", "crates/laws", "crates/scene", "crates/session", "crates/render", "crates/app", "crates/compute", "crates/expr", "crates/ask", "crates/update", "tools/book", "tools/mind", "tools/replay"]
 
 [workspace.package]
 version = "0.1.0"
@@ -27,6 +27,7 @@ fs-render = { path = "crates/render" }
 fs-scene = { path = "crates/scene" }
 fs-session = { path = "crates/session" }
 fs-solids = { path = "crates/sims/solids" }
+fs-space = { path = "crates/sims/space" }
 fs-stars = { path = "crates/sims/stars" }
 fs-update = { path = "crates/update" }
 fs-waves = { path = "crates/sims/waves" }
@@ -51,6 +52,8 @@ disallowed_methods = "deny"
 opt-level = 1
 # These take millions of small steps in one test.
 [profile.dev.package.fs-particles]
+opt-level = 3
+[profile.dev.package.fs-space]
 opt-level = 3
 [profile.dev.package.fs-solids]
 opt-level = 3

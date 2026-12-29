@@ -10,6 +10,7 @@ Fishsticks lets a learner build a scene, run it, and look inside it: every force
 | [measuring.md](measuring.md) | Arrows, plots, formulas, the live law panel |
 | [commands.md](commands.md) | Command line and scripts |
 | [catalog.md](catalog.md) | Every scene with a picture, search, scenes by other people |
+| [effects.md](effects.md) | Experimental scenes, and a switch for each effect |
 | [lessons.md](lessons.md) | Topics, scenes and predict-run-compare |
 | [notebook.md](notebook.md) | Every law and equation, and how formulas are set |
 | [ask.md](ask.md) | Questions answered with passages, laws and scenes |

@@ -21,11 +21,13 @@ pub enum Topic {
     Quantum,
     Nuclei,
     Astronomy,
+    /// Not a topic of physics: what is still being tried out.
+    Experimental,
 }
 
 impl Topic {
     /// In the order to learn them.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Motion,
         Self::Forces,
         Self::Energy,
@@ -44,6 +46,7 @@ impl Topic {
         Self::Quantum,
         Self::Nuclei,
         Self::Astronomy,
+        Self::Experimental,
     ];
 
     /// For people.
@@ -67,6 +70,7 @@ impl Topic {
             Self::Quantum => "Quantum physics",
             Self::Nuclei => "Nuclei and particles",
             Self::Astronomy => "Astronomy",
+            Self::Experimental => "Experimental",
         }
     }
 
@@ -91,6 +95,7 @@ impl Topic {
             Self::Quantum => "quantum",
             Self::Nuclei => "nuclei",
             Self::Astronomy => "astronomy",
+            Self::Experimental => "experimental",
         }
     }
 

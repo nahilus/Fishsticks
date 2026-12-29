@@ -25,4 +25,4 @@
 - `why-fall` shows the difference between clocks in billionths of a billionth of a second. It is worked out from height and speed, since a clock's reading has too few digits.
 - Satellites: the clock on the ground is taken to be at a pole, so that Earth's spin does not enter.
 
-Not built: things heavy enough to bend space themselves, and charged holes.
+Not built: charged holes. Things that are all heavy, and pull on each other beyond Newton, are in [space.md](space.md), as long as gravity is weak between them.

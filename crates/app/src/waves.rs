@@ -74,6 +74,16 @@ pub fn slide_far(
     })
 }
 
+/// Start a new row if an icon, a slider and its value would run over the end of
+/// this one. A row wraps only between things that know their width beforehand.
+pub fn room_for_slider(ui: &mut Ui) {
+    let needs = 24.0 + ui.spacing().slider_width.min(90.0) + 74.0 + 2.0 * ui.spacing().item_spacing.x;
+    let begun = ui.cursor().left() > ui.max_rect().left() + 1.0;
+    if ui.layout().main_wrap() && begun && ui.available_size_before_wrap().x < needs {
+        ui.end_row();
+    }
+}
+
 fn sliding(
     ui: &mut Ui,
     icon: Icon,
@@ -82,6 +92,7 @@ fn sliding(
     rounds: f64,
     slider: impl FnOnce(&mut f64) -> egui::Slider<'_>,
 ) -> Edit {
+    room_for_slider(ui);
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::hover());
     icon.paint(ui.painter(), rect.shrink(2.5), theme::INK, theme::YELLOW);
     response.on_hover_text(hint);

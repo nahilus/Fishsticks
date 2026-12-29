@@ -597,6 +597,7 @@ pub(super) fn count_control(
     from: usize,
     to: usize,
 ) -> Edit {
+    crate::waves::room_for_slider(ui);
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
     icon.paint(ui.painter(), rect.shrink(2.5), theme::INK, theme::YELLOW);
     response.on_hover_text(hint);

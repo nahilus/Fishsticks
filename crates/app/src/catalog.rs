@@ -26,6 +26,8 @@ const PICTURES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/pictures.
 enum Tab {
     #[default]
     Ours,
+    /// New parts of the app that are still being tried out.
+    Experimental,
     Others,
 }
 
@@ -150,7 +152,7 @@ pub fn show(app: &mut Fishsticks, ui: &mut Ui) {
     };
     egui::Panel::top("catalog").frame(frame(12, 8)).show(ui, |ui| top(app, ui, narrow));
     egui::CentralPanel::default().frame(frame(0, 0)).show(ui, |ui| match app.catalog.tab {
-        Tab::Ours => scenes(app, ui),
+        Tab::Ours | Tab::Experimental => scenes(app, ui),
         Tab::Others => others(ui),
     });
     app.catalog.fresh = false;
@@ -162,7 +164,11 @@ fn top(app: &mut Fishsticks, ui: &mut Ui, narrow: bool) {
     ui.horizontal(|ui| {
         ui.heading("Scenes");
         ui.add_space(8.0);
-        for (tab, name) in [(Tab::Ours, "All scenes"), (Tab::Others, "By other people")] {
+        // A phone has no room for the long names beside the cross.
+        let names = if narrow { ["All", "By others"] } else { ["All scenes", "By other people"] };
+        for (tab, name) in
+            [(Tab::Ours, names[0]), (Tab::Experimental, "Experimental"), (Tab::Others, names[1])]
+        {
             if pill(ui, name, c.tab == tab).clicked() {
                 c.tab = tab;
             }
@@ -174,6 +180,13 @@ fn top(app: &mut Fishsticks, ui: &mut Ui, narrow: bool) {
         });
     });
     if c.tab == Tab::Others {
+        return;
+    }
+    if c.tab == Tab::Experimental {
+        ui.add_space(2.0);
+        let words = "One space for everything: any object can meet any other, and each effect of nature has a \
+                     switch. Still being tried out.";
+        ui.add(egui::Label::new(RichText::new(words).color(theme::SOFT_INK)).wrap());
         return;
     }
     ui.add_space(4.0);
@@ -199,7 +212,7 @@ fn top(app: &mut Fishsticks, ui: &mut Ui, narrow: bool) {
         if pill(ui, "All topics", c.topic.is_none()).clicked() {
             c.topic = None;
         }
-        for t in Topic::ALL {
+        for t in Topic::ALL.into_iter().filter(|&t| t != Topic::Experimental) {
             if pill(ui, t.name(), c.topic == Some(t)).clicked() {
                 c.topic = if c.topic == Some(t) { None } else { Some(t) };
             }
@@ -222,11 +235,19 @@ fn pill(ui: &mut Ui, name: &str, on: bool) -> egui::Response {
 }
 
 fn scenes(app: &mut Fishsticks, ui: &mut Ui) {
-    let found = find(&app.catalog.search, app.catalog.topic);
+    let found = match app.catalog.tab {
+        Tab::Experimental => find("", Some(Topic::Experimental)),
+        _ => {
+            // They have a tab of their own, but a search finds them from here too.
+            let mut all = find(&app.catalog.search, app.catalog.topic);
+            all.retain(|c| c.topic != Topic::Experimental || !app.catalog.search.trim().is_empty());
+            all
+        }
+    };
     let here = app.scene_id();
     let mut picked = None;
     // Another search or topic starts at its top.
-    let list = (app.catalog.search.clone(), app.catalog.topic);
+    let list = (app.catalog.search.clone(), app.catalog.topic, app.catalog.tab as u8);
     ScrollArea::vertical().id_salt(list).auto_shrink([false, false]).show(ui, |ui| {
         if found.is_empty() {
             ui.add_space(20.0);
@@ -246,7 +267,9 @@ fn scenes(app: &mut Fishsticks, ui: &mut Ui) {
                 continue;
             }
             ui.add_space(6.0);
-            ui.label(RichText::new(topic.name()).size(16.0).strong());
+            if app.catalog.tab == Tab::Ours {
+                ui.label(RichText::new(topic.name()).size(16.0).strong());
+            }
             ui.spacing_mut().item_spacing = Vec2::splat(gap);
             for row in these.chunks(columns) {
                 ui.horizontal_top(|ui| {

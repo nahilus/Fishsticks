@@ -46,11 +46,13 @@ Astronomy: one engine for stars that shine, clouds that fall in and dead cores u
 
 Course: Learn leads through 65 lessons in twelve units, from motion to the universe, with general relativity and floating among them. See [lessons.md](app/lessons.md).
 
-Topics and notebook: scenes and lessons are sorted into 18 named topics. The [notebook](app/notebook.md) holds 231 laws and equations. Nothing in the app needs the textbook.
+Topics and notebook: scenes and lessons are sorted into 19 named topics. The [notebook](app/notebook.md) holds 235 laws and equations. Nothing in the app needs the textbook.
 
 Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyday things that can be grabbed, run when they open, and point at the first thing to try. The rules are in [labs.md](app/labs.md).
 
 The [catalog](app/catalog.md): every scene with a picture, sorted by topic, with search. The tab for scenes by other people is empty until sharing is built.
+
+Experimental: one [space for everything](engine/space.md), where balls, planets, stars and black holes meet under one list of effects, each with a size and a switch. Five scenes. Next could be light, air, springs, other shapes and tides in that space, and then moving older scenes into it.
 
 The solar system: the Sun, eight planets and the Moon with real masses, sizes and distances, placed for 1 January 2027 and moved by gravity alone. After ten simulated years every planet is within 0.3° of where JPL's elements put it. Orbits are laid flat. `crates/scene/tests/solar_system.rs` checks it.
 

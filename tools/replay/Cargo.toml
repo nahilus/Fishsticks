@@ -21,6 +21,7 @@ fs-particles.workspace = true
 fs-fields.workspace = true
 fs-optics.workspace = true
 fs-solids.workspace = true
+fs-space.workspace = true
 fs-stars.workspace = true
 
 [lints]

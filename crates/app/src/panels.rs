@@ -113,6 +113,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
         ui.spacing_mut().item_spacing.y = 5.0;
         for (panel, name, icon, colour) in [
+            (Panel::Effects, "Effects", Icon::Effects, theme::GREEN),
             (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
             (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
             (Panel::Notebook, "Notebook", Icon::Notebook, theme::YELLOW),
@@ -122,6 +123,10 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         ] {
             // Bodies have their own energy account. A lab lists its laws and plots.
             if app.lab.is_some() && panel == Panel::Energy {
+                continue;
+            }
+            let switched = app.lab.as_ref().is_some_and(|b| b.lab().has_effects());
+            if panel == Panel::Effects && !switched {
                 continue;
             }
             let open = app.panel == Some(panel);
@@ -344,6 +349,11 @@ pub fn row(ui: &mut Ui, right: impl FnOnce(&mut Ui), words: RichText) {
 fn inside(app: &mut Fishsticks, ui: &mut Ui, panel: Panel) {
     match panel {
         Panel::Learn => crate::learn::show(app, ui),
+        Panel::Effects => {
+            if let Some(bench) = &mut app.lab {
+                bench.alter(true, |l| ((), l.effects(ui).unwrap_or(crate::lab::Edit::None)));
+            }
+        }
         Panel::Laws => laws(app, ui),
         Panel::Notebook => crate::notebook::show(app, ui),
         Panel::Energy => energy(app, ui),

@@ -18,6 +18,7 @@ fs-quantum.workspace = true
 fs-optics.workspace = true
 fs-particles.workspace = true
 fs-solids.workspace = true
+fs-space.workspace = true
 fs-stars.workspace = true
 
 [dev-dependencies]
@@ -31,6 +32,7 @@ fs-nuclei = { workspace = true, features = ["sabotage"] }
 fs-quantum = { workspace = true, features = ["sabotage"] }
 fs-optics = { workspace = true, features = ["sabotage"] }
 fs-solids = { workspace = true, features = ["sabotage"] }
+fs-space = { workspace = true, features = ["sabotage"] }
 fs-stars = { workspace = true, features = ["sabotage"] }
 fs-particles = { workspace = true, features = ["sabotage"] }
 
