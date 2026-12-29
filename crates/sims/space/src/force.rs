@@ -1,0 +1,452 @@
+//! Every effect that takes no energy away comes from one energy function H of
+//! places x, momenta p and spins S:
+//!
+//! dx/dt = ∂H/∂p,  dp/dt = −∂H/∂x,  dS/dt = ∂H/∂S × S.
+//!
+//! So energy, momentum and angular momentum are kept whichever effects are on.
+//! The terms beyond Newton are the first order in 1/c² for any number of
+//! bodies (Einstein, Infeld and Hoffmann, in the ADM form of Schäfer), Darwin's
+//! for charges, those of spin with orbit and spin with spin (Barker and
+//! O'Connell), and the quadrupole. What waves of gravity take is the order
+//! 1/c⁵ in the form of Burke, Thorne and Schäfer.
+
+use crate::body::{Body, Place};
+use crate::effect::{Effect, Set};
+use fs_core::V3;
+use fs_core::constants::{EPSILON_0, NATURE};
+use fs_core::math::{PI, ln, pow};
+
+pub const COULOMB: f64 = 1.0 / (4.0 * PI * EPSILON_0);
+const C2: f64 = NATURE.c * NATURE.c;
+/// Metres a second below which friction fades, so that rolling can settle.
+const CREEP: f64 = 0.01;
+
+/// Deliberate bugs, so tests can prove that the laws catch them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sabotage {
+    /// A bulge pulls, but nothing turns it back.
+    NoTorque,
+    /// Gravity does not pull itself.
+    NoSelf,
+    /// Only one of two feels the first order.
+    OneSided,
+    /// Heat from rubbing is not written down.
+    HeatLost,
+}
+
+/// How fast everything changes. The last six count what left: heat from
+/// bounces, heat from rubbing, energy of waves and their angular momentum.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Rates {
+    pub all: Vec<Place>,
+    pub heat: [f64; 2],
+    pub waves: f64,
+    pub twist: V3,
+}
+
+/// How two solids push on each other when they touch, by Hertz: F = Kδ^1.5.
+#[derive(Clone, Copy)]
+pub struct Touch {
+    pub k: f64,
+    /// Their mass as one, m₁m₂/(m₁ + m₂).
+    pub mass: f64,
+    damp: f64,
+    rub: f64,
+}
+
+impl Touch {
+    pub fn of(a: &Body, b: &Body) -> Self {
+        let radius = a.radius * b.radius / (a.radius + b.radius);
+        let stiff = a.stiff * b.stiff / (a.stiff + b.stiff);
+        // Tsuji's damping leaves the same part of the speed after any bounce.
+        let l = ln((a.bounce * b.bounce).sqrt().clamp(1e-3, 1.0));
+        Self {
+            k: 4.0 / 3.0 * stiff * radius.sqrt(),
+            mass: a.mass * b.mass / (a.mass + b.mass),
+            damp: -(5.0f64).sqrt() * l / (l * l + PI * PI).sqrt(),
+            rub: (a.friction * b.friction).sqrt(),
+        }
+    }
+
+    /// Seconds of a bounce at this speed.
+    pub fn lasts(&self, v: f64) -> f64 {
+        2.94 * pow(self.mass / self.k, 0.4) * pow(v.max(1e-6), -0.2)
+    }
+}
+
+fn g(on: Set) -> f64 {
+    if on.has(Effect::Gravity) { NATURE.g } else { 0.0 }
+}
+
+fn coulomb(on: Set) -> f64 {
+    if on.has(Effect::Electric) { COULOMB } else { 0.0 }
+}
+
+/// γ of a momentum.
+fn gamma(m: f64, p: V3) -> f64 {
+    (1.0 + p.length_squared() / (m * m * C2)).sqrt()
+}
+
+/// A symmetric matrix, by its columns.
+type Square = [V3; 3];
+
+fn times(q: &Square, v: V3) -> V3 {
+    q[0] * v.x + q[1] * v.y + q[2] * v.z
+}
+
+/// q += f·(a bᵀ + b aᵀ)/2 without its trace.
+fn spread(q: &mut Square, a: V3, b: V3, f: f64) {
+    let third = a.dot(b) / 3.0;
+    let axes = [V3::X, V3::Y, V3::Z];
+    for (i, axis) in axes.into_iter().enumerate() {
+        q[i] += (a * b[i] + b * a[i]) * (0.5 * f) - axis * (f * third);
+    }
+}
+
+/// A body with mass 0 has become part of another, and is passed over.
+pub fn rates(bodies: &[Body], at: &[Place], on: Set, bug: Option<Sabotage>, out: &mut Rates) {
+    let n = bodies.len();
+    let (g, k) = (g(on), coulomb(on));
+    let first = on.has(Effect::Relativity);
+    out.all.clear();
+    out.all.resize(n, Place::default());
+    (out.heat, out.waves, out.twist) = ([0.0; 2], 0.0, V3::ZERO);
+    let mut depth = [0.0; 64];
+    let depth = &mut depth[..n];
+    for a in 0..n {
+        let m = bodies[a].mass;
+        if m == 0.0 {
+            continue;
+        }
+        out.all[a].at = at[a].push / if first { m * gamma(m, at[a].push) } else { m };
+        if first && g > 0.0 {
+            for b in 0..a {
+                if bodies[b].mass > 0.0 {
+                    let d = (at[a].at - at[b].at).length();
+                    depth[a] += g * bodies[b].mass / d;
+                    depth[b] += g * m / d;
+                }
+            }
+        }
+    }
+    let mut turns = [V3::ZERO; 64];
+    for a in 0..n {
+        for b in a + 1..n {
+            let (one, two) = (&bodies[a], &bodies[b]);
+            let (ma, mb) = (one.mass, two.mass);
+            if ma == 0.0 || mb == 0.0 {
+                continue;
+            }
+            let r = at[a].at - at[b].at;
+            let d = r.length();
+            let r = r / d;
+            let (pa, pb) = (at[a].push, at[b].push);
+            let (sa, sb) = (at[a].spin, at[b].spin);
+            // Newton and Coulomb. `f` is the push on a, and b gets the opposite.
+            let charges = k * one.charge * two.charge;
+            let mut f = r * ((charges - g * ma * mb) / (d * d));
+            if first {
+                let (na, nb) = (r.dot(pa), r.dot(pb));
+                let across = ((pa - r * na) * nb + (pb - r * nb) * na) / d;
+                if g > 0.0 {
+                    let half = g / (2.0 * d * C2);
+                    let square = 3.0 * mb / ma * pa.length_squared() + 3.0 * ma / mb * pb.length_squared();
+                    let all = square - 7.0 * pa.dot(pb) - na * nb;
+                    out.all[a].at -= (pa * (6.0 * mb / ma) - pb * 7.0 - r * nb) * half;
+                    if bug != Some(Sabotage::OneSided) {
+                        out.all[b].at -= (pb * (6.0 * ma / mb) - pa * 7.0 - r * na) * half;
+                    }
+                    f -= (r * (all / d) + across) * half;
+                    if bug != Some(Sabotage::NoSelf) {
+                        f += r * (g * ma * mb * (depth[a] + depth[b]) / (d * d * C2));
+                    }
+                }
+                if charges != 0.0 {
+                    let half = charges / (2.0 * ma * mb * C2 * d);
+                    out.all[a].at -= (pb + r * nb) * half;
+                    out.all[b].at -= (pa + r * na) * half;
+                    f -= (r * ((pa.dot(pb) + na * nb) / d) - across) * half;
+                }
+            }
+            if on.has(Effect::Bulge) && g > 0.0 {
+                for (i, s, m, q) in [(a, sa, mb, one.bulges()), (b, sb, ma, two.bulges())] {
+                    if q == 0.0 || s == V3::ZERO {
+                        continue;
+                    }
+                    let (w, ns) = (g * m * q / (2.0 * d * d * d), r.dot(s));
+                    let h = w * (3.0 * ns * ns - s.length_squared());
+                    f += r * (3.0 * h / d) - (s - r * ns) * (6.0 * w * ns / d);
+                    if bug != Some(Sabotage::NoTorque) {
+                        turns[i] += (r * (6.0 * ns) - s * 2.0) * w;
+                    }
+                }
+            }
+            if on.has(Effect::Dragging) && g > 0.0 && (sa != V3::ZERO || sb != V3::ZERO) {
+                let w = g / (C2 * d * d);
+                let ua = pa * (1.5 * mb / ma) - pb * 2.0;
+                let ub = pb * (1.5 * ma / mb) - pa * 2.0;
+                let v = ua.cross(sa) - ub.cross(sb);
+                let (ca, cb) = (sa.cross(r), sb.cross(r));
+                f -= (v - r * (3.0 * r.dot(v))) * (w / d);
+                out.all[a].at += (ca * (1.5 * mb / ma) + cb * 2.0) * w;
+                out.all[b].at -= (ca * 2.0 + cb * (1.5 * ma / mb)) * w;
+                turns[a] += r.cross(ua) * w;
+                turns[b] -= r.cross(ub) * w;
+                // Spin with spin.
+                let (na, nb) = (r.dot(sa), r.dot(sb));
+                let h = 3.0 * na * nb - sa.dot(sb);
+                f += (r * h - (sa - r * na) * nb - (sb - r * nb) * na) * (3.0 * w / (d * d));
+                turns[a] += (r * (3.0 * nb) - sb) * (w / d);
+                turns[b] += (r * (3.0 * na) - sa) * (w / d);
+            }
+            out.all[a].push += f;
+            out.all[b].push -= f;
+        }
+    }
+    for a in 0..n {
+        out.all[a].spin = turns[a].cross(at[a].spin);
+    }
+    if on.has(Effect::Waves) && g > 0.0 {
+        waves(bodies, at, g, k, out);
+    }
+    touching(bodies, at, on, &turns, bug, out);
+}
+
+/// Waves of gravity push back on what makes them, so that they carry off as
+/// much as they have: G/5c⁵ times the square of the third rate of change of the
+/// quadrupole.
+fn waves(bodies: &[Body], at: &[Place], g: f64, k: f64, out: &mut Rates) {
+    let all: f64 = bodies.iter().map(|b| b.mass).sum();
+    let drift = at.iter().zip(bodies).filter(|x| x.1.mass > 0.0).map(|x| x.0.push).sum::<V3>() / all;
+    let speed = |a: usize| at[a].push / bodies[a].mass - drift;
+    let (mut second, mut third) = (Square::default(), Square::default());
+    let n = bodies.len();
+    for a in 0..n {
+        if bodies[a].mass == 0.0 {
+            continue;
+        }
+        spread(&mut second, speed(a), speed(a), 2.0 * bodies[a].mass);
+        for b in (a + 1..n).filter(|&b| bodies[b].mass > 0.0) {
+            let (r, v) = (at[a].at - at[b].at, speed(a) - speed(b));
+            let d2 = r.length_squared();
+            let w = (g * bodies[a].mass * bodies[b].mass - k * bodies[a].charge * bodies[b].charge)
+                / (d2 * d2.sqrt());
+            spread(&mut second, r, r, -2.0 * w);
+            spread(&mut third, r, v, -8.0 * w);
+            spread(&mut third, r, r, 6.0 * w * r.dot(v) / d2);
+        }
+    }
+    let part = NATURE.g / (5.0 * C2 * C2 * NATURE.c);
+    for a in 0..n {
+        if bodies[a].mass == 0.0 {
+            continue;
+        }
+        out.all[a].at += times(&third, speed(a)) * (4.0 * part);
+        for b in (a + 1..n).filter(|&b| bodies[b].mass > 0.0) {
+            let r = at[a].at - at[b].at;
+            let d2 = r.length_squared();
+            let w = (g * bodies[a].mass * bodies[b].mass - k * bodies[a].charge * bodies[b].charge)
+                / (d2 * d2.sqrt());
+            let to = times(&third, r);
+            let f = (to * 2.0 - r * (3.0 * r.dot(to) / d2)) * (2.0 * w * part);
+            out.all[a].push += f;
+            out.all[b].push -= f;
+        }
+    }
+    out.waves = part * third.iter().map(|c| c.length_squared()).sum::<f64>();
+    // ε times second·third, the part of it that is not symmetric.
+    for (q, w) in second.iter().zip(&third) {
+        out.twist += q.cross(*w) * (2.0 * part);
+    }
+}
+
+/// How deep two are pressed into each other, if they are solid and touch.
+fn pressed(one: &Body, two: &Body, d: f64) -> Option<f64> {
+    let deep = one.radius + two.radius - d;
+    (deep > 0.0 && one.solid() && two.solid()).then_some(deep)
+}
+
+fn touching(bodies: &[Body], at: &[Place], on: Set, turns: &[V3], bug: Option<Sabotage>, out: &mut Rates) {
+    let n = bodies.len();
+    for a in 0..n {
+        for b in a + 1..n {
+            let (one, two) = (&bodies[a], &bodies[b]);
+            if one.mass == 0.0 || two.mass == 0.0 {
+                continue;
+            }
+            let r = at[a].at - at[b].at;
+            let d = r.length();
+            let Some(deep) = pressed(one, two, d) else { continue };
+            let r = r / d;
+            let touch = Touch::of(one, two);
+            let arms = [r * -(one.radius - 0.5 * deep), r * (two.radius - 0.5 * deep)];
+            let spin = |i: usize| at[i].spin / bodies[i].moment() + turns[i];
+            let slip = out.all[a].at - out.all[b].at + spin(a).cross(arms[0]) - spin(b).cross(arms[1]);
+            let away = r.dot(slip);
+            let root = deep.sqrt();
+            let spring = touch.k * deep * root;
+            let mut press = spring;
+            if on.has(Effect::Loss) {
+                let brake = touch.damp * (touch.mass * touch.k * root).sqrt();
+                press -= brake * away;
+                out.heat[0] += brake * away * away;
+            }
+            let mut f = r * press;
+            if on.has(Effect::Friction) {
+                let along = slip - r * away;
+                let v = along.length();
+                let rub = along * (-touch.rub * press.max(0.0) / (v * v + CREEP * CREEP).sqrt());
+                f += rub;
+                if bug != Some(Sabotage::HeatLost) {
+                    out.heat[1] -= rub.dot(along);
+                }
+            }
+            out.all[a].push += f;
+            out.all[b].push -= f;
+            out.all[a].spin += arms[0].cross(f);
+            out.all[b].spin -= arms[1].cross(f);
+        }
+    }
+}
+
+/// The part of H that is not motion or spin of a body by itself.
+pub fn between(bodies: &[Body], at: &[Place], on: Set) -> f64 {
+    let n = bodies.len();
+    let (g, k) = (g(on), coulomb(on));
+    let first = on.has(Effect::Relativity);
+    let mut sum = fs_core::Sum::default();
+    let mut depth = vec![0.0; n];
+    for a in 0..n {
+        for b in a + 1..n {
+            let (one, two) = (&bodies[a], &bodies[b]);
+            let (ma, mb) = (one.mass, two.mass);
+            if ma == 0.0 || mb == 0.0 {
+                continue;
+            }
+            let r = at[a].at - at[b].at;
+            let d = r.length();
+            let r = r / d;
+            let (pa, pb) = (at[a].push, at[b].push);
+            let (sa, sb) = (at[a].spin, at[b].spin);
+            let charges = k * one.charge * two.charge;
+            sum.add((charges - g * ma * mb) / d);
+            if first {
+                let (na, nb) = (r.dot(pa), r.dot(pb));
+                let square = 3.0 * mb / ma * pa.length_squared() + 3.0 * ma / mb * pb.length_squared();
+                sum.add(-g / (2.0 * d * C2) * (square - 7.0 * pa.dot(pb) - na * nb));
+                sum.add(-charges / (2.0 * ma * mb * C2 * d) * (pa.dot(pb) + na * nb));
+                depth[a] += g * mb / d;
+                depth[b] += g * ma / d;
+            }
+            if on.has(Effect::Bulge) && g > 0.0 {
+                for (s, m, q) in [(sa, mb, one.bulges()), (sb, ma, two.bulges())] {
+                    let ns = r.dot(s);
+                    sum.add(g * m * q / (2.0 * d * d * d) * (3.0 * ns * ns - s.length_squared()));
+                }
+            }
+            if on.has(Effect::Dragging) && g > 0.0 {
+                let w = g / (C2 * d * d);
+                let ua = pa * (1.5 * mb / ma) - pb * 2.0;
+                let ub = pb * (1.5 * ma / mb) - pa * 2.0;
+                sum.add(w * (sa.cross(r).dot(ua) - sb.cross(r).dot(ub)));
+                sum.add(w / d * (3.0 * r.dot(sa) * r.dot(sb) - sa.dot(sb)));
+            }
+            if let Some(deep) = pressed(one, two, d) {
+                sum.add(0.4 * Touch::of(one, two).k * deep * deep * deep.sqrt());
+            }
+        }
+    }
+    for (b, d) in bodies.iter().zip(depth) {
+        sum.add(0.5 * b.mass * d * d / C2);
+    }
+    sum.get()
+}
+
+/// Change of the energy of motion and spin, from what changed, so that a pebble
+/// beside a planet is not lost in rounding.
+pub fn motion_since(bodies: &[Body], from: &[Place], by: &[Place], on: Set) -> f64 {
+    let mut sum = fs_core::Sum::default();
+    for ((b, from), by) in bodies.iter().zip(from).zip(by).filter(|x| x.0.0.mass > 0.0) {
+        let m = b.mass;
+        let square = by.push.dot(from.push * 2.0 + by.push);
+        if on.has(Effect::Relativity) {
+            sum.add(square / (m * (gamma(m, from.push) + gamma(m, from.push + by.push))));
+        } else {
+            sum.add(square / (2.0 * m));
+        }
+        sum.add(by.spin.dot(from.spin * 2.0 + by.spin) / (2.0 * b.moment()));
+    }
+    sum.get()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::body::Kind;
+    use fs_core::constants::SUN_MASS;
+    use fs_core::v3;
+
+    fn crowd() -> (Vec<Body>, Vec<Place>) {
+        let mut bodies = vec![
+            Body::new(Kind::Dead, 1.4 * SUN_MASS, 1.2e4),
+            Body::hole(3.0 * SUN_MASS),
+            Body::new(Kind::Dead, 1.1 * SUN_MASS, 1.2e4),
+        ];
+        bodies[0].charge = 2e20;
+        bodies[1].charge = 1e20;
+        bodies[2].charge = -3e20;
+        let at = [v3(0.0, 0.0, 0.0), v3(3e5, 1e5, -4e4), v3(-1e5, 2e5, 1.5e5)];
+        let v = [v3(1e7, -2e7, 5e6), v3(-1e7, 1e7, 1e7), v3(3e7, 2e7, -1e7)];
+        let spin = [v3(1e41, 2e41, 3e41), v3(2e42, -1e42, 1e42), v3(-3e41, 1e41, 1e41)];
+        let places = (0..3).map(|i| Place { at: at[i], push: v[i] * bodies[i].mass, spin: spin[i] });
+        let places = places.collect();
+        (bodies, places)
+    }
+
+    /// The formulas for the rates were worked out by hand. Here they are held
+    /// against differences of the energy itself.
+    #[test]
+    fn rates_are_the_slopes_of_one_energy() {
+        let (bodies, at) = crowd();
+        let zero = vec![Place::default(); 3];
+        let whole = |p: &[Place], on| between(&bodies, p, on) + motion_since(&bodies, &zero, p, on);
+        let base = Set::NONE.with(Effect::Gravity).with(Effect::Electric);
+        for extra in [Effect::Gravity, Effect::Relativity, Effect::Bulge, Effect::Dragging] {
+            let on = base.with(extra);
+            // Newton's part is far larger, so it is taken away from both.
+            let less = if extra == Effect::Gravity { Set::NONE } else { base };
+            let (mut with, mut without) = (Rates::default(), Rates::default());
+            rates(&bodies, &at, on, None, &mut with);
+            rates(&bodies, &at, less, None, &mut without);
+            for i in 0..3 {
+                let slope = |step: f64, part: fn(&mut Place) -> &mut V3| {
+                    let mut out = V3::ZERO;
+                    for axis in [V3::X, V3::Y, V3::Z] {
+                        let far = |by: f64| {
+                            let mut p = at.clone();
+                            *part(&mut p[i]) += axis * by;
+                            whole(&p, on) - whole(&p, less)
+                        };
+                        out += axis
+                            * ((8.0 * (far(step) - far(-step)) - far(2.0 * step) + far(-2.0 * step))
+                                / (12.0 * step));
+                    }
+                    out
+                };
+                let size = |v: V3| v.length();
+                let force = -slope(300.0, |p| &mut p.at);
+                let found = with.all[i].push - without.all[i].push;
+                assert!(size(force - found) < 1e-4 * size(found), "{extra:?} {i} force {force} {found}");
+                let speed = slope(1e-2 * size(at[i].push), |p| &mut p.push);
+                let found = with.all[i].at - without.all[i].at;
+                if extra != Effect::Bulge && extra != Effect::Gravity {
+                    assert!(size(speed - found) < 1e-3 * size(found), "{extra:?} {i} speed {speed} {found}");
+                }
+                let turn = slope(1e-2 * size(at[i].spin), |p| &mut p.spin).cross(at[i].spin);
+                let found = with.all[i].spin - without.all[i].spin;
+                let least = 1e-3 * size(found) + 1e-9 * size(at[i].spin);
+                assert!(size(turn - found) < least, "{extra:?} {i} turn {turn} {found}");
+            }
+        }
+    }
+}

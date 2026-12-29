@@ -4,6 +4,7 @@ The round *Scenes* button on the left fills the window with every scene in `PRES
 
 - **Search** looks through titles, topics and the names of the laws and equations that go with a scene in the [notebook](notebook.md). Only if that finds nothing does it look through what the notebook says about them.
 - **Topics** at the top show one topic alone.
+- **Experimental** holds the scenes of the [shared space](effects.md), with topic `Experimental`. A search under *All scenes* finds them too.
 - **By other people** is an empty tab for now. It is kept for scenes that people share. Nothing is sent or fetched yet.
 
 The menu beside the title of a scene is for scenes of one's own: a new one, saving, opening and sharing.

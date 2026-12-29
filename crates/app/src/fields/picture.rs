@@ -18,6 +18,7 @@ enum Part {
         sign: f64,
     },
     Tiles(Mesh),
+    Disc(Pos2, f32, Color32),
     /// A small picture, and how brightly it glows.
     Icon(Pos2, f32, Icon, f32),
 }
@@ -157,6 +158,14 @@ impl<'a> Picture<'a> {
         }
     }
 
+    /// A round spot of one colour that always faces the eye, such as a glow.
+    pub fn disc(&mut self, at: V3, radius: f64, fill: Color32) {
+        if let Some((p, depth)) = self.place(at) {
+            let radius = (radius * self.camera.points(depth)) as f32;
+            self.parts.push((depth, Part::Disc(p, radius, fill)));
+        }
+    }
+
     /// An icon that always faces the eye, `size` metres high. `glow` runs from 0 to 1.
     pub fn icon(&mut self, at: V3, size: f64, icon: Icon, glow: f64) {
         if let Some((p, depth)) = self.place(at) {
@@ -230,6 +239,9 @@ impl<'a> Picture<'a> {
                 }
                 Part::Tiles(mesh) => {
                     painter.add(Shape::mesh(mesh));
+                }
+                Part::Disc(at, radius, fill) => {
+                    painter.circle_filled(at, radius, fill);
                 }
                 Part::Icon(at, size, icon, glow) => {
                     for i in 1..=5u8 {

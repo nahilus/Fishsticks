@@ -69,6 +69,8 @@ impl Default for Shown {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panel {
+    /// Of a lab in which effects can be switched.
+    Effects,
     Learn,
     Laws,
     Notebook,
@@ -126,7 +128,7 @@ pub struct Fishsticks {
     /// The room for the scene, and how far off its middle is, in the last frame.
     fitted: Option<(f64, f64)>,
     /// The first frame is still to come.
-    fresh: bool,
+    pub fresh: bool,
     pub gesture: Option<Gesture>,
     /// A join being pulled from one end to the other.
     joining: bool,

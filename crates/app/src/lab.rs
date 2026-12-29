@@ -8,7 +8,7 @@ use crate::camera::Camera;
 use crate::fields::{FieldLab, LightLab};
 use crate::icons::Icon;
 use crate::solids::SolidLab;
-use crate::{modern, nuclei, optics, spacetime, stars, theme, waves};
+use crate::{modern, nuclei, optics, space, spacetime, stars, theme, waves};
 use eframe::egui::{self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use fs_core::{Topic, V3};
 use fs_fields::presets;
@@ -316,6 +316,36 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Astronomy,
         build: stars::expanding,
     },
+    Entry {
+        id: "one-space",
+        title: "Drop a black hole on the planets",
+        topic: Topic::Experimental,
+        build: space::planets,
+    },
+    Entry {
+        id: "dead-stars",
+        title: "Two dead stars that turn their orbit",
+        topic: Topic::Experimental,
+        build: space::dead_stars,
+    },
+    Entry {
+        id: "wide-planet",
+        title: "A planet that spins itself wide",
+        topic: Topic::Experimental,
+        build: space::bulge,
+    },
+    Entry {
+        id: "floating-balls",
+        title: "Charged balls that float and bounce",
+        topic: Topic::Experimental,
+        build: space::floating,
+    },
+    Entry {
+        id: "small-world",
+        title: "Throw a rock round a small world",
+        topic: Topic::Experimental,
+        build: space::small_world,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
@@ -394,6 +424,13 @@ pub trait Lab {
     /// Other controls in the bar at the bottom: icons, and few of them.
     fn controls(&mut self, _ui: &mut Ui) -> Edit {
         Edit::None
+    }
+    /// A list of effects with a switch for each, for the panel of that name.
+    fn effects(&mut self, _ui: &mut Ui) -> Option<Edit> {
+        None
+    }
+    fn has_effects(&self) -> bool {
+        false
     }
     /// Told before every frame whether time runs, for a lab in which a hand moves
     /// things through time.
@@ -890,6 +927,13 @@ impl Fishsticks {
         (self.about, self.drag, self.enlarged) = (false, None, None);
         if matches!(self.panel, Some(Panel::Object | Panel::Energy)) {
             self.panel = None;
+        }
+        if bench.lab().has_effects() != (self.panel == Some(Panel::Effects)) {
+            // A scene about effects shows them from the start, unless a lesson runs.
+            let show = bench.lab().has_effects() && self.lesson.is_none();
+            self.panel =
+                if show { Some(Panel::Effects) } else { self.panel.filter(|&p| p != Panel::Effects) };
+            self.fresh |= show;
         }
         self.camera.observer = fs_bodies::World::START.into();
         self.camera.sight = Default::default();

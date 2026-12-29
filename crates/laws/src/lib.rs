@@ -15,6 +15,7 @@ mod nuclei;
 mod optics;
 mod quantum;
 mod solids;
+mod space;
 mod stars;
 pub mod waves;
 
@@ -36,6 +37,7 @@ pub use quantum::{
     check_magnets, check_pairs, check_screen, check_sheet, check_shells, check_track, check_tube,
 };
 pub use solids::{Top, check_solids, check_touch, top};
+pub use space::check_space;
 pub use stars::{
     check_dead, check_edge, check_far, check_galaxy, check_growth, check_life, check_moon, check_motion,
     check_place, check_shift, check_star, check_stretch, check_tide, check_wink, standing,

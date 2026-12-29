@@ -39,6 +39,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | The chamber: decay, rays, fusion, quarks | [engine/nuclei.md](docs/engine/nuclei.md) |
 | Curved spacetime: black holes, geodesics, clocks, waves of gravity | [engine/curved.md](docs/engine/curved.md) |
 | Stars, dead stars, galaxies, the universe, Moon and seasons | [engine/stars.md](docs/engine/stars.md) |
+| One space for everything, effects by size (experimental) | [engine/space.md](docs/engine/space.md) |
 | Saving, rewinding, replaying | [engine/time-and-replay.md](docs/engine/time-and-replay.md) |
 | Work on the graphics card | [engine/compute.md](docs/engine/compute.md) |
 | Rust types and traits | [engine/api.md](docs/engine/api.md) |
@@ -53,6 +54,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Updates and releases of the desktop app | [app/updates.md](docs/app/updates.md) |
 | Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
 | The catalog of scenes and its pictures | [app/catalog.md](docs/app/catalog.md) |
+| The effects panel and the experimental scenes | [app/effects.md](docs/app/effects.md) |
 | Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
 | Numbers behind the engine choices | [engine/experiments.md](docs/engine/experiments.md) |
 

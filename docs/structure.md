@@ -16,6 +16,7 @@
         quantum/    matter waves, levels, atoms, photons
         nuclei/     one chamber: decay, reactions, rays, quarks
         curved/     paths, light and clocks in any given spacetime
+        space/      one space for everything, with effects by size
         stars/      stars from cloud to black hole, galaxies, the universe,
                     Moon, seasons, tides
       compute/      compute shaders: shared setup, and a file for each topic
