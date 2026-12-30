@@ -313,11 +313,20 @@ fn edges_in_ground(
     // A round ground bends away from the plane that touches it, so what is above that
     // plane is above the ground.
     let (high, up) = look(V3::ZERO);
-    let bowl = matches!(two.shape, Shape::Bowl { .. });
-    if high > if bowl { size } else { half.dot(into(lies, up).abs()) } {
+    // A valley bends up from it, by κr²/2 or less.
+    let bends = match two.shape {
+        Shape::Bowl { deep, wide } => 0.5 * deep * (PI / wide) * (PI / wide),
+        _ => 0.0,
+    };
+    let clear = high - size * (1e-6 + bends * size);
+    let known = bends * size < 0.2;
+    if clear > size || known && clear > half.dot(into(lies, up).abs()) {
         return;
     }
     for [start, along] in edges(half, lies) {
+        if known && clear + start.dot(up).min((start + along).dot(up)) > 0.0 {
+            continue;
+        }
         let [a, b, c] = [0.0, 0.5, 1.0].map(|t| -look(start + along * t).0);
         if a <= 0.0 && b <= 0.0 && c <= 0.0 {
             continue;

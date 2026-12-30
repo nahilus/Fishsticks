@@ -97,7 +97,10 @@ impl SpaceLab {
         let others = self.world.ids().filter(|&i| !self.is_ground(i));
         let least = others.map(|i| self.world.body(i).radius).fold(f64::INFINITY, f64::min);
         let least = least.min(0.1 * self.pace().reach);
-        body.radius < 0.01 * least && body.radius < 1e-3 * self.pace().reach
+        // Something small that pulls the others about is seen by what it does.
+        let heaviest = self.world.ids().map(|i| self.world.body(i).mass).fold(0.0, f64::max);
+        let light = body.mass < 1e-3 * heaviest;
+        light && body.radius < 0.03 * least && body.radius < 1e-3 * self.pace().reach
             || body.radius > self.pace().reach
     }
 

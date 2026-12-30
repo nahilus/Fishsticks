@@ -317,9 +317,11 @@ impl Touch {
         2.94 * pow(self.mass / self.round, 0.4) * pow(v.max(1e-6), -0.2)
     }
 
-    /// The most that a step may be while it is this deep.
+    /// The most that a step may be while it is this deep: a swing. The step looks at
+    /// the push thirty times on the way, so no bounce slips through, and its error
+    /// decides whether it has to be shorter.
     pub fn beat(&self, deep: f64) -> f64 {
-        0.7 * (self.mass / (1.5 * self.round * deep.sqrt())).sqrt()
+        7.0 * (self.mass / (1.5 * self.round * deep.sqrt())).sqrt()
     }
 
     /// The same for something with edges, which may rock faster than it bounces.

@@ -7,7 +7,7 @@ use crate::effect::{Effect, Set};
 use crate::force::{COULOMB, Rates, Sabotage, Scene, Touch, between, motion_since, rates};
 use crate::grow::{Grown, Norm};
 use crate::joint::{Hold, Joint};
-use crate::shape::{Faces, UPRIGHT, apart};
+use crate::shape::{Faces, Shape, UPRIGHT, apart, contacts};
 use crate::size::{pulls, shift};
 use fs_core::constants::{NATURE, SUN_MASS};
 use fs_core::math::{cbrt, pow};
@@ -15,6 +15,9 @@ use fs_core::{V3, VecSum};
 
 /// Substeps of the midpoint rule, extrapolated to the tenth order.
 const PARTS: [usize; 5] = [2, 4, 6, 8, 10];
+/// What lies on something may take steps this much longer than what is about to touch
+/// it. That is half a swing, at which each step still looks thirty times.
+const PRESSED: f64 = 10.0;
 
 /// The most mass that neutrons can hold up.
 pub const HEAVIEST_DEAD: f64 = 2.2 * SUN_MASS;
@@ -441,6 +444,7 @@ impl Track {
         let g = if on.has(crate::Effect::Gravity) { NATURE.g } else { 0.0 };
         let (places, lies) = (self.places(), self.lies());
         let mut limit = f64::INFINITY;
+        let mut touch = vec![];
         for a in 0..n {
             for b in a + 1..n {
                 let (one, two) = (&self.bodies[a], &self.bodies[b]);
@@ -454,6 +458,11 @@ impl Track {
                 let v = q.push / two.mass - p.push / one.mass;
                 let mut closing = v.dot(r) / d;
                 let pull = g * (one.mass + two.mass) / (d * d);
+                if [one, two].iter().any(|b| matches!(b.shape, Shape::Bowl { .. })) {
+                    // The side of a valley does not face away from the middle.
+                    contacts([a, b], &self.bodies, &places, &lies, &[], &mut touch);
+                    closing = touch.first().map_or(v.length(), |c| v.dot(c.way));
+                }
                 let edges = one.shape.half().is_some() || two.shape.half().is_some();
                 if edges {
                     // A corner may come round, or it slides past.
@@ -465,7 +474,11 @@ impl Track {
                 }
                 if bounces(one, two, closing) && edges {
                     let beat = Touch::of(one, two).flat_beat();
-                    limit = limit.min(if gap > 0.0 { meets(gap, closing, pull).max(beat) } else { beat });
+                    limit = limit.min(if gap > 0.0 {
+                        meets(gap, closing, pull).max(beat)
+                    } else {
+                        PRESSED * beat
+                    });
                 } else if bounces(one, two, closing) {
                     let touch = Touch::of(one, two);
                     let short = 0.1 * touch.lasts(closing.abs());
@@ -814,9 +827,12 @@ impl Track {
             worst = worst.max(off(0) / place).max(off(3) / push).max(off(6) / spin);
             // With what rounding does.
             // Changes are kept apart from places. So the rounding of a far place does
-            // not add up, except where a stiff contact or string feels it each time.
-            let far = if stiff { base.at.length() } else { size(0, &new) };
-            let moved = off(0) + 1e-16 * far;
+            // not add up, except where a stiff contact or string feels it, and then no
+            // more than it moves: what lies still is rounded the same way each time.
+            let moves = (0..3).map(|k| new[9 * i + k] - y[9 * i + k]);
+            let moves = moves.map(|d| d * d).sum::<f64>().sqrt();
+            let far = if stiff { (1e-16 * base.at.length()).min(moves) } else { 0.0 };
+            let moved = off(0) + 1e-16 * size(0, &new) + far;
             let pushed = off(3) + 1e-16 * base.push.length();
             slip[i] = (moved + pushed / b.mass * time) / self.norm.finest[i];
             if !(off(0) + off(3) + off(6)).is_finite() {
