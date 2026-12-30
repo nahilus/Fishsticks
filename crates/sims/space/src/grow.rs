@@ -39,8 +39,10 @@ impl Norm {
                     let d = (at[*b].at - at[i].at).length();
                     bodies[*b].mass / (d * d * d)
                 };
-                let large =
-                    |b: &usize| bodies[*b].kind != Kind::Ball && bodies[*b].mass > 10.0 * bodies[i].mass;
+                let large = |b: &usize| {
+                    !matches!(bodies[*b].kind, Kind::Ball | Kind::Box | Kind::Wheel | Kind::Car)
+                        && bodies[*b].mass > 10.0 * bodies[i].mass
+                };
                 (0..n).filter(|&b| b != i).filter(large).max_by(|a, b| holds(a).total_cmp(&holds(b)))
             })
             .collect();

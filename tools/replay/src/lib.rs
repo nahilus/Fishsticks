@@ -15,7 +15,9 @@ use fs_optics::table::{Piece, Shine, Table, What};
 use fs_optics::{Bench, Colour, Fans, Film, Filter, GLASSES, Polar, Round, Row, Thing};
 use fs_particles::{ARGON, Kind, Setup};
 use fs_quantum::{Gaps, Laser, Pairs, Plan, Scale, Shells, Start, Track, Tube, levels, tube::METALS};
-use fs_space::{Body as Mass, Kind as Sort, NewBody as Placed, World as Everything};
+use fs_space::{
+    Body as Mass, Hold as Held, Joint as Tie, Kind as Sort, NewBody as Placed, World as Everything,
+};
 use fs_stars::{Galaxy, Star, universe::Universe};
 use fs_waves::{Buzzer, Driven, End, Line, Pocket, Room, Shake, Sheet, Speaker, Wall};
 
@@ -97,7 +99,7 @@ fn mix(values: impl IntoIterator<Item = f64>) -> u64 {
 
 /// Two heavy stars that spin, a world that falls in, and balls that bounce.
 fn shared() -> u64 {
-    let placed = |body, at, velocity, turning| Placed { body, at, velocity, turning };
+    let placed = |body, at, velocity, turning| Placed { velocity, turning, ..Placed::new(body, at) };
     let star = Mass::new(Sort::Dead, 2.8e30, 1.2e4);
     let world = Mass::new(Sort::Planet, 6e24, 6.4e6);
     let far = [
@@ -114,11 +116,23 @@ fn shared() -> u64 {
     let near = [ball(5e-7, -0.3, 0.2), ball(-5e-7, 0.3, -0.1), ball(0.0, 0.9, -0.7)];
     let mut b = Everything::new(&near, 0.01, 1e-3, 60.0);
     (0..300).for_each(|_| b.step());
+    // A box that falls on its corner, a car, and a wheel on a spring.
+    let earth = Mass { friction: 0.6, ..Mass::new(Sort::Planet, 5.96e24, 6.36e6) };
+    let on = |body, x: f64, high: f64, v: V3| placed(body, v3(x, 6.36e6 + high, 0.0), v, V3::Z);
+    let ground = [
+        placed(earth, V3::ZERO, V3::ZERO, V3::ZERO),
+        on(Mass::new_box(9.6, v3(0.4, 0.3, 0.4)), 0.0, 0.4, v3(1.0, 0.0, 0.2)),
+        Placed { turning: V3::ZERO, ..on(Mass::car(900.0, v3(4.4, 1.0, 1.8)), 8.0, 0.82, v3(5.0, 0.0, 0.0)) },
+        on(Mass::new(Sort::Wheel, 5.0, 0.25), -2.0, 0.3, v3(-1.0, 0.0, 0.0)),
+    ];
+    let spring = Tie { a: 3, b: 1, hook: V3::ZERO, hold: Held::Spring { length: 2.0, stiff: 40.0 } };
+    let mut c = Everything::held_by(&[spring], &ground, 0.01, 0.02, 20.0);
+    (0..200).for_each(|_| c.step());
     let all = |w: &Everything| {
         let places = (0..w.count()).map(|i| w.place(i));
         places.flat_map(|p| [p.at, p.push, p.spin]).flat_map(|v| v.to_array()).collect::<Vec<_>>()
     };
-    mix(all(&a).into_iter().chain(all(&b)).chain([a.error(), b.error()]))
+    mix(all(&a).into_iter().chain(all(&b)).chain(all(&c)).chain([a.error(), b.error(), c.error()]))
 }
 
 /// Molecules, a piston, a warm wall, and enough of them to use threads.

@@ -12,6 +12,7 @@ use crate::effect::{Effect, Set, Switch};
 use crate::force::Sabotage;
 use crate::grow::{Grown, Norm, curve};
 use crate::joint::Joint;
+use crate::shape::{Faces, UPRIGHT, surface};
 use crate::size::{Pulls, Sized, Unmodelled, pulls, sizes};
 use crate::track::{HEAVIEST_DEAD, Halt, Track};
 use fs_core::V3;
@@ -51,6 +52,15 @@ pub struct NewBody {
     pub velocity: V3,
     /// Radians a second about its axis.
     pub turning: V3,
+    /// Where its own x and y axes point.
+    pub lies: Faces,
+}
+
+impl NewBody {
+    /// Upright, and still.
+    pub fn new(body: Body, at: V3) -> Self {
+        Self { body, at, velocity: V3::ZERO, turning: V3::ZERO, lies: UPRIGHT }
+    }
 }
 
 /// Momentum and angular momentum at the start, for the laws.
@@ -150,6 +160,11 @@ impl World {
         &self.now.bodies[i]
     }
 
+    /// What it was before the last step.
+    pub fn was(&self, i: usize) -> &Body {
+        self.was.get(i).unwrap_or(&self.now.bodies[i])
+    }
+
     pub fn place(&self, i: usize) -> Place {
         self.now.place(i)
     }
@@ -203,7 +218,18 @@ impl World {
         &self.events
     }
 
-    /// Strings and wheels, with their hooks where they are now.
+    /// Metres from the surface of `i` to a point beside something this large, and the
+    /// way up there.
+    pub fn over(&self, i: usize, at: V3, size: f64) -> (f64, V3) {
+        surface(self.body(i), &self.now.lies()[i], self.place(i).at, at, size)
+    }
+
+    /// How everything lies: its own x and y axes.
+    pub fn lies(&self) -> Vec<Faces> {
+        self.now.lies()
+    }
+
+    /// Strings, springs and lanes, with their hooks where they are now.
     pub fn joints(&self) -> Vec<Joint> {
         self.now.joints()
     }
@@ -411,12 +437,12 @@ impl World {
 
     /// Everything as it is, to change and give back to `fill`.
     pub fn bodies(&self) -> Vec<Option<NewBody>> {
-        let v = self.velocities();
+        let (v, lies) = (self.velocities(), self.now.lies());
         let one = |i: usize| {
             let p = self.now.place(i);
             let body = self.now.bodies[i];
-            let turning = p.spin / body.moment();
-            self.now.here(i).then_some(NewBody { body, at: p.at, velocity: v[i], turning })
+            let (turning, lies) = (body.turning(p.spin, &lies[i]), lies[i]);
+            self.now.here(i).then_some(NewBody { body, at: p.at, velocity: v[i], turning, lies })
         };
         (0..self.count()).map(one).collect()
     }
@@ -425,14 +451,27 @@ impl World {
     pub fn fill(&mut self, bodies: &[NewBody], joints: &[Joint]) {
         let at: Vec<V3> = bodies.iter().map(|b| b.at).collect();
         let v: Vec<V3> = bodies.iter().map(|b| b.velocity).collect();
-        let spin: Vec<V3> = bodies.iter().map(|b| b.turning * b.body.moment()).collect();
+        let spin: Vec<V3> = bodies.iter().map(|b| b.body.spin(b.turning, &b.lies)).collect();
+        let lies: Vec<Faces> = bodies.iter().map(|b| b.lies).collect();
         let kinds = bodies.iter().map(|b| b.body).collect();
         self.kept = Set::ALL;
         let bug = self.now.bug;
-        self.now = Track::held_by(joints.to_vec(), kinds, &at, &v, &spin, Set::ALL);
+        self.now = Track::held_by(joints.to_vec(), kinds, &at, &v, &spin, &lies, Set::ALL);
         self.now.bug = bug;
         (self.now.most, self.now.keep) = (most(self.now.bodies.len()), true);
         self.events.clear();
+        self.changed();
+    }
+
+    /// Seconds for which effects are judged.
+    pub fn ahead(&self) -> f64 {
+        self.ahead
+    }
+
+    /// Go on in steps of another size, for things of another size. Effects are judged
+    /// anew, for so many seconds ahead.
+    pub fn set_pace(&mut self, step: f64, ahead: f64) {
+        (self.step_size, self.ahead) = (step, ahead);
         self.changed();
     }
 
@@ -452,7 +491,7 @@ impl World {
         (self.now.age, self.now.fuzz) = (0.0, 0.0);
         let places = self.now.places();
         self.now.norm = Norm::of(&self.now.bodies, &places, self.part, self.ahead / 60.0);
-        self.now.grown = Some(Grown::new(&self.now.bodies, &self.now.norm));
+        self.now.watch_errors();
         self.now.gone = self.missed();
         let pulls = pulls(&self.now.bodies, &places, self.now.gone, self.ahead);
         self.judge(&pulls);

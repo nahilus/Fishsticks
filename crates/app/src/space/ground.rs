@@ -2,54 +2,68 @@
 //! back: the rest shows where things are.
 
 use super::SpaceLab;
+use super::look::cube;
 use super::setups::{Ground, Props};
 use crate::camera3::Camera3;
 use crate::fields::picture::{Picture, blend};
 use crate::icons::Icon;
 use crate::theme;
-use eframe::egui::{Color32, Painter, Pos2, Rect, Stroke};
+use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke};
 use fs_core::constants::EARTH_RADIUS;
-use fs_core::math::{TAU, cos, log10_floor, pow, sin};
+use fs_core::math::{PI, TAU, cos, log10_floor, pow, sin};
 use fs_core::{V3, v3};
-use fs_space::Hold;
+use fs_space::{Hold, Shape};
 
 const GRASS: Color32 = Color32::from_rgb(0xDC, 0xE8, 0xD2);
 const ROAD: Color32 = Color32::from_rgb(0x8E, 0x94, 0x96);
 const SEATS: Color32 = Color32::from_rgb(0xB9, 0xC6, 0xD6);
-const WOOD: Color32 = Color32::from_rgb(0xC9, 0xA9, 0x7C);
 
-/// How far the ground has curved away at this distance.
-fn lower(r: f64) -> f64 {
-    -0.5 * r * r / EARTH_RADIUS
-}
+const MARS: Color32 = Color32::from_rgb(0xE3, 0xB9, 0x9B);
 
-fn cube(p: &mut Picture, middle: V3, [x, y, z]: [V3; 3], colour: Color32, back: V3) {
-    for (a, b, c) in [(x, y, z), (y, z, x), (z, x, y)] {
-        for side in [-1.0, 1.0] {
-            // Only what faces the eye.
-            if c.dot(back) * side > 0.0 {
-                let at = middle + c * side;
-                p.face(&[at + a + b, at - a + b, at - a - b, at + a - b], colour);
-            }
-        }
-    }
+/// How high the ground is at this distance, above its lowest place in view.
+fn height(shape: Shape, r: f64) -> f64 {
+    let bowl = |deep: f64, wide: f64| if r < wide { 0.5 * deep * (1.0 - cos(PI * r / wide)) } else { deep };
+    -0.5 * r * r / EARTH_RADIUS + if let Shape::Bowl { deep, wide } = shape { bowl(deep, wide) } else { 0.0 }
 }
 
 /// The ground lies under everything, so it is painted first.
-pub fn draw(ground: &Ground, painter: &Painter, rect: Rect, camera: &Camera3, from: V3) {
+pub fn draw(shape: Shape, ground: &Ground, painter: &Painter, rect: Rect, camera: &Camera3, from: V3) {
+    let lower = |r: f64| height(shape, r);
+    let earth = if ground.props == Props::Basin { MARS } else { GRASS };
     let middle = camera.centre + from;
     let seen = camera.distance * camera.lens;
     if camera.flat && ground.upright {
-        // From the side it is an edge.
+        // From the side it is an edge, or the cut through a bowl.
+        if let Shape::Bowl { .. } = shape {
+            let mut line = vec![];
+            for k in 0..=160 {
+                let x = middle.x + seen * 1.8 * (f64::from(k) / 80.0 - 1.0);
+                let Some((q, _)) = camera.to_screen(v3(x, lower(x.abs()), 0.0) - from) else { return };
+                line.push(rect.min + egui::vec2(q[0] as f32, q[1] as f32));
+            }
+            let mut fill = egui::Mesh::default();
+            for (k, &p) in line.iter().enumerate() {
+                fill.colored_vertex(p, earth);
+                fill.colored_vertex(Pos2::new(p.x, rect.bottom().max(p.y)), earth);
+                if k > 0 {
+                    let k = 2 * k as u32;
+                    fill.add_triangle(k - 2, k - 1, k);
+                    fill.add_triangle(k - 1, k, k + 1);
+                }
+            }
+            painter.add(egui::Shape::mesh(fill));
+            painter.add(egui::Shape::line(line, Stroke::new(2.0, blend(earth, theme::INK, 0.5))));
+            return;
+        }
         let Some((q, _)) = camera.to_screen(v3(middle.x, 0.0, 0.0) - from) else { return };
         let y = (rect.top() + q[1] as f32).clamp(rect.top(), rect.bottom());
-        painter.rect_filled(Rect::from_min_max(Pos2::new(rect.left(), y), rect.max), 0.0, GRASS);
-        let edge = Stroke::new(2.0, blend(GRASS, theme::INK, 0.5));
+        painter.rect_filled(Rect::from_min_max(Pos2::new(rect.left(), y), rect.max), 0.0, earth);
+        let edge = Stroke::new(2.0, blend(earth, theme::INK, 0.5));
         painter.hline(rect.x_range(), y, edge);
         return;
     }
     if camera.flat {
-        painter.rect_filled(rect, 0.0, GRASS);
+        painter.rect_filled(rect, 0.0, earth);
     }
     let mut p = Picture::new(camera, rect);
     // Squares of 1, 2 or 5 with zeros.
@@ -60,16 +74,21 @@ pub fn draw(ground: &Ground, painter: &Painter, rect: Rect, camera: &Camera3, fr
         let r = start + v3(f64::from(i) * square, 0.0, f64::from(k) * square);
         r + V3::Y * lower(r.length()) - from
     };
-    let pale = blend(GRASS, Color32::WHITE, 0.35);
+    let pale = blend(earth, Color32::WHITE, 0.35);
     const WIDE: i32 = 22;
     for i in -WIDE..WIDE {
         for k in -WIDE..WIDE {
             let corners = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)];
             let odd = ((start.x / square).round() + (start.z / square).round()) as i64 + i64::from(i + k);
-            p.face(&corners, if odd.rem_euclid(2) == 0 { GRASS } else { pale });
+            p.face(&corners, if odd.rem_euclid(2) == 0 { earth } else { pale });
         }
     }
     p.paint(painter);
+    if ground.props == Props::Crossing {
+        let mut p = Picture::new(camera, rect);
+        crossing(&mut p, from);
+        p.paint(painter);
+    }
     if let Props::Bend(far) = ground.props {
         let mut p = Picture::new(camera, rect);
         let half = 6.0f64.max(seen * 0.012);
@@ -82,6 +101,27 @@ pub fn draw(ground: &Ground, painter: &Painter, rect: Rect, camera: &Camera3, fr
         }
         p.paint(painter);
     }
+}
+
+/// Two roads that cross, with a line along the middle of each.
+fn crossing(p: &mut Picture, from: V3) {
+    let at = |x: f64, z: f64, up: f64| v3(x, height(Shape::Ball, (x * x + z * z).sqrt()) + up, z) - from;
+    let strip = |p: &mut Picture, a: [f64; 2], b: [f64; 2], up: f64, turned: bool, ink: Color32| {
+        let corners = [[a[0], b[0]], [a[1], b[0]], [a[1], b[1]], [a[0], b[1]]];
+        p.face(&corners.map(|[l, w]| if turned { at(w, l, up) } else { at(l, w, up) }), ink);
+    };
+    for turned in [false, true] {
+        for k in -20..20 {
+            let l = f64::from(k) * 6.0;
+            p.near = 0.0;
+            strip(p, [l, l + 6.0], [-4.0, 4.0], 0.01, turned, ROAD);
+            if !(-1..=0).contains(&k) {
+                p.near = 1.0;
+                strip(p, [l + 1.5, l + 4.5], [-0.12, 0.12], 0.02, turned, Color32::WHITE);
+            }
+        }
+    }
+    p.near = 0.0;
 }
 
 impl SpaceLab {
@@ -110,10 +150,9 @@ impl SpaceLab {
                 p.near = 0.0;
             }
             Props::Ceiling => {
-                for j in self.world.joints() {
+                // Where the ball of the question would hang still.
+                for j in self.world.joints().iter().take(self.setup.joints.len()) {
                     let hang = self.world.place(j.b).at + j.hook - from;
-                    let half = [V3::X * 0.45, V3::Y * 0.04, V3::Z * 0.2];
-                    cube(p, hang + V3::Y * 0.04, half, WOOD, back);
                     let Hold::String { length, .. } = j.hold else { continue };
                     for i in 0..10 {
                         let y = |k: f64| hang - V3::Y * (1.15 * length * k / 10.0);
@@ -121,43 +160,18 @@ impl SpaceLab {
                     }
                 }
             }
+            Props::Basin => {
+                // The height from which it comes.
+                let far = self.setup.things[1].1.at.x;
+                let y = super::examples::BASIN;
+                for i in 0..24 {
+                    let x = |k: f64| v3(far + 14.0 - (far + 24.0) * k / 24.0, y, 0.0);
+                    p.path(&[x(f64::from(i)) - from, x(f64::from(i) + 0.5) - from], 1.2, dark);
+                }
+                p.words(v3(6.0, y, 0.0) - from, 9.0, "25 m above the bottom", dark);
+            }
+            Props::Crossing => {}
             Props::Bend(_) => {}
         }
-    }
-
-    /// Strings, from their hooks to the middle of what hangs on them.
-    pub fn draw_strings(&self, p: &mut Picture, from: V3) {
-        for j in self.world.joints() {
-            let (Hold::String { length, .. }, Some((_, at))) = (j.hold, self.seen(j.a)) else { continue };
-            let hook = self.world.place(j.b).at + j.hook;
-            let long = (at - hook).length();
-            // A slack one hangs through.
-            let sag = (length * length - long * long).max(0.0).sqrt() * 0.4;
-            let point = |k: i32| {
-                let t = f64::from(k) / 12.0;
-                hook + (at - hook) * t - V3::Y * (4.0 * sag * t * (1.0 - t)) - from
-            };
-            let line: Vec<V3> = (0..=12).map(point).collect();
-            p.path(&line, 2.0, theme::INK);
-        }
-    }
-
-    /// A car, large enough to see.
-    pub fn draw_car(&self, p: &mut Picture, camera: &Camera3, i: usize, at: V3, depth: f64) {
-        let least = 30.0 / camera.points(depth);
-        let long = 4.4f64.max(least);
-        let v = self.world.velocities()[i];
-        let ahead = v3(v.x, 0.0, v.z).normalize_or(V3::X);
-        let (aside, back) = (ahead.cross(V3::Y), camera.back());
-        let ground = at - V3::Y * 0.45;
-        let red = Color32::from_rgb(0xD9, 0x4F, 0x3D);
-        p.near = long;
-        let body = [ahead * (0.5 * long), V3::Y * (0.11 * long), aside * (0.21 * long)];
-        cube(p, ground + V3::Y * (0.17 * long), body, red, back);
-        p.near = 2.0 * long;
-        let cabin = [ahead * (0.24 * long), V3::Y * (0.07 * long), aside * (0.18 * long)];
-        let glass = Color32::from_rgb(0x4A, 0x5B, 0x68);
-        cube(p, ground + V3::Y * (0.35 * long) - ahead * (0.05 * long), cabin, glass, back);
-        p.near = 0.0;
     }
 }

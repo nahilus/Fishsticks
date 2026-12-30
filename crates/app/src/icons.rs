@@ -38,6 +38,9 @@ pub enum Icon {
     Triangle,
     Hexagon,
     Spring,
+    String,
+    Car,
+    Truck,
     Rod,
     Pin,
     Wind,
@@ -180,6 +183,13 @@ impl Icon {
             Self::Triangle => "M 12 3.5 21.5 19.5 2.5 19.5 F",
             Self::Hexagon => "M 12 3 19.8 7.5 19.8 16.5 12 21 4.2 16.5 4.2 7.5 F",
             Self::Spring => "M 2 12 5 12 6.5 6 9.5 18 12.5 6 15.5 18 17.5 12 22 12",
+            Self::String => "D 5 5 2 M 5 5 7 11 10 15 14 17 19 19 D 19 19 2.6",
+            Self::Car => {
+                "M 2 11 6 10.5 8.5 6.5 15.5 6.5 18 10.5 22 11.5 22 16.5 2 16.5 F D 7 17 2.5 D 17 17 2.5"
+            }
+            Self::Truck => {
+                "M 1.5 5 14.5 5 14.5 16.5 1.5 16.5 F M 16 8.5 19.5 8.5 22.5 12.5 22.5 16.5 16 16.5 F D 6 17.5 2.4 D 18.5 17.5 2.4"
+            }
             Self::Rod => "M 6.6 17.4 17.4 6.6 O 5 19 2.4 O 19 5 2.4",
             Self::Pin => "O 12 9 5 M 12 14 12 21 D 12 9 1.8",
             Self::Wind => "M 2 9 13 9 A 13 6 3 90 -120 M 2 13 18 13 A 18 16 3 -90 120 M 4 17 11 17",
@@ -427,6 +437,9 @@ mod tests {
             Icon::Triangle,
             Icon::Hexagon,
             Icon::Spring,
+            Icon::String,
+            Icon::Car,
+            Icon::Truck,
             Icon::Rod,
             Icon::Pin,
             Icon::Wind,

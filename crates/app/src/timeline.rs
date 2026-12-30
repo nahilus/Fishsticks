@@ -113,10 +113,10 @@ fn bar(s: &mut dyn Clock, ui: &mut Ui) {
     let small = FontId::proportional(10.5);
     for power in 0..6 {
         let gap = ten * fs_core::math::pow(10.0, f64::from(power));
-        let from = ((now * h / gap).round() - 6.0).max((first * h / gap).ceil());
+        let from = ((s.time() / gap).round() - 6.0).max((s.time_of(first) / gap).ceil());
         for k in 0..13 {
             let t = (from + f64::from(k)) * gap;
-            let px = x(t / h);
+            let px = x(s.step_at(t));
             if taken.iter().any(|p| (p - px).abs() < 58.0) || !rect.shrink(20.0).x_range().contains(px) {
                 continue;
             }

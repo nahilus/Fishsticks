@@ -1,17 +1,14 @@
-//! What holds two things together: a string, or the wheels of something that
-//! follows a road. Both act between two bodies, with equal and opposite pushes
-//! along one line, so momentum and angular momentum are kept.
+//! What holds two things together: a string or a spring, with equal and opposite
+//! pushes along one line, so momentum and angular momentum are kept. And the lane
+//! that the driver of a car keeps to.
 
 use crate::body::{Body, Place};
 use crate::effect::{Effect, Set};
-use crate::force::{CREEP, Rates};
+use crate::force::Rates;
 use fs_core::V3;
 
-/// Part of the damping that would just stop a string from trembling.
-const STILLS: f64 = 0.05;
-/// How much wheels are turned for each metre beside the lane, and at most, in
-/// radians.
-const STEERS: [f64; 2] = [0.02, 0.3];
+/// Parts of the damping that would just stop a string or a spring from trembling.
+const STILLS: [f64; 2] = [0.05, 0.001];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Hold {
@@ -22,8 +19,10 @@ pub enum Hold {
         /// Newtons for a metre of stretch.
         stiff: f64,
     },
-    /// A driver keeps the wheels along a circle round the hook. Wheels roll freely
-    /// and only rub sideways, so without an engine it coasts.
+    /// The same, but it pushes when it is pressed together too.
+    Spring { length: f64, stiff: f64 },
+    /// `a` is a car, and its driver steers along a circle round the hook. It has no
+    /// engine, so it coasts.
     Wheels { bend: f64 },
 }
 
@@ -44,16 +43,16 @@ impl Joint {
         at[self.a].at - (at[self.b].at + self.hook)
     }
 
-    pub fn joins(&self, a: usize, b: usize) -> bool {
-        (self.a, self.b) == (a, b) || (self.a, self.b) == (b, a)
-    }
-
-    /// Metres by which a string is stretched, and the way along it.
+    /// Metres by which it is stretched, the way along it, and how stiff it is.
     fn stretch(&self, at: &[Place]) -> Option<(f64, V3, f64)> {
-        let Hold::String { length, stiff } = self.hold else { return None };
         let r = self.along(at);
         let long = r.length();
-        (long > length).then(|| (long - length, r / long, stiff))
+        let (length, stiff) = match self.hold {
+            Hold::String { length, stiff } if long > length => (length, stiff),
+            Hold::Spring { length, stiff } if long > 0.0 => (length, stiff),
+            _ => return None,
+        };
+        Some((long - length, r / long, stiff))
     }
 
     pub fn energy(&self, at: &[Place]) -> f64 {
@@ -76,7 +75,8 @@ impl Joint {
             let mass = bodies[a].mass * bodies[b].mass / (bodies[a].mass + bodies[b].mass);
             let hook = out.all[b].at + turning(b).cross(self.hook);
             let speed = way.dot(out.all[a].at - hook);
-            let brake = 2.0 * STILLS * (mass * stiff).sqrt();
+            let still = STILLS[usize::from(matches!(self.hold, Hold::Spring { .. }))];
+            let brake = 2.0 * still * (mass * stiff).sqrt();
             pull += brake * speed;
             out.heat[0] += brake * speed * speed;
         }
@@ -86,28 +86,5 @@ impl Joint {
         // It acts along the line through the middle of `a`, so the arm may go
         // there from the middle of `b`.
         out.all[b].spin -= (self.hook + self.along(at)).cross(f);
-    }
-
-    /// Along the axle, which is the way that wheels do not roll. `up` is away from
-    /// the ground.
-    fn axle(&self, at: &[Place], velocity: V3, up: V3) -> V3 {
-        let Hold::Wheels { bend } = self.hold else { return V3::ZERO };
-        let r = self.along(at);
-        let r = r - up * r.dot(up);
-        let far = r.length();
-        let out = r / far.max(1e-300);
-        let ahead = up.cross(out);
-        let ahead = if velocity.dot(ahead) < 0.0 { -ahead } else { ahead };
-        // Inwards if it is too far out.
-        let turn = (STEERS[0] * (far - bend)).clamp(-STEERS[1], STEERS[1]);
-        (out + ahead * turn).normalize()
-    }
-
-    /// The push of the ground on the wheels, if they are pressed on it this hard
-    /// and move over it at `slip`.
-    pub fn grip(&self, at: &[Place], slip: V3, up: V3, press: f64, rub: f64) -> V3 {
-        let axle = self.axle(at, slip, up);
-        let aside = axle.dot(slip);
-        axle * (-rub * press.max(0.0) * aside / (aside * aside + CREEP * CREEP).sqrt())
     }
 }

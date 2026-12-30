@@ -138,7 +138,7 @@ pub fn pulls(bodies: &[Body], at: &[Place], off: Set, time: f64) -> Vec<Pulls> {
             if !off.has(Effect::Air) && two.air > 0.0 {
                 let air = two.air_at(r - two.radius);
                 let wind = with + at[b].spin.length() / two.moment() * r;
-                let slows = 0.5 * one.drag * PI * one.radius * one.radius * wind * wind;
+                let slows = 0.5 * one.drag * one.area() * wind * wind;
                 let lifts = if g > 0.0 { one.room() * two.surface_pull() } else { 0.0 };
                 add(Effect::Air, air * (slows + lifts) / ma);
             }
@@ -154,7 +154,7 @@ pub fn pulls(bodies: &[Body], at: &[Place], off: Set, time: f64) -> Vec<Pulls> {
                 soft * five(b.radius / r)
             };
             p.others[1] += 6.0 * gravity * (tide(two) * ma / mb + tide(one) * mb / ma);
-            p.others[2] += two.light() / (4.0 * PI * r * r * NATURE.c) * PI * one.radius * one.radius / ma;
+            p.others[2] += two.light() / (4.0 * PI * r * r * NATURE.c) * one.area() / ma;
             if two.kind == Kind::Star {
                 p.others[3] += gravity * FADES * 0.5 * time;
             }

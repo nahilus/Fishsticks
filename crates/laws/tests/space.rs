@@ -6,7 +6,7 @@ use fs_core::math::{PI, TAU, atan2, cos, sin};
 use fs_core::{Random, V3, v3};
 use fs_laws::harness::close;
 use fs_laws::{State, check_space};
-use fs_space::{Body, Effect, Event, Halt, Kind, NewBody, Sabotage, Set, Switch, Track, World};
+use fs_space::{Body, Effect, Event, Halt, Kind, NewBody, Sabotage, Set, Switch, Track, UPRIGHT, World};
 
 const G: f64 = NATURE.g;
 const C: f64 = NATURE.c;
@@ -201,7 +201,7 @@ fn crowd(seed: u64) -> Vec<NewBody> {
             body.charge = [1e20, -1e20, 0.0, 0.0][i];
             let far = v3([-1.0, 1.0, 0.0, 0.0][i], [0.0, 0.0, 1.5, -1.5][i], 0.0) * 2e7;
             let velocity = near(1.5e6) + v3(-far.y, far.x, 0.0) * 0.12;
-            NewBody { body, at: far + near(2e6), velocity, turning: near(2000.0) }
+            NewBody { body, at: far + near(2e6), velocity, turning: near(2000.0), lies: UPRIGHT }
         })
         .collect()
 }
@@ -228,6 +228,7 @@ fn a_bulge_that_nothing_turns_back_breaks_a_law() {
     let one = Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS);
     let v = (G * EARTH_MASS / 1.2e8).sqrt();
     let new = |x: f64| NewBody {
+        lies: UPRIGHT,
         body: one,
         at: V3::X * x,
         velocity: V3::Y * v * x.signum(),
@@ -247,7 +248,7 @@ fn a_bulge_that_nothing_turns_back_breaks_a_law() {
 }
 
 fn ball(at: V3, velocity: V3) -> NewBody {
-    NewBody { body: Body::new(Kind::Ball, 0.1, 0.05), at, velocity, turning: V3::ZERO }
+    NewBody { body: Body::new(Kind::Ball, 0.1, 0.05), at, velocity, turning: V3::ZERO, lies: UPRIGHT }
 }
 
 #[test]
@@ -276,7 +277,7 @@ fn little_world() -> Vec<NewBody> {
     let body = Body { gives: 0.0, ..Body::new(Kind::Planet, 1.5e15, 150.0) };
     let deep = 1e-4;
     vec![
-        NewBody { body, at: V3::ZERO, velocity: V3::ZERO, turning: V3::ZERO },
+        NewBody { body, at: V3::ZERO, velocity: V3::ZERO, turning: V3::ZERO, lies: UPRIGHT },
         ball(V3::Y * (150.05 - deep), V3::X * 3.0),
     ]
 }
@@ -323,7 +324,7 @@ fn visit(seed: u64) -> Vec<NewBody> {
     let star = Body::new(Kind::Star, SUN_MASS * (0.5 + any()), 7e8);
     let orbit = 5e10 * (1.0 + any());
     let v = (G * star.mass / orbit).sqrt();
-    let new = |body, at, velocity, turning| NewBody { body, at, velocity, turning };
+    let new = |body, at, velocity, turning| NewBody { body, at, velocity, turning, lies: UPRIGHT };
     let far = 2e11;
     let aside = 2e10 * any();
     let fall = (2.0 * G * star.mass / far).sqrt() * (0.6 + 0.5 * any());
@@ -401,7 +402,7 @@ fn relativity_comes_on_by_itself_when_something_dives_close() {
     let rock = Body::new(Kind::Stone, 1e15, 5e3);
     let v = (2.0 * G * star.mass / 1e9).sqrt();
     let at = v3(1e9, 3e7, 0.0);
-    let new = |body, at, velocity| NewBody { body, at, velocity, turning: V3::ZERO };
+    let new = |body, at, velocity| NewBody { body, at, velocity, turning: V3::ZERO, lies: UPRIGHT };
     let from = [new(star, V3::ZERO, V3::ZERO), new(rock, at, V3::NEG_X * v)];
     let mut w = World::new(&from, 20.0, 2.0, 200.0);
     let mut e = w.exact(Set::ALL);
@@ -418,6 +419,7 @@ fn relativity_comes_on_by_itself_when_something_dives_close() {
 fn small_differences_that_grow_are_owned_up_to() {
     // Three equal ones at rest: what comes of it hangs on the last digits.
     let new = |x: f64, y: f64| NewBody {
+        lies: UPRIGHT,
         body: Body::hole(SUN_MASS),
         at: v3(x, y, 0.0),
         velocity: V3::ZERO,
@@ -443,7 +445,7 @@ fn two_that_do_not_bounce_become_one_and_the_books_still_balance() {
         (world, world, 6e7, 1e3, 60.0),
     ];
     for (big, small, far, aside, step) in cases {
-        let new = |body, at, velocity| NewBody { body, at, velocity, turning: V3::ZERO };
+        let new = |body, at, velocity| NewBody { body, at, velocity, turning: V3::ZERO, lies: UPRIGHT };
         let round = (G * (big.mass + small.mass) / (6.0 * far)).sqrt();
         let moon = Body::new(Kind::Stone, 1e10, 1e3);
         let from = [
@@ -471,7 +473,13 @@ fn two_that_do_not_bounce_become_one_and_the_books_still_balance() {
 
 #[test]
 fn what_nobody_can_say_here_stops_the_scene() {
-    let new = |body, x: f64, v: f64| NewBody { body, at: V3::X * x, velocity: V3::Y * v, turning: V3::ZERO };
+    let new = |body, x: f64, v: f64| NewBody {
+        body,
+        at: V3::X * x,
+        velocity: V3::Y * v,
+        turning: V3::ZERO,
+        lies: UPRIGHT,
+    };
     let dead = Body::new(Kind::Dead, 1.4 * SUN_MASS, 1.2e4);
     let star = Body::new(Kind::Star, SUN_MASS, 7e8);
     let run = |all: &[NewBody], step: f64| {

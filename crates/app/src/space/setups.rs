@@ -7,12 +7,21 @@ use crate::icons::Icon;
 use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE, SUN_MASS};
 use fs_core::math::{TAU, cos, sin};
 use fs_core::{V3, v3};
-use fs_space::{Body, Effect, Hold, Joint, Kind, NewBody};
+use fs_space::{Body, Effect, Hold, Joint, Kind, NewBody, Shape};
 
 const YEAR: f64 = 3.155_76e7;
 
 /// A thing to drag in.
-pub type Slot = (Icon, &'static str, fn() -> Body);
+pub type Slot = (Icon, &'static str, Item);
+
+#[derive(Clone, Copy)]
+pub enum Item {
+    Thing(fn() -> Body),
+    String,
+    Spring,
+}
+
+use Item::Thing;
 
 /// How a scene on the ground of the first thing is looked at. Its places are
 /// measured from the origin, which lies on the ground.
@@ -34,6 +43,10 @@ pub enum Props {
     Bend(f64),
     /// What a string hangs from.
     Ceiling,
+    /// Two roads.
+    Crossing,
+    /// A round valley on Mars.
+    Basin,
 }
 
 pub struct Setup {
@@ -47,6 +60,8 @@ pub struct Setup {
     pub joints: Vec<Joint>,
     /// It takes place on the ground of the first thing.
     pub ground: Option<Ground>,
+    /// Things go round the first one, and are seen from it.
+    pub round: bool,
     /// A question from a book.
     pub example: Option<&'static Example>,
     /// What is seen, in metres from the middle.
@@ -70,6 +85,11 @@ impl Setup {
         if self.ground.is_some_and(|g| g.upright) { V3::Z } else { V3::Y }
     }
 
+    /// Whom everything is seen from at first.
+    pub fn first_view(&self) -> Option<usize> {
+        (self.ground.is_some() || self.round).then_some(0)
+    }
+
     /// Yaw and pitch of a flat view.
     pub fn from(&self) -> [f64; 2] {
         if self.ground.is_some_and(|g| g.upright) { super::FROM_ASIDE } else { super::FROM_ABOVE }
@@ -77,7 +97,7 @@ impl Setup {
 }
 
 fn new(body: Body, at: V3, velocity: V3, turning: V3) -> NewBody {
-    NewBody { body, at, velocity, turning }
+    NewBody { velocity, turning, ..NewBody::new(body, at) }
 }
 
 /// On a circle about a mass at the origin, `turn` round it and tilted.
@@ -130,35 +150,40 @@ pub const GROUPS: &[(&str, &[Slot])] = &[
     (
         "Everyday",
         &[
-            (Icon::Ball, "Ball", || charged(0.0)),
-            (Icon::Tennis, "Tennis ball", tennis),
-            (Icon::Rock, "Stone", || Body::new(Kind::Stone, 2.0, 0.06)),
+            (Icon::Ball, "Ball", Thing(|| charged(0.0))),
+            (Icon::Tennis, "Tennis ball", Thing(tennis)),
+            (Icon::Rock, "Stone", Thing(|| Body::new(Kind::Stone, 2.0, 0.06))),
+            (Icon::Box, "Box", Thing(wooden)),
+            (Icon::Hoop, "Wheel", Thing(lost_wheel)),
+            (Icon::Car, "Car", Thing(car)),
+            (Icon::Truck, "Truck", Thing(truck)),
         ],
     ),
+    ("Ties", &[(Icon::String, "String", Item::String), (Icon::Spring, "Spring", Item::Spring)]),
     (
         "Charges",
         &[
-            (Icon::Positive, "Ball with positive charge", || charged(1e-6)),
-            (Icon::Negative, "Ball with negative charge", || charged(-1e-6)),
+            (Icon::Positive, "Ball with positive charge", Thing(|| charged(1e-6))),
+            (Icon::Negative, "Ball with negative charge", Thing(|| charged(-1e-6))),
         ],
     ),
     (
         "Rocks",
         &[
-            (Icon::Rock, "Rock", rock),
-            (Icon::Block, "Boulder", || Body::new(Kind::Stone, 3.7e7, 15.0)),
-            (Icon::Planet, "Small world", world),
-            (Icon::Rock, "Asteroid", || Body::new(Kind::Stone, 9.4e20, 4.7e5)),
+            (Icon::Rock, "Rock", Thing(rock)),
+            (Icon::Block, "Boulder", Thing(|| Body::new(Kind::Stone, 3.7e7, 15.0))),
+            (Icon::Planet, "Small world", Thing(world)),
+            (Icon::Rock, "Asteroid", Thing(|| Body::new(Kind::Stone, 9.4e20, 4.7e5))),
         ],
     ),
     (
         "Space",
         &[
-            (Icon::Planet, "Planet", earth),
-            (Icon::Ringed, "Giant planet", giant),
-            (Icon::Star, "Star", sun),
-            (Icon::Dead, "Neutron star", dead),
-            (Icon::Hole, "Black hole", || Body::hole(10.0 * SUN_MASS)),
+            (Icon::Planet, "Planet", Thing(earth)),
+            (Icon::Ringed, "Giant planet", Thing(giant)),
+            (Icon::Star, "Star", Thing(sun)),
+            (Icon::Dead, "Neutron star", Thing(dead)),
+            (Icon::Hole, "Black hole", Thing(|| Body::hole(10.0 * SUN_MASS))),
         ],
     ),
 ];
@@ -169,13 +194,32 @@ pub fn slots() -> impl Iterator<Item = &'static Slot> {
 }
 
 const FAR: &[&str] = &["Asteroid", "Planet", "Giant planet", "Star", "Neutron star", "Black hole"];
-const NEAR: &[&str] = &["Ball", "Ball with positive charge", "Ball with negative charge", "Stone"];
+const NEAR: &[&str] =
+    &["Ball", "Box", "Spring", "Ball with positive charge", "Ball with negative charge", "Stone"];
 const ROCKS: &[&str] = &["Rock", "Boulder", "Small world"];
-const EVERYDAY: &[&str] = &["Tennis ball", "Ball", "Stone"];
+const EVERYDAY: &[&str] = &["Tennis ball", "Box", "Car", "String", "Spring"];
 
 /// Regulation size and weight. The felt gives it more drag than a smooth ball.
 fn tennis() -> Body {
     Body { bounce: 0.75, drag: 0.55, ..Body::new(Kind::Ball, 0.058, 0.0335) }
+}
+
+/// Of light wood.
+fn wooden() -> Body {
+    Body::new_box(9.6, v3(0.4, 0.3, 0.4))
+}
+
+fn car() -> Body {
+    Body::car(1200.0, v3(4.4, 1.0, 1.8))
+}
+
+fn truck() -> Body {
+    Body::car(3000.0, v3(6.6, 1.8, 2.4))
+}
+
+/// Of the rover Curiosity, as the book has it.
+fn lost_wheel() -> Body {
+    Body::new(Kind::Wheel, 5.0, 0.25)
 }
 
 fn rock() -> Body {
@@ -210,6 +254,7 @@ pub fn planets() -> Setup {
         pins: FAR,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
         reach: 2.4e11,
         eye: [0.45, 0.75],
@@ -240,6 +285,7 @@ pub fn dead_stars() -> Setup {
         pins: FAR,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
         reach: 4.6e6,
         eye: [0.3, 0.95],
@@ -273,6 +319,7 @@ pub fn bulge() -> Setup {
         pins: FAR,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
         reach: 1.65e8,
         eye: [0.35, 0.3],
@@ -303,6 +350,7 @@ pub fn floating() -> Setup {
         pins: NEAR,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
         reach: 1.0,
         eye: [0.35, 0.35],
@@ -335,6 +383,7 @@ pub fn small_world() -> Setup {
         pins: ROCKS,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
         reach: 420.0,
         eye: [0.4, 0.3],
@@ -351,7 +400,7 @@ pub fn small_world() -> Setup {
 pub fn pool() -> Setup {
     let ball = |mass: f64| Body { bounce: 0.95, ..Body::new(Kind::Ball, mass, 0.05) };
     let names = ["Ball 1", "Ball 2", "Ball 3", "Ball 4", "Ball 5", "Ball 6"];
-    let mut things = vec![("White ball", new(ball(0.17), v3(-0.75, 0.0, 0.012), V3::X * 0.8, V3::ZERO))];
+    let mut things = vec![("White ball", new(ball(0.17), v3(-0.6, 0.0, 0.012), V3::X * 0.8, V3::ZERO))];
     let mut names = names.into_iter();
     for row in 0..3 {
         for k in 0..=row {
@@ -369,8 +418,9 @@ pub fn pool() -> Setup {
         pins: NEAR,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
-        reach: 0.95,
+        reach: 1.3,
         eye: [0.0, 1.2],
         step: 0.01,
         speed: 1.0,
@@ -403,8 +453,9 @@ pub fn eight() -> Setup {
         pins: FAR,
         joints: vec![],
         ground: None,
+        round: false,
         example: None,
-        reach: 1.45e11,
+        reach: 1.9e11,
         eye: [0.0, 1.2],
         step: 2e4,
         speed: 2.5e6,
@@ -427,7 +478,7 @@ fn ground() -> (&'static str, NewBody) {
 
 /// On the ground, in the world of the book.
 fn on_ground(body: (&'static str, NewBody), props: Props, middle: V3, example: &'static Example) -> Setup {
-    let upright = !matches!(props, Props::Bend(_));
+    let upright = !matches!(props, Props::Bend(_) | Props::Crossing);
     Setup {
         about: example.about,
         hint: example.hint,
@@ -435,6 +486,7 @@ fn on_ground(body: (&'static str, NewBody), props: Props, middle: V3, example: &
         pins: EVERYDAY,
         joints: vec![],
         ground: Some(Ground { middle, upright, props }),
+        round: false,
         example: Some(example),
         reach: 1.0,
         eye: [0.35, 0.22],
@@ -459,19 +511,27 @@ pub fn stands() -> Setup {
     let props = Props::Stands(spectator);
     // On a phone the catch stays clear of the buttons on the right.
     let middle = v3(44.0, 11.0, 0.0);
-    Setup { reach: 62.0, ..on_ground(("Tennis ball", ball), props, middle, &examples::STANDS) }
+    Setup { reach: 76.0, ..on_ground(("Tennis ball", ball), props, middle, &examples::STANDS) }
+}
+
+/// A car on the ground, as deep in its tyres as its weight presses it, and as much
+/// lower as the ground curves away.
+fn on_wheels(car: Body, at: V3, velocity: V3) -> NewBody {
+    let high = car.stands() - 0.03 * PULL / 9.8 - 0.5 * at.length_squared() / EARTH_RADIUS;
+    NewBody { velocity, lies: [velocity.normalize(), V3::Y], ..NewBody::new(car, at + V3::Y * high) }
 }
 
 /// The same book, section 6.3.
 pub fn bend() -> Setup {
-    let car = Body { drag: 0.84, ..Body::new(Kind::Car, 900.0, 0.5) };
     let far = 500.0;
-    // As deep in its tyres as its weight presses it, F = Kδ^1.5, and as much lower
-    // as the ground curves away.
-    let stiff = car.stiff * 1e9 / (car.stiff + 1e9);
-    let deep = fs_core::math::pow(car.mass * PULL / (4.0 / 3.0 * stiff * car.radius.sqrt()), 2.0 / 3.0);
-    let high = car.radius - deep - 0.5 * far * far / EARTH_RADIUS;
-    let car = new(car, v3(far, high, 0.0), V3::Z * -25.0, V3::ZERO);
+    let car = Body { mass: 900.0, ..car() };
+    // It leans out of the bend and stands a little askew in it from the first moment,
+    // as it does after some seconds of driving round.
+    let mut car = on_wheels(car, v3(far - 0.054, 0.0, 0.0), V3::Z * -25.0);
+    let ahead = v3(0.002_66, 0.0, -1.0).normalize();
+    let up = v3(0.005_78, 1.0, 0.0);
+    car.lies = [ahead, (up - ahead * ahead.dot(up)).normalize()];
+    car.turning = V3::Y * (25.0 / far);
     let hook = V3::Y * EARTH_RADIUS;
     let road = Joint { a: 1, b: 0, hook, hold: Hold::Wheels { bend: far } };
     Setup {
@@ -507,5 +567,72 @@ pub fn swing() -> Setup {
             v3(0.0, 1.75, 0.0),
             &examples::SWING,
         )
+    }
+}
+
+/// The same book, section 9.5. East is to the right, and north is up.
+pub fn crash() -> Setup {
+    let (east, north) = (60.0 / 3.6, 40.0 / 3.6);
+    // Their middles would be at the crossing at the same moment.
+    let time = 2.2;
+    let car = on_wheels(car(), V3::X * (-east * time), V3::X * east);
+    let truck = on_wheels(truck(), V3::Z * (north * time), V3::Z * -north);
+    let mut setup = on_ground(("Truck", truck), Props::Crossing, v3(3.0, 0.0, 0.0), &examples::CRASH);
+    setup.things.push(("Car", car));
+    Setup { reach: 34.0, eye: [0.5, 0.6], step: 0.005, ahead: 20.0, star: Effect::Friction, ..setup }
+}
+
+/// The same book, section 11.1.
+pub fn wheel() -> Setup {
+    let (pull, radius) = (3.71, 3.3895e6);
+    let (deep, wide) = (30.0, 100.0);
+    let wheel = lost_wheel();
+    let turn = TAU / 2.0 / wide;
+    // Its middle, when it touches the side of the basin so far out.
+    let middle = |x: f64| {
+        let slope = 0.5 * deep * turn * sin(x * turn);
+        let ground = v3(x, 0.5 * deep * (1.0 - cos(x * turn)), 0.0);
+        ground + v3(-slope, 1.0, 0.0).normalize() * wheel.radius
+    };
+    let (mut low, mut high) = (0.0, wide);
+    for _ in 0..60 {
+        let x = 0.5 * (low + high);
+        if middle(x).y < examples::BASIN + wheel.radius { low = x } else { high = x }
+    }
+    // The air of Mars is as thin as ours 35 km up.
+    let shape = Shape::Bowl { deep, wide };
+    let mass = pull * radius * radius / NATURE.g;
+    let mars = Body { shape, air: 0.020, friction: 0.8, ..Body::new(Kind::Planet, mass, radius) };
+    let wheel = NewBody::new(wheel, middle(low));
+    let mut setup = on_ground(("Wheel", wheel), Props::Basin, v3(13.0, 13.0, 0.0), &examples::WHEEL);
+    setup.things[0] = ("Mars", NewBody::new(mars, V3::Y * (deep - radius)));
+    Setup { reach: 76.0, eye: [0.5, 0.45], speed: 2.0, ahead: 30.0, star: Effect::Friction, ..setup }
+}
+
+/// The same book, section 13.4.
+pub fn station() -> Setup {
+    let radius = 6.36e6;
+    let earth = Body { mass: 5.96e24, radius, ..earth() };
+    let station = Body { friction: 0.5, ..Body::new(Kind::Ball, 4.2e5, 30.0) };
+    // As steep over the equator as the real one goes.
+    let round = orbit(station, earth.mass, radius + 4.0e5, 1.2, 0.901);
+    let things = vec![("Earth", new(earth, V3::ZERO, V3::ZERO, V3::Y * 7.292e-5)), ("Space station", round)];
+    Setup {
+        about: examples::STATION.about,
+        hint: examples::STATION.hint,
+        things: at_rest(things),
+        pins: FAR,
+        joints: vec![],
+        ground: None,
+        round: true,
+        example: Some(&examples::STATION),
+        reach: 7.8e6,
+        eye: [0.35, 0.3],
+        step: 4.0,
+        speed: 400.0,
+        ahead: 4.0 * 3600.0,
+        note: examples::STATION.note,
+        flat: false,
+        star: Effect::Gravity,
     }
 }

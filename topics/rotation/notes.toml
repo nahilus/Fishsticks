@@ -89,7 +89,7 @@ symbols = [
 ]
 holds = "Friction is strong enough to grip"
 laws = ["ROT-5"]
-scenes = ["race"]
+scenes = ["race", "lost-wheel"]
 
 [[note]]
 name = "Angular momentum"

@@ -376,6 +376,24 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Experimental,
         build: space::swing,
     },
+    Entry {
+        id: "crossing",
+        title: "Momentum: a car and a truck that crash",
+        topic: Topic::Experimental,
+        build: space::crash,
+    },
+    Entry {
+        id: "lost-wheel",
+        title: "Rotation: a lost wheel on Mars",
+        topic: Topic::Experimental,
+        build: space::wheel,
+    },
+    Entry {
+        id: "space-station",
+        title: "Gravity: once round with the space station",
+        topic: Topic::Experimental,
+        build: space::station,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
@@ -398,6 +416,14 @@ pub trait Lab {
     /// Seconds in a step.
     fn step_size(&self) -> f64;
     fn step_number(&self) -> u64;
+    /// Seconds since the start at a step, for a lab whose steps change in length, and
+    /// the way back.
+    fn time_of(&self, step: f64) -> f64 {
+        step * self.step_size()
+    }
+    fn step_at(&self, time: f64) -> f64 {
+        time / self.step_size()
+    }
     /// The whole state. Rewinding goes back to a copy and steps on from it.
     fn copy(&self) -> Box<dyn Lab>;
     /// How many copies to keep for that. A lab whose state is large keeps fewer.
@@ -573,6 +599,13 @@ pub trait Clock {
     fn edits(&self) -> &[u64];
     /// What the observer's clock shows, in seconds.
     fn time(&self) -> f64;
+    /// The same at any step, and the step of a time.
+    fn time_of(&self, step: f64) -> f64 {
+        step * self.step_size()
+    }
+    fn step_at(&self, time: f64) -> f64 {
+        time / self.step_size()
+    }
     fn behind(&self) -> bool;
     fn step(&mut self);
     fn seek(&mut self, step: u64);
@@ -880,7 +913,13 @@ impl Clock for Bench {
         &self.now.edits
     }
     fn time(&self) -> f64 {
-        self.step_number() as f64 * self.step_size()
+        self.time_of(self.step_number() as f64)
+    }
+    fn time_of(&self, step: f64) -> f64 {
+        self.now.lab.time_of(step)
+    }
+    fn step_at(&self, time: f64) -> f64 {
+        self.now.lab.step_at(time)
     }
     fn behind(&self) -> bool {
         self.behind

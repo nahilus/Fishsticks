@@ -32,6 +32,9 @@ pub struct Example {
     pub real: &'static str,
     /// What the scene is doing, once there is a measurement.
     pub after: &'static str,
+    /// Effects that the book leaves out, and the name of the world with them.
+    pub leaves: &'static [Effect],
+    pub world: &'static str,
 }
 
 pub struct Answer {
@@ -92,6 +95,8 @@ pub const STANDS: Example = Example {
     real: "Air pushes against a ball this fast with more than its own weight. On a real court it comes down \
            sooner, much slower and far short of the stands.",
     after: "Measured at 10 m, on its way down.",
+    leaves: &[Effect::Air],
+    world: "With air",
 };
 
 pub const BEND: Example = Example {
@@ -122,6 +127,8 @@ pub const BEND: Example = Example {
     real: "Air slows a real car too, and this one coasts with no engine. As it gets slower it needs less and \
            less friction.",
     after: "Measured now, at the tyres.",
+    leaves: &[Effect::Air],
+    world: "With air",
 };
 
 pub const SWING: Example = Example {
@@ -152,6 +159,130 @@ pub const SWING: Example = Example {
     real: "Air takes a little of the motion each time, so a real pendulum slowly comes to rest. The wire here \
            stretches by a tenth of a millimetre too, as a real one does.",
     after: "Measured each time it passes the lowest point.",
+    leaves: &[Effect::Air],
+    world: "With air",
+};
+
+/// Metres from the bottom of the basin up to where the wheel starts.
+pub const BASIN: f64 = 25.0;
+
+pub const CRASH: Example = Example {
+    about: "A car and a truck reach a crossing at the same moment, and neither stops. They lock together. \
+            Which way does the wreck fly, and how fast? Change the arrows or the masses and try to send it \
+            exactly north-east.",
+    hint: ("Car", "Press play and watch the crash"),
+    note: "Momentum is conserved",
+    section: "9.5 Collisions in Multiple Dimensions",
+    name: "Traffic Collision",
+    link: "https://pressbooks.online.ucf.edu/osuniversityphysics/chapter/9-5-collisions-in-multiple-dimensions/",
+    question: "A small car of mass 1200 kg traveling east at 60 km/hr collides at an intersection with a truck \
+               of mass 3000 kg that is traveling due north at 40 km/hr. The two vehicles are locked together. \
+               What is the velocity of the combined wreckage?",
+    steps: &[
+        (
+            "In the short moment of the crash only the two push on each other. So their momentum together \
+             stays, and that is true for each direction by itself.",
+            "m_c v_c + m_T v_T = (m_c + m_T)v",
+        ),
+        ("To the east only the car brings any.", "v_x = frac{1200 · 16.67}{4200} = 4.76 \"m/s\""),
+        ("To the north only the truck does.", "v_y = frac{3000 · 11.11}{4200} = 7.94 \"m/s\""),
+        ("Join the two.", "v = sqrt{v_x^2 + v_y^2} = 9.26 \"m/s\" = 33.3 \"km/h\""),
+        ("The angle, measured from north towards east.", "tan θ = frac{v_x}{v_y} = 0.60 , θ = 31°"),
+    ],
+    answers: &[
+        Answer { name: "Speed of the wreck", book: "33.3", unit: "km/h", digits: 1, slip: None },
+        Answer {
+            name: "Direction, east of north",
+            book: "59",
+            unit: "°",
+            digits: 0,
+            slip: Some(
+                "The book turned its fraction upside down here: 4.76 east and 7.94 north make 31° east of \
+                 north, and 59° north of east.",
+            ),
+        },
+    ],
+    real: "Air hardly matters here. In the two seconds before the crash it takes less than a hundredth of the \
+           speed.",
+    after: "Measured at the moment they lock. After that the road slows the wreck.",
+    leaves: &[Effect::Air],
+    world: "With air",
+};
+
+pub const WHEEL: Example = Example {
+    about: "A wheel gets loose on Mars and rolls down into a basin. Half of what the height gives goes into \
+            its turning, so it arrives slower than something that slides. Drop a ball beside it and see \
+            which one is faster.",
+    hint: ("Wheel", "Press play. Then put a ball beside it and race them"),
+    note: "Rolling",
+    section: "11.1 Rolling Motion",
+    name: "Curiosity Rover",
+    link: "https://pressbooks.online.ucf.edu/osuniversityphysics/chapter/11-1-rolling-motion/",
+    question: "The Curiosity rover was deployed on Mars on August 6, 2012. The wheels of the rover have a \
+               radius of 25 cm. Suppose astronauts arrive on Mars in the year 2050 and find the now-inoperative \
+               Curiosity on the side of a basin. While they are dismantling the rover, an astronaut \
+               accidentally loses a grip on one of the wheels, which rolls without slipping down into the \
+               bottom of the basin 25 meters below. If the wheel has a mass of 5 kg, what is its velocity at \
+               the bottom of the basin?",
+    steps: &[
+        ("At first it is still, and h higher than the bottom.", "E = mgh"),
+        ("At the bottom it moves and turns.", "mgh = frac{1}{2}mv^2 + frac{1}{2}Iω^2"),
+        ("It rolls without slipping, so the two belong together.", "ω = frac{v}{r}"),
+        ("Nearly all of a wheel is in its rim, so take it as a ring.", "I = mr^2"),
+        ("Then turning takes as much as moving. The mass and the radius drop out.", "gh = v^2"),
+        ("Things fall with 3.71 m/s² on Mars.", "v = sqrt{gh} = sqrt{3.71 · 25.0} = 9.63 \"m/s\""),
+    ],
+    answers: &[Answer { name: "Speed at the bottom", book: "9.63", unit: "m/s", digits: 2, slip: None }],
+    real: "The air on Mars is sixty times thinner than ours, so it takes only a little of the speed.",
+    after: "Measured each time it passes the bottom.",
+    leaves: &[Effect::Air],
+    world: "With the air of Mars",
+};
+
+pub const STATION: Example = Example {
+    about: "The space station is not out of reach of gravity: up there Earth pulls nearly as hard as down here. \
+            It falls all the time, and moves aside so fast that it misses the ground. How fast is that, and \
+            how long does one round take? Pull its arrow and see what a little more or less speed does.",
+    hint: ("Space station", "Tap it, then pull the tip of its arrow"),
+    note: "Orbits (Kepler's laws)",
+    section: "13.4 Satellite Orbits and Energy",
+    name: "The International Space Station",
+    link: "https://pressbooks.online.ucf.edu/osuniversityphysics/chapter/13-4-satellite-orbits-and-energy/",
+    question: "Determine the orbital speed and period for the International Space Station (ISS).",
+    steps: &[
+        (
+            "The station is 400 km above the ground. What counts is how far it is from the middle of Earth.",
+            "r = R + h = 6.36 × 10^6 + 0.40 × 10^6 = 6.76 × 10^6 \"m\"",
+        ),
+        ("Gravity alone keeps it on its circle.", "frac{GMm}{r^2} = frac{mv^2}{r}"),
+        (
+            "The mass of the station drops out. Earth has 5.96 × 10^24 kg.",
+            "v = sqrt{frac{GM}{r}} = 7.67 × 10^3 \"m/s\"",
+        ),
+        ("One round is as long as the circle.", "T = frac{2πr}{v}"),
+        (
+            "Put in the numbers. That is about 92 minutes.",
+            "T = frac{2π · 6.76 × 10^6}{7.67 × 10^3} = 5.54 × 10^3 \"s\"",
+        ),
+    ],
+    answers: &[
+        Answer { name: "Speed", book: "7.67", unit: "km/s", digits: 3, slip: None },
+        Answer {
+            name: "Time for one round",
+            book: "5550",
+            unit: "s",
+            digits: 0,
+            slip: Some(
+                "The book takes Earth 10 km larger here than it did for the speed. With the same size for both \
+                 it is 5540 s.",
+            ),
+        },
+    ],
+    real: "Earth turns, and that makes it 21 km wider at its middle. The extra pull changes the time by some \
+           seconds and slowly swings the orbit round.",
+    after: "Measured when it comes back to where it was.",
+    leaves: &[Effect::Bulge, Effect::Relativity],
+    world: "With a wide Earth",
 };
 
 /// What was measured since the scene last started.
@@ -164,6 +295,10 @@ pub struct Found {
     pub changed: bool,
     /// It has just begun again.
     pub again: bool,
+    /// Where something that goes round was at first, and which way it went.
+    pub start: Option<[V3; 2]>,
+    /// When it last came round.
+    pub last: f64,
 }
 
 /// The angle of a velocity below level, in degrees.
@@ -223,6 +358,40 @@ impl SpaceLab {
             if let Some(t) = when(&|r: V3| r.x * side >= 0.0) {
                 self.found.values = vec![speed(t).length()];
             }
+        } else if example.section == CRASH.section {
+            // At the moment they lock, before the road has slowed them.
+            let knots = &self.world.track().knots;
+            if let Some(k) = knots.iter().find(|k| k.bodies.is_some())
+                && self.found.values.is_empty()
+            {
+                let v = k.all[i][1];
+                self.found.values = vec![v.length() * 3.6, atan2(v.x, -v.z) * 360.0 / TAU];
+            }
+        } else if example.section == WHEEL.section {
+            let side = if old.x >= 0.0 { 1.0 } else { -1.0 };
+            if let Some(t) = when(&|r: V3| r.x * side >= 0.0) {
+                self.found.values = vec![speed(t).length()];
+            }
+        } else if example.section == STATION.section {
+            // Seen from Earth, which moves a little too.
+            let earth = self.world.velocities()[0];
+            let v = (new - earth).length() / 1000.0;
+            let since = self.found.start.get_or_insert([from - self.world.place(0).at, old - earth]);
+            let [start, ahead] = *since;
+            let middle = self.world.place(0).at;
+            let past = |r: V3| (r - middle).dot(ahead) >= 0.0 && (r - middle).dot(start) > 0.0;
+            if self.found.values.is_empty() {
+                self.found.values = vec![v];
+            }
+            self.found.values[0] = v;
+            if self.world.age() > 10.0 * h
+                && let Some(t) = when(&past)
+            {
+                let time = self.world.age() - (1.0 - t) * h;
+                let last = std::mem::replace(&mut self.found.last, time);
+                self.found.values.truncate(1);
+                self.found.values.push(time - last);
+            }
         } else if let Some([weight, side]) = self.world.grip(i) {
             // The tyres need a moment to take hold.
             if self.world.age() > 1.0 {
@@ -248,9 +417,9 @@ pub fn show(lab: &mut SpaceLab, open: &mut usize, ui: &mut Ui) -> Edit {
     ui.separator();
 
     ui.label(RichText::new("Measured here").strong());
-    let air = lab.world.switch(Effect::Air) != Switch::Off;
+    let air = example.leaves.first().is_some_and(|&e| lab.world.switch(e) != Switch::Off);
     ui.horizontal_wrapped(|ui| {
-        for (with, name) in [(false, "As in the book"), (true, "With air")] {
+        for (with, name) in [(false, "As in the book"), (true, example.world)] {
             if ui.add(egui::Button::selectable(air == with, name)).clicked() && air != with {
                 lab.begin_again(with);
                 edit = Edit::New;

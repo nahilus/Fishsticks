@@ -10,8 +10,17 @@ use fs_space::{Body, Effect, Hold, Joint, Kind, NewBody, Sabotage, Set, Switch, 
 
 const PULL: f64 = 9.8;
 
+/// 900 kg, and as high above the ground as its tyres hold it.
+fn car() -> Body {
+    Body::car(900.0, v3(4.4, 1.0, 1.8))
+}
+const HIGH: f64 = 0.5 + 1.0 / 3.0 - 0.03;
+
+/// It looks along z when it drives that way.
+const ALONG_Z: [V3; 2] = [V3::Z, V3::Y];
+
 fn still(body: Body, at: V3) -> NewBody {
-    NewBody { body, at, velocity: V3::ZERO, turning: V3::ZERO }
+    NewBody::new(body, at)
 }
 
 /// The Earth, with its surface at the origin.
@@ -89,9 +98,11 @@ fn wheels_push_the_ground_as_it_pushes_them() {
     // On something small enough that the push on it shows.
     let world = Body { air: 0.0, ..Body::new(Kind::Planet, 1e15, 200.0) };
     let pull = world.surface_pull();
-    let car = Body::new(Kind::Car, 900.0, 0.5);
-    let round =
-        NewBody { velocity: V3::Z * 1.0, ..still(car, v3(30.0, (200.5f64 * 200.5 - 900.0).sqrt(), 0.0)) };
+    let high = 200.0 + HIGH;
+    let up = v3(30.0, (high * high - 900.0).sqrt(), 0.0);
+    // Its back is towards the sky there.
+    let lies = [V3::Z, up / high];
+    let round = NewBody { velocity: V3::Z * 1.0, lies, ..still(car(), up) };
     let road = Joint { a: 1, b: 0, hook: V3::Y * 200.0, hold: Hold::Wheels { bend: 30.0 } };
     let mut w = World::held_by(&[road], &[still(world, V3::ZERO), round], 0.02, 0.02, 60.0);
     let mut far = 0.0f64;
@@ -101,7 +112,7 @@ fn wheels_push_the_ground_as_it_pushes_them() {
         far = far.max((v3(r.x, 0.0, r.z).length() - 30.0).abs());
     }
     // Uphill towards the middle, it needs grip only for what the slope leaves.
-    let slope = pull * 30.0 / 200.5;
+    let slope = pull * 30.0 / high;
     assert!(pull > 1.0 && far < 1.0, "{pull} {slope} {far}");
     assert!(w.energy().1[1] > 0.0);
     assert!(leak(&w) < 1e-4, "{}", leak(&w));
@@ -111,10 +122,9 @@ fn wheels_push_the_ground_as_it_pushes_them() {
 
 #[test]
 fn heat_from_tyres_that_nobody_writes_down_breaks_a_law() {
-    let car = Body::new(Kind::Car, 900.0, 0.5);
-    let on = NewBody { velocity: V3::Z * 25.0, ..still(car, v3(50.0, 0.49, 0.0)) };
+    let on = NewBody { velocity: V3::Z * 25.0, lies: ALONG_Z, ..still(car(), v3(80.0, HIGH, 0.0)) };
     let hook = V3::Y * EARTH_RADIUS;
-    let road = Joint { a: 1, b: 0, hook, hold: Hold::Wheels { bend: 50.0 } };
+    let road = Joint { a: 1, b: 0, hook, hold: Hold::Wheels { bend: 80.0 } };
     let run = |bug: bool| {
         let mut w = World::held_by(&[road], &[ground(), on.clone()], 0.02, 0.02, 60.0);
         if bug {
@@ -156,10 +166,7 @@ fn what_says_it_is_right_is_right_when_things_are_held() {
     let hook = V3::Y * (EARTH_RADIUS + 2.0);
     let string = Joint { a: 1, b: 0, hook, hold: Hold::String { length: 1.0, stiff: 2.5e4 } };
     let ball = still(Body::new(Kind::Ball, 0.3, 0.03), v3(-0.5, 2.0 - cos(TAU / 12.0), 0.0));
-    let car = NewBody {
-        velocity: V3::Z * 25.0,
-        ..still(Body { drag: 0.84, ..Body::new(Kind::Car, 900.0, 0.5) }, v3(200.0, 0.46, 0.0))
-    };
+    let car = NewBody { velocity: V3::Z * 25.0, lies: ALONG_Z, ..still(car(), v3(200.0, HIGH, 0.0)) };
     let road = Joint { a: 1, b: 0, hook: V3::Y * EARTH_RADIUS, hold: Hold::Wheels { bend: 200.0 } };
     let ball_up =
         NewBody { velocity: v3(21.2, 21.2, 0.0), ..still(Body::new(Kind::Ball, 0.058, 0.0335), V3::Y) };

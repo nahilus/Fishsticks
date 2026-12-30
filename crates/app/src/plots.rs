@@ -163,6 +163,8 @@ struct Graph<'a> {
     step: f64,
     /// The step that the scene shows.
     now: u64,
+    /// The lab that knows how long its steps were, if there is one.
+    bench: Option<&'a crate::lab::Bench>,
 }
 
 /// What a person wants from a graph.
@@ -188,11 +190,21 @@ fn graphs(app: &Fishsticks) -> Vec<Graph<'_>> {
                 None => l
                     .points
                     .iter()
-                    .map(|&(s, value)| Point { step: s, along: s as f64 * step, value })
+                    .map(|&(s, value)| Point { step: s, along: bench.time_of(s as f64), value })
                     .collect(),
             };
             let along = foot.map(|f| (f.name, f.unit));
-            Graph { index, name: l.name, unit: l.unit, of: None, along, points: points.into(), step, now }
+            Graph {
+                index,
+                name: l.name,
+                unit: l.unit,
+                of: None,
+                along,
+                points: points.into(),
+                step,
+                now,
+                bench: Some(bench),
+            }
         };
         return all.iter().enumerate().map(graph).collect();
     }
@@ -207,6 +219,7 @@ fn graphs(app: &Fishsticks) -> Vec<Graph<'_>> {
         points: p.points().into(),
         step,
         now,
+        bench: None,
     });
     all.collect()
 }
@@ -394,6 +407,14 @@ fn short<'a>(along: &'a str, title: &str) -> &'a str {
 }
 
 impl Graph<'_> {
+    fn time_of(&self, step: f64) -> f64 {
+        self.bench.map_or(step * self.step, |b| b.time_of(step))
+    }
+
+    fn step_at(&self, time: f64) -> f64 {
+        self.bench.map_or(time / self.step, |b| b.step_at(time))
+    }
+
     /// The name of what is along the foot, which opens the list of what else
     /// could be there.
     fn foot(&self, app: &Fishsticks, ui: &mut Ui, unit: &str) -> Option<Ask> {
@@ -479,7 +500,7 @@ impl Graph<'_> {
                 plot.set_plot_bounds(bounds);
                 plot.line(Line::new(self.name, line).color(colour).width(2.0).allow_hover(false));
                 if self.along.is_none() {
-                    let now = VLine::new("now", self.now as f64 * self.step / x.size);
+                    let now = VLine::new("now", self.time_of(self.now as f64) / x.size);
                     plot.vline(now.color(theme::SOFT_INK).width(1.0).allow_hover(false));
                 }
             });
@@ -503,14 +524,14 @@ impl Graph<'_> {
         let over = shown.response.hover_pos().filter(|_| !finger).map(on_graph);
         let read = over.or(mine).and_then(|to| {
             if self.along.is_none() {
-                return nearest(&self.points, to[0] / self.step);
+                return nearest(&self.points, self.step_at(to[0]));
             }
             let to = on_screen(&Point { step: 0, along: to[0], value: to[1] });
             let away = |p: &&Point| on_screen(p).distance_sq(to);
             self.points.iter().min_by(|a, b| away(a).total_cmp(&away(b))).copied()
         });
         if let Some(p) = read {
-            let time = format::time(p.step as f64 * self.step);
+            let time = format::time(self.time_of(p.step as f64));
             let place = match self.along {
                 Some((_, unit)) => format!("at {}, {time}", format::quantity(p.along, unit)),
                 None => format!("at {time}"),
@@ -522,7 +543,7 @@ impl Graph<'_> {
         let clicked = over.filter(|_| shown.response.clicked() && mine.is_none());
         let there = clicked.and_then(|to| match self.along {
             Some(_) => read.map(|p| p.step),
-            None => Some((to[0] / self.step).max(0.0).round() as u64),
+            None => Some(self.step_at(to[0]).max(0.0).round() as u64),
         });
         ask.or(there.map(Ask::Go))
     }

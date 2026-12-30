@@ -12,7 +12,8 @@
 
 use crate::body::{AIR_HIGH, Body, Place};
 use crate::effect::{Effect, Set};
-use crate::joint::{Hold, Joint};
+use crate::joint::Joint;
+use crate::shape::{Contact, Faces, Shape, Spring, contacts, flat_stiffness, round_stiffness};
 use fs_core::V3;
 use fs_core::constants::{EPSILON_0, NATURE};
 use fs_core::math::{PI, ln, pow};
@@ -37,43 +38,25 @@ pub enum Sabotage {
 
 /// How fast everything changes. The last six count what left: heat from
 /// bounces, heat from rubbing, energy of waves and their angular momentum.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct Rates {
     pub all: Vec<Place>,
     pub heat: [f64; 2],
     pub waves: f64,
     pub twist: V3,
     pub hooks: Vec<V3>,
+    pub lies: Vec<Faces>,
+    /// Room to work in.
+    contacts: Vec<Contact>,
 }
 
-/// How two solids push on each other when they touch, by Hertz: F = Kδ^1.5.
+/// Everything at one moment.
 #[derive(Clone, Copy)]
-pub struct Touch {
-    pub k: f64,
-    /// Their mass as one, m₁m₂/(m₁ + m₂).
-    pub mass: f64,
-    damp: f64,
-    rub: f64,
-}
-
-impl Touch {
-    pub fn of(a: &Body, b: &Body) -> Self {
-        let radius = a.radius * b.radius / (a.radius + b.radius);
-        let stiff = a.stiff * b.stiff / (a.stiff + b.stiff);
-        // Tsuji's damping leaves the same part of the speed after any bounce.
-        let l = ln((a.bounce * b.bounce).sqrt().clamp(1e-3, 1.0));
-        Self {
-            k: 4.0 / 3.0 * stiff * radius.sqrt(),
-            mass: a.mass * b.mass / (a.mass + b.mass),
-            damp: -(5.0f64).sqrt() * l / (l * l + PI * PI).sqrt(),
-            rub: (a.friction * b.friction).sqrt(),
-        }
-    }
-
-    /// Seconds of a bounce at this speed.
-    pub fn lasts(&self, v: f64) -> f64 {
-        2.94 * pow(self.mass / self.k, 0.4) * pow(v.max(1e-6), -0.2)
-    }
+pub struct Scene<'a> {
+    pub bodies: &'a [Body],
+    pub at: &'a [Place],
+    pub lies: &'a [Faces],
+    pub joints: &'a [Joint],
 }
 
 fn g(on: Set) -> f64 {
@@ -106,14 +89,8 @@ fn spread(q: &mut Square, a: V3, b: V3, f: f64) {
 }
 
 /// A body with mass 0 has become part of another, and is passed over.
-pub fn rates(
-    bodies: &[Body],
-    at: &[Place],
-    joints: &[Joint],
-    on: Set,
-    bug: Option<Sabotage>,
-    out: &mut Rates,
-) {
+pub fn rates(scene: &Scene, on: Set, bug: Option<Sabotage>, out: &mut Rates) {
+    let Scene { bodies, at, lies, joints } = *scene;
     let n = bodies.len();
     let (g, k) = (g(on), coulomb(on));
     let first = on.has(Effect::Relativity);
@@ -218,16 +195,18 @@ pub fn rates(
     if on.has(Effect::Waves) && g > 0.0 {
         waves(bodies, at, g, k, out);
     }
-    let turning = |i: usize| at[i].spin / bodies[i].moment() + turns[i];
+    let turning = |i: usize| bodies[i].turning(at[i].spin, &lies[i]) + turns[i];
     if on.has(Effect::Air) {
         air(bodies, at, turning, g > 0.0, out);
     }
     for j in joints {
         j.pull(bodies, at, turning, on, out);
     }
-    touching(bodies, at, joints, on, turning, bug, out);
+    touching(scene, on, turning, bug, out);
     out.hooks.clear();
     out.hooks.extend(joints.iter().map(|j| turning(j.b).cross(j.hook)));
+    out.lies.clear();
+    out.lies.extend(lies.iter().enumerate().map(|(i, f)| f.map(|v| turning(i).cross(v))));
 }
 
 /// The air of one slows the other, F = ½ρCAv², and lifts it by the weight of the
@@ -242,7 +221,7 @@ fn air(bodies: &[Body], at: &[Place], turning: impl Fn(usize) -> V3, weighs: boo
                 continue;
             }
             let wind = out.all[a].at - out.all[b].at - turning(b).cross(r);
-            let area = PI * one.radius * one.radius;
+            let area = one.area();
             let brake = wind * (-0.5 * thick * one.drag * area * wind.length());
             out.heat[1] -= brake.dot(wind);
             let lift = if weighs { thick * one.room() * two.surface_pull() } else { 0.0 };
@@ -302,107 +281,122 @@ fn waves(bodies: &[Body], at: &[Place], g: f64, k: f64, out: &mut Rates) {
     }
 }
 
-/// Metres between the surfaces of two. On something far larger they are taken
-/// from the end of an axis of it, not from its middle, or rounding would shake
-/// what lies there.
-pub fn apart(one: &Body, two: &Body, a: V3, b: V3) -> f64 {
-    let (big, small, from, at) = if one.radius >= two.radius {
-        (one.radius, two.radius, a, b)
-    } else {
-        (two.radius, one.radius, b, a)
-    };
-    if big < 1e3 * small {
-        return (a - b).length() - big - small;
+/// How two solids stop each other when they touch.
+pub struct Touch {
+    /// Their mass as one, m₁m₂/(m₁ + m₂).
+    pub mass: f64,
+    /// Of what is round, by Hertz.
+    round: f64,
+    /// Newtons for a metre, where a flat side lies on something.
+    pub flat: f64,
+    /// Part of the damping after which nothing swings any more.
+    part: f64,
+    rub: f64,
+    /// Metres under which flat sides hardly brake yet, so that a push never jumps.
+    soft: f64,
+}
+
+/// A tyre and its spring take most of a jolt.
+const TYRE: f64 = 0.35;
+
+impl Touch {
+    pub fn of(a: &Body, b: &Body) -> Self {
+        let l = ln((a.bounce * b.bounce).sqrt().clamp(1e-3, 1.0));
+        Self {
+            mass: a.mass * b.mass / (a.mass + b.mass),
+            round: round_stiffness(a, b),
+            flat: flat_stiffness(a, b),
+            part: -l / (l * l + PI * PI).sqrt(),
+            rub: (a.friction * b.friction).sqrt(),
+            soft: 1e-4 * a.reach().min(b.reach()),
+        }
     }
-    let r = at - from;
-    let size = r.abs();
-    let axis = if size.y >= size.x && size.y >= size.z {
-        V3::Y * r.y.signum()
-    } else if size.x >= size.z {
-        V3::X * r.x.signum()
-    } else {
-        V3::Z * r.z.signum()
-    };
-    let near = at - (from + axis * big);
-    (2.0 * big * axis.dot(near) + near.length_squared()) / (r.length() + big) - small
+
+    /// Seconds of a bounce of something round at this speed.
+    pub fn lasts(&self, v: f64) -> f64 {
+        2.94 * pow(self.mass / self.round, 0.4) * pow(v.max(1e-6), -0.2)
+    }
+
+    /// The most that a step may be while it is this deep.
+    pub fn beat(&self, deep: f64) -> f64 {
+        0.7 * (self.mass / (1.5 * self.round * deep.sqrt())).sqrt()
+    }
+
+    /// The same for something with edges, which may rock faster than it bounces.
+    pub fn flat_beat(&self) -> f64 {
+        0.35 * (self.mass / self.flat).sqrt()
+    }
+
+    /// Newtons for a metre a second.
+    fn brakes(&self, c: &Contact) -> f64 {
+        match c.spring {
+            // Tsuji's damping leaves the same part of the speed after any bounce.
+            Spring::Round(k) => (5.0f64).sqrt() * self.part * (self.mass * k * c.deep.sqrt()).sqrt(),
+            Spring::Flat(k) if c.axle.is_some() => 2.0 * TYRE * k * (self.mass / (4.0 * k)).sqrt(),
+            Spring::Flat(k) => {
+                let grows = c.deep / (c.deep + self.soft);
+                2.0 * self.part * k * (self.mass / self.flat).sqrt() * grows
+            }
+        }
+    }
 }
 
-/// How deep two are pressed into each other, if they are solid and touch.
-fn pressed(one: &Body, two: &Body, a: V3, b: V3) -> Option<f64> {
-    let deep = -apart(one, two, a, b);
-    (deep > 0.0 && one.solid() && two.solid()).then_some(deep)
-}
-
-fn touching(
-    bodies: &[Body],
-    at: &[Place],
-    joints: &[Joint],
-    on: Set,
-    turning: impl Fn(usize) -> V3,
-    bug: Option<Sabotage>,
-    out: &mut Rates,
-) {
+fn touching(scene: &Scene, on: Set, turning: impl Fn(usize) -> V3, bug: Option<Sabotage>, out: &mut Rates) {
+    let bodies = scene.bodies;
     let n = bodies.len();
+    let mut all = std::mem::take(&mut out.contacts);
     for a in 0..n {
         for b in a + 1..n {
             let (one, two) = (&bodies[a], &bodies[b]);
             if one.mass == 0.0 || two.mass == 0.0 {
                 continue;
             }
-            let r = at[a].at - at[b].at;
-            let d = r.length();
-            let Some(deep) = pressed(one, two, at[a].at, at[b].at) else { continue };
-            let wheels = joints.iter().find(|j| matches!(j.hold, Hold::Wheels { .. }) && j.joins(a, b));
-            let whole = r;
-            let r = r / d;
+            contacts([a, b], bodies, scene.at, scene.lies, scene.joints, &mut all);
+            if all.is_empty() {
+                continue;
+            }
             let touch = Touch::of(one, two);
-            let mut arms = [r * -(one.radius - 0.5 * deep), r * (two.radius - 0.5 * deep)];
-            let (mut spins, mut rub) = ([turning(a), turning(b)], touch.rub);
-            if let Some(j) = wheels {
-                // Its wheels stand wide, so the ground carries more on one side
-                // and it does not tip: the push goes through its middle.
-                let car = usize::from(j.a == b);
-                arms = [V3::ZERO, whole];
-                if car == 1 {
-                    arms = [-whole, V3::ZERO];
+            let (spins, speed) = ([turning(a), turning(b)], out.all[a].at - out.all[b].at);
+            for c in &all {
+                let arms = c.at;
+                let slip = speed + spins[0].cross(arms[0]) - spins[1].cross(arms[1]);
+                let away = c.way.dot(slip);
+                let mut press = c.push();
+                if on.has(Effect::Loss) {
+                    let brake = touch.brakes(c);
+                    press -= brake * away;
+                    out.heat[0] += brake * away * away;
                 }
-                spins[car] = V3::ZERO;
-                rub = bodies[j.a].friction;
-            }
-            let slip = out.all[a].at - out.all[b].at + spins[0].cross(arms[0]) - spins[1].cross(arms[1]);
-            let away = r.dot(slip);
-            let root = deep.sqrt();
-            let spring = touch.k * deep * root;
-            let mut press = spring;
-            if on.has(Effect::Loss) {
-                let brake = touch.damp * (touch.mass * touch.k * root).sqrt();
-                press -= brake * away;
-                out.heat[0] += brake * away * away;
-            }
-            let mut f = r * press;
-            if on.has(Effect::Friction) {
-                let along = slip - r * away;
-                let v = along.length();
-                let rub = match wheels {
-                    Some(j) if j.a == a => j.grip(at, along, r, press, rub),
-                    Some(j) => -j.grip(at, -along, -r, press, rub),
-                    None => along * (-rub * press.max(0.0) / (v * v + CREEP * CREEP).sqrt()),
-                };
-                f += rub;
-                if bug != Some(Sabotage::HeatLost) {
-                    out.heat[1] -= rub.dot(along);
+                let mut f = c.way * press;
+                if on.has(Effect::Friction) {
+                    // Wheels roll freely, and rub only along their axles.
+                    let along = c.axle.map_or(slip - c.way * away, |axle| axle * axle.dot(slip));
+                    let rub = match (c.axle, one.shape) {
+                        (None, _) => touch.rub,
+                        (_, Shape::Car { .. }) => one.friction,
+                        _ => two.friction,
+                    };
+                    let rub =
+                        along * (-rub * press.max(0.0) / (along.length_squared() + CREEP * CREEP).sqrt());
+                    f += rub;
+                    if bug != Some(Sabotage::HeatLost) {
+                        out.heat[1] -= rub.dot(along);
+                    }
                 }
+                out.all[a].push += f;
+                out.all[b].push -= f;
+                out.all[a].spin += arms[0].cross(f);
+                out.all[b].spin -= arms[1].cross(f);
             }
-            out.all[a].push += f;
-            out.all[b].push -= f;
-            out.all[a].spin += arms[0].cross(f);
-            out.all[b].spin -= arms[1].cross(f);
         }
     }
+    out.contacts = all;
 }
 
 /// The part of H that is not motion or spin of a body by itself.
-pub fn between(bodies: &[Body], at: &[Place], joints: &[Joint], on: Set) -> f64 {
+pub fn between(scene: &Scene, on: Set) -> f64 {
+    let Scene { bodies, at, lies, joints } = *scene;
+    let mut touch = vec![];
     let n = bodies.len();
     let (g, k) = (g(on), coulomb(on));
     let first = on.has(Effect::Relativity);
@@ -450,9 +444,8 @@ pub fn between(bodies: &[Body], at: &[Place], joints: &[Joint], on: Set) -> f64 
                     sum.add(push * small.room());
                 }
             }
-            if let Some(deep) = pressed(one, two, at[a].at, at[b].at) {
-                sum.add(0.4 * Touch::of(one, two).k * deep * deep * deep.sqrt());
-            }
+            contacts([a, b], bodies, at, lies, joints, &mut touch);
+            touch.iter().for_each(|c| sum.add(c.energy()));
         }
     }
     for (b, d) in bodies.iter().zip(depth) {
@@ -463,10 +456,12 @@ pub fn between(bodies: &[Body], at: &[Place], joints: &[Joint], on: Set) -> f64 
 }
 
 /// Change of the energy of motion and spin, from what changed, so that a pebble
-/// beside a planet is not lost in rounding.
-pub fn motion_since(bodies: &[Body], from: &[Place], by: &[Place], on: Set) -> f64 {
+/// beside a planet is not lost in rounding. `lies` is how things lay before, and how
+/// they lie now.
+pub fn motion_since(bodies: &[Body], from: &[Place], by: &[Place], lies: [&[Faces]; 2], on: Set) -> f64 {
     let mut sum = fs_core::Sum::default();
-    for ((b, from), by) in bodies.iter().zip(from).zip(by).filter(|x| x.0.0.mass > 0.0) {
+    for (i, b) in bodies.iter().enumerate().filter(|x| x.1.mass > 0.0) {
+        let (from, by) = (&from[i], &by[i]);
         let m = b.mass;
         let square = by.push.dot(from.push * 2.0 + by.push);
         if on.has(Effect::Relativity) {
@@ -474,7 +469,12 @@ pub fn motion_since(bodies: &[Body], from: &[Place], by: &[Place], on: Set) -> f
         } else {
             sum.add(square / (2.0 * m));
         }
-        sum.add(by.spin.dot(from.spin * 2.0 + by.spin) / (2.0 * b.moment()));
+        if b.shape.half().is_some() {
+            sum.add(b.spinning(from.spin + by.spin, &lies[1][i]));
+            sum.add(-b.spinning(from.spin, &lies[0][i]));
+        } else {
+            sum.add(by.spin.dot(from.spin * 2.0 + by.spin) / (2.0 * b.moment()));
+        }
     }
     sum.get()
 }
@@ -509,15 +509,20 @@ mod tests {
     fn rates_are_the_slopes_of_one_energy() {
         let (bodies, at) = crowd();
         let zero = vec![Place::default(); 3];
-        let whole = |p: &[Place], on| between(&bodies, p, &[], on) + motion_since(&bodies, &zero, p, on);
+        let lies = [crate::shape::UPRIGHT; 3];
+        let scene = |at| Scene { bodies: &bodies, at, lies: &lies, joints: &[] };
+        let whole = |p: &[Place], on| {
+            between(&Scene { bodies: &bodies, at: p, lies: &lies, joints: &[] }, on)
+                + motion_since(&bodies, &zero, p, [&lies, &lies], on)
+        };
         let base = Set::NONE.with(Effect::Gravity).with(Effect::Electric);
         for extra in [Effect::Gravity, Effect::Relativity, Effect::Bulge, Effect::Dragging] {
             let on = base.with(extra);
             // Newton's part is far larger, so it is taken away from both.
             let less = if extra == Effect::Gravity { Set::NONE } else { base };
             let (mut with, mut without) = (Rates::default(), Rates::default());
-            rates(&bodies, &at, &[], on, None, &mut with);
-            rates(&bodies, &at, &[], less, None, &mut without);
+            rates(&scene(&at), on, None, &mut with);
+            rates(&scene(&at), less, None, &mut without);
             for i in 0..3 {
                 let slope = |step: f64, part: fn(&mut Place) -> &mut V3| {
                     let mut out = V3::ZERO;
