@@ -25,8 +25,8 @@ pub struct Setup {
     pub step: f64,
     /// Seconds in a second of watching.
     pub speed: f64,
-    /// Metres by which things may be off.
-    pub precision: f64,
+    /// Everything starts in the level plane, and is seen from straight above.
+    pub flat: bool,
     /// How far ahead effects are judged.
     pub ahead: f64,
     pub note: &'static str,
@@ -68,6 +68,11 @@ fn sun() -> Body {
 
 fn earth() -> Body {
     Body { gives: 0.94, ..Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS) }
+}
+
+#[cfg(test)]
+pub fn lone_earth() -> NewBody {
+    new(earth(), V3::ZERO, V3::ZERO, V3::ZERO)
 }
 
 fn giant() -> Body {
@@ -134,9 +139,9 @@ pub fn planets() -> Setup {
         eye: [0.45, 0.75],
         step: 2e4,
         speed: 0.08 * YEAR,
-        precision: 1e7,
         ahead: 10.0 * YEAR,
         note: "How large is an effect?",
+        flat: false,
         star: Effect::Relativity,
     }
 }
@@ -152,8 +157,8 @@ pub fn dead_stars() -> Setup {
     ];
     Setup {
         about: "Two neutron stars, each heavier than the Sun and only 24 km wide. By Newton's rule each \
-                would draw the same oval for ever. Watch how the ovals turn. Switch relativity off, and a \
-                pale outline shows where the stars really would be.",
+                would draw the same oval for ever. Watch how the ovals turn. Switch relativity off \
+                and press Compare with nature: outlines show where the stars really would be.",
         hint: ("Blue star", "Open Effects and switch Relativity off"),
         things,
         slots: FAR,
@@ -161,9 +166,9 @@ pub fn dead_stars() -> Setup {
         eye: [0.3, 0.95],
         step: 0.012,
         speed: 1.4,
-        precision: 1e5,
         ahead: 100.0,
         note: "Relativity, the first step beyond Newton",
+        flat: false,
         star: Effect::Relativity,
     }
 }
@@ -191,9 +196,9 @@ pub fn bulge() -> Setup {
         eye: [0.35, 0.3],
         step: 600.0,
         speed: 5e4,
-        precision: 1e6,
         ahead: 60.0 * 86_400.0,
         note: "Spinning makes things wide",
+        flat: false,
         star: Effect::Bulge,
     }
 }
@@ -218,9 +223,9 @@ pub fn floating() -> Setup {
         eye: [0.35, 0.35],
         step: 0.01,
         speed: 1.0,
-        precision: 1e-3,
         ahead: 60.0,
         note: "How large is an effect?",
+        flat: false,
         star: Effect::Electric,
     }
 }
@@ -247,9 +252,71 @@ pub fn small_world() -> Setup {
         eye: [0.4, 0.3],
         step: 4.0,
         speed: 480.0,
-        precision: 1.0,
         ahead: 12.0 * 3600.0,
         note: "How large is an effect?",
+        flat: false,
         star: Effect::Friction,
+    }
+}
+
+/// Balls on nothing at all: like a table for pool, but without the table.
+pub fn pool() -> Setup {
+    let ball = |mass: f64| Body { bounce: 0.95, ..Body::new(Kind::Ball, mass, 0.05) };
+    let names = ["Ball 1", "Ball 2", "Ball 3", "Ball 4", "Ball 5", "Ball 6"];
+    let mut things = vec![("White ball", new(ball(0.17), v3(-0.75, 0.0, 0.012), V3::X * 0.8, V3::ZERO))];
+    let mut names = names.into_iter();
+    for row in 0..3 {
+        for k in 0..=row {
+            // Just apart, so that one is hit after the other.
+            let at = v3(0.1 + 0.0885 * f64::from(row), 0.0, 0.102 * (f64::from(k) - 0.5 * f64::from(row)));
+            things.push((names.next().expect("six"), new(ball(0.17), at, V3::ZERO, V3::ZERO)));
+        }
+    }
+    Setup {
+        about: "Seven balls that float in one plane, seen from straight above. Pull the arrow of the white \
+                ball to aim, and rewind to try another shot. However they scatter, their momentum together \
+                stays what the white ball brought.",
+        hint: ("White ball", "Tap it, then pull the tip of its arrow"),
+        things,
+        slots: NEAR,
+        reach: 0.95,
+        eye: [0.0, 1.2],
+        step: 0.01,
+        speed: 1.0,
+        ahead: 60.0,
+        note: "How large is an effect?",
+        flat: true,
+        star: Effect::Loss,
+    }
+}
+
+/// The orbit that Moore found and Chenciner and Montgomery proved: three alike
+/// that follow each other along an eight.
+pub fn eight() -> Setup {
+    let far = 1.0e11;
+    let fast = (NATURE.g * SUN_MASS / far).sqrt();
+    let at = v3(0.970_004_36, 0.0, 0.243_087_53) * far;
+    let v = v3(-0.932_407_37, 0.0, 0.864_731_46) * fast;
+    let star = |at, velocity| new(sun(), at, velocity, V3::ZERO);
+    let things = vec![
+        ("First star", star(at, v * -0.5)),
+        ("Second star", star(-at, v * -0.5)),
+        ("Third star", star(V3::ZERO, v)),
+    ];
+    Setup {
+        about: "Three stars like the Sun, all as heavy as each other, chase each other along an eight. \
+                Almost every other start ends with one star thrown out. Pull one a little aside and see. \
+                Switch the net on to see how they bend space and time.",
+        hint: ("Third star", "Drag it a little aside"),
+        things,
+        slots: FAR,
+        reach: 1.45e11,
+        eye: [0.0, 1.2],
+        step: 2e4,
+        speed: 2.5e6,
+        ahead: 3e7,
+        note: "Bent spacetime",
+        flat: true,
+        star: Effect::Relativity,
     }
 }

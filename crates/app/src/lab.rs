@@ -346,6 +346,18 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Experimental,
         build: space::small_world,
     },
+    Entry {
+        id: "space-pool",
+        title: "Pool with floating balls, in 2D",
+        topic: Topic::Experimental,
+        build: space::pool,
+    },
+    Entry {
+        id: "figure-eight",
+        title: "Three stars along an eight, in 2D",
+        topic: Topic::Experimental,
+        build: space::eight,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
@@ -435,6 +447,14 @@ pub trait Lab {
     /// Told before every frame whether time runs, for a lab in which a hand moves
     /// things through time.
     fn running(&mut self, _on: bool) {}
+    /// Told before every frame how much of the last step to show, from 0 at its
+    /// start to 1 at its end. So slow motion does not go in jumps, for a lab that
+    /// can tell what lies between.
+    fn between(&mut self, _part: f64) {}
+    /// It cannot go on, and says why in the scene. Then time stops.
+    fn stopped(&self) -> bool {
+        false
+    }
     /// Everything the pointer does, before anything else sees it: for a lab with
     /// a camera of its own. `Some` if it was used, and then nothing else happens.
     fn pointer(&mut self, _ui: &Ui, _response: &Response, _rect: Rect) -> Option<Edit> {
@@ -633,6 +653,7 @@ pub struct Bench {
     speed: f64,
     first: u64,
     stop: Option<u64>,
+    /// How much of the last step is shown, and more if steps are due. 1 is all.
     owed: f64,
     behind: bool,
     /// Someone has changed something by hand, so they know that they can.
@@ -659,7 +680,7 @@ impl Bench {
             speed,
             first,
             stop: None,
-            owed: 0.0,
+            owed: 1.0,
             behind: false,
             touched: false,
             against: BTreeMap::new(),
@@ -706,6 +727,7 @@ impl Bench {
             return answer;
         }
         self.touched = true;
+        self.owed = 1.0;
         if edit == Edit::New
             && let Some(before) = before
         {
@@ -733,16 +755,20 @@ impl Bench {
             return;
         }
         self.owed += seconds * self.speed / self.step_size();
-        while self.owed >= 1.0 {
+        while self.owed > 1.0 {
             self.now.step(self.first);
             self.owed -= 1.0;
+            if self.now.lab.stopped() {
+                (self.playing, self.stop, self.owed) = (false, None, 1.0);
+                return;
+            }
             if self.stop.is_some_and(|s| self.step_number() >= s) {
-                (self.playing, self.stop, self.owed) = (false, None, 0.0);
+                (self.playing, self.stop, self.owed) = (false, None, 1.0);
                 return;
             }
             // A step of a large grid can take a while, so each one is timed.
-            if self.owed >= 1.0 && enough() {
-                (self.behind, self.owed) = (true, 0.0);
+            if self.owed > 1.0 && enough() {
+                (self.behind, self.owed) = (true, 1.0);
             }
         }
     }
@@ -822,6 +848,7 @@ impl Clock for Bench {
     }
     fn step(&mut self) {
         self.now.step(self.first);
+        self.owed = 1.0;
     }
     fn seek(&mut self, step: u64) {
         let (step, here) = (step.max(self.first), self.step_number());
@@ -832,7 +859,7 @@ impl Clock for Bench {
         while self.step_number() < step {
             self.now.step(self.first);
         }
-        (self.owed, self.stop) = (0.0, None);
+        (self.owed, self.stop) = (1.0, None);
     }
     fn play_until(&mut self, step: u64) {
         (self.stop, self.playing) = (Some(step), true);
@@ -847,12 +874,14 @@ impl Clock for Bench {
         if let Some(old) = self.undo.pop() {
             self.speed *= old.lab.speed() / self.now.lab.speed();
             self.redo.push(std::mem::replace(&mut self.now, old));
+            self.owed = 1.0;
         }
     }
     fn redo(&mut self) {
         if let Some(new) = self.redo.pop() {
             self.speed *= new.lab.speed() / self.now.lab.speed();
             self.undo.push(std::mem::replace(&mut self.now, new));
+            self.owed = 1.0;
         }
     }
 }
@@ -977,6 +1006,8 @@ impl Fishsticks {
         let busy = ui.input(|i| i.pointer.any_down() || i.pointer.any_released() || !i.events.is_empty());
         let playing = bench.playing;
         bench.lab_mut().running(playing);
+        let part = bench.owed;
+        bench.lab_mut().between(part);
         let taken = bench.alter(busy, |l| {
             let answer = l.pointer(ui, &response, rect);
             (answer.is_some(), answer.unwrap_or(Edit::None))
@@ -984,6 +1015,9 @@ impl Fishsticks {
         if !taken {
             self.touch_lab(ui, rect, &response, &mut bench);
         }
+        // A change by hand shows everything as it is now.
+        let part = bench.owed;
+        bench.lab_mut().between(part);
         bench.lab_mut().draw(&painter, rect, &self.camera);
         if !bench.touched
             && self.lesson.is_none()

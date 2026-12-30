@@ -82,6 +82,11 @@ impl Body {
         if self.kind == Kind::Star { 3.828e26 * fs_core::math::pow(self.mass / SUN_MASS, 3.5) } else { 0.0 }
     }
 
+    /// A neutron star or a hole.
+    pub fn compact(&self) -> bool {
+        matches!(self.kind, Kind::Dead | Kind::Hole)
+    }
+
     pub fn solid(&self) -> bool {
         matches!(self.kind, Kind::Ball | Kind::Stone | Kind::Planet)
     }
@@ -95,9 +100,6 @@ pub struct Place {
     pub spin: V3,
 }
 
-/// The most mass that neutrons can hold up.
-const HEAVIEST_DEAD: f64 = 2.2 * SUN_MASS;
-
 /// What two become when they do not bounce.
 pub fn melt(a: &Body, b: &Body) -> Body {
     let (big, small) = if a.mass >= b.mass { (a, b) } else { (b, a) };
@@ -107,7 +109,7 @@ pub fn melt(a: &Body, b: &Body) -> Body {
     if a.kind == Kind::Hole || b.kind == Kind::Hole {
         kind = Kind::Hole;
     } else if a.kind == Kind::Dead || b.kind == Kind::Dead {
-        kind = if mass > HEAVIEST_DEAD { Kind::Hole } else { Kind::Dead };
+        kind = Kind::Dead;
     }
     let mut out = if kind == Kind::Hole {
         Body::hole(mass)

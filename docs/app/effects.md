@@ -2,12 +2,20 @@
 
 *Scenes → Experimental* lists scenes that share [one space](../engine/space.md). In them any object can meet any other, and the round *Effects* button opens a list with a switch for each effect. On a wide window it is open from the start.
 
-- **The line at the top** says how far off the picture may be. Green: within what was asked for. Orange: no longer, and why. Purple: someone switched off an effect that matters here.
-- **How exact?** sets the wanted precision in metres.
-- **Each switch** has a line that says how far the effect would move something in the time ahead. Pale means on, but too small to matter, so left out.
-- **Purple outlines** show where things would be with every effect, once one that matters is switched off. Their paths are broken lines.
+- **The line at the top** says how far off the thing that is looked at may be. Green: within what was asked for. Purple: the same, in a world without what was switched off. Orange: no longer, and why.
+- **Rough to Fine** sets how far off things may be, as a part of their size. One slider holds for all; the metres beside it are those of what was tapped.
+- **Compare with nature** runs every effect beside the scene, as purple outlines with broken paths. It costs as much as the scene, so it runs only when asked for.
+- **Each switch** has a line that says how far the effect would move something in the time ahead. Pale means on, but too small to matter, so left out. Off means that nothing is worked out for it.
 - *Not built yet* lists effects that are only sized.
+- When something comes that this engine cannot tell, time stops and the line says what and why. A warning comes before.
+
+In the bar below:
+
+- **2D and 3D.** 2D is a map from straight above. It is offered while everything lies and moves in one level plane; the physics is the same. A `Setup` with `flat` starts so.
+- **The net** (`net.rs`) sinks where clocks go slower, by ΣGM/rc². Pointing at it gives what a clock loses in a year there, and how much longer a metre is. It leaves out speed and spin, says so, and is cut off where that part passes a tenth.
+
+Slow motion is smooth because `Lab::between` tells the scene how much of its last step to show.
 
 The switch and everything else by hand goes through `Lab` in `crates/app/src/space`, so undo and rewind work as elsewhere. `effects.rs` is the panel; `setups.rs` has the scenes. For a new one, add a `Setup`, a function and a line in `LABS` with `Topic::Experimental`, a note, and a picture.
 
-A lesson can use `show = ["no relativity"]`, or `no` with the name of any other effect, and `all`.
+A lesson can use `show = ["no relativity"]`, or `no` with the name of any other effect, `all`, and `net`.

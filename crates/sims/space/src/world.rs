@@ -1,39 +1,41 @@
-//! The space itself: it decides which effects are worth the work, follows a
-//! twin that has them all, and says how far off it may be.
+//! The space itself: it decides which effects are worth the work, and says how
+//! far off it may be.
 //!
-//! `now` is what is shown. `truth` has every effect; those that are left out of
-//! `now` are worked out for it once a step. `near` is like `now`, but started a
-//! little aside, and shows how fast small differences grow.
+//! What a person switches off is not part of this world, and nothing is worked
+//! out for it. What is left out because it is small is still sized at every
+//! step, and all that was left out is added up, with how errors grow. So the
+//! promise holds without a second run beside the first. See `grow.rs`.
 
-use crate::body::{Body, Place};
+use crate::body::{Body, Kind, Place};
 use crate::effect::{Effect, Set, Switch};
 #[cfg(feature = "sabotage")]
 use crate::force::Sabotage;
-use crate::size::{Sized, Unmodelled, sizes};
-use crate::track::Track;
+use crate::grow::{Grown, Norm, curve};
+use crate::size::{Pulls, Sized, Unmodelled, pulls, sizes};
+use crate::track::{HEAVIEST_DEAD, Halt, Track};
 use fs_core::V3;
+use fs_core::constants::NATURE;
 
-/// An effect may shift things by this part of the wanted precision before it is
-/// switched on.
-const SHARE: f64 = 0.1;
-/// Errors in a step, as parts of the wanted precision.
-const FINE: f64 = 1e-6;
-const TWIN: f64 = 1e-2;
-/// How far aside `near` starts, as a part of the wanted precision.
-const ASIDE: f64 = 1e-2;
-
+/// An effect may shift things by this part of what they may be off, before it
+/// is switched on.
+const SHARE: f64 = 0.01;
+/// Errors in a step, as parts of the same.
+const FINE: f64 = 1e-7;
+/// Nobody knows which way an error points, and some ways grow faster than the
+/// ones that are followed.
+const CAUTION: f64 = 2.0;
 /// How often the effects may be worked out in one step.
 const MOST: u64 = 60_000;
-/// What the distance to the twin is taken times, for what the twin leaves out.
-const MARGIN: f64 = 1.1;
+/// Parts of its radius by which a thing may be off: at the start, and the range
+/// that a person can choose.
+pub const USUAL: f64 = 0.02;
+pub const RANGE: [f64; 2] = [1e-5, 1.0];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     /// An effect grew too large to leave out. The energy that the change of
-    /// rules added, in joules, is part of the account.
+    /// rules added, in joules, is not part of the account.
     On { step: u64, effect: Effect, jump: f64 },
-    /// Everything was moved onto the twin, this far away.
-    Moved { step: u64, by: f64 },
     /// Two became one.
     One { step: u64, kept: usize, gone: usize, speed: f64 },
 }
@@ -47,24 +49,40 @@ pub struct NewBody {
     pub turning: V3,
 }
 
-/// Energy, momentum and angular momentum at the start, for the laws.
+/// Momentum and angular momentum at the start, for the laws.
 #[derive(Clone, Copy, Debug, Default)]
 struct Start {
     momentum: V3,
     spin: V3,
     twist: V3,
-    /// Heat and waves up to when the energy account was opened.
-    left: [f64; 3],
+    /// Change of energy up to when the effects last changed.
+    energy: f64,
+    /// What had left it by then: heat, waves, and what is inside.
+    left: [f64; 4],
+}
+
+/// The same things under a set of effects of its own, in finer steps.
+#[derive(Clone, Debug)]
+pub struct Exact {
+    pub track: Track,
+    on: Set,
+}
+
+impl Exact {
+    /// Go on by this many seconds.
+    pub fn advance(&mut self, time: f64) {
+        self.track.advance(time, self.on, 0.1 * FINE);
+    }
 }
 
 #[derive(Clone, Debug)]
 pub struct World {
     now: Track,
-    truth: Track,
-    near: Track,
+    /// The same with every effect of nature, only while a person compares.
+    truth: Option<Exact>,
     switches: [Switch; 8],
-    /// Metres by which things may be off.
-    precision: f64,
+    /// Parts of its radius by which each thing may be off.
+    part: f64,
     /// How far ahead effects are judged, in seconds.
     ahead: f64,
     step_size: f64,
@@ -72,43 +90,32 @@ pub struct World {
     /// The step of the last change by hand.
     since: u64,
     kept: Set,
-    /// How much finer than usual.
-    finer: f64,
-    /// Metres by which the twin itself may be off.
-    doubt: f64,
-    /// Sums over time of the pulls that are not simulated, and of their time.
-    missing: [f64; 5],
-    off: f64,
     sizes: Sized,
     start: Start,
     events: Vec<Event>,
-    apart: u32,
+    /// The bodies before the last step.
+    was: Vec<Body>,
     /// Two that are too quick to follow. Nothing moves until something is changed.
     stuck: Option<[usize; 2]>,
 }
 
 impl World {
-    pub fn new(bodies: &[NewBody], step_size: f64, precision: f64, ahead: f64) -> Self {
-        let zero = Track::new(vec![], &[], &[], &[], Set::NONE);
+    /// Each thing may be off by `part` of its radius.
+    pub fn new(bodies: &[NewBody], step_size: f64, part: f64, ahead: f64) -> Self {
         let mut new = Self {
-            now: zero.clone(),
-            truth: zero.clone(),
-            near: zero,
+            now: Track::new(vec![], &[], &[], &[], Set::NONE),
+            truth: None,
             switches: [Switch::Auto; 8],
-            precision,
+            part,
             ahead,
             step_size,
             steps: 0,
             since: 0,
             kept: Set::ALL,
-            finer: 1.0,
-            doubt: 0.0,
-            missing: [0.0; 5],
-            off: 0.0,
             sizes: Sized::default(),
             start: Start::default(),
             events: vec![],
-            apart: 0,
+            was: vec![],
             stuck: None,
         };
         new.fill(bodies);
@@ -146,9 +153,24 @@ impl World {
         self.now.turning(i)
     }
 
-    /// Where it would be with every effect.
-    pub fn true_place(&self, i: usize) -> V3 {
-        self.truth.place(self.truth.root(i)).at
+    /// Where it is at a part of the last step, from 0 at its start to 1 at its
+    /// end, and what it was by then. `None` if it had become part of another.
+    ///
+    /// The curve leaves and reaches every moment that was worked out with the
+    /// speeds of that moment. How far it may be off counts in `error`.
+    pub fn seen(&self, i: usize, part: f64) -> Option<(Body, V3)> {
+        let bodies =
+            &self.now.knots.iter().rev().find(|k| k.bodies.is_some() && k.time <= part * self.step_size);
+        let before = if self.now.knots.is_empty() { &self.now.bodies } else { &self.was };
+        let body = *bodies.and_then(|k| k.bodies.as_ref()).unwrap_or(before).get(i)?;
+        let at = || on_curve(&self.now, i, part * self.step_size);
+        (body.mass > 0.0).then(|| (body, at()))
+    }
+
+    /// Where it would be with every effect, at the same part of the last step.
+    pub fn true_place(&self, i: usize, part: f64) -> Option<V3> {
+        let t = &self.truth.as_ref()?.track;
+        Some(on_curve(t, t.root(i), part * self.step_size))
     }
 
     pub fn root(&self, i: usize) -> usize {
@@ -201,64 +223,123 @@ impl World {
         self.changed();
     }
 
-    pub fn precision(&self) -> f64 {
-        self.precision
+    /// Parts of its radius by which each thing may be off.
+    pub fn part(&self) -> f64 {
+        self.part
     }
 
-    pub fn set_precision(&mut self, metres: f64) {
-        self.precision = metres;
+    pub fn set_part(&mut self, part: f64) {
+        self.part = part.clamp(RANGE[0], RANGE[1]);
         self.changed();
     }
 
-    /// Effects that a person has taken out although they matter here.
+    /// Metres by which this one may be off, as seen from what it belongs to.
+    pub fn allowed(&self, i: usize) -> f64 {
+        self.now.norm.metres[i]
+    }
+
+    /// The large thing that this one is measured from.
+    pub fn above(&self, i: usize) -> Option<usize> {
+        self.now.norm.above[i]
+    }
+
+    /// Effects that a person has taken out of this world.
     pub fn missed(&self) -> Set {
-        let large = |e: Effect| self.sizes.effects[e as usize].shift > SHARE * self.precision;
-        let contact = |e: Effect| matches!(e, Effect::Loss | Effect::Friction);
-        let off = |&e: &Effect| self.switch(e) == Switch::Off && (contact(e) || large(e));
-        Effect::ALL.into_iter().filter(off).collect()
+        Effect::ALL.into_iter().filter(|&e| self.switch(e) == Switch::Off).collect()
     }
 
     // ---- how good it is
 
-    /// How far things are from where every effect would have them, in metres.
-    pub fn off(&self) -> f64 {
-        self.off
+    /// Run nature with every effect beside this world, from now on.
+    pub fn compare(&mut self, on: bool) {
+        self.truth = on.then(|| self.exact(Set::ALL));
     }
 
-    /// How far the effects that are not simulated may have moved things.
-    pub fn unmodelled(&self) -> [(Unmodelled, f64); 5] {
-        let t = self.age();
-        let now = crate::size::sizes(&self.now.bodies, &self.now.places(), Set::NONE, t);
-        let mean = |i: usize| {
-            let size = now.others[i];
-            let share = if size.pull > 0.0 && t > 0.0 { self.missing[i] / (size.pull * t) } else { 0.0 };
-            size.shift * share
+    pub fn compares(&self) -> bool {
+        self.truth.is_some()
+    }
+
+    /// The same things from here on with these effects, all of them at work.
+    pub fn exact(&self, on: Set) -> Exact {
+        let mut track = self.now.with(self.kept, on);
+        (track.grown, track.bug) = (None, None);
+        (track.left, track.gone) = (Set::NONE, Set::NONE);
+        Exact { track, on }
+    }
+
+    /// The one that is farthest from where another run has it, as a part of what
+    /// it may be off, and in metres.
+    pub fn apart(&self, other: &Exact) -> (usize, f64, f64) {
+        let t = &other.track;
+        let off = |i: usize| self.now.place(self.now.root(i)).at - t.place(t.root(i)).at;
+        let one = |i: usize| {
+            let metres = (off(i) - self.above(i).map_or(V3::ZERO, off)).length();
+            (i, metres / self.allowed(i), metres)
         };
-        [0, 1, 2, 3, 4].map(|i| (Unmodelled::ALL[i], mean(i)))
+        (0..self.count()).map(one).max_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or_default()
     }
 
-    /// How far rounding and steps may have led even the twin astray, with what
-    /// has grown out of that.
+    /// How far things are from nature, if that is compared.
+    pub fn off(&self) -> Option<(usize, f64, f64)> {
+        self.truth.as_ref().map(|t| self.apart(t))
+    }
+
+    /// How far what is not built may have moved things. This and the next are
+    /// parts of what each thing may be off: 1 is as far as it may be.
+    pub fn unmodelled(&self) -> [(Unmodelled, f64); 5] {
+        let g = self.grown();
+        let (most, added) = (g.most(), g.added_but(None));
+        [0, 1, 2, 3, 4].map(|i| (Unmodelled::ALL[i], CAUTION * most * added.others[i]))
+    }
+
+    /// How far rounding, steps and effects that were left out may have led
+    /// things astray, with what has grown out of that.
     pub fn doubt(&self) -> f64 {
-        self.doubt
+        let g = self.grown();
+        let added = g.added_but(None);
+        CAUTION * g.most() * (added.slip + added.left.iter().sum::<f64>()) + self.now.curve
     }
 
-    /// Everything that may be wrong, in metres, but for effects that a person
-    /// took out.
+    /// Everything that may be wrong in this world.
     pub fn error(&self) -> f64 {
-        // What is left out is worked out once a step, so this is good to a part.
-        let off = if self.missed() == Set::NONE { MARGIN * self.off } else { 0.0 };
-        off + self.doubt + self.unmodelled().iter().map(|u| u.1).sum::<f64>()
+        self.doubt() + self.unmodelled().iter().map(|u| u.1).sum::<f64>()
+    }
+
+    fn grown(&self) -> &Grown {
+        self.now.grown.as_ref().expect("the shown course is always watched")
+    }
+
+    /// How much slower a clock at rest goes here than far away, and how much
+    /// longer a metre is, both as parts: Σ GM/rc². What moves and spins adds a
+    /// little that is not counted. Inside a thing it is as in a ball that is the
+    /// same all through.
+    pub fn bent(&self, at: V3, part: f64) -> f64 {
+        let one = |i: usize| {
+            let (body, place) = self.seen(i, part)?;
+            let (r, size) = ((at - place).length(), body.radius);
+            let far = if r > size { 1.0 / r } else { (1.5 - 0.5 * r * r / (size * size)) / size };
+            Some(NATURE.g * body.mass * far / (NATURE.c * NATURE.c))
+        };
+        (0..self.count()).filter_map(one).sum()
     }
 
     // ---- laws
 
     /// Energy now less energy at the start of the account, and what has left it
-    /// as heat from bounces, from rubbing, and as waves.
-    pub fn energy(&self) -> (f64, [f64; 3]) {
-        let now = [self.now.heat[0], self.now.heat[1], self.now.waves];
-        let left = [0, 1, 2].map(|i| now[i] - self.start.left[i]);
-        (self.now.energy_since_base(self.kept), left)
+    /// as heat from bounces, from rubbing, as waves, and into what merged.
+    pub fn energy(&self) -> (f64, [f64; 4]) {
+        let now = self.gone();
+        let left = [0, 1, 2, 3].map(|i| now[i] - self.start.left[i]);
+        (self.start.energy + self.now.energy_since_base(self.kept), left)
+    }
+
+    fn gone(&self) -> [f64; 4] {
+        [self.now.heat[0], self.now.heat[1], self.now.waves, self.now.inside]
+    }
+
+    /// Joules that a merger may have moved without a place in the account.
+    pub fn fuzz(&self) -> f64 {
+        self.now.fuzz
     }
 
     /// Of motion, and between bodies. For scale.
@@ -326,7 +407,7 @@ impl World {
         let bug = self.now.bug;
         self.now = Track::new(kinds, &at, &v, &spin, Set::ALL);
         self.now.bug = bug;
-        self.now.most = MOST;
+        (self.now.most, self.now.keep) = (MOST, true);
         self.events.clear();
         self.changed();
     }
@@ -341,48 +422,53 @@ impl World {
     fn changed(&mut self) {
         self.stuck = None;
         self.since = self.steps;
-        self.finer = 1.0;
-        self.doubt = 0.0;
-        self.missing = [0.0; 5];
-        self.off = 0.0;
-        self.judge();
+        self.now.halt = None;
+        self.now.knots.clear();
+        self.now.curve = 0.0;
+        (self.now.age, self.now.fuzz) = (0.0, 0.0);
+        let places = self.now.places();
+        self.now.norm = Norm::of(&self.now.bodies, &places, self.part, self.ahead / 60.0);
+        self.now.grown = Some(Grown::new(&self.now.bodies, &self.now.norm));
+        self.now.gone = self.missed();
+        let pulls = pulls(&self.now.bodies, &places, self.now.gone, self.ahead);
+        self.judge(&pulls);
         let new = self.wanted(Set::NONE);
         self.now = self.now.with(self.kept, new);
-        self.kept = new;
-        self.open();
+        self.keep(new);
         self.now.peak = [0.0; 3];
         self.now.fastest = 0.0;
         self.now.note_peak();
-        self.start.momentum = self.now.momentum();
-        self.start.spin = self.now.spin();
-        self.start.twist = self.now.twist;
-        self.twin();
-    }
-
-    /// Open the energy account anew.
-    fn open(&mut self) {
-        self.now.rest_base();
-        self.start.left = [self.now.heat[0], self.now.heat[1], self.now.waves];
-    }
-
-    fn twin(&mut self) {
-        self.truth = self.now.with(self.kept, Set::ALL);
-        self.truth.bug = None;
-        self.sidestep();
-    }
-
-    fn sidestep(&mut self) {
-        self.near = self.now.clone();
-        let mut way = V3::new(0.36, 0.48, 0.8) * (ASIDE * self.precision);
-        for i in 0..self.count() {
-            self.near.nudge(i, way);
-            way = V3::new(way.z, -way.x, way.y);
+        let (momentum, spin) = (self.now.momentum(), self.now.spin());
+        self.start = Start { momentum, spin, twist: self.now.twist, energy: 0.0, left: self.gone() };
+        self.now.halt = self.impossible();
+        if self.truth.is_some() {
+            self.compare(true);
         }
     }
 
-    fn judge(&mut self) {
-        let off = Effect::ALL.into_iter().filter(|&e| self.switch(e) == Switch::Off).collect();
-        self.sizes = sizes(&self.now.bodies, &self.now.places(), off, self.ahead);
+    fn keep(&mut self, new: Set) {
+        self.kept = new;
+        let small = |e: &Effect| !new.has(*e) && self.switch(*e) == Switch::Auto;
+        self.now.left = Effect::ALL.into_iter().filter(small).collect();
+    }
+
+    /// Something that nothing could hold up.
+    fn impossible(&self) -> Option<Halt> {
+        self.ids().find_map(|i| {
+            let b = self.body(i);
+            // Buchdahl: whatever it is made of, it needs 9/8 of the radius that a
+            // hole of its mass has.
+            let least = 2.25 * NATURE.g * b.mass / (NATURE.c * NATURE.c);
+            match b.kind {
+                Kind::Hole => None,
+                Kind::Dead if b.mass > HEAVIEST_DEAD => Some(Halt::Heavy(i)),
+                _ => (b.radius < least).then_some(Halt::Inside(i)),
+            }
+        })
+    }
+
+    fn judge(&mut self, pulls: &[Pulls]) {
+        self.sizes = sizes(pulls, self.ahead, &self.now.norm.finest);
     }
 
     /// The effects that ought to act. What was on stays on until something is
@@ -395,7 +481,7 @@ impl World {
                 // What happens in a bounce is worked out only in a bounce anyway.
                 matches!(e, Effect::Loss | Effect::Friction)
                     || before.has(e)
-                    || self.sizes.effects[e as usize].shift > SHARE * self.precision
+                    || self.sizes.effects[e as usize].weight > SHARE
             }
         };
         Effect::ALL.into_iter().filter(on).collect()
@@ -404,18 +490,35 @@ impl World {
     // ---- time
 
     pub fn step(&mut self) {
-        if self.stuck.is_some() {
+        self.now.knots.clear();
+        if self.stuck.is_some() || self.now.halt.is_some() {
             self.steps += 1;
             return;
         }
-        let before = self.clone();
-        self.go_on();
-        if self.now.over || self.truth.over || self.near.over {
-            // Back to before, rather than show what is only half worked out.
-            let steps = self.steps;
+        loop {
+            let before = self.clone();
+            self.go_on();
+            if self.now.over {
+                // Back to before, rather than show what is only half worked out.
+                let steps = self.steps;
+                *self = before;
+                (self.steps, self.stuck) = (steps, Some(self.quickest()));
+                return;
+            }
+            // Something came so close within this step that what was left out
+            // mattered after all. Then take the step again with it.
+            let g = self.grown();
+            let (most, left) = (g.most(), g.added_but(None).left);
+            let late = self.now.left.each().find(|&e| CAUTION * most * left[e as usize] > SHARE);
+            let Some(e) = late.filter(|&e| !self.kept.has(e)) else { return };
             *self = before;
-            (self.steps, self.stuck) = (steps, Some(self.quickest()));
+            self.shift_to(self.kept.with(e));
         }
+    }
+
+    /// Why nothing goes on, if what comes next would be a guess.
+    pub fn halt(&self) -> Option<Halt> {
+        self.now.halt
     }
 
     /// Two that would keep the simulation too busy, if there are any.
@@ -438,125 +541,64 @@ impl World {
         best.0
     }
 
+    /// What will stop it soon, so that a person is warned.
+    pub fn soon(&self) -> Option<Halt> {
+        self.now.soon()
+    }
+
     fn go_on(&mut self) {
         let h = self.step_size;
-        self.judge();
-        for (sum, size) in self.missing.iter_mut().zip(self.sizes.others) {
-            *sum += size.pull * h;
+        let known = &mut self.now.grown.as_mut().expect("always watched").pulls;
+        if !known.is_empty() {
+            let known = std::mem::take(known);
+            self.judge(&known);
+            self.now.grown.as_mut().expect("always watched").pulls = known;
         }
         let new = self.wanted(self.kept);
         if new != self.kept {
             self.shift_to(new);
         }
-        let fine = FINE * self.precision * self.finer;
-        let before = self.spread();
-        let merges = self.now.advance(h, self.kept, Set::NONE, fine);
-        let whole = self.kept.and(self.missed());
-        let twins = self.truth.advance(h, whole, Set::ALL, fine * TWIN);
-        self.near.advance(h, self.kept, Set::NONE, fine);
+        self.was.clone_from(&self.now.bodies);
+        let merges = self.now.advance(h, self.kept, FINE);
         self.steps += 1;
         for m in &merges {
             let (kept, gone, speed) = (m.kept, m.gone, m.speed);
             self.events.push(Event::One { step: self.steps, kept, gone, speed });
         }
-        if !merges.is_empty() {
-            self.open();
-        }
-        let calm = merges.is_empty() && twins.is_empty() && !self.now.touching() && !self.near.touching();
-        if calm && let (Some(a), Some(b)) = (before, self.spread()) {
-            self.doubt *= b / a;
-        }
-        self.doubt += 10.0 * fine * TWIN;
-        if self.spread().is_none_or(|s| s > self.precision) || !merges.is_empty() {
-            if self.spread().is_some() && merges.is_empty() {
-                let part = ASIDE * self.precision / self.spread().unwrap();
-                let now = self.now.clone();
-                self.near.nearer(&now, part);
-            } else {
-                self.sidestep();
+        if let Some(t) = &mut self.truth {
+            t.advance(h);
+            if t.track.over || t.track.halt.is_some() {
+                self.truth = None;
             }
-        }
-        self.off = self.far();
-        // The two may meet things at slightly different moments.
-        let split = (0..self.count()).any(|i| self.now.here(i) != self.truth.here(i));
-        self.apart = if split { self.apart + 1 } else { 0 };
-        if self.missed() == Set::NONE && (self.off > 0.25 * self.precision || self.apart > 2) {
-            self.correct();
         }
     }
 
-    /// Too far from the twin. Take in the largest effect that is left out, or go
-    /// in finer steps, and go on from where the twin is.
-    fn correct(&mut self) {
-        let by = self.off;
-        let left = Effect::ALL
-            .into_iter()
-            .filter(|&e| !self.kept.has(e) && self.switch(e) == Switch::Auto)
-            .max_by(|a, b| {
-                let size = |e: &Effect| self.sizes.effects[*e as usize].shift;
-                size(a).total_cmp(&size(b))
-            });
-        match left {
-            Some(e) if self.sizes.effects[e as usize].shift > 1e-3 * self.precision => {
-                self.shift_to(self.kept.with(e));
-            }
-            _ => {
-                self.finer = (0.1 * self.finer).max(1e-4);
-                self.shift_to(self.kept);
-            }
-        }
-        self.events.push(Event::Moved { step: self.steps, by });
-        self.apart = 0;
-    }
-
-    /// Go on with other effects, from where the twin is.
+    /// Go on with other effects, from the same places and velocities.
     fn shift_to(&mut self, new: Set) {
         let energy = |t: &Track, on| t.energies(on).iter().sum::<f64>();
         let old = energy(&self.now, self.kept);
-        let bug = self.now.bug;
-        let (heat, waves) = (self.now.heat, self.now.waves);
-        if self.missed() == Set::NONE {
-            self.now = self.truth.with(Set::ALL, new);
-        } else {
-            self.now = self.now.with(self.kept, new);
-        }
-        self.now.bug = bug;
-        (self.now.heat, self.now.waves) = (heat, waves);
+        let (momentum, spin) = (self.now.momentum(), self.now.spin());
+        self.start.energy += self.now.energy_since_base(self.kept);
+        self.now = self.now.with(self.kept, new);
         for effect in new.each().filter(|&e| !self.kept.has(e)) {
             let jump = energy(&self.now, new) - old;
             self.events.push(Event::On { step: self.steps, effect, jump });
         }
-        self.kept = new;
-        self.open();
-        self.now.peak = [0.0; 3];
-        self.now.fastest = 0.0;
+        self.keep(new);
         self.now.note_peak();
-        self.start.momentum = self.now.momentum();
-        self.start.spin = self.now.spin();
-        self.start.twist = self.now.twist;
-        self.sidestep();
-        self.off = self.far();
+        self.start.momentum += self.now.momentum() - momentum;
+        self.start.spin += self.now.spin() - spin;
     }
+}
 
-    fn far(&self) -> f64 {
-        let apart = |i: usize| (self.now.place(self.now.root(i)).at - self.true_place(i)).length();
-        (0..self.count()).map(apart).fold(0.0, f64::max)
-    }
-
-    /// How far `near` is from `now`, in place and in speed.
-    fn spread(&self) -> Option<f64> {
-        let mut most = 0.0f64;
-        let time = self.ahead / 60.0;
-        for i in 0..self.count() {
-            if self.now.here(i) != self.near.here(i) {
-                return None;
-            }
-            if self.now.here(i) {
-                let (a, b) = (self.now.place(i), self.near.place(i));
-                let speed = (a.push - b.push).length() / self.now.bodies[i].mass;
-                most = most.max((a.at - b.at).length() + speed * time);
-            }
+fn on_curve(t: &Track, i: usize, time: f64) -> V3 {
+    let after = t.knots.iter().position(|k| k.time > time);
+    match after {
+        Some(k) if k > 0 => {
+            let (a, b) = (&t.knots[k - 1], &t.knots[k]);
+            let h = b.time - a.time;
+            curve(a.all[i], b.all[i], h, (time - a.time) / h)
         }
-        Some(most)
+        _ => t.place(i).at,
     }
 }

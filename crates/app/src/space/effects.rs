@@ -5,8 +5,8 @@ use super::setups::Setup;
 use crate::lab::Edit;
 use crate::{format, theme};
 use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, Vec2};
-use fs_core::math::{log10_floor, pow};
-use fs_space::{Effect, Event, Set, Switch, Unmodelled, World};
+use fs_core::math::log10_floor;
+use fs_space::{Effect, Event, Halt, Set, Switch, Unmodelled, World};
 
 pub fn name(e: Effect) -> &'static str {
     match e {
@@ -95,20 +95,61 @@ fn toggle(ui: &mut Ui, on: bool, awake: bool, name: &str) -> Response {
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-pub fn show(w: &mut World, setup: &Setup, names: &[&str], ui: &mut Ui) -> Edit {
+/// Why nothing goes on.
+pub fn reason(halt: Halt, names: &[&str]) -> String {
+    match halt {
+        Halt::Merger(a, b) => format!(
+            "{} and {} are so close that nothing keeps them apart any more. They merge now, and shake space \
+             so hard that these rules cannot say what is left or where it flies.",
+            names[a], names[b]
+        ),
+        Halt::Torn(a, b) => format!(
+            "{1} tears {0} apart. What comes next is a stream of hot gas and rubble, and \
+             that is not built here.",
+            names[a], names[b]
+        ),
+        Halt::Heavy(a) => format!(
+            "{} is too heavy for a neutron star. Above about 2.2 Suns nothing holds it up, and it falls in \
+             to become a black hole.",
+            names[a]
+        ),
+        Halt::Inside(a) => format!(
+            "{} has so much mass in so little room that nothing could hold it up. It would fall in and \
+             become a black hole.",
+            names[a]
+        ),
+    }
+}
+
+/// `look` is what a person looks at.
+pub fn show(w: &mut World, setup: &Setup, names: &[&str], look: Option<usize>, ui: &mut Ui) -> Edit {
     let mut edit = Edit::None;
     ui.heading("Effects");
-    if let Some([a, b]) = w.stuck() {
+    let said = |ui: &mut Ui, text: String| {
+        ui.add(egui::Label::new(RichText::new(text).color(theme::ink(theme::ACCELERATION))).wrap());
+    };
+    // Without a choice, the first that belongs to something larger: that one is
+    // the easier to picture.
+    let look = look.or_else(|| w.ids().find(|&i| w.above(i).is_some())).or_else(|| w.ids().next());
+    if let Some(halt) = w.halt() {
+        said(ui, format!("Stopped. {} Rewind, undo or change something.", reason(halt, names)));
+    } else if let Some([a, b]) = w.stuck() {
         let text = format!(
             "Stopped: {} and {} are so close that they move too fast to follow. Undo, or take one away.",
             names[a], names[b]
         );
-        ui.label(RichText::new(text).color(theme::ink(theme::ACCELERATION)));
-    } else {
-        status(w, ui);
+        said(ui, text);
+    } else if let Some(look) = look {
+        status(w, names, look, ui);
+        if w.soon().is_some() {
+            said(ui, "Two come very close. If they meet, the scene has to stop.".into());
+        }
     }
     ui.add_space(4.0);
-    edit = precision(w, ui).unwrap_or(edit);
+    if let Some(look) = look {
+        edit = precision(w, names[look], look, ui).unwrap_or(edit);
+    }
+    compare(w, names, ui);
     ui.separator();
     let ahead = match setup.ahead {
         t if t < 7200.0 => format!("{t} s"),
@@ -170,34 +211,35 @@ fn shift(metres: f64, pull: f64) -> String {
     if pull == 0.0 { "0".into() } else { length(metres) }
 }
 
-/// What the scene can promise at this moment.
-fn status(w: &World, ui: &mut Ui) {
-    let missed = w.missed();
-    let (error, wanted) = (w.error(), w.precision());
-    let good = error <= wanted && missed == Set::NONE;
-    let (ink, text) = if missed != Set::NONE {
-        let names: Vec<_> = missed.each().map(without).collect();
-        let text = format!(
-            "Not how nature does it: without {}, things are up to {} from where they would be. The purple \
-             outlines show where.",
-            names.join(" and "),
-            length(w.off()),
-        );
-        (theme::ink(theme::MOMENTUM), text)
-    } else if good {
-        (theme::GREEN, format!("Right to within {}", length(wanted)))
+/// What the scene can promise at this moment, for what is looked at.
+fn status(w: &World, names: &[&str], look: usize, ui: &mut Ui) {
+    let error = w.error();
+    let allowed = length(w.allowed(look));
+    let world = match w.missed() {
+        Set::NONE => String::new(),
+        missed => {
+            let names: Vec<_> = missed.each().map(without).collect();
+            format!(", in a world without {}", names.join(" and "))
+        }
+    };
+    let (ink, text) = if error <= 1.0 {
+        let ink = if world.is_empty() { theme::GREEN } else { theme::ink(theme::MOMENTUM) };
+        (ink, format!("{} is right to within {allowed}{world}", names[look]))
     } else {
         let largest = w.unmodelled().into_iter().max_by(|a, b| a.1.total_cmp(&b.1)).unwrap();
         let why = if w.doubt() > largest.1 {
-            "Tiny differences have grown here, and nobody can say what comes next.".to_owned()
+            "Tiny differences grow here, and nobody can say for sure what comes next.".to_owned()
         } else {
-            format!("The reason: {} is not built yet.", missing(largest.0))
+            format!("Not built yet: {}.", missing(largest.0))
         };
-        let text = format!(
-            "No longer right to within {}. By now it may be off by {}. {why}",
-            length(wanted),
-            length(error)
-        );
+        let off = error * w.allowed(look);
+        let near = w.ids().filter(|&i| i != look).map(|i| (w.place(i).at - w.place(look).at).length());
+        let now = if off > 0.3 * near.fold(f64::INFINITY, f64::min) {
+            format!("By now {} could be somewhere else on its way.", names[look])
+        } else {
+            format!("By now {} may be off by {}.", names[look], length(off))
+        };
+        let text = format!("No longer sure to within {allowed}. {now} {why}");
         (theme::ink(theme::ACCELERATION), text)
     };
     ui.horizontal_top(|ui| {
@@ -207,33 +249,51 @@ fn status(w: &World, ui: &mut Ui) {
     });
 }
 
-/// How exact it should be, by powers of ten.
-fn precision(w: &mut World, ui: &mut Ui) -> Option<Edit> {
-    let mut power = f64::from(log10_floor(w.precision() * 1.0001));
-    let was = power;
-    let mut edit = None;
+/// Parts of its radius by which each thing may be off, from rough to fine.
+const PARTS: [f64; 16] =
+    [1.0, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 5e-3, 2e-3, 1e-3, 5e-4, 2e-4, 1e-4, 5e-5, 2e-5, 1e-5];
+
+/// How exact it should be. One slider for all: each thing by its own size, and
+/// the number is that of what is looked at.
+fn precision(w: &mut World, name: &str, look: usize, ui: &mut Ui) -> Option<Edit> {
+    let was = PARTS.iter().position(|&p| p <= 1.001 * w.part()).unwrap_or(PARTS.len() - 1);
+    let (mut at, mut edit) = (was, None);
     ui.horizontal(|ui| {
-        ui.label("How exact?");
-        let slider = egui::Slider::new(&mut power, was_range(w)).step_by(1.0).show_value(false);
-        let r = ui.add(slider);
-        ui.label(RichText::new(length(w.precision())).strong());
-        if r.changed() && (power - was).abs() > 0.5 {
+        ui.label("Rough");
+        ui.spacing_mut().slider_width = 90.0;
+        let r = ui.add(egui::Slider::new(&mut at, 0..=PARTS.len() - 1).show_value(false));
+        ui.label("Fine");
+        if r.changed() && at != was {
             edit = Some(if r.dragged() && !r.drag_started() { Edit::More } else { Edit::New });
         }
     });
     if edit.is_some() {
-        w.set_precision(pow(10.0, power));
+        w.set_part(PARTS[at]);
     }
+    let from = if w.above(look).is_some() { ", seen from what it belongs to" } else { "" };
+    let note =
+        format!("{name}: to within {}{from}. Tap another thing to see its number.", length(w.allowed(look)));
+    ui.add(egui::Label::new(RichText::new(note).small().color(theme::SOFT_INK)).wrap());
     edit
 }
 
-/// From a millionth of the space between things to a part of it.
-fn was_range(w: &World) -> std::ops::RangeInclusive<f64> {
-    let ids: Vec<usize> = w.ids().collect();
-    let far = ids.iter().map(|&i| (w.place(i).at - w.place(ids[0]).at).length()).fold(0.0, f64::max);
-    let top = f64::from(log10_floor(far.max(1e-3))) - 1.0;
-    let now = f64::from(log10_floor(w.precision() * 1.0001));
-    (top - 6.0).min(now)..=top.max(now)
+/// Nature with every effect, as outlines beside this world. It costs as much as
+/// the scene itself, so it runs only when asked for.
+fn compare(w: &mut World, names: &[&str], ui: &mut Ui) {
+    let on = w.compares();
+    let ink = theme::ink(theme::MOMENTUM);
+    let text = RichText::new("Compare with nature").color(if on { ink } else { theme::INK });
+    if ui.add(egui::Button::new(text).selected(on)).clicked() {
+        w.compare(!on);
+    }
+    if let Some((i, _, metres)) = w.off() {
+        let text = if metres == 0.0 {
+            "The purple outlines show where every effect of nature would take things from now on.".to_owned()
+        } else {
+            format!("The purple outlines are nature. {} is {} from there.", names[i], length(metres))
+        };
+        ui.add(egui::Label::new(RichText::new(text).small().color(ink)).wrap());
+    }
 }
 
 /// The last things that happened to the list.
@@ -244,7 +304,6 @@ fn events(w: &World, names: &[&str], ui: &mut Ui) {
         .rev()
         .map(|e| match e {
             Event::On { effect, .. } => format!("{} grew and came on", name(*effect)),
-            Event::Moved { by, .. } => format!("Everything was set right by {}", length(*by)),
             Event::One { kept, gone, .. } => format!("{} took in {}", names[*kept], names[*gone]),
         })
         .take(4)

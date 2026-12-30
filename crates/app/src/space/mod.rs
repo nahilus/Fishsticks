@@ -3,6 +3,7 @@
 //! `crates/sims/space`. See docs/engine/space.md and docs/app/effects.md.
 
 mod effects;
+mod net;
 mod setups;
 
 use crate::camera::Camera;
@@ -17,7 +18,7 @@ use fs_core::math::{TAU, cos, sin};
 use fs_core::{Id, V3, v3};
 use fs_laws::{Verdict, check_space};
 use fs_session::Step;
-use fs_space::{Body, Effect, Kind, NewBody, Set, Switch, World};
+use fs_space::{Body, Effect, Kind, NewBody, Switch, USUAL, World};
 use setups::Setup;
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -27,6 +28,8 @@ use std::rc::Rc;
 const TRAIL: usize = 420;
 /// Size of the handle at the tip of the arrow, in points.
 const HANDLE: f32 = 12.0;
+/// Yaw and pitch of a map.
+const FROM_ABOVE: [f64; 2] = [0.0, TAU / 4.0];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Hold {
@@ -48,6 +51,10 @@ struct View {
     hold: Hold,
     arrows: bool,
     changing: bool,
+    /// The net that shows how spacetime bends.
+    net: bool,
+    /// Where the pointer is, from the corner of the view.
+    at: Option<[f64; 2]>,
 }
 
 #[derive(Clone)]
@@ -60,6 +67,7 @@ struct Thing {
 /// Where everything was, and where it would have been with every effect.
 #[derive(Clone)]
 struct Was {
+    step: u64,
     at: Vec<V3>,
     truth: Option<Vec<V3>>,
     middle: V3,
@@ -75,6 +83,8 @@ pub struct SpaceLab {
     setup: Rc<Setup>,
     /// Metres of arrow for a metre a second.
     arrow: f64,
+    /// How much of the last step is shown.
+    part: f64,
     view: Rc<RefCell<View>>,
 }
 
@@ -98,12 +108,21 @@ pub fn small_world() -> Box<dyn Lab> {
     Box::new(SpaceLab::open(setups::small_world()))
 }
 
+pub fn pool() -> Box<dyn Lab> {
+    Box::new(SpaceLab::open(setups::pool()))
+}
+
+pub fn eight() -> Box<dyn Lab> {
+    Box::new(SpaceLab::open(setups::eight()))
+}
+
 /// The colour of its outside.
 fn colour(name: &str, body: &Body) -> Color32 {
     let rgb = Color32::from_rgb;
     match body.kind {
         _ if body.charge > 0.0 => RED,
         _ if body.charge < 0.0 => BLUE,
+        Kind::Ball if name.starts_with("White") => rgb(0xF8, 0xF6, 0xF0),
         Kind::Ball => rgb(0xF2, 0xC2, 0x3A),
         Kind::Stone => rgb(0x9A, 0x95, 0x8C),
         Kind::Star => rgb(0xFF, 0xC8, 0x3D),
@@ -123,19 +142,29 @@ fn colour(name: &str, body: &Body) -> Color32 {
 impl SpaceLab {
     fn open(setup: Setup) -> Self {
         let bodies: Vec<NewBody> = setup.things.iter().map(|t| t.1.clone()).collect();
-        let world = World::new(&bodies, setup.step, setup.precision, setup.ahead);
+        let world = World::new(&bodies, setup.step, USUAL, setup.ahead);
         let things = setup.things.iter().map(|t| Thing { name: t.0.into(), turned: 0.0 }).collect();
         let mut camera = Camera3::over(Id(0).into(), V3::ZERO, setup.reach);
-        [camera.yaw, camera.pitch] = setup.eye;
+        [camera.yaw, camera.pitch] = if setup.flat { FROM_ABOVE } else { setup.eye };
+        camera.flat = setup.flat;
         let fastest = bodies.iter().map(|b| b.velocity.length()).fold(0.0, f64::max);
-        let view =
-            View { camera, by: None, picked: None, hold: Hold::Nothing, arrows: false, changing: false };
+        let view = View {
+            camera,
+            by: None,
+            picked: None,
+            hold: Hold::Nothing,
+            arrows: setup.flat && setup.reach < 10.0,
+            changing: false,
+            net: false,
+            at: None,
+        };
         // The paths cover about eight seconds of watching.
         let every = ((8.0 * setup.speed / setup.step) as u64 / TRAIL as u64).max(1);
         let mut lab = Self {
             arrow: 0.32 * setup.reach / fastest.max(1e-300),
             world,
             things,
+            part: 1.0,
             trail: VecDeque::new(),
             every,
             setup: Rc::new(setup),
@@ -146,23 +175,49 @@ impl SpaceLab {
     }
 
     fn middle(&self) -> V3 {
-        let ids = || self.world.ids();
-        let mass: f64 = ids().map(|i| self.world.body(i).mass).sum();
-        ids().map(|i| self.world.place(i).at * self.world.body(i).mass).sum::<V3>() / mass.max(1e-300)
+        self.middle_at(1.0)
+    }
+
+    fn middle_at(&self, part: f64) -> V3 {
+        let all = || (0..self.world.count()).filter_map(|i| self.world.seen(i, part));
+        let mass: f64 = all().map(|x| x.0.mass).sum();
+        all().map(|(b, at)| at * b.mass).sum::<V3>() / mass.max(1e-300)
+    }
+
+    /// Where it is in the picture, if it is still there.
+    fn seen(&self, i: usize) -> Option<(Body, V3)> {
+        self.world.seen(i, self.part)
+    }
+
+    fn seen_ids(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.world.count()).filter(|&i| self.seen(i).is_some())
+    }
+
+    /// Everything lies and moves in the level plane, so that it stays there.
+    fn is_level(&self) -> bool {
+        let v = self.world.velocities();
+        let y = self.world.ids().next().map_or(0.0, |i| self.world.place(i).at.y);
+        self.world.ids().all(|i| {
+            let (p, spin) = (self.world.place(i).at, self.world.turning(i));
+            (p.y - y).abs() <= 1e-9 * self.setup.reach
+                && v[i].y.abs() <= 1e-9 * v[i].length()
+                && v3(spin.x, 0.0, spin.z).length() <= 1e-9 * spin.length()
+        })
     }
 
     /// Where the observer is.
     fn origin(&self, by: Option<usize>) -> V3 {
-        by.map_or_else(|| self.middle(), |i| self.world.place(self.world.root(i)).at)
+        let of = |i: usize| self.seen(i).or_else(|| self.seen(self.world.root(i)));
+        by.and_then(of).map_or_else(|| self.middle_at(self.part), |x| x.1)
     }
 
     /// Remember where everything is, for the paths.
     fn mark(&mut self) {
         let n = self.world.count();
-        let apart = self.world.missed() != Set::NONE;
         let was = Was {
+            step: self.world.step_number(),
             at: (0..n).map(|i| self.world.place(self.world.root(i)).at).collect(),
-            truth: apart.then(|| (0..n).map(|i| self.world.true_place(i)).collect()),
+            truth: (0..n).map(|i| self.world.true_place(i, 1.0)).collect(),
             middle: self.middle(),
         };
         self.trail.push_back(was);
@@ -209,14 +264,36 @@ impl SpaceLab {
         }
     }
 
+    /// The switch between the map from above and the view that turns.
+    fn dimensions(&self, ui: &mut Ui, view: &mut View) {
+        let level = self.is_level();
+        for (flat, name, hint) in [(true, "2D", "From straight above"), (false, "3D", "Turn it by hand")] {
+            let on = view.camera.flat == flat;
+            let text = egui::RichText::new(name).strong();
+            let button = egui::Button::selectable(on, text);
+            let r = ui.add_enabled(on || !flat || level, button);
+            let r = r.on_hover_text(hint);
+            let r = r.on_disabled_hover_text("Not everything lies and moves in one level plane");
+            if r.clicked() && !on {
+                view.camera.flat = flat;
+                [view.camera.yaw, view.camera.pitch] = if flat {
+                    FROM_ABOVE
+                } else if self.setup.flat {
+                    [0.45, 0.6]
+                } else {
+                    self.setup.eye
+                };
+            }
+        }
+    }
+
     fn fresh_name(&self, base: &str) -> String {
         let name = |i: usize| if i == 1 { base.to_owned() } else { format!("{base} {i}") };
         (1..).map(name).find(|n| self.things.iter().all(|t| t.name != *n)).unwrap()
     }
 
     /// How large it looks, with its smallest size in points.
-    fn radius(&self, view: &View, i: usize, depth: f64) -> f32 {
-        let body = self.world.body(i);
+    fn radius(&self, view: &View, body: &Body, depth: f64) -> f32 {
         let least = match body.kind {
             Kind::Star => 11.0,
             Kind::Hole | Kind::Dead => 8.0,
@@ -227,9 +304,9 @@ impl SpaceLab {
     }
 
     fn on_screen(&self, view: &View, i: usize) -> Option<(Pos2, f32)> {
-        let at = self.world.place(i).at - self.origin(view.by);
-        let (p, depth) = view.camera.to_screen(at)?;
-        Some((Pos2::new(p[0] as f32, p[1] as f32), self.radius(view, i, depth)))
+        let (body, at) = self.seen(i)?;
+        let (p, depth) = view.camera.to_screen(at - self.origin(view.by))?;
+        Some((Pos2::new(p[0] as f32, p[1] as f32), self.radius(view, &body, depth)))
     }
 
     fn under(&self, view: &View, p: Pos2) -> Option<usize> {
@@ -239,7 +316,7 @@ impl SpaceLab {
             // Small ones in front of large ones can still be taken.
             (off < r.max(14.0)).then_some((r, i))
         };
-        self.world.ids().filter_map(near).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
+        self.seen_ids().filter_map(near).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
     }
 
     /// Velocity relative to whoever looks.
@@ -251,7 +328,7 @@ impl SpaceLab {
     /// The tip of the arrow of what is picked.
     fn tip(&self, view: &View) -> Option<(usize, V3)> {
         let i = view.picked.filter(|&i| self.world.here(i))?;
-        let at = self.world.place(i).at - self.origin(view.by);
+        let at = self.seen(i)?.1 - self.origin(view.by);
         let least = self.setup.reach * 0.16;
         let v = self.moving(view, i) * self.arrow;
         // An arrow of nothing still needs a tip to pull.
@@ -269,10 +346,15 @@ impl SpaceLab {
 
     fn draw_paths(&self, p: &mut Picture, view: &View) {
         let from = |w: &Was| view.by.map_or(w.middle, |b| w.at[self.world.root(b)]);
+        // The last step may not be shown to its end yet.
+        let last = self.world.step_number();
+        let trail = || self.trail.iter().filter(move |w| w.step < last || self.part >= 1.0);
+        let here = self.origin(view.by);
         for i in 0..self.world.count() {
             let ink = blend(colour(&self.things[i].name, self.world.body(i)), theme::INK, 0.25);
             let paper = theme::ink(theme::PAPER);
-            let line: Vec<V3> = self.trail.iter().map(|w| w.at[i] - from(w)).collect();
+            let now = self.seen(i).map(|x| x.1 - here);
+            let line: Vec<V3> = trail().map(|w| w.at[i] - from(w)).chain(now).collect();
             // It fades out behind.
             for (k, part) in line.chunks(60).enumerate() {
                 let end = line.get(60 * (k + 1)).copied();
@@ -284,9 +366,9 @@ impl SpaceLab {
             }
             p.near = 0.0;
             // One round of the true path is enough to compare with.
-            let truth: Vec<V3> = self
-                .trail
-                .iter()
+            let truth: Vec<V3> = trail()
+                .collect::<Vec<_>>()
+                .into_iter()
                 .rev()
                 .take(130)
                 .filter_map(|w| Some(w.truth.as_ref()?[i] - from(w)))
@@ -301,6 +383,7 @@ impl SpaceLab {
     fn draw_globe(&self, p: &mut Picture, view: &View, i: usize, at: V3, ink: Color32) {
         let body = self.world.body(i);
         let spin = self.world.turning(i);
+        let turned = self.things[i].turned - (1.0 - self.part) * spin.length() * self.world.step_size();
         let flat = if self.world.kept().has(Effect::Bulge) { body.flat(spin.length()) } else { 0.0 };
         // The same volume, wider and less high.
         let wide = body.radius * (1.0 + flat / 3.0);
@@ -309,7 +392,7 @@ impl SpaceLab {
         let u = axis.any_orthonormal_vector();
         let w = axis.cross(u);
         let place = |lat: f64, lon: f64| {
-            let t = lon + self.things[i].turned;
+            let t = lon + turned;
             (u * cos(t) + w * sin(t)) * (cos(lat) * wide) + axis * (sin(lat) * high)
         };
         let eye = view.camera.eye();
@@ -336,13 +419,16 @@ impl SpaceLab {
     fn draw_things(&self, painter: &Painter, rect: Rect, view: &View) {
         let from = self.origin(view.by);
         let mut p = Picture::new(&view.camera, rect);
+        if view.net {
+            net::draw(&self.world, &mut p, &view.camera, from, self.part);
+        }
         self.draw_paths(&mut p, view);
         let mut names = vec![];
-        for i in self.world.ids() {
-            let body = self.world.body(i);
-            let at = self.world.place(i).at - from;
+        for i in self.seen_ids() {
+            let Some((body, at)) = self.seen(i) else { continue };
+            let (body, at) = (&body, at - from);
             let Some((_, depth)) = view.camera.to_screen(at) else { continue };
-            let r = self.radius(view, i, depth);
+            let r = self.radius(view, body, depth);
             let ink = colour(&self.things[i].name, body);
             let size = f64::from(r) / view.camera.points(depth);
             let real = body.radius * view.camera.points(depth) > 13.0;
@@ -363,26 +449,34 @@ impl SpaceLab {
                 _ if real && body.charge == 0.0 => self.draw_globe(&mut p, view, i, at, ink),
                 _ => p.ball(at, size, ink, body.charge.signum() * f64::from(u8::from(body.charge != 0.0))),
             }
-            names.push((at, r));
-            if view.arrows || view.picked == Some(i) {
+            names.push((i, at, r));
+            if (view.arrows || view.picked == Some(i)) && self.world.here(i) {
                 let v = self.moving(view, i) * self.arrow;
                 if v.length() > 0.01 * self.setup.reach {
                     p.arrow(at, at + v, 3.2, theme::ink(theme::VELOCITY));
                 }
             }
         }
-        if self.world.missed() != Set::NONE {
+        if self.world.compares() {
             for i in self.world.ids() {
-                let at = self.world.true_place(i) - from;
+                let Some(at) = self.world.true_place(i, self.part).map(|r| r - from) else { continue };
                 let Some((_, depth)) = view.camera.to_screen(at) else { continue };
-                let r = f64::from(self.radius(view, i, depth)) / view.camera.points(depth);
+                let r = f64::from(self.radius(view, self.world.body(i), depth)) / view.camera.points(depth);
                 p.bubble(at, r, theme::ink(theme::MOMENTUM));
             }
         }
-        for (i, (at, r)) in self.world.ids().zip(names) {
+        for (i, at, r) in names {
             p.words(at, r + 11.0, &self.things[i].name, theme::INK);
         }
         p.paint(painter);
+        if let Some(halt) = self.world.halt() {
+            // The panel may be closed, and then this is the only place that says it.
+            let names: Vec<&str> = self.things.iter().map(|t| t.name.as_str()).collect();
+            let text = format!("Stopped. {}", effects::reason(halt, &names));
+            net::card(painter, rect, vec![text], |_| theme::ink(theme::ACCELERATION));
+        } else if view.net {
+            net::words(&self.world, painter, rect, view, from, self.part);
+        }
         if let Some((q, r)) =
             view.picked.filter(|&i| self.world.here(i)).and_then(|i| self.on_screen(view, i))
         {
@@ -443,11 +537,12 @@ impl Lab for SpaceLab {
             (Some(a), Some(b)) => (self.world.place(a).at - self.world.place(b).at).length(),
             _ => f64::NAN,
         };
-        let (_, [bounce, rub, _]) = self.world.energy();
+        let (_, [bounce, rub, _, inside]) = self.world.energy();
+        let may = self.world.ids().next().map_or(f64::NAN, |i| self.world.error() * self.world.allowed(i));
         vec![
             ("Distance of the first two", apart, "m"),
-            ("Heat from bouncing and rubbing", bounce + rub, "J"),
-            ("May be off by", self.world.error(), "m"),
+            ("Heat from bouncing, rubbing and merging", bounce + rub + inside, "J"),
+            ("First thing may be off by", may, "m"),
         ]
     }
 
@@ -484,6 +579,14 @@ impl Lab for SpaceLab {
         self.draw_things(painter, rect, &view);
     }
 
+    fn between(&mut self, part: f64) {
+        self.part = part.clamp(0.0, 1.0);
+    }
+
+    fn stopped(&self) -> bool {
+        self.world.halt().is_some() || self.world.stuck().is_some()
+    }
+
     fn hint(&self, _: &Camera) -> Option<([f64; 2], &'static str)> {
         let i = self.things.iter().position(|t| t.name == self.setup.hint.0)?;
         let (p, _) = self.on_screen(&self.view.borrow(), i)?;
@@ -495,7 +598,9 @@ impl Lab for SpaceLab {
         for word in &step.show {
             for e in Effect::ALL {
                 let off = word.strip_prefix("no ").is_some_and(|w| effects::name(e).eq_ignore_ascii_case(w));
-                if off || word == "all" {
+                if word == "net" {
+                    self.view.borrow_mut().net = true;
+                } else if off || word == "all" {
                     self.world.set_switch(e, if off { Switch::Off } else { Switch::Auto });
                 }
             }
@@ -517,6 +622,7 @@ impl Lab for SpaceLab {
             return Edit::None;
         }
         let body = make();
+        self.part = 1.0;
         let from = self.origin(self.view.borrow().by);
         let mut at = {
             let view = self.view.borrow();
@@ -556,9 +662,12 @@ impl Lab for SpaceLab {
         }
         let name = self.fresh_name(base);
         self.things.push(Thing { name, turned: 0.0 });
+        // In a flat view everything turns in the plane that is seen.
+        let level = self.view.borrow().camera.flat;
         let turning = match body.kind {
             Kind::Planet if body.mass > 1e23 => {
-                v3(0.4, 0.9, 0.0) * if body.mass > 1e26 { 1.7e-4 } else { 7.3e-5 }
+                (if level { V3::Y } else { v3(0.4, 0.9, 0.0) })
+                    * if body.mass > 1e26 { 1.7e-4 } else { 7.3e-5 }
             }
             Kind::Star => V3::Y * 2.9e-6,
             Kind::Dead => V3::Y * 200.0,
@@ -579,6 +688,12 @@ impl Lab for SpaceLab {
             if icons::button_in(ui, Icon::Arrows, "Velocity arrows", ink, true).clicked() {
                 view.arrows = !view.arrows;
             }
+            let ink =
+                if view.net { theme::ink(theme::MOMENTUM) } else { theme::SOFT_INK.gamma_multiply(0.55) };
+            if icons::button_in(ui, Icon::Pit, "How spacetime bends", ink, true).clicked() {
+                view.net = !view.net;
+            }
+            self.dimensions(ui, &mut view);
             let Some(i) = view.picked.filter(|&i| self.world.here(i)) else { return };
             ui.separator();
             ui.add(egui::Label::new(egui::RichText::new(&self.things[i].name).strong()).truncate());
@@ -650,7 +765,11 @@ impl Lab for SpaceLab {
 
     fn effects(&mut self, ui: &mut Ui) -> Option<Edit> {
         let names: Vec<&str> = self.things.iter().map(|t| t.name.as_str()).collect();
-        Some(effects::show(&mut self.world, &self.setup, &names, ui))
+        let look = {
+            let view = self.view.borrow();
+            view.picked.or(view.by).filter(|&i| self.world.here(i))
+        };
+        Some(effects::show(&mut self.world, &self.setup, &names, look, ui))
     }
 
     fn has_effects(&self) -> bool {
@@ -665,6 +784,9 @@ impl Lab for SpaceLab {
         let local = |p: Pos2| Pos2::new(p.x - rect.left(), p.y - rect.top());
         let flat = |p: Pos2| [f64::from(p.x), f64::from(p.y)];
         steer(ui, response, rect, &mut view.camera);
+        // A finger does not hover, so its last touch stays.
+        let at = response.hover_pos().or(response.interact_pointer_pos()).map(local).map(flat);
+        view.at = at.or(view.at);
         let tip = |lab: &Self, view: &View, p: Pos2| {
             let (i, at) = lab.tip(view)?;
             let (q, _) = view.camera.to_screen(at)?;
@@ -772,8 +894,15 @@ mod tests {
     use super::*;
     use fs_laws::State;
 
-    const ALL: [fn() -> Setup; 5] =
-        [setups::planets, setups::dead_stars, setups::bulge, setups::floating, setups::small_world];
+    const ALL: [fn() -> Setup; 7] = [
+        setups::planets,
+        setups::dead_stars,
+        setups::bulge,
+        setups::floating,
+        setups::small_world,
+        setups::pool,
+        setups::eight,
+    ];
 
     fn open(build: fn() -> Setup) -> SpaceLab {
         let lab = SpaceLab::open(build());
@@ -818,6 +947,39 @@ mod tests {
                 lab.world.set_switch(e, Switch::Off);
                 (0..200).for_each(|_| lab.step());
                 sound(&lab, effects::name(e));
+            }
+        }
+    }
+
+    #[test]
+    fn a_flat_scene_stays_flat_whatever_a_hand_puts_in() {
+        for build in [setups::pool, setups::eight] {
+            for slot in 0..build().slots.len() {
+                let mut lab = open(build);
+                (0..40).for_each(|_| lab.step());
+                put(&mut lab, slot, [300.0, 330.0]);
+                (0..200).for_each(|_| lab.step());
+                assert!(lab.is_level());
+                for i in lab.world.ids() {
+                    assert_eq!((lab.world.place(i).at.y, lab.world.place(i).push.y), (0.0, 0.0));
+                }
+            }
+        }
+        // And one that is not flat cannot be shown as if it were.
+        assert!(!open(setups::bulge).is_level());
+    }
+
+    #[test]
+    fn slow_motion_has_no_jumps() {
+        for build in ALL {
+            let mut lab = open(build);
+            let at = |lab: &SpaceLab| -> Vec<V3> { lab.seen_ids().map(|i| lab.seen(i).unwrap().1).collect() };
+            for _ in 0..60 {
+                lab.between(1.0);
+                let before = at(&lab);
+                lab.step();
+                lab.between(0.0);
+                assert_eq!(before, at(&lab));
             }
         }
     }

@@ -18,43 +18,56 @@
 - **One energy function.** Places, momenta and spins follow the slopes of one H (`force.rs`). So energy, momentum and angular momentum are kept whichever effects are on. A test holds the slopes against differences of H.
 - Heat and waves are worked out from their own causes, and summed beside the motion.
 - Solids touch by Hertz's law. Stars, neutron stars and holes become one with what they touch. So do two planets, and solids that meet faster than 60 m/s.
+- What a merger takes from motion and from between things is worked out from both, kept as `inside`, and has mass, E/c². So the energy law runs through a merger.
 
 ## Which effects are used
 
-- `size.rs` gives the size of each effect from its formula, at every step, also for effects that are off. From it comes how far the effect would shift something in the time ahead: ½at², or 3at/ω once that is more than a turn.
-- An effect comes on when that is above a tenth of the wanted precision, in metres. It stays on until something is changed by hand, and then all are judged again.
-- **The twin** (`truth`) has every effect. Those that are left out of the picture are worked out for it once a step. The distance between the two is how far off the picture is. At a quarter of the wanted precision everything moves onto the twin, and the largest effect that was left out comes on. `Event` keeps a list.
-- **The neighbour** (`near`) starts a hundredth of the precision aside, and shows how fast small differences grow. `doubt` is the twin's own error, grown at that rate. In a chaotic scene it passes the precision, and the scene then says so.
-- **Not simulated, but sized**: the second order beyond Newton, tides, starlight's push, the mass that stars lose, and the growth of the universe. They count in `error()`.
-- An effect that a person switches off stays in the twin, so that the difference shows.
+- **Switched off by hand** means that this world does not have it: nothing is worked out for it, not even its size.
+- **Left out because small.** `size.rs` gives the pull of each effect from its formula at every step. From it comes how far the effect would shift something in the time ahead: ½at², or 3at/ω once that is more than a turn, but for waves of gravity, which take energy for good.
+- An effect comes on when that is above a hundredth of what any one thing may be off. It stays on until something is changed by hand. If something came so close within a step that a left-out effect mattered, the step is taken again with it.
 
-A fixed gap between checks does not work: in a test with a check each 16th step, 3,520 of 3,772 crossings came late.
+## How far off it may be
+
+- **Each thing by its own size**: a part of its radius (`Norm` in `grow.rs`), as seen from the large thing that it belongs to. That is the one that pulls hardest across it, so Earth for the Moon. The start is 1/50: 1 mm for a ball of 5 cm, 127 km for Earth, 240 m for a neutron star.
+- **Added up** (`Added`): errors of the steps, what each left-out effect may have done, and what is not simulated at all (the second order beyond Newton, tides, starlight's push, the mass that stars lose, the growth of the universe).
+- **Grown** (`Grown`): two tiny errors are carried along under all effects, one of place and one of speed. How much they have grown is what the sum is multiplied by, twice over for the ways that nobody follows.
+- `error()` is a part of what is allowed: above 1 the scene says that it is no longer sure.
+- `compare(true)` runs nature with every effect beside it, only while a person asks for it.
+
+In 400 random scenes the true error was never above the reported one. It is often far below: the sum takes every push as if it always pointed the worst way.
 
 ## Steps
 
-Extrapolated midpoint steps of the tenth order, as long as the wanted precision allows (`track.rs`). They get short where surfaces come close, so nothing runs through anything. The moment two become one is found to a millionth of their size.
+Extrapolated midpoint steps of the tenth order inside a fixed main step (`track.rs`). They get short where surfaces come close, so nothing runs through anything. The moment two become one is found to a millionth of their size.
+
+Between steps `seen(i, part)` follows a curve through the places and speeds of all moments that were worked out (`Knot`). How far the curve may be off counts in the error. A test compares it with smaller steps.
+
+## Where it stops
+
+`Halt` says why. It never goes on with a guess:
+
+| Reason | When |
+| --- | --- |
+| Merger | Two holes or neutron stars are inside their last steady orbit, 6GM/c² |
+| Torn | A planet or star comes so close to one of those that its own weight holds it together no more |
+| Heavy | A neutron star above about 2.2 Suns |
+| Inside | Anything smaller than 9/8 of the radius of a hole with its mass |
+
+If what may fly off is too little to matter to anything else, it goes on and counts that as an error. `soon()` warns before.
 
 ## What it costs
 
-400 steps on one core, release build:
-
-| Scene | Picture alone | With every effect | With twin and neighbour |
-| --- | --- | --- | --- |
-| Star, planet, visitor | 0.09 ms | 0.12 ms | 10 ms |
-| Four spinning stars, close | 2.5 ms | 4.2 ms | 25 ms |
-
-The first row is long steps cut short by the picture. Leaving effects out saves a quarter to two fifths of the work of the picture. The twin costs more than that saves, so with a few dozen things the gain is the promise and the knowledge of what matters, not speed. With 64 bodies at most, both are far below a frame.
+Release or test build, one core, for a second of watching: 2 to 7 ms in the scenes of the app, and 30 ms where rocks lie on a small world. Following the errors is about a third of that. Before, the twin and the neighbour were 70% of it.
 
 ## Checked
 
-Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and for a moving observer, the plane of an orbit turned by Earth's bulge and by a spinning hole, Gravity Probe B's 6.6″ a year, Peters's loss, γ² between charges side by side, 5/7 of the speed left when a ball starts to roll, and the books for all 32 sets of effects. In 60 random visits to a star the true error was never above the reported one; in 1000, tried once by hand, neither.
+Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and for a moving observer, the plane of an orbit turned by Earth's bulge and by a spinning hole, Gravity Probe B's 6.6″ a year, Peters's loss, γ² between charges side by side, 5/7 of the speed left when a ball starts to roll, the books for all 32 sets of effects and through three kinds of merger, and that a scene that starts in a plane never leaves it.
 
 ## Limits
 
 - Only balls. No springs, rods, blocks, air or light yet.
 - Stones are taken as softer than they are (10⁸ Pa), so that a bounce takes fewer steps.
 - Close to a black hole, or near the speed of light, the first order is not enough. The second order's size then passes the precision, and the scene says so.
-- Inside the last steady orbit, 6GM/c², two become one.
 - Two that circle each other thousands of times in a step are too much work. The scene then stops and says which two.
-- Two that become one keep all their mass. What a merger sends out is not counted.
-- A hole swallows a star at once, without tearing it apart.
+- The heat of a merger stays inside. It is not sent out as light, and no pieces fly off.
+- Rocks that settle on the ground with ever smaller bounces make the reported error far larger than the true one.

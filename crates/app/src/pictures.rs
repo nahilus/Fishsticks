@@ -60,6 +60,8 @@ const OTHERS: &[(&str, f64, f64)] = &[
     ("dead-stars", 6.0, 1.15),
     ("floating-balls", 1.6, 1.2),
     ("small-world", 9.0, 1.1),
+    ("space-pool", 1.7, 1.0),
+    ("figure-eight", 4.0, 1.0),
 ];
 
 pub struct Shoot {
