@@ -145,7 +145,7 @@ impl<'a> Picture<'a> {
         if points.len() < 3 || area.abs() < 0.7 * longest {
             return;
         }
-        self.parts.push((depth, Part::Face(points, self.faded(lit, depth))));
+        self.parts.push((depth - self.near, Part::Face(points, self.faded(lit, depth))));
     }
 
     /// A ball with the sign of its charge on it.
@@ -170,7 +170,7 @@ impl<'a> Picture<'a> {
     pub fn icon(&mut self, at: V3, size: f64, icon: Icon, glow: f64) {
         if let Some((p, depth)) = self.place(at) {
             let size = ((size * self.camera.points(depth)) as f32).max(20.0);
-            self.parts.push((depth, Part::Icon(p, size, icon, glow as f32)));
+            self.parts.push((depth - self.near, Part::Icon(p, size, icon, glow as f32)));
         }
     }
 

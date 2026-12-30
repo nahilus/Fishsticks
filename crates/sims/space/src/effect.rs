@@ -19,10 +19,12 @@ pub enum Effect {
     /// A bounce turns motion into heat.
     Loss,
     Friction,
+    /// Air slows what moves through it, and carries a little of its weight.
+    Air,
 }
 
 impl Effect {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Gravity,
         Self::Electric,
         Self::Relativity,
@@ -31,19 +33,20 @@ impl Effect {
         Self::Waves,
         Self::Loss,
         Self::Friction,
+        Self::Air,
     ];
 
-    const fn bit(self) -> u8 {
-        1 << self as u8
+    const fn bit(self) -> u16 {
+        1 << self as u16
     }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Set(u8);
+pub struct Set(u16);
 
 impl Set {
     pub const NONE: Self = Self(0);
-    pub const ALL: Self = Self(0xFF);
+    pub const ALL: Self = Self(0x1FF);
 
     pub fn has(self, e: Effect) -> bool {
         self.0 & e.bit() != 0

@@ -6,12 +6,19 @@ use fs_core::math::{PI, TAU, atan2, cos, sin};
 use fs_core::{Random, V3, v3};
 use fs_laws::harness::close;
 use fs_laws::{State, check_space};
-use fs_space::{Body, Effect, Event, Kind, NewBody, Sabotage, Set, Switch, Track, World};
+use fs_space::{Body, Effect, Event, Halt, Kind, NewBody, Sabotage, Set, Switch, Track, World};
 
 const G: f64 = NATURE.g;
 const C: f64 = NATURE.c;
 const NEWTON: Set = Set::NONE.with(Effect::Gravity);
 const FIRST: Set = NEWTON.with(Effect::Relativity);
+
+/// Go on by this time. A step may be off by `fine` metres, and in speed by what
+/// makes that in the whole time.
+fn go(t: &mut Track, time: f64, on: Set, fine: f64) {
+    t.norm.time = time;
+    t.advance(time, on, fine);
+}
 
 fn point(mass: f64) -> Body {
     Body::new(Kind::Dead, mass, 1.0)
@@ -43,11 +50,11 @@ fn turned(mut t: Track, on: Set, a: f64, rounds: usize) -> f64 {
         apart(t).dot(v[1] - v[0])
     };
     // Just before the last of them, and then closer and closer.
-    t.advance((rounds as f64 - 0.05) * period, on, Set::NONE, fine);
+    go(&mut t, (rounds as f64 - 0.05) * period, on, fine);
     let mut h = 0.01 * period;
     while h > 1e-12 * period {
         let mut next = t.clone();
-        next.advance(h, on, Set::NONE, fine);
+        go(&mut next, h, on, fine);
         if opens(&next) > 0.0 { h *= 0.1 } else { t = next }
     }
     let end = apart(&t);
@@ -97,7 +104,7 @@ fn newton_alone_comes_back_to_where_it_began() {
     let mut t = pair([SUN_MASS, 1e27], a, e, NEWTON, V3::ZERO);
     let start = t.places();
     let period = TAU * (a * a * a / (G * (SUN_MASS + 1e27))).sqrt();
-    t.advance(3.0 * period, NEWTON, Set::NONE, 1e-13 * a);
+    go(&mut t, 3.0 * period, NEWTON, 1e-13 * a);
     for (i, s) in start.iter().enumerate() {
         assert!((t.place(i).at - s.at).length() < 1e-9 * a);
     }
@@ -110,7 +117,7 @@ fn plane_turns(star: Body, spin: V3, a: f64, tilt: f64, on: Set, rounds: f64) ->
     let moon = point(1e-9 * star.mass);
     let mut t = Track::new(vec![star, moon], &[V3::ZERO, V3::X * a], &velocity, &[spin, V3::ZERO], on);
     let time = rounds * TAU * a / v;
-    t.advance(time, on, Set::NONE, 1e-13 * a);
+    go(&mut t, time, on, 1e-13 * a);
     let v = t.velocities(on);
     let l = apart(&t).cross(v[1] - v[0]);
     // At the start it points along (0, −sin, cos).
@@ -157,7 +164,7 @@ fn a_gyroscope_turns_as_gravity_probe_b_found() {
     let at = [V3::ZERO, V3::X * a];
     let mut t = Track::new(vec![earth, ball], &at, &[V3::ZERO, V3::Z * v], &[V3::ZERO, spin], on);
     let time = 20.0 * TAU * a / v;
-    t.advance(time, on, Set::NONE, 1e-6);
+    go(&mut t, time, on, 1e-6);
     let s = t.place(1).spin;
     let year = atan2(s.z, s.x) / time * 365.25 * 86400.0 * 180.0 / PI * 3600.0;
     close(year.abs(), 6.606, 5e-3);
@@ -175,7 +182,7 @@ fn waves_of_gravity_shrink_an_orbit_as_peters_found() {
         / (C * C * C * C * C * a * a * a * a * a);
     let time = 100.0 * period;
     let energy = t.energies(on).iter().sum::<f64>();
-    t.advance(time, on, Set::NONE, 1e-10 * a);
+    go(&mut t, time, on, 1e-10 * a);
     let lost = energy - t.energies(on).iter().sum::<f64>();
     close(t.waves, power * time, 2e-2);
     close(lost, t.waves, 1e-6);
@@ -204,7 +211,7 @@ fn the_books_balance_whichever_effects_are_on() {
     // Every set of the five that act at a distance beside Newton.
     let some = [Effect::Electric, Effect::Relativity, Effect::Bulge, Effect::Dragging, Effect::Waves];
     for set in 0..32 {
-        let mut w = World::new(&crowd(set), 0.2, 1e3, 100.0);
+        let mut w = World::new(&crowd(set), 0.2, 0.08, 100.0);
         for (i, e) in some.into_iter().enumerate() {
             w.set_switch(e, if set >> i & 1 == 1 { Switch::On } else { Switch::Off });
         }
@@ -227,7 +234,7 @@ fn a_bulge_that_nothing_turns_back_breaks_a_law() {
         turning: v3(2e-4, 0.0, 6e-4),
     };
     let run = |bug: bool| {
-        let mut w = World::new(&[new(3e7), new(-3e7)], 600.0, 1e3, 1e6);
+        let mut w = World::new(&[new(3e7), new(-3e7)], 600.0, 1e-3, 1e6);
         assert!(w.kept().has(Effect::Bulge));
         if bug {
             w.sabotage(Sabotage::NoTorque);
@@ -245,21 +252,22 @@ fn ball(at: V3, velocity: V3) -> NewBody {
 
 #[test]
 fn a_bounce_leaves_its_part_of_the_speed_and_the_rest_is_heat() {
-    let mut w = World::new(&[ball(V3::ZERO, V3::X), ball(V3::X * 0.5, V3::ZERO)], 0.01, 1e-3, 1.0);
+    let mut w = World::new(&[ball(V3::ZERO, V3::X), ball(V3::X * 0.5, V3::ZERO)], 0.01, 0.02, 1.0);
     (0..100).for_each(|_| w.step());
     let v = w.velocities();
     close(v[1].x - v[0].x, 0.8, 1e-2);
-    let (_, [bounce, rub, _]) = w.energy();
+    let (_, [bounce, rub, ..]) = w.energy();
     close(bounce, 0.5 * 0.05 * (1.0 - 0.64), 2e-2);
     assert!(rub < 1e-9);
     assert!(check_space(&w, 1e-6).iter().all(|v| v.state() != State::Broken));
     // Without the loss it bounces back whole.
-    let mut w = World::new(&[ball(V3::ZERO, V3::X), ball(V3::X * 0.5, V3::ZERO)], 0.01, 1e-3, 1.0);
+    let mut w = World::new(&[ball(V3::ZERO, V3::X), ball(V3::X * 0.5, V3::ZERO)], 0.01, 0.02, 1.0);
     w.set_switch(Effect::Loss, Switch::Off);
+    w.compare(true);
     (0..100).for_each(|_| w.step());
     close(w.velocities()[1].x, 1.0, 1e-5);
-    // The loss was taken out by hand, and it mattered.
-    assert!(w.off() > 0.01);
+    // Beside it runs nature, which keeps less.
+    assert!(w.off().unwrap().2 > 0.01);
 }
 
 /// A little world as heavy as a small moon but only 300 m across, and a ball
@@ -275,7 +283,7 @@ fn little_world() -> Vec<NewBody> {
 
 #[test]
 fn a_ball_that_slides_ends_up_rolling() {
-    let mut w = World::new(&little_world(), 0.01, 1e-3, 1.0);
+    let mut w = World::new(&little_world(), 0.01, 0.02, 1.0);
     (0..150).for_each(|_| w.step());
     // 5/7 of its speed is left, whatever the friction.
     close(w.velocities()[1].length(), 3.0 * 5.0 / 7.0, 1e-2);
@@ -284,7 +292,7 @@ fn a_ball_that_slides_ends_up_rolling() {
     let all = check_space(&w, 1e-5);
     assert!(all.iter().all(|v| v.state() != State::Broken), "{all:?}");
     assert!(all.iter().any(|v| v.law.id == "ENE-3" && v.state() == State::FailsAsPredicted));
-    let mut w = World::new(&little_world(), 0.01, 1e-3, 1.0);
+    let mut w = World::new(&little_world(), 0.01, 0.02, 1.0);
     w.sabotage(Sabotage::HeatLost);
     (0..150).for_each(|_| w.step());
     let all = check_space(&w, 1e-5);
@@ -296,31 +304,16 @@ fn charges_that_fly_side_by_side_push_less() {
     // The same push for someone they fly past: slower by γ², as their clocks
     // and Maxwell have it.
     let drift = 0.1 * C;
-    let go = |v: f64| {
+    let push = |v: f64| {
         let mut one = Body::new(Kind::Ball, 0.1, 0.05);
         one.charge = 1e-3;
         let on = Set::NONE.with(Effect::Electric).with(Effect::Relativity);
         let velocity = [V3::Z * v; 2];
         let mut t = Track::new(vec![one, one], &[V3::ZERO, V3::X], &velocity, &[V3::ZERO; 2], on);
-        t.advance(1e-4, on, Set::NONE, 1e-12);
+        go(&mut t, 1e-4, on, 1e-12);
         t.velocities(on)[1].x
     };
-    close(go(drift), go(0.0) * (1.0 - 0.01), 2e-4);
-}
-
-/// The same with every effect and in the finest steps, to compare with.
-fn exact(from: &[NewBody], time: f64) -> Track {
-    let at: Vec<V3> = from.iter().map(|b| b.at).collect();
-    let v: Vec<V3> = from.iter().map(|b| b.velocity).collect();
-    let spin: Vec<V3> = from.iter().map(|b| b.turning * b.body.moment()).collect();
-    let mut t = Track::new(from.iter().map(|b| b.body).collect(), &at, &v, &spin, Set::ALL);
-    t.advance(time, Set::ALL, Set::NONE, 1e-9);
-    t
-}
-
-fn farthest(w: &World, t: &Track) -> f64 {
-    let apart = |i: usize| (w.place(w.root(i)).at - t.place(t.root(i)).at).length();
-    (0..w.count()).map(apart).fold(0.0, f64::max)
+    close(push(drift), push(0.0) * (1.0 - 0.01), 2e-4);
 }
 
 /// A star, a planet, and something that falls past both.
@@ -342,26 +335,63 @@ fn visit(seed: u64) -> Vec<NewBody> {
     ]
 }
 
-#[test]
-fn what_it_says_it_may_be_off_is_never_less_than_what_it_is_off() {
-    let precision = 1e5;
-    let mut left_out = 0;
-    for seed in 0..60 {
-        let from = visit(seed);
-        let step = 2e4;
-        let mut w = World::new(&from, step, precision, 1e7);
-        left_out += usize::from(!w.kept().has(Effect::Dragging));
+/// Balls in a room, some with charge.
+fn room(seed: u64) -> Vec<NewBody> {
+    let mut random = Random::new(seed);
+    let mut near = |size: f64| {
+        let mut one = || 2.0 * random.range(0.0, 1.0) - 1.0;
+        v3(one(), one(), one()) * size
+    };
+    let corner = |i: usize| v3([-0.5, 0.5][i & 1], [-0.5, 0.5][i >> 1 & 1], 0.0);
+    (0..4)
+        .map(|i| {
+            let mut new = ball(corner(i) + near(0.3), near(0.3));
+            new.body.charge = [1e-6, -1e-6, 3e-7, 0.0][i];
+            new
+        })
+        .collect()
+}
+
+/// Run many scenes beside the same in finer steps with every effect, and
+/// compare how far off they are with what they say.
+fn owns_up(name: &str, scenes: u64, build: fn(u64) -> Vec<NewBody>, step: f64, ahead: f64, steps: usize) {
+    let (mut good, mut worst, mut lazy) = (0, 0.0f64, vec![]);
+    for seed in 0..scenes {
+        let from = build(seed);
+        let mut w = World::new(&from, step, 0.02, ahead);
+        let mut e = w.exact(Set::ALL);
         for part in 1..=5 {
-            (0..80).for_each(|_| w.step());
-            let off = farthest(&w, &exact(&from, 80.0 * step * f64::from(part)));
-            // Only what the comparison has as well, so without tides and the like.
-            let says = 1.1 * w.off() + w.doubt();
-            assert!(off <= says, "seed {seed}: off by {off:e} m, but it says {says:e}");
-            // It may give up, but it has to say so.
-            assert!(off < precision || says > precision);
+            (0..steps).for_each(|_| w.step());
+            if w.halt().is_some() || w.stuck().is_some() {
+                break;
+            }
+            e.advance(steps as f64 * step);
+            let (i, off, metres) = w.apart(&e);
+            // Without tides and the like, which the comparison lacks as well.
+            let says = w.doubt();
+            assert!(
+                off <= says,
+                "{name} {seed}, part {part}: {i} is off by {off:e} ({metres:e} m), not {says:e}"
+            );
+            worst = worst.max(off / says);
+            good += usize::from(says < 1.0);
+            lazy.push(says / off.max(1e-12));
         }
     }
-    assert!(left_out > 30, "nothing was left out, so nothing was tested");
+    lazy.sort_by(f64::total_cmp);
+    println!(
+        "{name}: {good} of {} good, closest {worst:e}, says {:e} times too much",
+        lazy.len(),
+        lazy[lazy.len() / 2]
+    );
+    assert!(good > 0, "{name}: it never promised anything, so nothing was tested");
+}
+
+#[test]
+fn what_it_says_it_may_be_off_is_never_less_than_what_it_is_off() {
+    owns_up("visit", 200, visit, 2e4, 1e7, 40);
+    owns_up("crowd", 100, crowd, 0.2, 100.0, 40);
+    owns_up("room", 100, room, 0.01, 60.0, 60);
 }
 
 #[test]
@@ -373,13 +403,15 @@ fn relativity_comes_on_by_itself_when_something_dives_close() {
     let at = v3(1e9, 3e7, 0.0);
     let new = |body, at, velocity| NewBody { body, at, velocity, turning: V3::ZERO };
     let from = [new(star, V3::ZERO, V3::ZERO), new(rock, at, V3::NEG_X * v)];
-    let mut w = World::new(&from, 20.0, 1e4, 200.0);
+    let mut w = World::new(&from, 20.0, 2.0, 200.0);
+    let mut e = w.exact(Set::ALL);
     assert!(!w.kept().has(Effect::Relativity));
     (0..100).for_each(|_| w.step());
     assert!(w.kept().has(Effect::Relativity));
     assert!(w.events().iter().any(|e| matches!(e, Event::On { effect: Effect::Relativity, .. })));
-    let off = farthest(&w, &exact(&from, 2000.0));
-    assert!(off < 1e4 && off <= w.error(), "{off} {}", w.error());
+    e.advance(2000.0);
+    let off = w.apart(&e).1;
+    assert!(off < 1.0 && off <= w.error(), "{off} {}", w.error());
 }
 
 #[test]
@@ -392,50 +424,100 @@ fn small_differences_that_grow_are_owned_up_to() {
         turning: V3::ZERO,
     };
     let from = [new(-3e10, -1e10), new(3e10, -2e10), new(5e9, 4e10)];
-    let mut w = World::new(&from, 2e4, 1e4, 1e6);
+    let mut w = World::new(&from, 2e4, 1.0, 1e6);
     let start = w.doubt();
     (0..2000).for_each(|_| w.step());
     assert!(w.doubt() > 1e3 * start);
 }
 
 #[test]
-fn two_that_do_not_bounce_become_one() {
-    let hole = NewBody { body: Body::hole(1e28), at: V3::ZERO, velocity: V3::ZERO, turning: V3::ZERO };
-    let planet = Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS);
-    let planet = NewBody { body: planet, at: V3::X * 1e8, velocity: V3::Y * 1e3, turning: V3::ZERO };
-    let mut w = World::new(&[hole, planet], 10.0, 1e4, 1e3);
-    let mut n = 0;
-    while w.ids().count() == 2 && n < 1000 {
-        w.step();
-        n += 1;
+fn two_that_do_not_bounce_become_one_and_the_books_still_balance() {
+    // A rock into a hole, a world into a star, and two worlds into each other,
+    // with something that goes round them.
+    let hole = Body::hole(1e28);
+    let star = Body::new(Kind::Star, SUN_MASS, 7e8);
+    let world = Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS);
+    let cases = [
+        (hole, Body::new(Kind::Stone, 1e15, 5e3), 1e8, 300.0, 10.0),
+        (star, world, 5e9, 1e4, 300.0),
+        (world, world, 6e7, 1e3, 60.0),
+    ];
+    for (big, small, far, aside, step) in cases {
+        let new = |body, at, velocity| NewBody { body, at, velocity, turning: V3::ZERO };
+        let round = (G * (big.mass + small.mass) / (6.0 * far)).sqrt();
+        let moon = Body::new(Kind::Stone, 1e10, 1e3);
+        let from = [
+            new(big, V3::ZERO, V3::ZERO),
+            new(small, V3::X * far, V3::Y * aside),
+            new(moon, V3::Z * (6.0 * far), V3::X * round),
+        ];
+        let mut w = World::new(&from, step, 0.02, 1e3 * step);
+        let mut n = 0;
+        while w.ids().count() == 3 && n < 2000 {
+            w.step();
+            n += 1;
+        }
+        assert_eq!((w.ids().count(), w.halt()), (2, None), "{n}");
+        assert_eq!(w.body(w.root(1)).kind, big.kind);
+        // What they fell with is inside now, and has mass.
+        let inside = w.energy().1[3];
+        close(w.body(0).mass, big.mass + small.mass + inside / (C * C), 1e-14);
+        assert!(inside.abs() > 1e-3 * 0.5 * small.mass * aside * aside, "{inside:e}");
+        (0..200).for_each(|_| w.step());
+        let all = check_space(&w, 1e-6);
+        assert!(all.iter().all(|v| v.state() != State::Broken), "{all:?}");
     }
-    let one = w.ids().next().unwrap();
-    assert_eq!(w.body(one).kind, Kind::Hole);
-    close(w.body(one).mass, 1e28 + EARTH_MASS, 1e-15);
-    (0..10).for_each(|_| w.step());
-    let all = check_space(&w, 1e-3);
-    assert!(all.iter().all(|v| v.state() != State::Broken), "{all:?}");
 }
 
 #[test]
-#[ignore = "prints how much work each way takes"]
-fn work() {
-    for (name, from, step, precision, ahead) in
-        [("visit", visit(3), 2e4, 1e5, 1e7), ("crowd", crowd(3), 0.2, 1e3, 100.0)]
-    {
-        let mut w = World::new(&from, step, precision, ahead);
-        let kept = w.kept();
-        let start = std::time::Instant::now();
-        (0..400).for_each(|_| w.step());
-        let all = start.elapsed();
-        let alone = |on: Set| {
-            let mut t = w.track().clone();
-            let start = std::time::Instant::now();
-            t.advance(400.0 * step, on, Set::NONE, 1e-6 * precision);
-            start.elapsed()
-        };
-        let (few, every) = (alone(kept), alone(Set::ALL));
-        println!("{name}: {all:?} a run of 400 steps; alone {few:?}, with every effect {every:?}");
-        println!("off {:e} doubt {:e} {:?} {:?}", w.off(), w.doubt(), w.unmodelled(), w.events());
+fn what_nobody_can_say_here_stops_the_scene() {
+    let new = |body, x: f64, v: f64| NewBody { body, at: V3::X * x, velocity: V3::Y * v, turning: V3::ZERO };
+    let dead = Body::new(Kind::Dead, 1.4 * SUN_MASS, 1.2e4);
+    let star = Body::new(Kind::Star, SUN_MASS, 7e8);
+    let run = |all: &[NewBody], step: f64| {
+        let mut w = World::new(all, step, 0.02, 1e3 * step);
+        (0..3000).find_map(|_| {
+            w.step();
+            w.halt()
+        })
+    };
+    let two = run(&[new(dead, 0.0, 0.0), new(dead, 1e6, 1e6)], 1e-3);
+    assert!(matches!(two, Some(Halt::Merger(..))), "{two:?}");
+    let torn = run(&[new(Body::hole(10.0 * SUN_MASS), 0.0, 0.0), new(star, 1e10, 1e4)], 10.0);
+    assert_eq!(torn, Some(Halt::Torn(1, 0)));
+    // A lone thing too heavy or too small for itself stops at once.
+    let at_once = |b| World::new(&[new(b, 0.0, 0.0)], 1.0, 0.02, 1.0).halt();
+    assert_eq!(at_once(Body { mass: 2.5 * SUN_MASS, ..dead }), Some(Halt::Heavy(0)));
+    assert_eq!(at_once(Body::new(Kind::Ball, 1e30, 0.05)), Some(Halt::Inside(0)));
+    assert_eq!(at_once(dead), None);
+    // Nothing moves then, and changing something lets it go on.
+    let mut w = World::new(&[new(Body { mass: 2.5 * SUN_MASS, ..dead }, 0.0, 1.0)], 1.0, 0.02, 1.0);
+    let at = w.place(0).at;
+    w.step();
+    assert_eq!(w.place(0).at, at);
+    w.fill(&[new(dead, 0.0, 1.0)], &[]);
+    w.step();
+    assert!(w.place(0).at != at);
+}
+
+#[test]
+fn between_steps_things_are_where_smaller_steps_have_them() {
+    for (from, step, ahead) in [(visit(3), 2e4, 1e7), (crowd(3), 0.2, 100.0), (room(5), 0.01, 60.0)] {
+        let mut w = World::new(&from, step, 0.02, ahead);
+        for _ in 0..40 {
+            let e = w.exact(w.kept());
+            w.step();
+            for part in [0.0, 0.21, 0.5, 0.83, 1.0] {
+                let mut e = e.clone();
+                if part > 0.0 {
+                    e.advance(part * step);
+                }
+                for i in 0..w.count() {
+                    let off = (w.seen(i, part).unwrap().1 - e.track.place(i).at).length();
+                    let says = (w.track().curve + 1e-5) * w.allowed(i);
+                    assert!(off <= says, "{i} at {part}: {off:e} m, not {says:e}");
+                }
+            }
+        }
     }
 }

@@ -17,6 +17,8 @@ pub struct Camera3 {
     pub distance: f64,
     /// Tangent of half the view's height.
     pub lens: f64,
+    /// Without perspective, so that a plane that is seen from above is a map.
+    pub flat: bool,
     /// Size of the view in points.
     pub size: [f64; 2],
 }
@@ -28,7 +30,7 @@ impl Camera3 {
     pub fn over(observer: Observer, centre: V3, reach: f64) -> Self {
         let lens = 0.35;
         let distance = reach * 1.05 / lens;
-        Self { observer, centre, yaw: 0.45, pitch: 0.3, distance, lens, size: [1.0, 1.0] }
+        Self { observer, centre, yaw: 0.45, pitch: 0.3, distance, lens, flat: false, size: [1.0, 1.0] }
     }
 
     /// Towards the eye, to the right, and up.
@@ -65,23 +67,27 @@ impl Camera3 {
         let (back, right, up) = self.axes();
         let d = r - self.centre;
         let depth = self.distance - d.dot(back);
-        if depth < self.distance * 0.02 {
+        if depth < self.distance * 0.02 && !self.flat {
             return None;
         }
-        let (k, [x, y]) = (self.scale() / depth, self.middle());
+        let (k, [x, y]) = (self.points(depth), self.middle());
         Some(([x + d.dot(right) * k, y - d.dot(up) * k], depth))
     }
 
     /// How large a metre looks at this depth, in points.
     pub fn points(&self, depth: f64) -> f64 {
-        self.scale() / depth
+        self.scale() / if self.flat { self.distance } else { depth }
     }
 
     /// Where the eye is, and the direction in which it sees a point on screen.
     pub fn ray(&self, p: [f64; 2]) -> (V3, V3) {
         let (back, right, up) = self.axes();
         let (k, [x, y]) = (self.scale(), self.middle());
-        let way = right * ((p[0] - x) / k) - up * ((p[1] - y) / k) - back;
+        let aside = right * ((p[0] - x) / k) - up * ((p[1] - y) / k);
+        if self.flat {
+            return (self.eye() + aside * self.distance, -back);
+        }
+        let way = aside - back;
         (self.eye(), way.normalize())
     }
 
@@ -95,6 +101,9 @@ impl Camera3 {
 
     /// Turn around what it looks at, by a drag in points.
     pub fn orbit(&mut self, dx: f64, dy: f64) {
+        if self.flat {
+            return self.pan(dx, dy);
+        }
         self.yaw = (self.yaw - dx * 0.008) % fs_core::math::TAU;
         self.pitch = (self.pitch + dy * 0.008).clamp(-STEEPEST, STEEPEST);
     }

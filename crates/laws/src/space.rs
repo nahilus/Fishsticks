@@ -17,19 +17,19 @@ pub fn check_space(w: &World, accuracy: f64) -> Vec<Verdict> {
     let whole = 1e-9 * push + least[1];
     out.push(verdict("MOM-2", None, w.momentum_change().length(), 0.0, whole, "kg·m/s"));
 
-    let (change, [bounce, rub, waves]) = w.energy();
-    let heat = bounce + rub;
+    let (change, [bounce, rub, waves, inside]) = w.energy();
+    let heat = bounce + rub + inside;
     let left = heat + waves;
     // Waves are worked out with Newton's speeds, so they are off by the first
     // order beyond him.
     let order = w.track().fastest.min(1.0);
-    let slack = accuracy * (energy + heat.abs()) + 10.0 * order * waves + least[0];
+    let slack = accuracy * (energy + heat.abs()) + 10.0 * order * waves + w.fuzz() + least[0];
     out.push(verdict("ENE-2", None, change + left, 0.0, slack, "J"));
-    let why = match (heat > slack, waves > slack) {
+    let why = match (heat.abs() > slack, waves > slack) {
         (false, false) => None,
         (true, _) => Some(
-            "This law needs that no motion turns into heat. Here things bounce or rub, and each time some of \
-             their motion becomes heat.",
+            "This law needs that no motion turns into heat. Here things bounce, rub or \
+             merge, and each time some of their motion becomes heat.",
         ),
         (false, true) => {
             Some("This law needs that nothing leaves the scene. Here waves of gravity carry energy away.")

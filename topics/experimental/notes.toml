@@ -3,8 +3,8 @@ name = "How large is an effect?"
 formulas = ['Δx = frac{1}{2}at^2', 'Δx = 3at/ω']
 about = "Nature applies all its rules at once, but most of them hardly matter. A small extra pull shifts a free thing by ½at². In an orbit it changes how long a turn takes, and then the shift grows with time and not with its square. If the shift stays far below what you ask for, the effect can be left out."
 symbols = ['Δx: how far the effect shifts something (m)', 'a: extra acceleration from the effect (m/s²)', 't: time (s)', 'ω: turning rate of the orbit (rad/s)']
-holds = "Small effects. A twin of the scene with every effect checks it while it runs"
-scenes = ["one-space", "floating-balls", "small-world"]
+holds = "Small effects. All that is left out is added up while the scene runs"
+scenes = ["one-space", "floating-balls", "small-world", "space-pool"]
 
 [[note]]
 name = "Relativity, the first step beyond Newton"
@@ -29,3 +29,11 @@ about = "Space goes round a little with anything that spins, and takes orbits an
 symbols = ['Ω: turning rate of the plane of the orbit (rad/s)', 'G: gravitational constant (N·m²/kg²)', 'S: angular momentum of the spin (kg·m²/s)', 'c: speed of light (m/s)', 'a: radius of the orbit (m)']
 holds = "Far outside black holes"
 scenes = ["dead-stars"]
+
+[[note]]
+name = "Bent spacetime"
+formulas = ['t = t_0 (1 - frac{GM}{rc^2})', 'l = l_0 (1 + frac{GM}{rc^2})']
+about = "Mass bends space and time together. Close to something heavy a clock goes slower than one far away, and there is more space than the distance round it would tell. On the ground a clock loses 0.02 seconds in a year. The net sinks where clocks go slower. That is why things fall: each goes as straight as it can through bent spacetime. Nothing rolls down the net."
+symbols = ['t: time that passes on the clock (s)', 't_0: time that passes far away (s)', 'l: real length of what would be a metre with no mass there (m)', 'l_0: length with no mass there (m)', 'G: gravitational constant (N·m²/kg²)', 'M: mass (kg). With more than one, their parts add up', 'r: distance from its middle (m)', 'c: speed of light (m/s)']
+holds = "Where GM/rc² is far below 1, so not close to a black hole. What speed and spin add is left out"
+scenes = ["figure-eight", "one-space", "dead-stars"]

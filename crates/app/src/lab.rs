@@ -346,6 +346,36 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Experimental,
         build: space::small_world,
     },
+    Entry {
+        id: "space-pool",
+        title: "Pool with floating balls, in 2D",
+        topic: Topic::Experimental,
+        build: space::pool,
+    },
+    Entry {
+        id: "figure-eight",
+        title: "Three stars along an eight, in 2D",
+        topic: Topic::Experimental,
+        build: space::eight,
+    },
+    Entry {
+        id: "into-the-stands",
+        title: "Motion: a tennis ball into the stands",
+        topic: Topic::Experimental,
+        build: space::stands,
+    },
+    Entry {
+        id: "flat-bend",
+        title: "Forces: a car in a flat bend",
+        topic: Topic::Experimental,
+        build: space::bend,
+    },
+    Entry {
+        id: "let-go",
+        title: "Energy: let a pendulum go",
+        topic: Topic::Experimental,
+        build: space::swing,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {
@@ -416,6 +446,15 @@ pub trait Lab {
     fn slots(&self) -> Vec<(Icon, &'static str)> {
         vec![]
     }
+    /// Names of groups of these and how many are in each, for a lab with so many
+    /// that they only show when the bar is opened.
+    fn groups(&self) -> Vec<(&'static str, usize)> {
+        vec![]
+    }
+    /// Those that show while it is closed.
+    fn pins(&self) -> Vec<usize> {
+        (0..self.slots().len()).collect()
+    }
     /// One was let go at this point of the view, or tapped, which means the
     /// middle.
     fn place(&mut self, _slot: usize, _at: [f64; 2], _camera: &Camera) -> Edit {
@@ -432,9 +471,28 @@ pub trait Lab {
     fn has_effects(&self) -> bool {
         false
     }
+    /// A question out of a book that the scene answers, for the panel of that name.
+    fn question(&mut self, _ui: &mut Ui) -> Option<Edit> {
+        None
+    }
+    fn has_question(&self) -> bool {
+        false
+    }
     /// Told before every frame whether time runs, for a lab in which a hand moves
     /// things through time.
     fn running(&mut self, _on: bool) {}
+    /// Told before every frame how much of the last step to show, from 0 at its
+    /// start to 1 at its end. So slow motion does not go in jumps, for a lab that
+    /// can tell what lies between.
+    fn between(&mut self, _part: f64) {}
+    /// It cannot go on, and says why in the scene. Then time stops.
+    fn stopped(&self) -> bool {
+        false
+    }
+    /// It was told to begin again, so time should run. Asked once after a change.
+    fn begins(&mut self) -> bool {
+        false
+    }
     /// Everything the pointer does, before anything else sees it: for a lab with
     /// a camera of its own. `Some` if it was used, and then nothing else happens.
     fn pointer(&mut self, _ui: &Ui, _response: &Response, _rect: Rect) -> Option<Edit> {
@@ -633,6 +691,7 @@ pub struct Bench {
     speed: f64,
     first: u64,
     stop: Option<u64>,
+    /// How much of the last step is shown, and more if steps are due. 1 is all.
     owed: f64,
     behind: bool,
     /// Someone has changed something by hand, so they know that they can.
@@ -659,7 +718,7 @@ impl Bench {
             speed,
             first,
             stop: None,
-            owed: 0.0,
+            owed: 1.0,
             behind: false,
             touched: false,
             against: BTreeMap::new(),
@@ -702,10 +761,12 @@ impl Bench {
         let usual = self.now.lab.speed();
         let (answer, edit) = change(&mut *self.now.lab);
         self.speed *= self.now.lab.speed() / usual;
+        self.playing |= self.now.lab.begins();
         if edit == Edit::None {
             return answer;
         }
         self.touched = true;
+        self.owed = 1.0;
         if edit == Edit::New
             && let Some(before) = before
         {
@@ -733,16 +794,20 @@ impl Bench {
             return;
         }
         self.owed += seconds * self.speed / self.step_size();
-        while self.owed >= 1.0 {
+        while self.owed > 1.0 {
             self.now.step(self.first);
             self.owed -= 1.0;
+            if self.now.lab.stopped() {
+                (self.playing, self.stop, self.owed) = (false, None, 1.0);
+                return;
+            }
             if self.stop.is_some_and(|s| self.step_number() >= s) {
-                (self.playing, self.stop, self.owed) = (false, None, 0.0);
+                (self.playing, self.stop, self.owed) = (false, None, 1.0);
                 return;
             }
             // A step of a large grid can take a while, so each one is timed.
-            if self.owed >= 1.0 && enough() {
-                (self.behind, self.owed) = (true, 0.0);
+            if self.owed > 1.0 && enough() {
+                (self.behind, self.owed) = (true, 1.0);
             }
         }
     }
@@ -822,6 +887,7 @@ impl Clock for Bench {
     }
     fn step(&mut self) {
         self.now.step(self.first);
+        self.owed = 1.0;
     }
     fn seek(&mut self, step: u64) {
         let (step, here) = (step.max(self.first), self.step_number());
@@ -832,7 +898,7 @@ impl Clock for Bench {
         while self.step_number() < step {
             self.now.step(self.first);
         }
-        (self.owed, self.stop) = (0.0, None);
+        (self.owed, self.stop) = (1.0, None);
     }
     fn play_until(&mut self, step: u64) {
         (self.stop, self.playing) = (Some(step), true);
@@ -847,12 +913,14 @@ impl Clock for Bench {
         if let Some(old) = self.undo.pop() {
             self.speed *= old.lab.speed() / self.now.lab.speed();
             self.redo.push(std::mem::replace(&mut self.now, old));
+            self.owed = 1.0;
         }
     }
     fn redo(&mut self) {
         if let Some(new) = self.redo.pop() {
             self.speed *= new.lab.speed() / self.now.lab.speed();
             self.undo.push(std::mem::replace(&mut self.now, new));
+            self.owed = 1.0;
         }
     }
 }
@@ -952,13 +1020,20 @@ impl Fishsticks {
         if matches!(self.panel, Some(Panel::Object | Panel::Energy)) {
             self.panel = None;
         }
-        if bench.lab().has_effects() != (self.panel == Some(Panel::Effects)) {
-            // A scene about effects shows them from the start, unless a lesson runs.
-            let show = bench.lab().has_effects() && self.lesson.is_none();
-            self.panel =
-                if show { Some(Panel::Effects) } else { self.panel.filter(|&p| p != Panel::Effects) };
-            self.fresh |= show;
+        // A scene with a question or about effects shows that from the start,
+        // unless a lesson runs.
+        let own = match bench.lab() {
+            l if l.has_question() => Some(Panel::Question),
+            l if l.has_effects() => Some(Panel::Effects),
+            _ => None,
+        };
+        if own.is_some() && self.lesson.is_none() {
+            self.fresh |= self.panel != own;
+            self.panel = own;
+        } else if matches!(self.panel, Some(Panel::Effects | Panel::Question)) {
+            self.panel = None;
         }
+        self.lab_open = false;
         self.camera.observer = fs_bodies::World::START.into();
         self.camera.sight = Default::default();
         let (centre, height) = bench.lab().view();
@@ -977,6 +1052,8 @@ impl Fishsticks {
         let busy = ui.input(|i| i.pointer.any_down() || i.pointer.any_released() || !i.events.is_empty());
         let playing = bench.playing;
         bench.lab_mut().running(playing);
+        let part = bench.owed;
+        bench.lab_mut().between(part);
         let taken = bench.alter(busy, |l| {
             let answer = l.pointer(ui, &response, rect);
             (answer.is_some(), answer.unwrap_or(Edit::None))
@@ -984,6 +1061,9 @@ impl Fishsticks {
         if !taken {
             self.touch_lab(ui, rect, &response, &mut bench);
         }
+        // A change by hand shows everything as it is now.
+        let part = bench.owed;
+        bench.lab_mut().between(part);
         bench.lab_mut().draw(&painter, rect, &self.camera);
         if !bench.touched
             && self.lesson.is_none()
@@ -1045,11 +1125,31 @@ impl Fishsticks {
             let mut card = crate::panels::card().inner_margin(5).begin(ui);
             {
                 let ui = &mut card.content_ui;
-                if !slots.is_empty() {
-                    let side = ((rect.width() - 42.0) / slots.len() as f32).clamp(28.0, 50.0);
+                let (groups, pins) = (bench.lab().groups(), bench.lab().pins());
+                // Everything there is, in groups, or only what suits the scene.
+                let rows: Vec<(&str, Vec<usize>)> = if self.lab_open && !groups.is_empty() {
+                    let mut next = 0..;
+                    groups.iter().map(|g| (g.0, next.by_ref().take(g.1).collect())).collect()
+                } else {
+                    vec![("", pins)]
+                };
+                let most = rows.iter().map(|r| r.1.len()).max().unwrap_or(0);
+                let more = !groups.is_empty();
+                for (k, (group, row)) in rows.iter().enumerate().filter(|r| !r.1.1.is_empty()) {
+                    let labels = if group.is_empty() { 0.0 } else { 62.0 };
+                    let all = most as f32 + f32::from(u8::from(more));
+                    let side = ((rect.width() - 42.0 - labels) / all).clamp(28.0, 50.0);
+                    let side = if self.lab_open { side.min(40.0) } else { side };
                     ui.spacing_mut().item_spacing.x = 0.0;
                     ui.horizontal(|ui| {
-                        for (i, (icon, name)) in slots.iter().enumerate() {
+                        if !group.is_empty() {
+                            let (at, _) = ui.allocate_exact_size(Vec2::new(labels, side), Sense::hover());
+                            let font = egui::FontId::proportional(11.5);
+                            let from = at.left_center() + Vec2::new(6.0, 0.0);
+                            ui.painter().text(from, Align2::LEFT_CENTER, group, font, theme::SOFT_INK);
+                        }
+                        for &i in row {
+                            let (icon, name) = &slots[i];
                             let (at, slot) =
                                 ui.allocate_exact_size(Vec2::splat(side), Sense::click_and_drag());
                             slot.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
@@ -1064,6 +1164,22 @@ impl Fishsticks {
                                 self.lab_drag = Some(i);
                             }
                             slot.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(*name);
+                        }
+                        if more && k == 0 {
+                            let gap = side * (most - row.len()) as f32;
+                            ui.add_space(gap);
+                            let (at, dots) = ui.allocate_exact_size(Vec2::splat(side), Sense::click());
+                            let name = if self.lab_open { "Show less" } else { "Show everything" };
+                            dots.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+                            if dots.hovered() || self.lab_open {
+                                ui.painter().rect_filled(at.shrink(1.0), 9.0, theme::PICKED);
+                            }
+                            for x in [-6.0, 0.0, 6.0] {
+                                ui.painter().circle_filled(at.center() + Vec2::new(x, 0.0), 2.2, theme::INK);
+                            }
+                            if dots.on_hover_text(name).clicked() {
+                                self.lab_open = !self.lab_open;
+                            }
                         }
                     });
                 }

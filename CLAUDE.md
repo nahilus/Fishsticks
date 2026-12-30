@@ -55,6 +55,7 @@ Start here, open the one or two files that match the task, and stop. Each file i
 | Adding a law, formula or note | [app/notebook.md](docs/app/notebook.md) |
 | The catalog of scenes and its pictures | [app/catalog.md](docs/app/catalog.md) |
 | The effects panel and the experimental scenes | [app/effects.md](docs/app/effects.md) |
+| Worked examples: a question out of a book in a scene | [app/examples.md](docs/app/examples.md) |
 | Adding a wave, gas, field, circuit or ray scene | [app/labs.md](docs/app/labs.md) |
 | Numbers behind the engine choices | [engine/experiments.md](docs/engine/experiments.md) |
 
