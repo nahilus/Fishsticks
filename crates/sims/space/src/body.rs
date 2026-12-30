@@ -150,6 +150,15 @@ impl Body {
         }
     }
 
+    /// How high its middle is when it stands upright.
+    pub fn stands(&self) -> f64 {
+        match self.shape {
+            Shape::Ball | Shape::Bowl { .. } => self.radius,
+            Shape::Box(half) => half.y,
+            Shape::Car { wheels, .. } => wheels.y,
+        }
+    }
+
     /// How much of the air it meets, in square metres. A box shows a quarter of its
     /// sides on average, and a car its front.
     pub fn area(&self) -> f64 {

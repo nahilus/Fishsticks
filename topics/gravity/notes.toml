@@ -46,7 +46,7 @@ symbols = [
     'r: radius of a circular orbit (m)',
 ]
 holds = "One body is much heavier than the other"
-scenes = ["orbit", "solar-system"]
+scenes = ["orbit", "solar-system", "space-station"]
 main_in = ["solar-system"]
 
 [[note]]

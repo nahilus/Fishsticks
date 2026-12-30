@@ -34,7 +34,7 @@ symbols = [
 ]
 holds = "No net force from outside"
 laws = ["MOM-2"]
-scenes = ["drop", "bump", "spring", "astronauts", "cans"]
+scenes = ["drop", "bump", "spring", "astronauts", "cans", "crossing"]
 main_in = ["bump", "drop", "cans"]
 
 [[note]]

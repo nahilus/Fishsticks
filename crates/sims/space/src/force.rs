@@ -511,8 +511,10 @@ mod tests {
         let zero = vec![Place::default(); 3];
         let lies = [crate::shape::UPRIGHT; 3];
         let scene = |at| Scene { bodies: &bodies, at, lies: &lies, joints: &[] };
-        let whole =
-            |p: &[Place], on| between(&scene(p), on) + motion_since(&bodies, &zero, p, [&lies, &lies], on);
+        let whole = |p: &[Place], on| {
+            between(&Scene { bodies: &bodies, at: p, lies: &lies, joints: &[] }, on)
+                + motion_since(&bodies, &zero, p, [&lies, &lies], on)
+        };
         let base = Set::NONE.with(Effect::Gravity).with(Effect::Electric);
         for extra in [Effect::Gravity, Effect::Relativity, Effect::Bulge, Effect::Dragging] {
             let on = base.with(extra);

@@ -194,17 +194,30 @@ impl Track {
     /// him what others do counts too, so it is found by closing in on it.
     fn push_for(&mut self, velocity: &[V3], on: Set) {
         let mut out = Rates::default();
+        let mut most = 0.0f64;
         for _ in 0..40 {
             let base = Scene { bodies: &self.bodies, at: &self.base, lies: &self.lay, joints: &self.joints };
             rates(&base, on, self.bug, &mut out);
             let mut off = 0.0f64;
+            most = 0.0;
             for i in (0..self.bodies.len()).filter(|&i| self.bodies[i].mass > 0.0) {
                 let miss = velocity[i] - out.all[i].at;
                 self.base[i].push += miss * self.bodies[i].mass;
                 off = off.max(miss.length() / (velocity[i].length() + 1e-300));
+                most = most.max(miss.length());
             }
             if off < 1e-15 {
+                return;
+            }
+            if most > 1e3 * NATURE.c {
                 break;
+            }
+        }
+        if most > 1e-3 * NATURE.c {
+            // So fast beside something so heavy that the first order has no answer. The
+            // next step sees that and stops the scene.
+            for (i, b) in self.bodies.iter().enumerate() {
+                self.base[i].push = velocity[i] * b.mass;
             }
         }
     }
@@ -226,6 +239,9 @@ impl Track {
         let mut new = Grown::new(&self.bodies, &self.norm);
         let long = self.now().len();
         new.asides.iter_mut().for_each(|a| a.resize(long, 0.0));
+        for (i, added) in new.added.iter_mut().enumerate() {
+            added.slip += 1e-16 * self.place(i).at.length() / self.norm.finest[i];
+        }
         self.grown = Some(new);
     }
 
@@ -780,6 +796,7 @@ impl Track {
         let mut worst = 0.0f64;
         let mut slip = vec![0.0; self.bodies.len()];
         let time = self.norm.time;
+        let stiff = self.touching() || !self.joints.is_empty();
         for (i, b) in self.bodies.iter().enumerate().filter(|x| x.1.mass > 0.0) {
             let size =
                 |c: usize, v: &[f64]| (0..3).map(|k| v[9 * i + c + k] * v[9 * i + c + k]).sum::<f64>().sqrt();
@@ -796,7 +813,10 @@ impl Track {
             let spin = spin.max(1e-14 * base.spin.length()).max(1e-14 * size(6, &new));
             worst = worst.max(off(0) / place).max(off(3) / push).max(off(6) / spin);
             // With what rounding does.
-            let moved = off(0) + 1e-16 * base.at.length();
+            // Changes are kept apart from places. So the rounding of a far place does
+            // not add up, except where a stiff contact or string feels it each time.
+            let far = if stiff { base.at.length() } else { size(0, &new) };
+            let moved = off(0) + 1e-16 * far;
             let pushed = off(3) + 1e-16 * base.push.length();
             slip[i] = (moved + pushed / b.mass * time) / self.norm.finest[i];
             if !(off(0) + off(3) + off(6)).is_finite() {

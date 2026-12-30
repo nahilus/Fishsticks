@@ -1,6 +1,6 @@
 # One space for everything
 
-`crates/sims/space` holds balls, stones, planets, stars, neutron stars and black holes in one space of three dimensions, all under the same list of effects. Nothing in it is made for one scene: a scene is only a list of things and a zoom (`crates/app/src/space/setups.rs`). It is experimental. The tests are in `crates/laws/tests/space.rs`.
+`crates/sims/space` holds balls, boxes, wheels, cars, stones, planets, stars, neutron stars and black holes in one space of three dimensions, all under the same list of effects. Nothing in it is made for one scene: a scene is only a list of things and a zoom (`crates/app/src/space/setups.rs`). It is experimental. The tests are in `crates/laws/tests/space.rs`, `held.rs` and `boxes.rs`.
 
 ## Effects
 
@@ -21,16 +21,30 @@
 - Solids touch by Hertz's law. Stars, neutron stars and holes become one with what they touch. So do two planets, and solids that meet faster than 60 m/s.
 - What a merger takes from motion and from between things is worked out from both, kept as `inside`, and has mass, E/c². So the energy law runs through a merger.
 
-## Strings, wheels and the ground
+## Shapes and how they touch
 
-`joint.rs` has two ways to hold a body to a hook on another. The hook turns with its body and is part of what is worked out.
+`shape.rs` gives every place where two bodies touch (`Contact`): how deep, which way, and the arm from the middle of each. The push is the slope of an energy that depends only on the depth, so a bounce without loss keeps all energy.
+
+| Shape | How it touches |
+| --- | --- |
+| Ball | One point, by Hertz's law |
+| Box | Its edges push along the part that is inside the other, at two points each. It slides, tips and stacks |
+| Car | A box on four wheels. Wheels rub sideways only. Cars that crash lock and go on as one box |
+| Bowl | A planet with one round valley in it, a wave of a cosine deep |
+
+How a body with edges lies is its own x and y axis, part of what is worked out. A box turns by its own three moments, so it tumbles like a real one.
+
+## Strings, springs, wheels and the ground
+
+`joint.rs` has ways to hold a body to a hook on another. The hook turns with its body and is part of what is worked out.
 
 - **A string** pulls as a stiff spring when stretched, and does nothing when slack.
-- **Wheels** roll freely and rub only sideways. A driver steers along a circle, a little inwards when too far out. The push of the ground goes through the middle of the car, so it never tips over. It has no engine and coasts.
+- **A spring** pulls when long and pushes when short, F = kx. It does not bend and has no mass.
+- **A driver** (`Wheels`) turns the front wheels to follow a circle. Without one a car rolls straight on. Cars have no engine and coast.
 
-Both push on both bodies along one line, so momentum, energy and angular momentum are kept. `crates/laws/tests/held.rs` checks that, for a string on two bodies of about the same size.
+All push on both bodies along one line, so momentum, energy and angular momentum are kept. `crates/laws/tests/held.rs` checks that, for a string on two bodies of about the same size.
 
-The ground is a planet. How far a small thing is above it is worked out from the end of the nearest axis (`apart` in `force.rs`): from the middle, rounding would shake it by a nanometre, and that is a lot for a stiff contact.
+The ground is a planet. How far a small thing is above it is worked out from the end of the nearest axis (`above` in `shape.rs`): from the middle, rounding would shake it by a nanometre, and that is a lot for a stiff contact.
 
 ## Which effects are used
 
@@ -45,6 +59,8 @@ The ground is a planet. How far a small thing is above it is worked out from the
 - **Grown** (`Grown`): two tiny errors are carried along under all effects, one of place and one of speed. How much they have grown is what the sum is multiplied by, twice over for the ways that nobody follows.
 - `error()` is a part of what is allowed: above 1 the scene says that it is no longer sure.
 - `compare(true)` runs nature with every effect beside it, only while a person asks for it.
+
+Changes since the last touch by hand are kept apart from places (`base` and `by`), so the rounding of a far place does not add up. For a ball near a star, the app counts metres from the ball.
 
 In 400 random scenes the true error was never above the reported one. It is often far below: the sum takes every push as if it always pointed the worst way.
 
@@ -78,7 +94,10 @@ Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and fo
 
 ## Limits
 
-- Only balls, and a car that is one with wheels. No springs, rods, blocks or light yet.
+- No rods, hinges or light yet.
+- A wheel is a ball with the turning mass of a ring: it stands upright and cannot fall over. The wheels of a car have no mass of their own.
+- A box on a slope that holds still creeps, by less than 1 cm/s. Gravity pulls on its middle only, so a long one in orbit does not turn to the planet.
+- A wreck is one box as large as the heavier car, though both are drawn.
 - Air has one drag coefficient for each thing, no wind and no lift from spin. It does not heat what falls through it.
 - Stones are taken as softer than they are (10⁸ Pa), so that a bounce takes fewer steps.
 - Close to a black hole, or near the speed of light, the first order is not enough. The second order's size then passes the precision, and the scene says so.

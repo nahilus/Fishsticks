@@ -159,7 +159,7 @@ pub fn show(w: &mut World, setup: &Setup, names: &[&str], look: Option<usize>, u
     }
     compare(w, names, ui);
     ui.separator();
-    let ahead = match setup.ahead {
+    let ahead = match w.ahead() {
         t if t < 7200.0 => format!("{t} s"),
         t => format::time(t),
     };

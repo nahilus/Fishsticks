@@ -12,7 +12,7 @@ use crate::effect::{Effect, Set, Switch};
 use crate::force::Sabotage;
 use crate::grow::{Grown, Norm, curve};
 use crate::joint::Joint;
-use crate::shape::{Faces, UPRIGHT};
+use crate::shape::{Faces, UPRIGHT, surface};
 use crate::size::{Pulls, Sized, Unmodelled, pulls, sizes};
 use crate::track::{HEAVIEST_DEAD, Halt, Track};
 use fs_core::V3;
@@ -160,6 +160,11 @@ impl World {
         &self.now.bodies[i]
     }
 
+    /// What it was before the last step.
+    pub fn was(&self, i: usize) -> &Body {
+        self.was.get(i).unwrap_or(&self.now.bodies[i])
+    }
+
     pub fn place(&self, i: usize) -> Place {
         self.now.place(i)
     }
@@ -211,6 +216,12 @@ impl World {
 
     pub fn events(&self) -> &[Event] {
         &self.events
+    }
+
+    /// Metres from the surface of `i` to a point beside something this large, and the
+    /// way up there.
+    pub fn over(&self, i: usize, at: V3, size: f64) -> (f64, V3) {
+        surface(self.body(i), &self.now.lies()[i], self.place(i).at, at, size)
     }
 
     /// How everything lies: its own x and y axes.
@@ -449,6 +460,18 @@ impl World {
         self.now.bug = bug;
         (self.now.most, self.now.keep) = (most(self.now.bodies.len()), true);
         self.events.clear();
+        self.changed();
+    }
+
+    /// Seconds for which effects are judged.
+    pub fn ahead(&self) -> f64 {
+        self.ahead
+    }
+
+    /// Go on in steps of another size, for things of another size. Effects are judged
+    /// anew, for so many seconds ahead.
+    pub fn set_pace(&mut self, step: f64, ahead: f64) {
+        (self.step_size, self.ahead) = (step, ahead);
         self.changed();
     }
 
