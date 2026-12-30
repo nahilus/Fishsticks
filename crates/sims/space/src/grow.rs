@@ -66,11 +66,11 @@ impl Norm {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Added {
     pub slip: f64,
-    pub left: [f64; 8],
+    pub left: [f64; 9],
     pub others: [f64; 5],
     /// The most that each can come to where it does not take or give energy for
     /// good: then it changes how a thing goes round, but does not add up.
-    pub left_most: [f64; 8],
+    pub left_most: [f64; 9],
     pub others_most: [f64; 5],
 }
 
@@ -106,6 +106,12 @@ pub struct Grown {
     /// What was added to the error of each on the way.
     pub added: Vec<Added>,
     pub pulls: Vec<Pulls>,
+    /// The one that everything else is measured from, if there is just one. An
+    /// error of its own moves everything alike, so it grows only with time, and
+    /// is not carried along.
+    root: Option<usize>,
+    /// Seconds so far.
+    pub time: f64,
 }
 
 impl Grown {
@@ -113,11 +119,14 @@ impl Grown {
         let n = bodies.len();
         let mut order: Vec<usize> = (0..n).collect();
         order.sort_by(|&a, &b| bodies[b].mass.total_cmp(&bodies[a].mass));
+        let mut roots = (0..n).filter(|&i| bodies[i].mass > 0.0 && norm.above[i].is_none());
+        let root = roots.next().filter(|_| roots.next().is_none());
         let mut asides = [vec![[V3::ZERO; 2]; n], vec![[V3::ZERO; 2]; n]];
         let mut way = V3::new(0.36, 0.48, 0.8);
         for i in order {
             for (k, aside) in asides.iter_mut().enumerate() {
                 let own = way * if k == 0 { norm.metres[i] } else { norm.metres[i] / norm.time };
+                let own = if root == Some(i) { V3::ZERO } else { own };
                 aside[i][k] = own + norm.above[i].map_or(V3::ZERO, |a| aside[a][k]);
             }
             way = V3::new(way.z, -way.x, way.y);
@@ -126,7 +135,7 @@ impl Grown {
             let one = |(a, b): (&[V3; 2], &Body)| [a[0], a[1] * b.mass, V3::ZERO];
             a.iter().zip(bodies).flat_map(one).flat_map(|v| v.to_array()).collect()
         });
-        Self { asides, grown: vec![1.0; n], added: vec![Added::default(); n], ..Self::default() }
+        Self { asides, grown: vec![1.0; n], added: vec![Added::default(); n], root, ..Self::default() }
     }
 
     /// The most that an error has grown to for any but this one.
@@ -158,6 +167,9 @@ impl Grown {
     /// far off for a moment, if one of two is a little ahead. That says nothing
     /// about later, so only places count then.
     pub fn note(&mut self, bodies: &[Body], norm: &Norm, touching: bool) {
+        if let Some(i) = self.root {
+            self.grown[i] = self.grown[i].max(1.0 + self.time / norm.time);
+        }
         for aside in &self.asides {
             for i in (0..bodies.len()).filter(|&i| bodies[i].mass > 0.0) {
                 self.grown[i] =

@@ -53,14 +53,14 @@ pub struct Size {
 /// Sizes of all effects, in the order of `Effect::ALL`, and of the rest.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Sized {
-    pub effects: [Size; 8],
+    pub effects: [Size; 9],
     pub others: [Size; 5],
 }
 
 /// What pulls at one body, by effect, in m/s².
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pulls {
-    pub effects: [f64; 8],
+    pub effects: [f64; 9],
     pub others: [f64; 5],
     /// Where the strongest pull comes from.
     from: f64,
@@ -134,6 +134,13 @@ pub fn pulls(bodies: &[Body], at: &[Place], off: Set, time: f64) -> Vec<Pulls> {
                 let x = g * (ma + mb) / (r * C2);
                 let share = ma * mb / ((ma + mb) * (ma + mb));
                 add(Effect::Waves, 6.4 * gravity * share * x * round * round * round / (C2 * NATURE.c));
+            }
+            if !off.has(Effect::Air) && two.air > 0.0 {
+                let air = two.air_at(r - two.radius);
+                let wind = with + at[b].spin.length() / two.moment() * r;
+                let slows = 0.5 * one.drag * PI * one.radius * one.radius * wind * wind;
+                let lifts = if g > 0.0 { one.room() * two.surface_pull() } else { 0.0 };
+                add(Effect::Air, air * (slows + lifts) / ma);
             }
             p.others[0] +=
                 10.0 * gravity * ((fast + depth[a] + depth[b]) / C2) * ((fast + depth[a] + depth[b]) / C2);

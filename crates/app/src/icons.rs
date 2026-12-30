@@ -30,6 +30,7 @@ pub enum Icon {
     Copy,
     Bin,
     Ball,
+    Tennis,
     Box,
     Beam,
     Disc,
@@ -171,6 +172,7 @@ impl Icon {
                 "M 4 7 20 7 M 9 7 9 4 15 4 15 7 M 6 7 7 20 17 20 18 7 M 10 11 10 16.5 M 14 11 14 16.5"
             }
             Self::Ball => "D 12 12 8.5 M A 12 12 5.4 190 255",
+            Self::Tennis => "D 12 12 8.5 M A 3 12 7 -52 52 M A 21 12 7 128 232",
             Self::Box => "M 4.5 4.5 19.5 4.5 19.5 19.5 4.5 19.5 F",
             Self::Beam => "M 1.5 9.5 22.5 9.5 22.5 14.5 1.5 14.5 F",
             Self::Disc => "D 12 12 8.5 M 12 12 12 5.5",

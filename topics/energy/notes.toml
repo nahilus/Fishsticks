@@ -101,7 +101,7 @@ symbols = [
 ]
 holds = "No friction, drag or outside work"
 laws = ["ENE-3"]
-scenes = ["slope", "bouncing", "race"]
+scenes = ["slope", "bouncing", "race", "let-go"]
 
 [[note]]
 name = "Heat from friction"

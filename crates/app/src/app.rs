@@ -69,6 +69,8 @@ impl Default for Shown {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panel {
+    /// Of a lab that answers a question out of a book.
+    Question,
     /// Of a lab in which effects can be switched.
     Effects,
     Learn,
@@ -88,6 +90,8 @@ pub struct Fishsticks {
     pub holding: bool,
     /// Which of the lab's slots is on its way to the scene.
     pub lab_drag: Option<usize>,
+    /// Its bar shows everything, not only what is pinned for the scene.
+    pub lab_open: bool,
     pub camera: Camera,
     pub shown: Shown,
     pub selected: Vec<Id>,
@@ -172,6 +176,7 @@ impl Fishsticks {
             lab: None,
             holding: false,
             lab_drag: None,
+            lab_open: false,
             camera: Camera {
                 observer: fs_bodies::World::START.into(),
                 sight: Default::default(),

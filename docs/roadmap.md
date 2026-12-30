@@ -52,7 +52,7 @@ Scenes for a first touch: the 25 scenes of stages 7 to 9 are built around everyd
 
 The [catalog](app/catalog.md): every scene with a picture, sorted by topic, with search. The tab for scenes by other people is empty until sharing is built.
 
-Experimental: one [space for everything](engine/space.md), where balls, planets, stars and black holes meet under one list of effects, each with a size and a switch. Seven scenes, two of them in 2D. Next could be light, air, springs, other shapes and tides in that space, and then moving older scenes into it.
+Experimental: one [space for everything](engine/space.md), where balls, planets, stars and black holes meet under one list of effects, each with a size and a switch. Ten scenes. Three of them, for motion, forces and energy, answer a [question out of a book](app/examples.md), and tests hold them to its answers. More topics follow when N asks. Next could be light, springs, other shapes and tides in that space, and then moving older scenes into it.
 
 The solar system: the Sun, eight planets and the Moon with real masses, sizes and distances, placed for 1 January 2027 and moved by gravity alone. After ten simulated years every planet is within 0.3° of where JPL's elements put it. Orbits are laid flat. `crates/scene/tests/solar_system.rs` checks it.
 

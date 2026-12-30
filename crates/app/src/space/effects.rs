@@ -18,6 +18,7 @@ pub fn name(e: Effect) -> &'static str {
         Effect::Waves => "Waves of gravity",
         Effect::Loss => "Bounces lose energy",
         Effect::Friction => "Friction",
+        Effect::Air => "Air",
     }
 }
 
@@ -31,6 +32,7 @@ fn what(e: Effect) -> &'static str {
         Effect::Waves => "Circling masses send out waves and lose energy",
         Effect::Loss => "Part of the motion becomes heat",
         Effect::Friction => "Surfaces that slide rub",
+        Effect::Air => "Air slows what moves, and lifts it a little",
     }
 }
 
@@ -45,6 +47,7 @@ fn without(e: Effect) -> &'static str {
         Effect::Waves => "waves of gravity",
         Effect::Loss => "the loss in bounces",
         Effect::Friction => "friction",
+        Effect::Air => "air",
     }
 }
 
@@ -112,6 +115,11 @@ pub fn reason(halt: Halt, names: &[&str]) -> String {
             "{} is too heavy for a neutron star. Above about 2.2 Suns nothing holds it up, and it falls in \
              to become a black hole.",
             names[a]
+        ),
+        Halt::Beyond(a, b) => format!(
+            "{} is so fast and so close to {} that these rules fail. They hold only the first step beyond \
+             Newton, and here it takes all of them.",
+            names[a], names[b]
         ),
         Halt::Inside(a) => format!(
             "{} has so much mass in so little room that nothing could hold it up. It would fall in and \

@@ -4,8 +4,9 @@
 
 use crate::body::{Body, Kind, Place, melt};
 use crate::effect::{Effect, Set};
-use crate::force::{COULOMB, Rates, Sabotage, Touch, between, motion_since, rates};
+use crate::force::{COULOMB, Rates, Sabotage, Touch, apart, between, motion_since, rates};
 use crate::grow::{Grown, Norm};
+use crate::joint::{Hold, Joint};
 use crate::size::{pulls, shift};
 use fs_core::constants::{NATURE, SUN_MASS};
 use fs_core::math::{cbrt, pow};
@@ -31,6 +32,9 @@ pub enum Halt {
     Heavy(usize),
     /// Too small for its mass to be held up by anything.
     Inside(usize),
+    /// The first is so fast so deep beside the second that the first step beyond
+    /// Newton is more than what it corrects.
+    Beyond(usize, usize),
 }
 
 /// A moment in a step: seconds since it began, and places and velocities.
@@ -59,6 +63,9 @@ pub struct Track {
     /// What has changed since `base`, kept apart so that small changes of large
     /// numbers are not lost.
     by: Vec<Place>,
+    /// What holds two together, as it was at `base`, and how the hooks have moved.
+    joints: Vec<Joint>,
+    hooks: Vec<V3>,
     /// For each body, the one it has become part of, or itself.
     into: Vec<usize>,
     /// Joules from bounces and from rubbing, and in waves of gravity.
@@ -105,13 +112,14 @@ pub struct Track {
     pub bug: Option<Sabotage>,
 }
 
-/// Places of all bodies in a row, and then the six of `Rates`.
-fn flat(all: &[Place], rest: [f64; 6], out: &mut Vec<f64>) {
+/// Places of all bodies in a row, then the six of `Rates`, and the hooks.
+fn flat(all: &[Place], rest: [f64; 6], hooks: &[V3], out: &mut Vec<f64>) {
     out.clear();
     for p in all {
         out.extend([p.at, p.push, p.spin].iter().flat_map(|v| v.to_array()));
     }
     out.extend(rest);
+    out.extend(hooks.iter().flat_map(|v| v.to_array()));
 }
 
 fn round(flat: &[f64]) -> impl Iterator<Item = Place> + '_ {
@@ -122,6 +130,18 @@ fn round(flat: &[f64]) -> impl Iterator<Item = Place> + '_ {
 impl Track {
     /// Bodies that start at these places with these velocities and spins.
     pub fn new(bodies: Vec<Body>, at: &[V3], velocity: &[V3], spin: &[V3], on: Set) -> Self {
+        Self::held_by(vec![], bodies, at, velocity, spin, on)
+    }
+
+    /// The same with strings and wheels between them.
+    pub fn held_by(
+        joints: Vec<Joint>,
+        bodies: Vec<Body>,
+        at: &[V3],
+        velocity: &[V3],
+        spin: &[V3],
+        on: Set,
+    ) -> Self {
         let n = bodies.len();
         assert!(n <= 64, "too many bodies");
         let place = |i: usize| Place { at: at[i], push: velocity[i] * bodies[i].mass, spin: spin[i] };
@@ -129,6 +149,8 @@ impl Track {
         let mut new = Self {
             base,
             by: vec![Place::default(); n],
+            hooks: vec![V3::ZERO; joints.len()],
+            joints,
             into: (0..n).collect(),
             heat: [0.0; 2],
             waves: 0.0,
@@ -164,7 +186,7 @@ impl Track {
     fn push_for(&mut self, velocity: &[V3], on: Set) {
         let mut out = Rates::default();
         for _ in 0..40 {
-            rates(&self.bodies, &self.base, on, self.bug, &mut out);
+            rates(&self.bodies, &self.base, &self.joints, on, self.bug, &mut out);
             let mut off = 0.0f64;
             for i in (0..self.bodies.len()).filter(|&i| self.bodies[i].mass > 0.0) {
                 let miss = velocity[i] - out.all[i].at;
@@ -192,8 +214,19 @@ impl Track {
     pub fn rest_base(&mut self) {
         self.first = None;
         self.carried = 0.0;
-        self.base = self.places();
+        self.settle();
+    }
+
+    /// Take where everything is as the base.
+    fn settle(&mut self) {
+        (self.base, self.joints) = (self.places(), self.joints());
         self.by.fill(Place::default());
+        self.hooks.fill(V3::ZERO);
+    }
+
+    /// Strings and wheels, with their hooks where they are now.
+    pub fn joints(&self) -> Vec<Joint> {
+        self.joints.iter().zip(&self.hooks).map(|(j, by)| Joint { hook: j.hook + by, ..*j }).collect()
     }
 
     pub fn here(&self, i: usize) -> bool {
@@ -219,7 +252,7 @@ impl Track {
 
     pub fn velocities(&self, on: Set) -> Vec<V3> {
         let mut out = Rates::default();
-        rates(&self.bodies, &self.places(), on, self.bug, &mut out);
+        rates(&self.bodies, &self.places(), &self.joints(), on, self.bug, &mut out);
         out.all.iter().map(|p| p.at).collect()
     }
 
@@ -246,33 +279,52 @@ impl Track {
 
     /// Energy of the whole since the base was set.
     pub fn energy_since_base(&self, on: Set) -> f64 {
-        self.carried
-            + motion_since(&self.bodies, &self.base, &self.by, on)
-            + between(&self.bodies, &self.places(), on)
-            - between(&self.bodies, &self.base, on)
+        self.carried + motion_since(&self.bodies, &self.base, &self.by, on) + self.fell(on)
+    }
+
+    /// Change of what is between bodies since the base was set.
+    pub fn fell(&self, on: Set) -> f64 {
+        between(&self.bodies, &self.places(), &self.joints(), on)
+            - between(&self.bodies, &self.base, &self.joints, on)
     }
 
     /// Energies of motion and of what is between bodies, for scale.
     pub fn energies(&self, on: Set) -> [f64; 2] {
         let zero = vec![Place::default(); self.bodies.len()];
         let all = self.places();
-        [motion_since(&self.bodies, &zero, &all, on), between(&self.bodies, &all, on)]
+        [motion_since(&self.bodies, &zero, &all, on), between(&self.bodies, &all, &self.joints(), on)]
     }
 
     pub fn touching(&self) -> bool {
         self.touches(&self.places())
     }
 
+    /// How heavy a car is on its road, and how hard the road pushes its wheels
+    /// sideways, in newtons.
+    pub fn grip(&self, car: usize, on: Set) -> Option<[f64; 2]> {
+        let j = *self.joints().iter().find(|j| j.a == car && matches!(j.hold, Hold::Wheels { .. }))?;
+        // What the wheels do is what is missing without friction.
+        let mut out = [Rates::default(), Rates::default()];
+        let all = [on, on.without(Effect::Friction)];
+        let at = self.places();
+        for (out, on) in out.iter_mut().zip(all) {
+            rates(&self.bodies, &at, &self.joints(), on, self.bug, out);
+        }
+        let side = (out[0].all[car].push - out[1].all[car].push).length();
+        let pull = self.bodies[car].mass * self.bodies[j.b].surface_pull();
+        Some([pull, side])
+    }
+
     /// Metres between the surfaces of two.
     pub fn gap(&self, a: usize, b: usize) -> Option<f64> {
-        let between = (self.place(a).at - self.place(b).at).length();
-        (self.here(a) && self.here(b)).then_some(between - reach(&self.bodies[a], &self.bodies[b]))
+        (self.here(a) && self.here(b))
+            .then(|| gap(&self.bodies[a], &self.bodies[b], self.place(a).at, self.place(b).at))
     }
 
     fn now(&self) -> Vec<f64> {
         let t = self.twist;
         let mut y = vec![];
-        flat(&self.by, [self.heat[0], self.heat[1], self.waves, t.x, t.y, t.z], &mut y);
+        flat(&self.by, [self.heat[0], self.heat[1], self.waves, t.x, t.y, t.z], &self.hooks, &mut y);
         y
     }
 
@@ -280,6 +332,7 @@ impl Track {
         let n = self.by.len();
         self.by = round(&y[..9 * n]).collect();
         let r = &y[9 * n..];
+        self.hooks = r[6..].chunks(3).map(V3::from_slice).collect();
         (self.heat, self.waves, self.twist) = ([r[0], r[1]], r[2], V3::new(r[3], r[4], r[5]));
     }
 
@@ -311,9 +364,13 @@ impl Track {
             push: b.push + d.push,
             spin: b.spin + d.spin,
         }));
-        rates(&self.bodies, &space.at, on, self.bug, &mut space.rates);
+        space.joints.clear();
+        let hooks = y[9 * n + 6..].chunks(3).map(V3::from_slice);
+        space.joints.extend(self.joints.iter().zip(hooks).map(|(j, by)| Joint { hook: j.hook + by, ..*j }));
+        rates(&self.bodies, &space.at, &space.joints, on, self.bug, &mut space.rates);
         let r = &space.rates;
-        flat(&r.all, [r.heat[0], r.heat[1], r.waves, r.twist.x, r.twist.y, r.twist.z], &mut space.slope);
+        let rest = [r.heat[0], r.heat[1], r.waves, r.twist.x, r.twist.y, r.twist.z];
+        flat(&r.all, rest, &r.hooks, &mut space.slope);
     }
 
     /// The longest step that does not run through anything.
@@ -330,7 +387,7 @@ impl Track {
                 let (p, q) = (self.place(a), self.place(b));
                 let r = p.at - q.at;
                 let d = r.length();
-                let gap = d - reach(one, two);
+                let gap = gap(one, two, p.at, q.at);
                 let v = q.push / two.mass - p.push / one.mass;
                 let closing = v.dot(r) / d;
                 let pull = g * (one.mass + two.mass) / (d * d);
@@ -358,9 +415,7 @@ impl Track {
     fn touches(&self, at: &[Place]) -> bool {
         let n = self.bodies.len();
         let solid = |i: usize| self.here(i) && self.bodies[i].solid();
-        let press = |a: usize, b: usize| {
-            (at[a].at - at[b].at).length() < self.bodies[a].radius + self.bodies[b].radius
-        };
+        let press = |a: usize, b: usize| apart(&self.bodies[a], &self.bodies[b], at[a].at, at[b].at) < 0.0;
         (0..n).any(|a| solid(a) && (a + 1..n).any(|b| solid(b) && press(a, b)))
     }
 
@@ -460,11 +515,33 @@ impl Track {
                 self.knots.push(knot);
                 self.first = Some(space.slope.clone());
             }
+            if self.halt.is_none() && on.has(Effect::Relativity) && on.has(Effect::Gravity) {
+                self.halt = self.beyond();
+            }
             if self.halt.is_some() {
                 return merges;
             }
         }
         merges
+    }
+
+    /// Where the correction to a speed, 3GMγ/rc² of it, is all of it, the rules turn
+    /// it round, and it would gain energy out of nothing.
+    fn beyond(&self) -> Option<Halt> {
+        let c = NATURE.c;
+        let n = self.bodies.len();
+        for a in (0..n).filter(|&a| self.here(a)) {
+            let (one, p) = (&self.bodies[a], self.place(a));
+            let fast = p.push.length() / (one.mass * c);
+            let fast = (1.0 + fast * fast).sqrt();
+            for b in (0..n).filter(|&b| b != a && self.here(b)) {
+                let d = (p.at - self.place(b).at).length();
+                if 3.0 * NATURE.g * self.bodies[b].mass * fast > d * c * c {
+                    return Some(Halt::Beyond(a, b));
+                }
+            }
+        }
+        None
     }
 
     fn knot(&self, time: f64, slope: &[f64]) -> Knot {
@@ -491,8 +568,9 @@ impl Track {
             at.iter().enumerate().map(|(i, p)| [p.at, speed(slope, i)]).collect()
         };
         let (from, to) = (ends(before, first), ends(&after, end));
+        grown.time += h;
         if !grown.hopeless() {
-            if self.touches(before) || self.touching() {
+            if !self.joints.is_empty() || self.touches(before) || self.touching() {
                 // What acts changes at once where surfaces meet, so the errors go
                 // the very same way as the things.
                 for aside in &mut grown.asides {
@@ -707,6 +785,10 @@ impl Track {
                 (self.bodies[kept], self.bodies[gone].mass) = (new, 0.0);
                 self.bodies[gone].charge = 0.0;
                 self.into[gone] = kept;
+                // What was held by the one that is gone is let go.
+                self.joints = self.joints();
+                self.joints.retain(|j| j.a != gone && j.b != gone);
+                self.hooks = vec![V3::ZERO; self.joints.len()];
                 // What they brought turns into heat, but for the spin of the new
                 // one. What is between them, and what the others feel of two as of
                 // one, turns into what holds it together.
@@ -722,8 +804,7 @@ impl Track {
                     self.fuzz += 10.0 * (brought + turned + held.abs()) * (self.fastest + deep);
                 }
                 // The rest of the books goes on from here.
-                self.base = self.places();
-                self.by.fill(Place::default());
+                self.settle();
                 self.carried += self.energies(on).iter().sum::<f64>() - old;
                 self.first = None;
                 if let Some(g) = &mut self.grown {
@@ -756,7 +837,8 @@ impl Track {
 
     /// Energy between all, by the rules that do not hang on speed.
     fn held(&self, on: Set) -> f64 {
-        between(&self.bodies, &self.places(), on.without(Effect::Relativity).without(Effect::Dragging))
+        let on = on.without(Effect::Relativity).without(Effect::Dragging);
+        between(&self.bodies, &self.places(), &self.joints(), on)
     }
 
     /// Whether nobody can say here what comes of two that meet. What may fly off
@@ -774,13 +856,24 @@ impl Track {
 
     /// What will stop the scene soon: two that come close and will meet like that.
     pub fn soon(&self) -> Option<Halt> {
+        self.stops(|far, reach, closing| far < 3.0 * reach && closing)
+    }
+
+    /// Two that were put so close that it stops before it begins.
+    pub fn at_once(&self) -> Option<Halt> {
+        self.stops(|far, _, _| far <= 0.0)
+    }
+
+    /// By how far apart their edges are, how far they reach, and whether they
+    /// come closer.
+    fn stops(&self, near: impl Fn(f64, f64, bool) -> bool) -> Option<Halt> {
         let n = self.bodies.len();
         let pairs = (0..n).flat_map(|a| (a + 1..n).map(move |b| (a, b)));
         pairs.into_iter().find_map(|(a, b)| {
-            let near = 3.0 * reach(&self.bodies[a], &self.bodies[b]);
+            let reach = reach(&self.bodies[a], &self.bodies[b]);
             let v = self.place(a).push / self.bodies[a].mass - self.place(b).push / self.bodies[b].mass;
             let closing = v.dot(self.place(a).at - self.place(b).at) < 0.0;
-            if !self.gap(a, b).is_some_and(|gap| gap < near && closing) {
+            if !self.gap(a, b).is_some_and(|gap| near(gap, reach, closing)) {
                 return None;
             }
             let (halt, _, small, error) = self.may_miss(a, b, v.length())?;
@@ -843,6 +936,11 @@ fn reach(one: &Body, two: &Body) -> f64 {
     touch.max(last).max(torn)
 }
 
+/// Metres until two touch.
+fn gap(one: &Body, two: &Body, a: V3, b: V3) -> f64 {
+    if one.solid() && two.solid() { apart(one, two, a, b) } else { (a - b).length() - reach(one, two) }
+}
+
 /// Planets are held together by their weight, not by what they are made of.
 fn bounces(one: &Body, two: &Body, closing: f64) -> bool {
     let planets = one.kind == Kind::Planet && two.kind == Kind::Planet;
@@ -860,6 +958,7 @@ fn meets(gap: f64, closing: f64, pull: f64) -> f64 {
 #[derive(Default)]
 struct Space {
     at: Vec<Place>,
+    joints: Vec<Joint>,
     rates: Rates,
     slope: Vec<f64>,
 }

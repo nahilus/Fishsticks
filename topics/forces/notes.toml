@@ -72,7 +72,7 @@ symbols = [
 ]
 holds = "Dry surfaces"
 laws = ["CON-4"]
-scenes = ["slope", "belt", "stack"]
+scenes = ["slope", "belt", "stack", "flat-bend"]
 
 [[note]]
 name = "Solid things do not sink in or stick"

@@ -3,6 +3,8 @@
 //! `crates/sims/space`. See docs/engine/space.md and docs/app/effects.md.
 
 mod effects;
+mod examples;
+mod ground;
 mod net;
 mod setups;
 
@@ -18,7 +20,7 @@ use fs_core::math::{TAU, cos, sin};
 use fs_core::{Id, V3, v3};
 use fs_laws::{Verdict, check_space};
 use fs_session::Step;
-use fs_space::{Body, Effect, Kind, NewBody, Switch, USUAL, World};
+use fs_space::{Body, Effect, Hold as Held, Joint, Kind, NewBody, Switch, USUAL, World};
 use setups::Setup;
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -28,8 +30,9 @@ use std::rc::Rc;
 const TRAIL: usize = 420;
 /// Size of the handle at the tip of the arrow, in points.
 const HANDLE: f32 = 12.0;
-/// Yaw and pitch of a map.
+/// Yaw and pitch of a map, and of a view from the side.
 const FROM_ABOVE: [f64; 2] = [0.0, TAU / 4.0];
+const FROM_ASIDE: [f64; 2] = [0.0, 0.0];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Hold {
@@ -55,6 +58,8 @@ struct View {
     net: bool,
     /// Where the pointer is, from the corner of the view.
     at: Option<[f64; 2]>,
+    /// Steps of the solution that are shown.
+    solved: usize,
 }
 
 #[derive(Clone)]
@@ -85,6 +90,8 @@ pub struct SpaceLab {
     arrow: f64,
     /// How much of the last step is shown.
     part: f64,
+    /// What the question of a book asks for.
+    found: examples::Found,
     view: Rc<RefCell<View>>,
 }
 
@@ -116,12 +123,26 @@ pub fn eight() -> Box<dyn Lab> {
     Box::new(SpaceLab::open(setups::eight()))
 }
 
+pub fn stands() -> Box<dyn Lab> {
+    Box::new(SpaceLab::open(setups::stands()))
+}
+
+pub fn bend() -> Box<dyn Lab> {
+    Box::new(SpaceLab::open(setups::bend()))
+}
+
+pub fn swing() -> Box<dyn Lab> {
+    Box::new(SpaceLab::open(setups::swing()))
+}
+
 /// The colour of its outside.
 fn colour(name: &str, body: &Body) -> Color32 {
     let rgb = Color32::from_rgb;
     match body.kind {
         _ if body.charge > 0.0 => RED,
         _ if body.charge < 0.0 => BLUE,
+        Kind::Ball if name.starts_with("Tennis") => rgb(0xC9, 0xDF, 0x3C),
+        Kind::Car => rgb(0xD9, 0x4F, 0x3D),
         Kind::Ball if name.starts_with("White") => rgb(0xF8, 0xF6, 0xF0),
         Kind::Ball => rgb(0xF2, 0xC2, 0x3A),
         Kind::Stone => rgb(0x9A, 0x95, 0x8C),
@@ -142,21 +163,31 @@ fn colour(name: &str, body: &Body) -> Color32 {
 impl SpaceLab {
     fn open(setup: Setup) -> Self {
         let bodies: Vec<NewBody> = setup.things.iter().map(|t| t.1.clone()).collect();
-        let world = World::new(&bodies, setup.step, USUAL, setup.ahead);
+        let mut world = World::held_by(&setup.joints, &bodies, setup.step, USUAL, setup.ahead);
+        if setup.example.is_some() {
+            // The world of the book has no air.
+            world.set_switch(Effect::Air, Switch::Off);
+        }
         let things = setup.things.iter().map(|t| Thing { name: t.0.into(), turned: 0.0 }).collect();
         let mut camera = Camera3::over(Id(0).into(), V3::ZERO, setup.reach);
-        [camera.yaw, camera.pitch] = if setup.flat { FROM_ABOVE } else { setup.eye };
+        [camera.yaw, camera.pitch] = if setup.flat { setup.from() } else { setup.eye };
         camera.flat = setup.flat;
-        let fastest = bodies.iter().map(|b| b.velocity.length()).fold(0.0, f64::max);
+        let mut fastest = bodies.iter().map(|b| b.velocity.length()).fold(0.0, f64::max);
+        if let Some(g) = &setup.ground {
+            camera.centre = g.middle - bodies[0].at;
+            // As fast as something that falls through the picture.
+            fastest = fastest.max((setups::PULL * setup.reach).sqrt());
+        }
         let view = View {
             camera,
-            by: None,
+            by: setup.ground.map(|_| 0),
             picked: None,
             hold: Hold::Nothing,
             arrows: setup.flat && setup.reach < 10.0,
             changing: false,
             net: false,
             at: None,
+            solved: 0,
         };
         // The paths cover about eight seconds of watching.
         let every = ((8.0 * setup.speed / setup.step) as u64 / TRAIL as u64).max(1);
@@ -165,6 +196,7 @@ impl SpaceLab {
             world,
             things,
             part: 1.0,
+            found: examples::Found::default(),
             trail: VecDeque::new(),
             every,
             setup: Rc::new(setup),
@@ -186,22 +218,65 @@ impl SpaceLab {
 
     /// Where it is in the picture, if it is still there.
     fn seen(&self, i: usize) -> Option<(Body, V3)> {
-        self.world.seen(i, self.part)
+        // Something that was caught stays where that was.
+        self.world.seen(i, self.found.at.unwrap_or(self.part))
     }
 
     fn seen_ids(&self) -> impl Iterator<Item = usize> + '_ {
         (0..self.world.count()).filter(|&i| self.seen(i).is_some())
     }
 
-    /// Everything lies and moves in the level plane, so that it stays there.
+    /// The first thing is the ground that everything stands on.
+    fn is_ground(&self, i: usize) -> bool {
+        i == 0 && self.setup.ground.is_some()
+    }
+
+    /// What a view of this one looks at, from its middle.
+    fn home(&self, by: Option<usize>) -> V3 {
+        match &self.setup.ground {
+            Some(g) if by == Some(0) => g.middle - self.setup.things[0].1.at,
+            _ => V3::ZERO,
+        }
+    }
+
+    /// Start as at first, with or without air.
+    pub fn begin_again(&mut self, air: bool) {
+        let bodies: Vec<NewBody> = self.setup.things.iter().map(|t| t.1.clone()).collect();
+        self.things = self.setup.things.iter().map(|t| Thing { name: t.0.into(), turned: 0.0 }).collect();
+        self.world.fill(&bodies, &self.setup.joints);
+        self.world.set_switch(Effect::Air, if air { Switch::Auto } else { Switch::Off });
+        (self.found, self.part) = (examples::Found { again: true, ..Default::default() }, 1.0);
+        self.trail.clear();
+        self.mark();
+        let mut view = self.view.borrow_mut();
+        (view.by, view.picked, view.hold) = (self.setup.ground.map(|_| 0), None, Hold::Nothing);
+    }
+
+    /// For a car that follows a road. That is part of the question, not a change.
+    pub fn set_friction(&mut self, i: usize, to: f64) {
+        self.alter(|all| {
+            if let Some(b) = &mut all[i] {
+                b.body.friction = to;
+            }
+        });
+        self.found.changed = false;
+    }
+
+    /// Everything lies and moves in the plane that a flat view shows, so that it
+    /// stays there.
     fn is_level(&self) -> bool {
         let v = self.world.velocities();
-        let y = self.world.ids().next().map_or(0.0, |i| self.world.place(i).at.y);
+        let n = self.setup.normal();
+        let y = self.world.ids().next().map_or(0.0, |i| self.world.place(i).at.dot(n));
         self.world.ids().all(|i| {
             let (p, spin) = (self.world.place(i).at, self.world.turning(i));
-            (p.y - y).abs() <= 1e-9 * self.setup.reach
-                && v[i].y.abs() <= 1e-9 * v[i].length()
-                && v3(spin.x, 0.0, spin.z).length() <= 1e-9 * spin.length()
+            if self.setup.ground.is_some_and(|g| !g.upright) {
+                // On the ground it is a map, whatever is thrown up.
+                return true;
+            }
+            (p.dot(n) - y).abs() <= 1e-9 * self.setup.reach
+                && v[i].dot(n).abs() <= 1e-9 * v[i].length()
+                && (spin - n * spin.dot(n)).length() <= 1e-9 * spin.length()
         })
     }
 
@@ -231,6 +306,8 @@ impl SpaceLab {
         let mut all = self.world.bodies();
         let was = all.len();
         change(&mut all);
+        let mut joints = self.world.joints();
+        self.found = examples::Found { changed: true, ..Default::default() };
         // Those that are gone leave the list, and paths keep to their things.
         let kept: Vec<usize> = (0..all.len()).filter(|&i| all[i].is_some()).collect();
         let to = |i: usize| kept.iter().position(|&k| k == i);
@@ -254,7 +331,14 @@ impl SpaceLab {
             }
         }
         let old = self.middle();
-        self.world.fill(&bodies);
+        joints.retain_mut(|j| match (to(j.a), to(j.b)) {
+            (Some(a), Some(b)) => {
+                (j.a, j.b) = (a, b);
+                true
+            }
+            _ => false,
+        });
+        self.world.fill(&bodies, &joints);
         // Another mass moves the middle of everything. What is seen stays put.
         let by = self.middle() - old;
         self.trail.iter_mut().for_each(|w| w.middle += by);
@@ -267,19 +351,19 @@ impl SpaceLab {
     /// The switch between the map from above and the view that turns.
     fn dimensions(&self, ui: &mut Ui, view: &mut View) {
         let level = self.is_level();
-        for (flat, name, hint) in [(true, "2D", "From straight above"), (false, "3D", "Turn it by hand")] {
+        for (flat, name, hint) in [(true, "2D", "Without depth"), (false, "3D", "Turn it by hand")] {
             let on = view.camera.flat == flat;
             let text = egui::RichText::new(name).strong();
             let button = egui::Button::selectable(on, text);
             let r = ui.add_enabled(on || !flat || level, button);
             let r = r.on_hover_text(hint);
-            let r = r.on_disabled_hover_text("Not everything lies and moves in one level plane");
+            let r = r.on_disabled_hover_text("Not everything lies and moves in one plane");
             if r.clicked() && !on {
                 view.camera.flat = flat;
                 [view.camera.yaw, view.camera.pitch] = if flat {
-                    FROM_ABOVE
+                    self.setup.from()
                 } else if self.setup.flat {
-                    [0.45, 0.6]
+                    if self.setup.ground.is_some() { self.setup.eye } else { [0.45, 0.6] }
                 } else {
                     self.setup.eye
                 };
@@ -298,6 +382,7 @@ impl SpaceLab {
             Kind::Star => 11.0,
             Kind::Hole | Kind::Dead => 8.0,
             Kind::Planet if body.mass > 1e24 => 7.0,
+            Kind::Car => 15.0,
             _ => 5.0,
         };
         ((body.radius * view.camera.points(depth)) as f32).max(least)
@@ -316,7 +401,11 @@ impl SpaceLab {
             // Small ones in front of large ones can still be taken.
             (off < r.max(14.0)).then_some((r, i))
         };
-        self.seen_ids().filter_map(near).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
+        self.seen_ids()
+            .filter(|&i| !self.is_ground(i))
+            .filter_map(near)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|x| x.1)
     }
 
     /// Velocity relative to whoever looks.
@@ -339,6 +428,9 @@ impl SpaceLab {
     /// The plane in which a hand moves things: level if one looks from above.
     fn plane(&self, view: &View) -> V3 {
         let back = view.camera.back();
+        if self.setup.ground.is_some_and(|g| g.upright) && back.z.abs() > 0.2 {
+            return V3::Z;
+        }
         if back.y.abs() > 0.4 { V3::Y } else { back }
     }
 
@@ -350,7 +442,7 @@ impl SpaceLab {
         let last = self.world.step_number();
         let trail = || self.trail.iter().filter(move |w| w.step < last || self.part >= 1.0);
         let here = self.origin(view.by);
-        for i in 0..self.world.count() {
+        for i in (0..self.world.count()).filter(|&i| !self.is_ground(i)) {
             let ink = blend(colour(&self.things[i].name, self.world.body(i)), theme::INK, 0.25);
             let paper = theme::ink(theme::PAPER);
             let now = self.seen(i).map(|x| x.1 - here);
@@ -418,13 +510,20 @@ impl SpaceLab {
 
     fn draw_things(&self, painter: &Painter, rect: Rect, view: &View) {
         let from = self.origin(view.by);
+        if let Some(g) = &self.setup.ground {
+            ground::draw(g, painter, rect, &view.camera, from);
+        }
         let mut p = Picture::new(&view.camera, rect);
+        if let Some(g) = &self.setup.ground {
+            self.draw_props(g, &mut p, &view.camera, from);
+        }
+        self.draw_strings(&mut p, from);
         if view.net {
             net::draw(&self.world, &mut p, &view.camera, from, self.part);
         }
         self.draw_paths(&mut p, view);
         let mut names = vec![];
-        for i in self.seen_ids() {
+        for i in self.seen_ids().filter(|&i| !self.is_ground(i)) {
             let Some((body, at)) = self.seen(i) else { continue };
             let (body, at) = (&body, at - from);
             let Some((_, depth)) = view.camera.to_screen(at) else { continue };
@@ -433,6 +532,7 @@ impl SpaceLab {
             let size = f64::from(r) / view.camera.points(depth);
             let real = body.radius * view.camera.points(depth) > 13.0;
             match body.kind {
+                Kind::Car => self.draw_car(&mut p, &view.camera, i, at, depth),
                 Kind::Hole => {
                     for k in 1..=4 {
                         let glow = Color32::from_rgb(0xFF, 0xB3, 0x5C).gamma_multiply(0.12);
@@ -458,7 +558,7 @@ impl SpaceLab {
             }
         }
         if self.world.compares() {
-            for i in self.world.ids() {
+            for i in self.world.ids().filter(|&i| !self.is_ground(i)) {
                 let Some(at) = self.world.true_place(i, self.part).map(|r| r - from) else { continue };
                 let Some((_, depth)) = view.camera.to_screen(at) else { continue };
                 let r = f64::from(self.radius(view, self.world.body(i), depth)) / view.camera.points(depth);
@@ -502,7 +602,13 @@ impl Lab for SpaceLab {
     }
 
     fn step(&mut self) {
+        if self.found.at.is_some() {
+            return self.world.rest();
+        }
+        let before = self.asked().filter(|_| self.setup.example.is_some());
+        let before = before.map(|i| (self.world.place(i).at, self.world.velocities()[i]));
         self.world.step();
+        self.measure(before);
         let h = self.world.step_size();
         for i in 0..self.things.len() {
             if self.world.here(i) {
@@ -569,7 +675,7 @@ impl Lab for SpaceLab {
         let by = index.checked_sub(1).and_then(|k| self.world.ids().nth(k));
         let mut view = self.view.borrow_mut();
         view.by = by;
-        view.camera.centre = V3::ZERO;
+        view.camera.centre = self.home(by);
     }
 
     fn draw(&mut self, painter: &Painter, rect: Rect, _: &Camera) {
@@ -584,7 +690,11 @@ impl Lab for SpaceLab {
     }
 
     fn stopped(&self) -> bool {
-        self.world.halt().is_some() || self.world.stuck().is_some()
+        self.found.at.is_some() || self.world.halt().is_some() || self.world.stuck().is_some()
+    }
+
+    fn begins(&mut self) -> bool {
+        std::mem::take(&mut self.found.again)
     }
 
     fn hint(&self, _: &Camera) -> Option<([f64; 2], &'static str)> {
@@ -613,11 +723,20 @@ impl Lab for SpaceLab {
     }
 
     fn slots(&self) -> Vec<(Icon, &'static str)> {
-        self.setup.slots.iter().map(|s| (s.0, s.1)).collect()
+        setups::slots().map(|s| (s.0, s.1)).collect()
+    }
+
+    fn groups(&self) -> Vec<(&'static str, usize)> {
+        setups::GROUPS.iter().map(|g| (g.0, g.1.len())).collect()
+    }
+
+    fn pins(&self) -> Vec<usize> {
+        let of = |name: &&str| setups::slots().position(|s| s.1 == *name);
+        self.setup.pins.iter().filter_map(of).collect()
     }
 
     fn place(&mut self, slot: usize, at: [f64; 2], _: &Camera) -> Edit {
-        let Some(&(_, base, make)) = self.setup.slots.get(slot) else { return Edit::None };
+        let Some(&(_, base, make)) = setups::slots().nth(slot) else { return Edit::None };
         if self.world.count() >= 40 {
             return Edit::None;
         }
@@ -626,9 +745,9 @@ impl Lab for SpaceLab {
         let from = self.origin(self.view.borrow().by);
         let mut at = {
             let view = self.view.borrow();
-            let level = view.camera.on_plane(at, V3::ZERO, self.plane(&view));
+            let level = view.camera.on_plane(at, self.home(view.by), self.plane(&view));
             let facing = || view.camera.on_plane(at, view.camera.centre, view.camera.back());
-            let near = |r: &V3| r.length() < 6.0 * self.setup.reach;
+            let near = |r: &V3| (*r - self.home(view.by)).length() < 6.0 * self.setup.reach;
             let Some(at) = level.filter(near).or_else(facing) else { return Edit::None };
             at + from
         };
@@ -636,9 +755,10 @@ impl Lab for SpaceLab {
         for _ in 0..8 {
             for i in self.world.ids().collect::<Vec<_>>() {
                 let r = at - self.world.place(i).at;
-                let least = 1.02 * (body.radius + self.world.body(i).radius);
+                let other = self.world.body(i).radius;
+                let least = body.radius + other + 0.02 * body.radius.min(other);
                 if r.length() < least {
-                    let way = if r.length() > 1e-9 * least { r.normalize() } else { V3::Y };
+                    let way = r.normalize_or(V3::X);
                     at = self.world.place(i).at + way * least;
                 }
             }
@@ -650,6 +770,7 @@ impl Lab for SpaceLab {
         let main = self.world.ids().max_by(|a, b| pull(a).total_cmp(&pull(b)));
         let mut velocity = V3::ZERO;
         if self.world.kept().has(Effect::Gravity)
+            && self.setup.ground.is_none()
             && let Some(i) = main
         {
             let mass = self.world.body(i).mass;
@@ -688,9 +809,20 @@ impl Lab for SpaceLab {
             if icons::button_in(ui, Icon::Arrows, "Velocity arrows", ink, true).clicked() {
                 view.arrows = !view.arrows;
             }
+            if self.setup.example.is_some()
+                && icons::button(ui, Icon::Restart, "Once more from the start").clicked()
+            {
+                let air = self.world.switch(Effect::Air) != Switch::Off;
+                drop(view);
+                self.begin_again(air);
+                edit = Edit::New;
+                return;
+            }
             let ink =
                 if view.net { theme::ink(theme::MOMENTUM) } else { theme::SOFT_INK.gamma_multiply(0.55) };
-            if icons::button_in(ui, Icon::Pit, "How spacetime bends", ink, true).clicked() {
+            if self.setup.ground.is_none()
+                && icons::button_in(ui, Icon::Pit, "How spacetime bends", ink, true).clicked()
+            {
                 view.net = !view.net;
             }
             self.dimensions(ui, &mut view);
@@ -752,7 +884,7 @@ impl Lab for SpaceLab {
             }
             if icons::button(ui, Icon::Eye, "See everything relative to it").clicked() {
                 view.by = Some(i);
-                view.camera.centre = V3::ZERO;
+                view.camera.centre = self.home(Some(i));
             }
             if icons::button(ui, Icon::Bin, "Remove").clicked() {
                 drop(view);
@@ -774,6 +906,17 @@ impl Lab for SpaceLab {
 
     fn has_effects(&self) -> bool {
         true
+    }
+
+    fn question(&mut self, ui: &mut Ui) -> Option<Edit> {
+        let mut open = self.view.borrow().solved;
+        let edit = examples::show(self, &mut open, ui);
+        self.view.borrow_mut().solved = open;
+        Some(edit)
+    }
+
+    fn has_question(&self) -> bool {
+        self.setup.example.is_some()
     }
 
     fn pointer(&mut self, ui: &Ui, response: &Response, rect: Rect) -> Option<Edit> {
@@ -800,7 +943,7 @@ impl Lab for SpaceLab {
         if response.double_clicked()
             && let Some(i) = response.interact_pointer_pos().and_then(|p| self.under(view, local(p)))
         {
-            (view.by, view.camera.centre) = (Some(i), V3::ZERO);
+            (view.by, view.camera.centre) = (Some(i), self.home(Some(i)));
             return Some(Edit::None);
         }
         if response.clicked()
@@ -866,17 +1009,29 @@ impl Lab for SpaceLab {
             view.hold = Hold::Nothing;
         }
         drop(guard);
-        if let Some((i, at, velocity)) = to {
+        if let Some((i, at, mut velocity)) = to {
             // Never into another: it stops where they touch.
             let mut at = at;
             if let Some(at) = &mut at {
                 for k in self.world.ids().filter(|&k| k != i) {
                     let other = self.world.place(k).at;
-                    let least = 1.001 * (self.world.body(i).radius + self.world.body(k).radius);
+                    let (one, two) = (self.world.body(i).radius, self.world.body(k).radius);
+                    let least = one + two + 1e-3 * one.min(two);
                     if (*at - other).length() < least {
-                        *at = other + (*at - other).normalize_or(V3::Y) * least;
+                        *at = other + (*at - other).normalize_or(V3::X) * least;
                     }
                 }
+            }
+            // What hangs on a string stays on it, and starts from rest.
+            let string = self.world.joints().into_iter().find(|j| j.a == i);
+            if let (Some(at), Some(Joint { b, hook, hold: Held::String { length, stiff }, .. })) =
+                (&mut at, string)
+            {
+                let hang = self.world.place(b).at + hook;
+                let way = (*at - hang).normalize_or(-V3::Y);
+                let pull = self.world.body(i).mass * setups::PULL * -way.y;
+                *at = hang + way * (length + pull.max(0.0) / stiff);
+                velocity = Some(V3::ZERO);
             }
             self.alter(|all| {
                 if let Some(b) = &mut all[i] {
@@ -894,7 +1049,7 @@ mod tests {
     use super::*;
     use fs_laws::State;
 
-    const ALL: [fn() -> Setup; 7] = [
+    const ALL: [fn() -> Setup; 10] = [
         setups::planets,
         setups::dead_stars,
         setups::bulge,
@@ -902,6 +1057,9 @@ mod tests {
         setups::small_world,
         setups::pool,
         setups::eight,
+        setups::stands,
+        setups::bend,
+        setups::swing,
     ];
 
     fn open(build: fn() -> Setup) -> SpaceLab {
@@ -925,17 +1083,22 @@ mod tests {
 
     #[test]
     fn anything_can_be_dropped_anywhere_and_no_law_breaks() {
-        for build in ALL {
-            for slot in 0..build().slots.len() {
-                let mut lab = open(build);
-                (0..40).for_each(|_| lab.step());
-                put(&mut lab, slot, [300.0, 330.0]);
-                (0..150).for_each(|_| lab.step());
-                put(&mut lab, slot, [520.0, 260.0]);
-                (0..150).for_each(|_| lab.step());
-                sound(&lab, lab.setup.slots[slot].1);
+        // Each scene on its own thread, or this takes a while.
+        std::thread::scope(|all| {
+            for build in ALL {
+                all.spawn(move || {
+                    for slot in 0..setups::slots().count() {
+                        let mut lab = open(build);
+                        (0..40).for_each(|_| lab.step());
+                        put(&mut lab, slot, [300.0, 330.0]);
+                        (0..150).for_each(|_| lab.step());
+                        put(&mut lab, slot, [520.0, 260.0]);
+                        (0..150).for_each(|_| lab.step());
+                        sound(&lab, setups::slots().nth(slot).unwrap().1);
+                    }
+                });
             }
-        }
+        });
     }
 
     #[test]
@@ -954,7 +1117,7 @@ mod tests {
     #[test]
     fn a_flat_scene_stays_flat_whatever_a_hand_puts_in() {
         for build in [setups::pool, setups::eight] {
-            for slot in 0..build().slots.len() {
+            for slot in 0..setups::slots().count() {
                 let mut lab = open(build);
                 (0..40).for_each(|_| lab.step());
                 put(&mut lab, slot, [300.0, 330.0]);
@@ -989,7 +1152,7 @@ mod tests {
         let mut lab = open(setups::planets);
         let earth = |lab: &SpaceLab| lab.on_screen(&lab.view.borrow(), 3).unwrap().0;
         let before = earth(&lab);
-        let hole = lab.setup.slots.len() - 1;
+        let hole = setups::slots().count() - 1;
         put(&mut lab, hole, [250.0, 330.0]);
         assert!(earth(&lab).distance(before) < 0.1);
         let new = lab.on_screen(&lab.view.borrow(), 5).unwrap().0;
@@ -998,5 +1161,129 @@ mod tests {
         lab.alter(|all| all[0] = None);
         assert_eq!(lab.things.last().unwrap().name, "Black hole");
         assert_eq!(lab.world.body(4).kind, Kind::Hole);
+    }
+
+    // ---- questions out of a book
+
+    /// Run until everything that is asked was measured.
+    fn answered(lab: &mut SpaceLab, count: usize) -> Vec<f64> {
+        for _ in 0..3000 {
+            if lab.found.values.len() == count {
+                break;
+            }
+            lab.step();
+        }
+        sound(lab, lab.setup.example.unwrap().name);
+        assert!(lab.world.error() < 1.0 && lab.world.halt().is_none());
+        lab.found.values.clone()
+    }
+
+    fn printed(value: f64, lab: &SpaceLab, k: usize) {
+        let book = lab.setup.example.unwrap().answers[k].book;
+        let digits = book.split_once('.').map_or(0, |x| x.1.len());
+        assert_eq!(format!("{value:.digits$}"), book, "{value}");
+    }
+
+    fn near(found: f64, formula: f64, part: f64) {
+        assert!((found / formula - 1.0).abs() < part, "{found} is not {formula}");
+    }
+
+    #[test]
+    fn the_ball_into_the_stands_takes_the_time_of_the_book() {
+        let mut lab = open(setups::stands);
+        let found = answered(&mut lab, 3);
+        let (g, up) = (setups::PULL, 30.0 * 0.5f64.sqrt());
+        let time = (up + (up * up - 20.0 * g).sqrt()) / g;
+        let down = g * time - up;
+        near(found[0], time, 2e-5);
+        near(found[1], (up * up + down * down).sqrt(), 2e-5);
+        printed(found[0], &lab, 0);
+        printed(found[1], &lab, 1);
+        // The book says 53.1° below level. That is its angle from straight down.
+        near(found[2], fs_core::math::atan2(down, up) * 360.0 / TAU, 2e-5);
+        printed(90.0 - found[2], &lab, 2);
+        assert!(lab.stopped());
+        // Where it was caught, someone waits.
+        let at = lab.seen(1).unwrap().1;
+        assert!((at.x - 80.4).abs() < 0.1 && (at.y - 11.0).abs() < 1e-6, "{at}");
+
+        // Real air brings it down sooner, slower and shorter.
+        lab.begin_again(true);
+        let real = answered(&mut lab, 3);
+        assert!(real[0] < 0.9 * found[0] && real[1] < 0.7 * found[1], "{real:?}");
+        assert!(lab.seen(1).unwrap().1.x < 60.0);
+    }
+
+    #[test]
+    fn the_car_needs_the_friction_of_the_book() {
+        let mut lab = open(setups::bend);
+        let found = answered(&mut lab, 2);
+        near(found[0], 1125.0, 1e-3);
+        near(found[1], 625.0 / (500.0 * setups::PULL), 1e-3);
+        printed(found[0], &lab, 0);
+        assert_eq!(format!("{:.2}", found[1]), lab.setup.example.unwrap().answers[1].book);
+        // What it can do without is found by trying, as a student would.
+        let slides = |rub: f64, air: bool| {
+            let mut lab = open(setups::bend);
+            lab.begin_again(air);
+            lab.set_friction(1, rub);
+            let slid = (0..600).any(|_| {
+                lab.step();
+                lab.world.age() > 1.0 && lab.slides()
+            });
+            sound(&lab, "bend");
+            slid
+        };
+        let (mut low, mut high) = (0.05, 0.3);
+        assert!(slides(low, false) && !slides(high, false));
+        while high - low > 5e-4 {
+            let middle = 0.5 * (low + high);
+            if slides(middle, false) { low = middle } else { high = middle }
+        }
+        assert_eq!(format!("{high:.2}"), "0.13");
+        // On ice it leaves its lane.
+        let mut ice = open(setups::bend);
+        ice.set_friction(1, 0.08);
+        (0..1000).for_each(|_| ice.step());
+        assert!(ice.outside() > 20.0, "{}", ice.outside());
+        near(high, 0.1276, 0.01);
+        // A real car that coasts gets slower in air, and then needs less.
+        lab.begin_again(true);
+        (0..1500).for_each(|_| lab.step());
+        assert!(lab.found.values[1] < 0.8 * found[1], "{:?}", lab.found.values);
+    }
+
+    #[test]
+    fn the_pendulum_is_as_fast_as_in_the_book() {
+        let mut lab = open(setups::swing);
+        let found = answered(&mut lab, 1);
+        near(found[0], (2.0 * setups::PULL * (1.0 - cos(TAU / 12.0))).sqrt(), 3e-4);
+        printed(found[0], &lab, 0);
+        // In air each pass is a little slower than the one before.
+        lab.begin_again(true);
+        let mut passes = vec![];
+        for _ in 0..2000 {
+            lab.step();
+            if lab.found.values.first() != passes.last() {
+                passes.extend(lab.found.values.first());
+            }
+        }
+        assert!(passes.len() > 15 && passes.is_sorted_by(|a, b| a > b), "{passes:?}");
+        assert!(passes[0] < found[0] && passes[passes.len() - 1] < 0.995 * found[0], "{passes:?}");
+    }
+
+    #[test]
+    fn a_hand_cannot_pull_a_ball_off_its_string() {
+        let mut lab = open(setups::swing);
+        let asked = lab.asked().unwrap();
+        lab.alter(|all| all[asked].as_mut().unwrap().velocity = V3::ZERO);
+        assert!(lab.found.changed);
+        assert_eq!(lab.world.joints().len(), 1);
+        // Without the ball there is nothing to hold.
+        lab.alter(|all| all[asked] = None);
+        assert!(lab.world.joints().is_empty() && lab.asked().is_none());
+        (0..50).for_each(|_| lab.step());
+        lab.begin_again(false);
+        assert!(lab.asked().is_some() && lab.world.joints().len() == 1);
     }
 }

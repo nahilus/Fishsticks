@@ -14,11 +14,23 @@
 | Waves | Loss to waves of gravity, order 1/c⁵ |
 | Loss | A bounce keeps a fixed part of the speed |
 | Friction | Coulomb's, fading below 1 cm/s |
+| Air | Drag ½ρCAv² against the air of a planet, which turns with it and thins by a factor e every 8.5 km, and lift by the weight of the air in its place |
 
 - **One energy function.** Places, momenta and spins follow the slopes of one H (`force.rs`). So energy, momentum and angular momentum are kept whichever effects are on. A test holds the slopes against differences of H.
 - Heat and waves are worked out from their own causes, and summed beside the motion.
 - Solids touch by Hertz's law. Stars, neutron stars and holes become one with what they touch. So do two planets, and solids that meet faster than 60 m/s.
 - What a merger takes from motion and from between things is worked out from both, kept as `inside`, and has mass, E/c². So the energy law runs through a merger.
+
+## Strings, wheels and the ground
+
+`joint.rs` has two ways to hold a body to a hook on another. The hook turns with its body and is part of what is worked out.
+
+- **A string** pulls as a stiff spring when stretched, and does nothing when slack.
+- **Wheels** roll freely and rub only sideways. A driver steers along a circle, a little inwards when too far out. The push of the ground goes through the middle of the car, so it never tips over. It has no engine and coasts.
+
+Both push on both bodies along one line, so momentum, energy and angular momentum are kept. `crates/laws/tests/held.rs` checks that, for a string on two bodies of about the same size.
+
+The ground is a planet. How far a small thing is above it is worked out from the end of the nearest axis (`apart` in `force.rs`): from the middle, rounding would shake it by a nanometre, and that is a lot for a stiff contact.
 
 ## Which effects are used
 
@@ -52,6 +64,7 @@ Between steps `seen(i, part)` follows a curve through the places and speeds of a
 | Torn | A planet or star comes so close to one of those that its own weight holds it together no more |
 | Heavy | A neutron star above about 2.2 Suns |
 | Inside | Anything smaller than 9/8 of the radius of a hole with its mass |
+| Beyond | Something so fast and so deep that the first order takes away all of its speed |
 
 If what may fly off is too little to matter to anything else, it goes on and counts that as an error. `soon()` warns before.
 
@@ -65,7 +78,8 @@ Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and fo
 
 ## Limits
 
-- Only balls. No springs, rods, blocks, air or light yet.
+- Only balls, and a car that is one with wheels. No springs, rods, blocks or light yet.
+- Air has one drag coefficient for each thing, no wind and no lift from spin. It does not heat what falls through it.
 - Stones are taken as softer than they are (10⁸ Pa), so that a bounce takes fewer steps.
 - Close to a black hole, or near the speed of light, the first order is not enough. The second order's size then passes the precision, and the scene says so.
 - Two that circle each other thousands of times in a step are too much work. The scene then stops and says which two.

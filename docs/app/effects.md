@@ -11,8 +11,11 @@
 
 In the bar below:
 
-- **2D and 3D.** 2D is a map from straight above. It is offered while everything lies and moves in one level plane; the physics is the same. A `Setup` with `flat` starts so.
+- **Things to add.** A few are pinned for each scene (`Setup::pins`). The dots open the bar and show everything, in the same groups in every scene (`setups::GROUPS`): anything can be put anywhere.
+- **2D and 3D.** 2D is a map from straight above, or a view from the side for what is thrown or swings. It is offered while everything lies and moves in one plane; the physics is the same. A `Setup` with `flat` starts so.
 - **The net** (`net.rs`) sinks where clocks go slower, by ΣGM/rc². Pointing at it gives what a clock loses in a year there, and how much longer a metre is. It leaves out speed and spin, says so, and is cut off where that part passes a tenth.
+
+Scenes that answer a [question out of a book](examples.md) have a round *Question* button too.
 
 Slow motion is smooth because `Lab::between` tells the scene how much of its last step to show.
 

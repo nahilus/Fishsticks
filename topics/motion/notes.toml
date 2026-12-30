@@ -68,7 +68,7 @@ symbols = [
     'g: free-fall acceleration, about 9.8 m/s² near the ground',
 ]
 holds = "No air, and a short throw"
-scenes = ["truck"]
+scenes = ["truck", "into-the-stands"]
 
 [[note]]
 name = "Relative velocity"
@@ -92,3 +92,4 @@ symbols = [
     'T: time for one turn (s)',
 ]
 holds = "The speed is steady"
+scenes = ["flat-bend"]

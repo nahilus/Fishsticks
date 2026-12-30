@@ -495,7 +495,7 @@ fn what_nobody_can_say_here_stops_the_scene() {
     let at = w.place(0).at;
     w.step();
     assert_eq!(w.place(0).at, at);
-    w.fill(&[new(dead, 0.0, 1.0)]);
+    w.fill(&[new(dead, 0.0, 1.0)], &[]);
     w.step();
     assert!(w.place(0).at != at);
 }

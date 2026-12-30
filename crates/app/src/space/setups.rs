@@ -2,23 +2,53 @@
 //! there and how far one looks: the space, its effects and its things are the
 //! same. See docs/engine/space.md.
 
+use super::examples::{self, Example};
 use crate::icons::Icon;
 use fs_core::constants::{EARTH_MASS, EARTH_RADIUS, NATURE, SUN_MASS};
 use fs_core::math::{TAU, cos, sin};
 use fs_core::{V3, v3};
-use fs_space::{Body, Effect, Kind, NewBody};
+use fs_space::{Body, Effect, Hold, Joint, Kind, NewBody};
 
 const YEAR: f64 = 3.155_76e7;
 
 /// A thing to drag in.
 pub type Slot = (Icon, &'static str, fn() -> Body);
 
+/// How a scene on the ground of the first thing is looked at. Its places are
+/// measured from the origin, which lies on the ground.
+#[derive(Clone, Copy)]
+pub struct Ground {
+    /// The middle of the view.
+    pub middle: V3,
+    /// Things move in an upright plane, and a flat view looks at that.
+    pub upright: bool,
+    pub props: Props,
+}
+
+/// What stands around and only shows where things are.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Props {
+    /// Someone who waits in the stands, at this place.
+    Stands(V3),
+    /// A round road of this radius.
+    Bend(f64),
+    /// What a string hangs from.
+    Ceiling,
+}
+
 pub struct Setup {
     pub about: &'static str,
     /// The thing to touch first, and what to do with it.
     pub hint: (&'static str, &'static str),
     pub things: Vec<(&'static str, NewBody)>,
-    pub slots: &'static [Slot],
+    /// Those that show while the bar is closed.
+    pub pins: &'static [&'static str],
+    /// Strings and wheels.
+    pub joints: Vec<Joint>,
+    /// It takes place on the ground of the first thing.
+    pub ground: Option<Ground>,
+    /// A question from a book.
+    pub example: Option<&'static Example>,
     /// What is seen, in metres from the middle.
     pub reach: f64,
     pub eye: [f64; 2],
@@ -32,6 +62,18 @@ pub struct Setup {
     pub note: &'static str,
     /// The effect this scene is about.
     pub star: Effect,
+}
+
+impl Setup {
+    /// Out of the plane that a flat view shows.
+    pub fn normal(&self) -> V3 {
+        if self.ground.is_some_and(|g| g.upright) { V3::Z } else { V3::Y }
+    }
+
+    /// Yaw and pitch of a flat view.
+    pub fn from(&self) -> [f64; 2] {
+        if self.ground.is_some_and(|g| g.upright) { super::FROM_ASIDE } else { super::FROM_ABOVE }
+    }
 }
 
 fn new(body: Body, at: V3, velocity: V3, turning: V3) -> NewBody {
@@ -67,7 +109,7 @@ fn sun() -> Body {
 }
 
 fn earth() -> Body {
-    Body { gives: 0.94, ..Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS) }
+    Body { gives: 0.94, air: 1.225, ..Body::new(Kind::Planet, EARTH_MASS, EARTH_RADIUS) }
 }
 
 #[cfg(test)]
@@ -83,27 +125,58 @@ fn dead() -> Body {
     Body::new(Kind::Dead, 1.4 * SUN_MASS, 1.2e4)
 }
 
-const FAR: &[Slot] = &[
-    (Icon::Rock, "Asteroid", || Body::new(Kind::Stone, 9.4e20, 4.7e5)),
-    (Icon::Planet, "Planet", earth),
-    (Icon::Ringed, "Giant planet", giant),
-    (Icon::Star, "Star", sun),
-    (Icon::Dead, "Neutron star", dead),
-    (Icon::Hole, "Black hole", || Body::hole(10.0 * SUN_MASS)),
+/// Everything that can be put in any scene, in the same order everywhere.
+pub const GROUPS: &[(&str, &[Slot])] = &[
+    (
+        "Everyday",
+        &[
+            (Icon::Ball, "Ball", || charged(0.0)),
+            (Icon::Tennis, "Tennis ball", tennis),
+            (Icon::Rock, "Stone", || Body::new(Kind::Stone, 2.0, 0.06)),
+        ],
+    ),
+    (
+        "Charges",
+        &[
+            (Icon::Positive, "Ball with positive charge", || charged(1e-6)),
+            (Icon::Negative, "Ball with negative charge", || charged(-1e-6)),
+        ],
+    ),
+    (
+        "Rocks",
+        &[
+            (Icon::Rock, "Rock", rock),
+            (Icon::Block, "Boulder", || Body::new(Kind::Stone, 3.7e7, 15.0)),
+            (Icon::Planet, "Small world", world),
+            (Icon::Rock, "Asteroid", || Body::new(Kind::Stone, 9.4e20, 4.7e5)),
+        ],
+    ),
+    (
+        "Space",
+        &[
+            (Icon::Planet, "Planet", earth),
+            (Icon::Ringed, "Giant planet", giant),
+            (Icon::Star, "Star", sun),
+            (Icon::Dead, "Neutron star", dead),
+            (Icon::Hole, "Black hole", || Body::hole(10.0 * SUN_MASS)),
+        ],
+    ),
 ];
 
-const NEAR: &[Slot] = &[
-    (Icon::Ball, "Ball", || charged(0.0)),
-    (Icon::Positive, "Ball with positive charge", || charged(1e-6)),
-    (Icon::Negative, "Ball with negative charge", || charged(-1e-6)),
-    (Icon::Rock, "Stone", || Body::new(Kind::Stone, 2.0, 0.06)),
-];
+/// All of them in a row.
+pub fn slots() -> impl Iterator<Item = &'static Slot> {
+    GROUPS.iter().flat_map(|g| g.1)
+}
 
-const ROCKS: &[Slot] = &[
-    (Icon::Rock, "Rock", rock),
-    (Icon::Block, "Boulder", || Body::new(Kind::Stone, 3.7e7, 15.0)),
-    (Icon::Planet, "Small world", world),
-];
+const FAR: &[&str] = &["Asteroid", "Planet", "Giant planet", "Star", "Neutron star", "Black hole"];
+const NEAR: &[&str] = &["Ball", "Ball with positive charge", "Ball with negative charge", "Stone"];
+const ROCKS: &[&str] = &["Rock", "Boulder", "Small world"];
+const EVERYDAY: &[&str] = &["Tennis ball", "Ball", "Stone"];
+
+/// Regulation size and weight. The felt gives it more drag than a smooth ball.
+fn tennis() -> Body {
+    Body { bounce: 0.75, drag: 0.55, ..Body::new(Kind::Ball, 0.058, 0.0335) }
+}
 
 fn rock() -> Body {
     Body::new(Kind::Stone, 4.6e6, 8.0)
@@ -134,7 +207,10 @@ pub fn planets() -> Setup {
                 matter here, and can switch each of them off.",
         hint: ("Earth", "Drag a black hole from below to somewhere near"),
         things: at_rest(things),
-        slots: FAR,
+        pins: FAR,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 2.4e11,
         eye: [0.45, 0.75],
         step: 2e4,
@@ -161,7 +237,10 @@ pub fn dead_stars() -> Setup {
                 and press Compare with nature: outlines show where the stars really would be.",
         hint: ("Blue star", "Open Effects and switch Relativity off"),
         things,
-        slots: FAR,
+        pins: FAR,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 4.6e6,
         eye: [0.3, 0.95],
         step: 0.012,
@@ -191,7 +270,10 @@ pub fn bulge() -> Setup {
                 swing round. Switch the bulge off, and they stop.",
         hint: ("Planet", "Open Effects and switch the bulge off"),
         things: at_rest(things),
-        slots: FAR,
+        pins: FAR,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 1.65e8,
         eye: [0.35, 0.3],
         step: 600.0,
@@ -218,7 +300,10 @@ pub fn floating() -> Setup {
                 weak to matter here, so it was left out.",
         hint: ("Red ball", "Drag it, or drag more from below"),
         things,
-        slots: NEAR,
+        pins: NEAR,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 1.0,
         eye: [0.35, 0.35],
         step: 0.01,
@@ -247,7 +332,10 @@ pub fn small_world() -> Setup {
                 ground carries them along. Take one and give it a push with its arrow.",
         hint: ("Rock", "Tap it, then pull the tip of its arrow"),
         things: at_rest(things),
-        slots: ROCKS,
+        pins: ROCKS,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 420.0,
         eye: [0.4, 0.3],
         step: 4.0,
@@ -278,7 +366,10 @@ pub fn pool() -> Setup {
                 stays what the white ball brought.",
         hint: ("White ball", "Tap it, then pull the tip of its arrow"),
         things,
-        slots: NEAR,
+        pins: NEAR,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 0.95,
         eye: [0.0, 1.2],
         step: 0.01,
@@ -309,7 +400,10 @@ pub fn eight() -> Setup {
                 Switch the net on to see how they bend space and time.",
         hint: ("Third star", "Drag it a little aside"),
         things,
-        slots: FAR,
+        pins: FAR,
+        joints: vec![],
+        ground: None,
+        example: None,
         reach: 1.45e11,
         eye: [0.0, 1.2],
         step: 2e4,
@@ -318,5 +412,99 @@ pub fn eight() -> Setup {
         note: "Bent spacetime",
         flat: true,
         star: Effect::Relativity,
+    }
+}
+
+/// The pull at the ground that the book uses, in m/s².
+pub const PULL: f64 = 9.8;
+
+/// The real Earth, round and with a middle that pulls, not a flat floor. It is
+/// made as heavy as 9.80 m/s² at its ground asks for, and does not turn.
+fn ground() -> (&'static str, NewBody) {
+    let mass = PULL * EARTH_RADIUS * EARTH_RADIUS / NATURE.g;
+    ("Earth", new(Body { mass, ..earth() }, V3::Y * -EARTH_RADIUS, V3::ZERO, V3::ZERO))
+}
+
+/// On the ground, in the world of the book.
+fn on_ground(body: (&'static str, NewBody), props: Props, middle: V3, example: &'static Example) -> Setup {
+    let upright = !matches!(props, Props::Bend(_));
+    Setup {
+        about: example.about,
+        hint: example.hint,
+        things: vec![ground(), body],
+        pins: EVERYDAY,
+        joints: vec![],
+        ground: Some(Ground { middle, upright, props }),
+        example: Some(example),
+        reach: 1.0,
+        eye: [0.35, 0.22],
+        step: 0.01,
+        speed: 1.0,
+        ahead: 10.0,
+        note: example.note,
+        flat: true,
+        star: Effect::Air,
+    }
+}
+
+/// OpenStax University Physics, volume 1, section 4.3.
+pub fn stands() -> Setup {
+    // 30 m/s at 45°.
+    let v = 30.0 * 0.5f64.sqrt();
+    let ball = new(tennis(), V3::ZERO, v3(v, v, 0.0), V3::ZERO);
+    // The hand that hits it is at the height from which the book counts.
+    let up = V3::Y * examples::HAND;
+    let ball = NewBody { at: up, ..ball };
+    let spectator = v3(80.4, examples::HAND + 10.0, 0.0);
+    let props = Props::Stands(spectator);
+    let middle = v3(41.0, 11.0, 0.0);
+    Setup { reach: 50.0, ..on_ground(("Tennis ball", ball), props, middle, &examples::STANDS) }
+}
+
+/// The same book, section 6.3.
+pub fn bend() -> Setup {
+    let car = Body { drag: 0.84, ..Body::new(Kind::Car, 900.0, 0.5) };
+    let far = 500.0;
+    // As deep in its tyres as its weight presses it, F = Kδ^1.5, and as much lower
+    // as the ground curves away.
+    let stiff = car.stiff * 1e9 / (car.stiff + 1e9);
+    let deep = fs_core::math::pow(car.mass * PULL / (4.0 / 3.0 * stiff * car.radius.sqrt()), 2.0 / 3.0);
+    let high = car.radius - deep - 0.5 * far * far / EARTH_RADIUS;
+    let car = new(car, v3(far, high, 0.0), V3::Z * -25.0, V3::ZERO);
+    let hook = V3::Y * EARTH_RADIUS;
+    let road = Joint { a: 1, b: 0, hook, hold: Hold::Wheels { bend: far } };
+    Setup {
+        reach: 620.0,
+        joints: vec![road],
+        eye: [0.35, 0.7],
+        step: 0.02,
+        speed: 5.0,
+        ahead: 60.0,
+        star: Effect::Friction,
+        ..on_ground(("Car", car), Props::Bend(far), V3::ZERO, &examples::BEND)
+    }
+}
+
+/// The same book, section 8.3.
+pub fn swing() -> Setup {
+    let (length, angle) = (1.0, TAU / 12.0);
+    let ball = Body::new(Kind::Stone, 0.5, 0.025);
+    let hang = v3(0.0, 2.4, 0.0);
+    // A thin steel wire, as long as the book says while it holds the ball there.
+    let stiff = 2.5e4;
+    let slack = length - ball.mass * PULL * cos(angle) / stiff;
+    let at = hang + v3(-sin(angle), -cos(angle), 0.0) * length;
+    let hook = V3::Y * EARTH_RADIUS + hang;
+    let string = Joint { a: 1, b: 0, hook, hold: Hold::String { length: slack, stiff } };
+    Setup {
+        reach: 1.15,
+        joints: vec![string],
+        eye: [0.35, 0.15],
+        ..on_ground(
+            ("Ball on a string", new(ball, at, V3::ZERO, V3::ZERO)),
+            Props::Ceiling,
+            v3(0.0, 1.75, 0.0),
+            &examples::SWING,
+        )
     }
 }

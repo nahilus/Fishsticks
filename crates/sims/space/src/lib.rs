@@ -7,13 +7,15 @@ mod body;
 mod effect;
 mod force;
 mod grow;
+mod joint;
 mod size;
 mod track;
 mod world;
 
-pub use body::{Body, Kind, Place, melt};
+pub use body::{AIR_HIGH, Body, Kind, Place, melt};
 pub use effect::{Effect, Set, Switch};
 pub use force::Sabotage;
+pub use joint::{Hold, Joint};
 pub use size::{Size, Sized, Unmodelled};
 pub use track::{Halt, Merge, Track};
 pub use world::{Event, Exact, NewBody, RANGE, USUAL, World};

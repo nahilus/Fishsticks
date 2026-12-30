@@ -11,6 +11,7 @@ use crate::effect::{Effect, Set, Switch};
 #[cfg(feature = "sabotage")]
 use crate::force::Sabotage;
 use crate::grow::{Grown, Norm, curve};
+use crate::joint::Joint;
 use crate::size::{Pulls, Sized, Unmodelled, pulls, sizes};
 use crate::track::{HEAVIEST_DEAD, Halt, Track};
 use fs_core::V3;
@@ -24,8 +25,11 @@ const FINE: f64 = 1e-7;
 /// Nobody knows which way an error points, and some ways grow faster than the
 /// ones that are followed.
 const CAUTION: f64 = 2.0;
-/// How often the effects may be worked out in one step.
-const MOST: u64 = 60_000;
+/// How often the effects may be worked out in one step: less where many things
+/// make each time dearer.
+fn most(count: usize) -> u64 {
+    (2_000_000 / (count * count).max(1) as u64).clamp(60_000, 400_000)
+}
 /// Parts of its radius by which a thing may be off: at the start, and the range
 /// that a person can choose.
 pub const USUAL: f64 = 0.02;
@@ -80,7 +84,7 @@ pub struct World {
     now: Track,
     /// The same with every effect of nature, only while a person compares.
     truth: Option<Exact>,
-    switches: [Switch; 8],
+    switches: [Switch; 9],
     /// Parts of its radius by which each thing may be off.
     part: f64,
     /// How far ahead effects are judged, in seconds.
@@ -102,10 +106,15 @@ pub struct World {
 impl World {
     /// Each thing may be off by `part` of its radius.
     pub fn new(bodies: &[NewBody], step_size: f64, part: f64, ahead: f64) -> Self {
+        Self::held_by(&[], bodies, step_size, part, ahead)
+    }
+
+    /// The same with strings and wheels between them.
+    pub fn held_by(joints: &[Joint], bodies: &[NewBody], step_size: f64, part: f64, ahead: f64) -> Self {
         let mut new = Self {
             now: Track::new(vec![], &[], &[], &[], Set::NONE),
             truth: None,
-            switches: [Switch::Auto; 8],
+            switches: [Switch::Auto; 9],
             part,
             ahead,
             step_size,
@@ -118,7 +127,7 @@ impl World {
             was: vec![],
             stuck: None,
         };
-        new.fill(bodies);
+        new.fill(bodies, joints);
         new
     }
 
@@ -192,6 +201,17 @@ impl World {
 
     pub fn events(&self) -> &[Event] {
         &self.events
+    }
+
+    /// Strings and wheels, with their hooks where they are now.
+    pub fn joints(&self) -> Vec<Joint> {
+        self.now.joints()
+    }
+
+    /// How heavy a car is on its road, and how hard the road pushes its wheels
+    /// sideways, in newtons.
+    pub fn grip(&self, car: usize) -> Option<[f64; 2]> {
+        self.now.grip(car, self.kept)
     }
 
     pub fn touching(&self) -> bool {
@@ -356,7 +376,7 @@ impl World {
             all.iter().map(|&i| f(&self.place(i), self.body(i).mass)).sum::<V3>() / mass
         };
         let (middle, drift) = (mean(&|p, m| p.at * m), mean(&|p, _| p.push));
-        let mut out = [self.energies()[1].abs(), 0.0, 0.0];
+        let mut out = [0.0; 3];
         for &i in &all {
             let (p, b) = (self.place(i), self.body(i));
             let push = p.push - drift * b.mass;
@@ -364,6 +384,10 @@ impl World {
             out[1] += push.length();
             out[2] += (p.at - middle).cross(push).length();
         }
+        // A ball on a planet is bound to it by far more energy than it ever moves.
+        // What counts is the part that was turned over.
+        let held = self.energies()[1].abs();
+        out[0] += held.min(out[0] + self.now.fell(self.kept).abs()) + 1e-12 * held;
         out
     }
 
@@ -398,16 +422,16 @@ impl World {
     }
 
     /// Start again from here with these.
-    pub fn fill(&mut self, bodies: &[NewBody]) {
+    pub fn fill(&mut self, bodies: &[NewBody], joints: &[Joint]) {
         let at: Vec<V3> = bodies.iter().map(|b| b.at).collect();
         let v: Vec<V3> = bodies.iter().map(|b| b.velocity).collect();
         let spin: Vec<V3> = bodies.iter().map(|b| b.turning * b.body.moment()).collect();
         let kinds = bodies.iter().map(|b| b.body).collect();
         self.kept = Set::ALL;
         let bug = self.now.bug;
-        self.now = Track::new(kinds, &at, &v, &spin, Set::ALL);
+        self.now = Track::held_by(joints.to_vec(), kinds, &at, &v, &spin, Set::ALL);
         self.now.bug = bug;
-        (self.now.most, self.now.keep) = (MOST, true);
+        (self.now.most, self.now.keep) = (most(self.now.bodies.len()), true);
         self.events.clear();
         self.changed();
     }
@@ -440,7 +464,7 @@ impl World {
         self.now.note_peak();
         let (momentum, spin) = (self.now.momentum(), self.now.spin());
         self.start = Start { momentum, spin, twist: self.now.twist, energy: 0.0, left: self.gone() };
-        self.now.halt = self.impossible();
+        self.now.halt = self.impossible().or_else(|| self.now.at_once());
         if self.truth.is_some() {
             self.compare(true);
         }
@@ -514,6 +538,11 @@ impl World {
             *self = before;
             self.shift_to(self.kept.with(e));
         }
+    }
+
+    /// Let a step go by in which nothing happens.
+    pub fn rest(&mut self) {
+        self.steps += 1;
     }
 
     /// Why nothing goes on, if what comes next would be a guess.

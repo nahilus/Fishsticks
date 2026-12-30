@@ -113,6 +113,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
         ui.spacing_mut().item_spacing.y = 5.0;
         for (panel, name, icon, colour) in [
+            (Panel::Question, "Question", Icon::Copy, theme::YELLOW),
             (Panel::Effects, "Effects", Icon::Effects, theme::GREEN),
             (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
             (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
@@ -126,7 +127,8 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
                 continue;
             }
             let switched = app.lab.as_ref().is_some_and(|b| b.lab().has_effects());
-            if panel == Panel::Effects && !switched {
+            let asked = app.lab.as_ref().is_some_and(|b| b.lab().has_question());
+            if panel == Panel::Effects && !switched || panel == Panel::Question && !asked {
                 continue;
             }
             let open = app.panel == Some(panel);
@@ -352,6 +354,11 @@ fn inside(app: &mut Fishsticks, ui: &mut Ui, panel: Panel) {
         Panel::Effects => {
             if let Some(bench) = &mut app.lab {
                 bench.alter(true, |l| ((), l.effects(ui).unwrap_or(crate::lab::Edit::None)));
+            }
+        }
+        Panel::Question => {
+            if let Some(bench) = &mut app.lab {
+                bench.alter(true, |l| ((), l.question(ui).unwrap_or(crate::lab::Edit::None)));
             }
         }
         Panel::Laws => laws(app, ui),
