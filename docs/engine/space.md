@@ -86,7 +86,9 @@ If what may fly off is too little to matter to anything else, it goes on and cou
 
 ## What it costs
 
-Release or test build, one core, for a second of watching: 2 to 7 ms in the scenes of the app, and 30 ms where rocks lie on a small world. Following the errors is about a third of that. Before, the twin and the neighbour were 70% of it.
+Release build, one core, computing time for a second of watching: 2 to 10 ms where nothing touches, 15 to 20 ms for a wheel that rolls, 40 to 150 ms for cars, and up to 200 ms while a box falls, tips and settles. A browser needs several times that. Following the errors is up to two thirds of it, since where things touch the errors go the very same way as the things.
+
+What lies on something takes steps of up to half a swing of the contact. Every step looks at the push thirty times on the way, so nothing slips through, and its error decides whether it must be shorter. About to touch, steps stay ten times shorter.
 
 ## Checked
 

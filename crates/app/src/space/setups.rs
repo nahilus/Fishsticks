@@ -579,7 +579,7 @@ pub fn crash() -> Setup {
     let truck = on_wheels(truck(), V3::Z * (north * time), V3::Z * -north);
     let mut setup = on_ground(("Truck", truck), Props::Crossing, v3(3.0, 0.0, 0.0), &examples::CRASH);
     setup.things.push(("Car", car));
-    Setup { reach: 34.0, eye: [0.5, 0.6], step: 0.005, ahead: 20.0, star: Effect::Friction, ..setup }
+    Setup { reach: 34.0, eye: [0.5, 0.6], ahead: 20.0, star: Effect::Friction, ..setup }
 }
 
 /// The same book, section 11.1.
