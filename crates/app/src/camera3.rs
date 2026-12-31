@@ -50,6 +50,11 @@ impl Camera3 {
         self.axes().0
     }
 
+    /// To the right in the picture.
+    pub fn right(&self) -> V3 {
+        self.axes().1
+    }
+
     /// Points on screen for one unit of slope. A narrow view zooms out so that
     /// what fits its height would also fit its width.
     fn scale(&self) -> f64 {

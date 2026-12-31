@@ -17,10 +17,14 @@ In the bar below:
 - **2D and 3D.** 2D is a map from straight above, or a view from the side for what is thrown or swings. It is offered while everything lies and moves in one plane; the physics is the same. A `Setup` with `flat` starts so.
 - **The net** (`net.rs`) sinks where clocks go slower, by ΣGM/rc². Pointing at it gives what a clock loses in a year there, and how much longer a metre is. It leaves out speed and spin, says so, and is cut off where that part passes a tenth.
 
+- **Clocks** (`einstein.rs`) puts beside each thing how far its clock is ahead of the one that is looked from: a number, and a bar to the right for ahead or to the left for behind. All bars share one scale.
+- **Day and night.** With a star in the scene each planet has a lit side and a dark one. Several stars share the work by M³·⁵ over the distance squared, which is only for the look. Nothing throws a shadow on anything else.
+- **Starlight** is dropped like a thing: nine rays of a star so far away that they come in straight. Its dot moves it, and the arrow of a picked one turns it. If the bend is too small to see it is drawn larger, by a round number that the card names. The dashed line leads to where the star seems to be. The middle ray is the one that is measured.
+
 Scenes that answer a [question out of a book](examples.md) have a round *Question* button too.
 
 Slow motion is smooth because `Lab::between` tells the scene how much of its last step to show.
 
 The switch and everything else by hand goes through `Lab` in `crates/app/src/space`, so undo and rewind work as elsewhere. `effects.rs` is the panel; `setups.rs` has the scenes. For a new one, add a `Setup`, a function and a line in `LABS` with `Topic::Experimental`, a note, and a picture.
 
-A lesson can use `show = ["no relativity"]`, or `no` with the name of any other effect, `all`, and `net`.
+A lesson can use `show = ["no relativity"]`, or `no` with the name of any other effect, `all`, `net` and `clocks`.

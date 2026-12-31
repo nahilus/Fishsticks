@@ -637,7 +637,7 @@ impl Fishsticks {
     fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let now = Instant::now();
-        let passed = self.last_frame.replace(now).map_or(0.0, |t| (now - t).as_secs_f64().min(0.1));
+        let passed = self.last_frame.replace(now).map_or(0.0, |t| (now - t).as_secs_f64().min(0.25));
         // A narrow window needs its room for the scene.
         if std::mem::take(&mut self.fresh) && ui.available_width() < 700.0 {
             self.panel = None;
@@ -656,7 +656,9 @@ impl Fishsticks {
             Some(Err(e)) => self.notice = Some(e),
             None => {}
         }
-        let enough = || now.elapsed() > Duration::from_millis(9);
+        // Where drawing is slow, steps may take longer too, so that time is not lost.
+        let most = Duration::from_secs_f64((0.5 * passed).max(0.009));
+        let enough = || now.elapsed() > most;
         match &mut self.lab {
             Some(bench) => bench.advance(passed, enough),
             None => self.session.advance(passed, enough),

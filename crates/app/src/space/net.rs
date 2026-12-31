@@ -22,7 +22,7 @@ const FINE: i32 = 4;
 const DEEPEST: f64 = 4.0;
 
 /// The next 1, 2 or 5 with zeros, at or above.
-fn round_up(x: f64) -> f64 {
+pub fn round_up(x: f64) -> f64 {
     let ten = pow(10.0, f64::from(log10_floor(x)));
     [1.0, 2.0, 5.0, 10.0].map(|k| k * ten).into_iter().find(|&r| r >= x * (1.0 - 1e-9)).unwrap_or(10.0 * ten)
 }
@@ -143,6 +143,10 @@ pub fn words(world: &World, painter: &Painter, rect: Rect, view: &View, from: V3
 
 /// Lines on a card at the lower left, above the bar.
 pub fn card(painter: &Painter, rect: Rect, lines: Vec<String>, ink: impl Fn(usize) -> Color32) {
+    // In so low a view, as in the pictures of the catalog, it would cover the scene.
+    if rect.height() < 352.0 {
+        return;
+    }
     let font = FontId::proportional(12.5);
     let wide = (rect.width() - 40.0).min(330.0);
     let one = |(i, l)| painter.layout(l, font.clone(), ink(i), wide);

@@ -115,6 +115,7 @@ pub enum Icon {
     Scenes,
     Hill,
     Pit,
+    Clock,
     Hump,
     Bowl,
     Spread,
@@ -304,6 +305,7 @@ impl Icon {
                  M 3.5 13.5 10.5 13.5 10.5 20 3.5 20 Z M 13.5 13.5 20.5 13.5 20.5 20 13.5 20 Z"
             }
             Self::Hill => "M 2 19 7 19 7 6 17 6 17 19 22 19",
+            Self::Clock => "O 12 12 9 M 12 6.5 12 12 16 14.5",
             Self::Pit => "M 2 6 7 6 7 19 17 19 17 6 22 6",
             Self::Hump => "M 2 19 6 18.5 8.5 15 10.5 8.5 12 6.5 13.5 8.5 15.5 15 18 18.5 22 19",
             Self::Bowl => "M 3 5 5 12 8 17 12 19 16 17 19 12 21 5",
@@ -513,6 +515,7 @@ mod tests {
             Icon::Scenes,
             Icon::Hill,
             Icon::Pit,
+            Icon::Clock,
             Icon::Hump,
             Icon::Bowl,
             Icon::Spread,

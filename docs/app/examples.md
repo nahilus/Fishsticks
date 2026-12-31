@@ -10,8 +10,12 @@ A scene of the [shared space](../engine/space.md) can answer a question from a t
 | `crossing` | 9.5, a car and a truck that lock | 33.3 km/h |
 | `lost-wheel` | 11.1, a wheel that rolls into a basin on Mars | 9.63 m/s |
 | `space-station` | 13.4, the space station | 7.67 km/s, 5550 s |
+| `mercury` | Astronomy 24.3, the oval of Mercury | 43″ a century |
+| `orbit-clocks` | Astronomy 24.4, a GPS clock | 38 µs a day |
+| `past-the-sun` | Astronomy 24.3, light at the edge of the Sun | 1.75″ |
 
 - **The book** is University Physics, volume 1, by OpenStax, in the edition of 2016, which is under CC BY 4.0. Only the question is quoted, word for word but for what points to figures, with section, link and licence. The solution is in our own words. The current edition and Serway are not to be copied.
+- **For relativity** the numbers are from Astronomy, by OpenStax, in the edition of 2017 under CC BY 4.0. It has no worked questions on them, so the question is ours, and the card says so. These scenes start with Einstein, and the other button leaves relativity out (`Example::starts_real`).
 - **Two worlds.** *As in the book* leaves out what the book does (`Example::leaves`): air, or for the space station the bulge of Earth. The other button puts it back. Both start the scene again. The ground is the real Earth, round and pulling from its middle, made as heavy as 9.80 m/s² asks for. That moves the answers by about a part in a hundred thousand.
 - **Measured** means read off the simulation (`SpaceLab::measure`): the moment within a step at which the ball passes 10 m, the push on the tyres, the speed at the lowest point. Never the formula.
 - **Tested** in `crates/app/src/space/mod.rs`. In the world of the book the scene must agree with the exact formula and round to what is printed. In the real world it must differ in the way it should. The least friction for the car is found by trying, not by asking for the force.

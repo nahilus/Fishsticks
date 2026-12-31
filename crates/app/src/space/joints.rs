@@ -55,7 +55,8 @@ impl SpaceLab {
         };
         self.alter_all(|_, joints| joints.push(Joint { a, b, hook, hold }));
         let mut view = self.view.borrow_mut();
-        (view.picked, view.joint) = (None, Some(self.world.joints().len() - 1));
+        (view.picked, view.light) = (None, None);
+        view.joint = Some(self.world.joints().len() - 1);
         Edit::New
     }
 
