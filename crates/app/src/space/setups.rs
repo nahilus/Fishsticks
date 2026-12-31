@@ -19,6 +19,17 @@ pub enum Item {
     Thing(fn() -> Body),
     String,
     Spring,
+    Starlight,
+}
+
+/// Light of a far star that crosses the scene, as some rays side by side.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Light {
+    /// The middle ray would pass here if nothing bent it.
+    pub at: V3,
+    pub way: V3,
+    /// Metres from the first ray to the last.
+    pub wide: f64,
 }
 
 use Item::Thing;
@@ -77,6 +88,11 @@ pub struct Setup {
     pub note: &'static str,
     /// The effect this scene is about.
     pub star: Effect,
+    /// The clocks of things are shown from the start.
+    pub clocks: bool,
+    /// Seconds of watching that the paths behind things show.
+    pub tail: f64,
+    pub lights: Vec<Light>,
 }
 
 impl Setup {
@@ -186,6 +202,7 @@ pub const GROUPS: &[(&str, &[Slot])] = &[
             (Icon::Hole, "Black hole", Thing(|| Body::hole(10.0 * SUN_MASS))),
         ],
     ),
+    ("Light", &[(Icon::Beams, "Starlight", Item::Starlight)]),
 ];
 
 /// All of them in a row.
@@ -193,7 +210,8 @@ pub fn slots() -> impl Iterator<Item = &'static Slot> {
     GROUPS.iter().flat_map(|g| g.1)
 }
 
-const FAR: &[&str] = &["Asteroid", "Planet", "Giant planet", "Star", "Neutron star", "Black hole"];
+const FAR: &[&str] =
+    &["Asteroid", "Planet", "Giant planet", "Star", "Neutron star", "Black hole", "Starlight"];
 const NEAR: &[&str] =
     &["Ball", "Box", "Spring", "Ball with positive charge", "Ball with negative charge", "Stone"];
 const ROCKS: &[&str] = &["Rock", "Boulder", "Small world"];
@@ -264,6 +282,9 @@ pub fn planets() -> Setup {
         note: "How large is an effect?",
         flat: false,
         star: Effect::Relativity,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -295,6 +316,9 @@ pub fn dead_stars() -> Setup {
         note: "Relativity, the first step beyond Newton",
         flat: false,
         star: Effect::Relativity,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -329,6 +353,9 @@ pub fn bulge() -> Setup {
         note: "Spinning makes things wide",
         flat: false,
         star: Effect::Bulge,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -360,6 +387,9 @@ pub fn floating() -> Setup {
         note: "How large is an effect?",
         flat: false,
         star: Effect::Electric,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -393,6 +423,9 @@ pub fn small_world() -> Setup {
         note: "How large is an effect?",
         flat: false,
         star: Effect::Friction,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -428,6 +461,9 @@ pub fn pool() -> Setup {
         note: "How large is an effect?",
         flat: true,
         star: Effect::Loss,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -463,6 +499,9 @@ pub fn eight() -> Setup {
         note: "Bent spacetime",
         flat: true,
         star: Effect::Relativity,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -496,6 +535,9 @@ fn on_ground(body: (&'static str, NewBody), props: Props, middle: V3, example: &
         note: example.note,
         flat: true,
         star: Effect::Air,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
     }
 }
 
@@ -634,5 +676,79 @@ pub fn station() -> Setup {
         note: examples::STATION.note,
         flat: false,
         star: Effect::Gravity,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
+    }
+}
+
+/// Round the Sun alone, in nature and by Newton's rule.
+fn round_the_sun(example: &'static Example, things: Vec<(&'static str, NewBody)>) -> Setup {
+    Setup {
+        about: example.about,
+        hint: example.hint,
+        things,
+        pins: FAR,
+        joints: vec![],
+        ground: None,
+        round: true,
+        example: Some(example),
+        reach: 8.2e10,
+        eye: [0.45, 0.75],
+        step: 4e4,
+        speed: 1.2e7,
+        ahead: 10.0 * YEAR,
+        note: example.note,
+        flat: true,
+        star: Effect::Relativity,
+        clocks: false,
+        tail: 8.0,
+        lights: vec![],
+    }
+}
+
+/// OpenStax Astronomy, section 24.3. Mercury has the Sun for itself.
+pub fn mercury() -> Setup {
+    let (a, e) = (5.790_9e10, 0.205_63);
+    let body = Body::new(Kind::Planet, 3.301e23, 2.44e6);
+    // From where it is farthest, so that the first closest point is found like all others.
+    let far = a * (1.0 + e);
+    let v = (NATURE.g * (SUN_MASS + body.mass) * (1.0 - e) / far).sqrt();
+    let sun = NewBody::new(sun(), V3::ZERO);
+    let mercury = new(body, V3::X * far, V3::Z * -v, V3::ZERO);
+    let things = at_rest(vec![("Sun", sun), ("Mercury", mercury)]);
+    // The last round only, so that the first ones do not hide how the oval turns.
+    Setup { tail: 0.6, ..round_the_sun(&examples::OVAL, things) }
+}
+
+/// The same section. The middle ray just clears the edge of the Sun.
+pub fn starlight() -> Setup {
+    let sun = sun();
+    let edge = 1.0001 * sun.radius;
+    let light = Light { at: v3(-2.4e9, 0.0, -edge), way: V3::X, wide: 2.0 * sun.radius };
+    let setup = round_the_sun(&examples::STARLIGHT, vec![("Sun", new(sun, V3::ZERO, V3::ZERO, V3::ZERO))]);
+    Setup { reach: 3.0e9, step: 60.0, speed: 3600.0, ahead: 86_400.0, lights: vec![light], ..setup }
+}
+
+/// The same book, section 24.4.
+pub fn clocks() -> Setup {
+    let round = |r: f64, turn: f64, tilt: f64| {
+        let ball = Body { friction: 0.5, ..Body::new(Kind::Ball, 4.2e5, 30.0) };
+        orbit(ball, EARTH_MASS, r, turn, tilt)
+    };
+    let things = vec![
+        ("Earth", new(earth(), V3::ZERO, V3::ZERO, V3::Y * 7.292e-5)),
+        ("GPS satellite", round(EARTH_RADIUS + 2.0e7, 2.6, 0.96)),
+        ("Space station", round(EARTH_RADIUS + 4.0e5, 1.2, 0.901)),
+    ];
+    Setup {
+        reach: 3.1e7,
+        eye: [0.35, 0.3],
+        step: 60.0,
+        speed: 7200.0,
+        ahead: 86_400.0,
+        flat: false,
+        clocks: true,
+        ..round_the_sun(&examples::CLOCKS, at_rest(things))
     }
 }

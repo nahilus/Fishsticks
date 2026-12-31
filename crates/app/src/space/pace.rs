@@ -60,7 +60,7 @@ impl SpaceLab {
             new.reach / old.reach * old.speed / new.speed * self.quick(&old.clone()) / self.quick(&new);
         self.paces.retain(|p| p.since[0] < now);
         self.world.set_pace(new.step, new.ahead);
-        self.every = super::points_apart(new.speed, new.step);
+        self.every = super::points_apart(self.setup.tail, new.speed, new.step);
         self.paces.push(new);
         self.trail.clear();
         self.mark();
@@ -142,8 +142,11 @@ impl SpaceLab {
             all.iter_mut().flatten().for_each(|b| b.at -= at);
             let bodies: Vec<_> = all.into_iter().flatten().collect();
             if bodies.len() == self.things.len() {
+                let clocks = self.world.clocks().to_vec();
                 self.world.fill(&bodies, &self.world.joints());
-                self.found = super::examples::Found { changed: true, ..Default::default() };
+                self.world.set_clocks(&clocks);
+                self.lights.iter_mut().for_each(|l| l.at -= at);
+                self.found = self.nothing_found(true);
             }
         }
         self.take_pace(pace);

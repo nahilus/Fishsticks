@@ -12,6 +12,7 @@ use crate::effect::{Effect, Set, Switch};
 use crate::force::Sabotage;
 use crate::grow::{Grown, Norm, curve};
 use crate::joint::Joint;
+use crate::light::{Mass, Ray, ray};
 use crate::shape::{Faces, UPRIGHT, surface};
 use crate::size::{Pulls, Sized, Unmodelled, pulls, sizes};
 use crate::track::{HEAVIEST_DEAD, Halt, Track};
@@ -171,6 +172,17 @@ impl World {
 
     pub fn velocities(&self) -> Vec<V3> {
         self.now.velocities(self.kept)
+    }
+
+    /// Seconds by which the clock of each is ahead of one far away since they were set
+    /// alike: less than nothing. Without relativity all clocks agree.
+    pub fn clocks(&self) -> &[f64] {
+        &self.now.clocks
+    }
+
+    /// Set them, since `fill` sets all alike.
+    pub fn set_clocks(&mut self, to: &[f64]) {
+        self.now.clocks.copy_from_slice(to);
     }
 
     pub fn turning(&self, i: usize) -> V3 {
@@ -367,6 +379,17 @@ impl World {
             Some(NATURE.g * body.mass * far / (NATURE.c * NATURE.c))
         };
         (0..self.count()).filter_map(one).sum()
+    }
+
+    /// The way of light that would pass `through` this way if nothing bent it, from
+    /// `back` metres before that to `ahead` metres behind.
+    pub fn light(&self, through: V3, way: V3, [back, ahead]: [f64; 2], part: f64) -> Ray {
+        let speeds = self.velocities();
+        let one = |i: usize| self.seen(i, part).map(|(body, at)| Mass { body, at, velocity: speeds[i] });
+        let all: Vec<Option<Mass>> = (0..self.count()).map(one).collect();
+        let off = |e| self.switch(e) == Switch::Off;
+        let bends = !off(Effect::Relativity) && !off(Effect::Gravity);
+        ray(&all, bends, through, way, back, ahead)
     }
 
     // ---- laws

@@ -35,7 +35,42 @@ pub struct Example {
     /// Effects that the book leaves out, and the name of the world with them.
     pub leaves: &'static [Effect],
     pub world: &'static str,
+    /// The name of the world without them, and whether the scene starts with them.
+    pub plain: &'static str,
+    pub starts_real: bool,
+    /// Where the question comes from.
+    pub from: &'static str,
 }
+
+/// What all questions of the physics book share.
+const BOOK: Example = Example {
+    about: "",
+    hint: ("", ""),
+    note: "",
+    section: "",
+    name: "",
+    link: "",
+    question: "",
+    steps: &[],
+    answers: &[],
+    real: "",
+    after: "",
+    leaves: &[],
+    world: "",
+    plain: "As in the book",
+    starts_real: false,
+    from: "From University Physics, volume 1, by OpenStax, 2016. What points to figures is left out.",
+};
+
+/// The same for what Einstein adds. The book on astronomy tells of it, but asks nothing.
+const EINSTEIN: Example = Example {
+    leaves: &[Effect::Relativity],
+    plain: "Newton alone",
+    world: "With Einstein",
+    starts_real: true,
+    from: "The numbers are from Astronomy, by OpenStax, 2017. The question is our own.",
+    ..BOOK
+};
 
 pub struct Answer {
     pub name: &'static str,
@@ -97,6 +132,7 @@ pub const STANDS: Example = Example {
     after: "Measured at 10 m, on its way down.",
     leaves: &[Effect::Air],
     world: "With air",
+    ..BOOK
 };
 
 pub const BEND: Example = Example {
@@ -129,6 +165,7 @@ pub const BEND: Example = Example {
     after: "Measured now, at the tyres.",
     leaves: &[Effect::Air],
     world: "With air",
+    ..BOOK
 };
 
 pub const SWING: Example = Example {
@@ -161,6 +198,7 @@ pub const SWING: Example = Example {
     after: "Measured each time it passes the lowest point.",
     leaves: &[Effect::Air],
     world: "With air",
+    ..BOOK
 };
 
 /// Metres from the bottom of the basin up to where the wheel starts.
@@ -207,6 +245,7 @@ pub const CRASH: Example = Example {
     after: "Measured at the moment they lock. After that the road slows the wreck.",
     leaves: &[Effect::Air],
     world: "With air",
+    ..BOOK
 };
 
 pub const WHEEL: Example = Example {
@@ -237,6 +276,7 @@ pub const WHEEL: Example = Example {
     after: "Measured each time it passes the bottom.",
     leaves: &[Effect::Air],
     world: "With the air of Mars",
+    ..BOOK
 };
 
 pub const STATION: Example = Example {
@@ -283,6 +323,106 @@ pub const STATION: Example = Example {
     after: "Measured when it comes back to where it was.",
     leaves: &[Effect::Bulge, Effect::Relativity],
     world: "With a wide Earth",
+    ..BOOK
+};
+
+pub const OVAL: Example = Example {
+    about: "Mercury goes round the Sun on an oval. By Newton's rule the oval would lie still for ever, if \
+            Mercury had the Sun to itself. In nature it turns, by so little that it took fifty years of \
+            puzzling and Einstein to find out why. Watch it turn, and then try Newton alone.",
+    hint: ("Mercury", "Watch the green oval turn"),
+    note: "Orbits turn",
+    section: "24.3 Tests of General Relativity",
+    name: "The Orbit of Mercury",
+    link: "https://pressbooks.online.ucf.edu/astronomybc/chapter/24-3-tests-of-general-relativity/",
+    question: "Mercury's oval is 57.9 million km from its middle to its far end, and stretched by e = 0.206. \
+               Mercury goes round once in 88 days. If nothing but the Sun pulls on it, by how much does the \
+               point where it is closest to the Sun turn in a century?",
+    steps: &[
+        (
+            "By Newton's rule alone an oval closes, and its closest point stays where it is. Einstein adds a \
+             little pull close to the Sun. So each round ends a bit further on.",
+            "Δφ = frac{6πGM}{c^2 a(1 - e^2)}",
+        ),
+        (
+            "Put in the Sun and the oval of Mercury. That is a tenth of a second of arc: a hair, seen from \
+             200 m.",
+            "Δφ = 5.02 × 10^{-7} \"rad\" = 0.1035″",
+        ),
+        ("In a century Mercury goes round 415 times.", "N = frac{36525}{87.97} = 415.2"),
+        ("So it adds up to", "415.2 · 0.1035″ = 43″"),
+    ],
+    answers: &[Answer { name: "Turn in a century", book: "43", unit: "″", digits: 2, slip: None }],
+    real: "The real oval turns by 574″ in a century. The other planets pull it round by 531″, which Newton's \
+           rule explains. The last 43″ are what you see here. Drop a planet in, and it pulls \
+           the oval about as well.",
+    after: "Measured each time Mercury is closest to the Sun.",
+    ..EINSTEIN
+};
+
+pub const STARLIGHT: Example = Example {
+    about: "Light of a far star passes the edge of the Sun on its way to us. The Sun bends it, and the star \
+            seems to stand in another place. In 1919 this made Einstein famous. Drag the light closer or \
+            further away, or take the Sun out and put a black hole there.",
+    hint: ("Starlight", "Drag this up or down"),
+    note: "Gravity bends light",
+    section: "24.3 Tests of General Relativity",
+    name: "Deflection of Starlight",
+    link: "https://pressbooks.online.ucf.edu/astronomybc/chapter/24-3-tests-of-general-relativity/",
+    question: "Light of a far star just clears the edge of the Sun on its way to us. By what angle does the \
+               Sun bend it?",
+    steps: &[
+        (
+            "Clocks go slower near the Sun, and there is more space there than one would think. Both make \
+             light take longer, as glass does. So it bends towards the Sun.",
+            "α = frac{4GM}{c^2 b}",
+        ),
+        ("The closest it can pass is the radius of the Sun.", "b = 6.96 × 10^8 \"m\""),
+        ("Put in the mass of the Sun.", "α = frac{4 · 1.327 × 10^{20}}{(3.00 × 10^8)^2 · 6.96 × 10^8}"),
+        (
+            "That is as much as a coin is wide, seen from 3 km. A ball as fast as light would by Newton's \
+             rule turn by only half of it.",
+            "α = 8.49 × 10^{-6} \"rad\" = 1.75″",
+        ),
+    ],
+    answers: &[Answer { name: "Bend of the middle ray", book: "1.75", unit: "″", digits: 2, slip: None }],
+    real: "Radio telescopes have measured this for many sources behind the Sun, and Einstein's number holds.",
+    after: "Measured on the middle ray, from far before the Sun to far behind it.",
+    ..EINSTEIN
+};
+
+pub const CLOCKS: Example = Example {
+    about: "Three good clocks: one on the ground, one in the space station, and one in a satellite that tells \
+            phones where they are. All tick as they should, and still they drift apart. High up time goes \
+            faster. For what moves it goes slower. Which of the two wins?",
+    hint: ("GPS satellite", "Watch the clocks drift apart"),
+    note: "Clocks run slow near a mass",
+    section: "24.4 Time in General Relativity",
+    name: "Relativity: A Practical Application",
+    link: "https://pressbooks.online.ucf.edu/astronomybc/chapter/24-4-time-in-general-relativity/",
+    question: "A GPS satellite circles 20 000 km above the ground, at 14 000 km/h, with a clock on board. By \
+               how much does that clock get ahead of one on the ground in a day?",
+    steps: &[
+        (
+            "Clocks go slower the deeper they are in the pull of Earth. The satellite is high up, so its \
+             clock gains on one on the ground.",
+            "frac{GM}{c^2}(frac{1}{R} - frac{1}{r}) = 5.28 × 10^{-10}",
+        ),
+        ("A day has 86 400 s.", "5.28 × 10^{-10} · 86400 \"s\" = 45.6 \"µs\""),
+        (
+            "Clocks that move go slower too. So it loses some of that.",
+            "frac{v^2}{2c^2} · 86400 \"s\" = 7.3 \"µs\"",
+        ),
+        (
+            "What is left is what the engineers have to take off, or maps on phones would be wrong by \
+             kilometres after a day.",
+            "45.6 \"µs\" - 7.3 \"µs\" = 38 \"µs\"",
+        ),
+    ],
+    answers: &[Answer { name: "Ahead after a day", book: "38", unit: "µs", digits: 1, slip: None }],
+    real: "The space station is so low and so fast that speed wins: its clock falls behind.",
+    after: "Measured on the two clocks, and worked out for a whole day.",
+    ..EINSTEIN
 };
 
 /// What was measured since the scene last started.
@@ -297,8 +437,13 @@ pub struct Found {
     pub again: bool,
     /// Where something that goes round was at first, and which way it went.
     pub start: Option<[V3; 2]>,
-    /// When it last came round.
+    /// When it was let go, and when it last came round, in seconds of the scene.
+    pub thrown: f64,
     pub last: f64,
+    /// By how much its clock was ahead at that moment.
+    pub lead: f64,
+    /// How far the closest point of an oval has turned, in radians.
+    pub turned: f64,
 }
 
 /// The angle of a velocity below level, in degrees.
@@ -307,6 +452,17 @@ fn dip(v: V3) -> f64 {
 }
 
 impl SpaceLab {
+    /// Seconds since the scene was opened.
+    pub fn time(&self) -> f64 {
+        super::pace::time_of(&self.paces, self.world.step_number() as f64)
+    }
+
+    /// Nothing is measured yet, and what the question is about is let go now.
+    pub fn nothing_found(&self, changed: bool) -> Found {
+        let lead = self.asked().map_or(0.0, |i| self.clock_lead(i));
+        Found { changed, thrown: self.time(), last: self.time(), lead, ..Default::default() }
+    }
+
     /// The thing that the question is about.
     pub fn asked(&self) -> Option<usize> {
         let name = self.setup.things.get(1)?.0;
@@ -326,7 +482,8 @@ impl SpaceLab {
     }
 
     /// Measure, after a step that began with these.
-    pub fn measure(&mut self, before: Option<(V3, V3)>) {
+    pub fn measure(&mut self, before: Option<(V3, V3)>, first: (V3, V3)) {
+        self.measure_light();
         let (Some(example), Some(i), Some((from, old))) = (self.setup.example, self.asked(), before) else {
             return;
         };
@@ -346,19 +503,19 @@ impl SpaceLab {
         };
         // The speed hardly bends within a step.
         let speed = |t: f64| old + (new - old) * t;
-        if example.section == STANDS.section {
+        if example.name == STANDS.name {
             let line = HAND + 10.0;
             if let Some(t) = when(&|r: V3| r.y < line) {
                 let v = speed(t);
-                let time = self.world.age() - (1.0 - t) * h;
+                let time = self.time() - self.found.thrown - (1.0 - t) * h;
                 (self.found.values, self.found.at) = (vec![time, v.length(), dip(v)], Some(t));
             }
-        } else if example.section == SWING.section {
+        } else if example.name == SWING.name {
             let side = if old.x >= 0.0 { 1.0 } else { -1.0 };
             if let Some(t) = when(&|r: V3| r.x * side >= 0.0) {
                 self.found.values = vec![speed(t).length()];
             }
-        } else if example.section == CRASH.section {
+        } else if example.name == CRASH.name {
             // At the moment they lock, before the road has slowed them.
             let knots = &self.world.track().knots;
             if let Some(k) = knots.iter().find(|k| k.bodies.is_some())
@@ -367,12 +524,17 @@ impl SpaceLab {
                 let v = k.all[i][1];
                 self.found.values = vec![v.length() * 3.6, atan2(v.x, -v.z) * 360.0 / TAU];
             }
-        } else if example.section == WHEEL.section {
+        } else if example.name == WHEEL.name {
             let side = if old.x >= 0.0 { 1.0 } else { -1.0 };
             if let Some(t) = when(&|r: V3| r.x * side >= 0.0) {
                 self.found.values = vec![speed(t).length()];
             }
-        } else if example.section == STATION.section {
+        } else if example.name == OVAL.name {
+            let first_now = (self.world.place(0).at, self.world.velocities()[0]);
+            self.measure_oval([from - first.0, old - first.1], [to - first_now.0, new - first_now.1]);
+        } else if example.name == CLOCKS.name {
+            self.measure_clocks();
+        } else if example.name == STATION.name {
             // Seen from Earth, which moves a little too.
             let earth = self.world.velocities()[0];
             let v = (new - earth).length() / 1000.0;
@@ -384,10 +546,10 @@ impl SpaceLab {
                 self.found.values = vec![v];
             }
             self.found.values[0] = v;
-            if self.world.age() > 10.0 * h
+            if self.time() - self.found.thrown > 10.0 * h
                 && let Some(t) = when(&past)
             {
-                let time = self.world.age() - (1.0 - t) * h;
+                let time = self.time() - (1.0 - t) * h;
                 let last = std::mem::replace(&mut self.found.last, time);
                 self.found.values.truncate(1);
                 self.found.values.push(time - last);
@@ -412,14 +574,14 @@ pub fn show(lab: &mut SpaceLab, open: &mut usize, ui: &mut Ui) -> Edit {
     ui.add_space(2.0);
     ui.spacing_mut().item_spacing.y = 3.0;
     ui.hyperlink_to(RichText::new(format!("{}, “{}”", example.section, example.name)).small(), example.link);
-    soft(ui, "From University Physics, volume 1, by OpenStax, 2016. What points to figures is left out.");
+    soft(ui, example.from);
     ui.hyperlink_to(RichText::new("CC BY 4.0").small(), "https://creativecommons.org/licenses/by/4.0/");
     ui.separator();
 
     ui.label(RichText::new("Measured here").strong());
     let air = example.leaves.first().is_some_and(|&e| lab.world.switch(e) != Switch::Off);
     ui.horizontal_wrapped(|ui| {
-        for (with, name) in [(false, "As in the book"), (true, example.world)] {
+        for (with, name) in [(false, example.plain), (true, example.world)] {
             if ui.add(egui::Button::selectable(air == with, name)).clicked() && air != with {
                 lab.begin_again(with);
                 edit = Edit::New;
@@ -430,7 +592,7 @@ pub fn show(lab: &mut SpaceLab, open: &mut usize, ui: &mut Ui) -> Edit {
             edit = Edit::New;
         }
     });
-    if example.section == BEND.section
+    if example.name == BEND.name
         && let Some(i) = lab.asked()
     {
         ui.horizontal(|ui| {
@@ -461,7 +623,12 @@ pub fn show(lab: &mut SpaceLab, open: &mut usize, ui: &mut Ui) -> Edit {
     let head = |t: &str| RichText::new(t).small().color(theme::SOFT_INK);
     row(ui, head(""), head("Here"), head("Book"));
     for (k, a) in example.answers.iter().enumerate() {
-        let here = seen.get(k).map_or("…".into(), |v| format!("{v:.*} {}", a.digits, a.unit));
+        let here = seen.get(k).map_or("…".into(), |v| {
+            let text = format!("{v:.*}", a.digits);
+            // No minus before what is shown as nothing.
+            let nothing = !text.contains(|c| ('1'..='9').contains(&c));
+            format!("{} {}", if nothing { text.trim_start_matches('-') } else { &text }, a.unit)
+        });
         let here = RichText::new(here).strong().color(theme::GREEN);
         let book = RichText::new(format!("{} {}", a.book, a.unit));
         row(ui, RichText::new(a.name), here, if a.slip.is_some() { book.strikethrough() } else { book });
@@ -472,7 +639,7 @@ pub fn show(lab: &mut SpaceLab, open: &mut usize, ui: &mut Ui) -> Edit {
     let warn = |ui: &mut Ui, text: String| {
         ui.add(egui::Label::new(RichText::new(text).color(theme::ink(theme::ACCELERATION))).wrap());
     };
-    if example.section == BEND.section && lab.world.age() > 1.0 && lab.slides() {
+    if example.name == BEND.name && lab.world.age() > 1.0 && lab.slides() {
         warn(ui, format!("Too slippery! The tyres slide. It is {:.1} m outside its lane.", lab.outside()));
     } else if changed {
         warn(ui, "You changed something, so the book’s answer may not fit any more.".into());

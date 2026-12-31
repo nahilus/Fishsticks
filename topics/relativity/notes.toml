@@ -137,7 +137,7 @@ symbols = [
 ]
 holds = "At rest or moving across, near one round mass"
 laws = ["REL-14"]
-scenes = ["gps", "black-hole"]
+scenes = ["gps", "black-hole", "orbit-clocks"]
 main_in = ["gps"]
 
 [[note]]
@@ -181,7 +181,7 @@ symbols = [
 ]
 holds = "Weak gravity. Close to a black hole the turn is larger than this"
 laws = ["REL-12"]
-scenes = ["black-hole"]
+scenes = ["black-hole", "mercury"]
 main_in = ["black-hole"]
 
 [[note]]
@@ -197,7 +197,7 @@ symbols = [
 ]
 holds = "Light that passes far from one round mass"
 laws = ["REL-13"]
-scenes = ["dark-sky", "black-hole"]
+scenes = ["dark-sky", "black-hole", "past-the-sun"]
 main_in = ["dark-sky"]
 
 [[note]]

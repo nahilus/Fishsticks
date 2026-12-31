@@ -394,6 +394,24 @@ pub const LABS: &[Entry] = &[
         topic: Topic::Experimental,
         build: space::station,
     },
+    Entry {
+        id: "mercury",
+        title: "Relativity: the oval of Mercury",
+        topic: Topic::Experimental,
+        build: space::mercury,
+    },
+    Entry {
+        id: "orbit-clocks",
+        title: "Relativity: clocks in orbit",
+        topic: Topic::Experimental,
+        build: space::clocks,
+    },
+    Entry {
+        id: "past-the-sun",
+        title: "Relativity: starlight past the Sun",
+        topic: Topic::Experimental,
+        build: space::starlight,
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static Entry> {

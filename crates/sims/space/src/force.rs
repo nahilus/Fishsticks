@@ -10,7 +10,7 @@
 //! O'Connell), and the quadrupole. What waves of gravity take is the order
 //! 1/c⁵ in the form of Burke, Thorne and Schäfer.
 
-use crate::body::{AIR_HIGH, Body, Place};
+use crate::body::{AIR_HIGH, Body, Kind, Place};
 use crate::effect::{Effect, Set};
 use crate::joint::Joint;
 use crate::shape::{Contact, Faces, Shape, Spring, contacts, flat_stiffness, round_stiffness};
@@ -207,6 +207,29 @@ pub fn rates(scene: &Scene, on: Set, bug: Option<Sabotage>, out: &mut Rates) {
     out.hooks.extend(joints.iter().map(|j| turning(j.b).cross(j.hook)));
     out.lies.clear();
     out.lies.extend(lies.iter().enumerate().map(|(i, f)| f.map(|v| turning(i).cross(v))));
+}
+
+/// By what part the clock of each goes faster than one far away. It lies on its
+/// surface, at a pole, so its own mass counts and its spin does not. This is right to
+/// the first order for masses, and to all orders for speed alone.
+pub fn clocks(bodies: &[Body], at: &[Place], speeds: &[Place], weighs: bool, out: &mut [f64]) {
+    let g = if weighs { NATURE.g } else { 0.0 };
+    for (a, one) in bodies.iter().enumerate().filter(|x| x.1.mass > 0.0) {
+        out[a] += speeds[a].at.length_squared();
+        // Inside a hole no clock stays anywhere.
+        if one.kind != Kind::Hole {
+            out[a] += 2.0 * g * one.mass / one.radius;
+        }
+        for (b, two) in bodies.iter().enumerate().take(a).filter(|x| x.1.mass > 0.0) {
+            let near = 2.0 * g / (at[a].at - at[b].at).length();
+            out[a] += near * two.mass;
+            out[b] += near * one.mass;
+        }
+    }
+    for slow in out {
+        let x = (*slow / C2).min(1.0);
+        *slow = -x / (1.0 + (1.0 - x).sqrt());
+    }
 }
 
 /// The air of one slows the other, F = ½ρCAv², and lifts it by the weight of the

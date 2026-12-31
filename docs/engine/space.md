@@ -1,6 +1,6 @@
 # One space for everything
 
-`crates/sims/space` holds balls, boxes, wheels, cars, stones, planets, stars, neutron stars and black holes in one space of three dimensions, all under the same list of effects. Nothing in it is made for one scene: a scene is only a list of things and a zoom (`crates/app/src/space/setups.rs`). It is experimental. The tests are in `crates/laws/tests/space.rs`, `held.rs` and `boxes.rs`.
+`crates/sims/space` holds balls, boxes, wheels, cars, stones, planets, stars, neutron stars and black holes in one space of three dimensions, all under the same list of effects. Nothing in it is made for one scene: a scene is only a list of things and a zoom (`crates/app/src/space/setups.rs`). It is experimental. The tests are in `crates/laws/tests/space.rs`, `held.rs`, `boxes.rs` and `clocks.rs`.
 
 ## Effects
 
@@ -52,6 +52,16 @@ The ground is a planet. How far a small thing is above it is worked out from the
 - **Left out because small.** `size.rs` gives the pull of each effect from its formula at every step. From it comes how far the effect would shift something in the time ahead: ½at², or 3at/ω once that is more than a turn, but for waves of gravity, which take energy for good.
 - An effect comes on when that is above a hundredth of what any one thing may be off. It stays on until something is changed by hand. If something came so close within a step that a left-out effect mattered, the step is taken again with it.
 
+## Clocks
+
+Each thing carries a clock, `World::clocks`: how many seconds it is ahead of one far away, which is always less than nothing. It lies on the surface, at a pole, so a planet's own mass counts and its spin does not. The rate is √(1 − 2ΣGM/rc² − v²/c²), which is right to the first order for masses and to all orders for speed. It is worked out in the same steps as the motion and changes nothing that moves. Without relativity all clocks agree. A black hole has none.
+
+## Light
+
+`light.rs` follows a ray past everything, for `World::light`. It moves nothing. Masses slow it as glass would, by the index (1 + x/2)³/(1 − x/2) with x = ΣGM/rc². Beside one mass at rest that is exact, down to the light that circles a black hole. Beside several it is right to the first order, and `Ray::rough` says how large the rest may be. A mass that flies along or against the light counts to the first order in v/c. While light crosses the scene, each mass is taken to fly on straight.
+
+It tells the angle, how late the light comes, what it passes closest, and where it lands.
+
 ## How far off it may be
 
 - **Each thing by its own size**: a part of its radius (`Norm` in `grow.rs`), as seen from the large thing that it belongs to. That is the one that pulls hardest across it, so Earth for the Moon. The start is 1/50: 1 mm for a ball of 5 cm, 127 km for Earth, 240 m for a neutron star.
@@ -92,11 +102,11 @@ What lies on something takes steps of up to half a swing of the contact. Every s
 
 ## Checked
 
-Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and for a moving observer, the plane of an orbit turned by Earth's bulge and by a spinning hole, Gravity Probe B's 6.6″ a year, Peters's loss, γ² between charges side by side, 5/7 of the speed left when a ball starts to roll, the books for all 32 sets of effects and through three kinds of merger, and that a scene that starts in a plane never leaves it.
+Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and for a moving observer, the plane of an orbit turned by Earth's bulge and by a spinning hole, Gravity Probe B's 6.6″ a year, Peters's loss, γ² between charges side by side, clocks in orbit (+38 µs a day for GPS, −25 µs for the space station), a clock at 0.6 c, starlight at the edge of the Sun (1.75″), radio to Mars and back (247 µs late), light that nearly circles a black hole against the integral for its spacetime (2 parts in 10 000), the edge of its shadow, 5/7 of the speed left when a ball starts to roll, the books for all 32 sets of effects and through three kinds of merger, and that a scene that starts in a plane never leaves it.
 
 ## Limits
 
-- No rods, hinges or light yet.
+- No rods or hinges yet. Light bends, but does not push, and nothing is warmed by it. The lit side of a planet is only drawn.
 - A wheel is a ball with the turning mass of a ring: it stands upright and cannot fall over. The wheels of a car have no mass of their own.
 - A box on a slope that holds still creeps, by less than 1 cm/s. Gravity pulls on its middle only, so a long one in orbit does not turn to the planet.
 - A wreck is one box as large as the heavier car, though both are drawn.

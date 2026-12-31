@@ -4,7 +4,7 @@
 
 use crate::body::{Body, Kind, Place, melt};
 use crate::effect::{Effect, Set};
-use crate::force::{COULOMB, Rates, Sabotage, Scene, Touch, between, motion_since, rates};
+use crate::force::{COULOMB, Rates, Sabotage, Scene, Touch, between, clocks, motion_since, rates};
 use crate::grow::{Grown, Norm};
 use crate::joint::{Hold, Joint};
 use crate::shape::{Faces, Shape, UPRIGHT, apart, contacts};
@@ -77,6 +77,9 @@ pub struct Track {
     pub heat: [f64; 2],
     pub waves: f64,
     pub twist: V3,
+    /// Seconds by which the clock of each is ahead of one far away, so less than
+    /// nothing. It lies on its surface, at a pole.
+    pub clocks: Vec<f64>,
     /// Energy that a merger took from motion and from between the two, and that
     /// is inside the new body now: heat, and what holds it together.
     pub inside: f64,
@@ -118,8 +121,16 @@ pub struct Track {
 }
 
 /// Places of all bodies in a row, then the six of `Rates`, the hooks, and how those
-/// lie for which it matters.
-fn flat(all: &[Place], rest: [f64; 6], hooks: &[V3], lies: &[Faces], bodies: &[Body], out: &mut Vec<f64>) {
+/// lie for which it matters, and the clocks.
+fn flat(
+    all: &[Place],
+    rest: [f64; 6],
+    hooks: &[V3],
+    lies: &[Faces],
+    bodies: &[Body],
+    clocks: &[f64],
+    out: &mut Vec<f64>,
+) {
     out.clear();
     for p in all {
         out.extend([p.at, p.push, p.spin].iter().flat_map(|v| v.to_array()));
@@ -128,6 +139,7 @@ fn flat(all: &[Place], rest: [f64; 6], hooks: &[V3], lies: &[Faces], bodies: &[B
     out.extend(hooks.iter().flat_map(|v| v.to_array()));
     let lies = lies.iter().zip(bodies).filter(|x| x.1.shape.lies());
     out.extend(lies.flat_map(|(f, _)| f.iter().flat_map(|v| v.to_array())));
+    out.extend(clocks);
 }
 
 fn round(flat: &[f64]) -> impl Iterator<Item = Place> + '_ {
@@ -167,6 +179,7 @@ impl Track {
             heat: [0.0; 2],
             waves: 0.0,
             twist: V3::ZERO,
+            clocks: vec![0.0; n],
             inside: 0.0,
             fuzz: 0.0,
             carried: 0.0,
@@ -381,6 +394,7 @@ impl Track {
             &self.hooks,
             &self.leans,
             &self.bodies,
+            &self.clocks,
             &mut y,
         );
         y
@@ -393,6 +407,7 @@ impl Track {
         let hooks = 3 * self.joints.len();
         self.hooks = r[6..6 + hooks].chunks(3).map(V3::from_slice).collect();
         lying(&self.bodies, &r[6 + hooks..], |i, by| self.leans[i] = by);
+        self.clocks.copy_from_slice(&y[y.len() - n..]);
         (self.heat, self.waves, self.twist) = ([r[0], r[1]], r[2], V3::new(r[3], r[4], r[5]));
     }
 
@@ -435,7 +450,13 @@ impl Track {
         rates(&scene, on, self.bug, &mut space.rates);
         let r = &space.rates;
         let rest = [r.heat[0], r.heat[1], r.waves, r.twist.x, r.twist.y, r.twist.z];
-        flat(&r.all, rest, &r.hooks, &r.lies, &self.bodies, &mut space.slope);
+        space.clocks.clear();
+        space.clocks.resize(n, 0.0);
+        if !self.gone.has(Effect::Relativity) {
+            let weighs = !self.gone.has(Effect::Gravity);
+            clocks(&self.bodies, &space.at, &r.all, weighs, &mut space.clocks);
+        }
+        flat(&r.all, rest, &r.hooks, &r.lies, &self.bodies, &space.clocks, &mut space.slope);
     }
 
     /// The longest step that does not run through anything.
@@ -1098,5 +1119,6 @@ struct Space {
     lies: Vec<Faces>,
     joints: Vec<Joint>,
     rates: Rates,
+    clocks: Vec<f64>,
     slope: Vec<f64>,
 }
