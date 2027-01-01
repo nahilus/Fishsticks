@@ -165,7 +165,7 @@ impl SpaceLab {
         self.light_changed();
     }
 
-    fn light_changed(&mut self) {
+    pub(super) fn light_changed(&mut self) {
         self.found = self.nothing_found(true);
         self.measure_light();
     }

@@ -115,6 +115,7 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
         for (panel, name, icon, colour) in [
             (Panel::Question, "Question", Icon::Copy, theme::YELLOW),
             (Panel::Effects, "Effects", Icon::Effects, theme::GREEN),
+            (Panel::Object, "Objects", Icon::Box, theme::YELLOW),
             (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
             (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
             (Panel::Notebook, "Notebook", Icon::Notebook, theme::YELLOW),
@@ -128,7 +129,11 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
             }
             let switched = app.lab.as_ref().is_some_and(|b| b.lab().has_effects());
             let asked = app.lab.as_ref().is_some_and(|b| b.lab().has_question());
-            if panel == Panel::Effects && !switched || panel == Panel::Question && !asked {
+            let listed = app.lab.as_ref().is_some_and(|b| b.lab().has_objects());
+            if panel == Panel::Object && !listed
+                || panel == Panel::Effects && !switched
+                || panel == Panel::Question && !asked
+            {
                 continue;
             }
             let open = app.panel == Some(panel);
@@ -366,7 +371,10 @@ fn inside(app: &mut Fishsticks, ui: &mut Ui, panel: Panel) {
         Panel::Energy => energy(app, ui),
         Panel::Ask => crate::ask::show(app, ui),
         Panel::Plots => crate::plots::show(app, ui),
-        Panel::Object => object(app, ui),
+        Panel::Object => match &mut app.lab {
+            Some(bench) => bench.alter(true, |l| ((), l.objects(ui).unwrap_or(crate::lab::Edit::None))),
+            None => object(app, ui),
+        },
     }
 }
 
@@ -759,6 +767,15 @@ pub mod tests {
             let mut app = Fishsticks::start(Some(l.id));
             (0..30).for_each(|_| app.clock().step());
             look(&mut app, l.id, &[Learn, Laws, Notebook, Plots]);
+            if app.lab.as_ref().unwrap().lab().has_objects() {
+                look(&mut app, l.id, &[Object]);
+                // What was put in last is picked, and the panel shows all that it is.
+                for slot in 0..app.lab.as_ref().unwrap().lab().slots().len() {
+                    let (camera, bench) = (app.camera.clone(), app.lab.as_mut().unwrap());
+                    bench.lab_mut().place(slot, [300.0, 200.0], &camera);
+                    look(&mut app, l.id, &[Object]);
+                }
+            }
             let bench = app.lab.as_mut().unwrap();
             let count = bench.lines().len();
             bench.against = (0..count).map(|i| (i, (i + 1) % count)).collect();

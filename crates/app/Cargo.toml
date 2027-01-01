@@ -18,6 +18,7 @@ fs-core.workspace = true
 fs-fluids.workspace = true
 fs-heat.workspace = true
 fs-curved.workspace = true
+fs-expr.workspace = true
 fs-nuclei.workspace = true
 fs-quantum.workspace = true
 fs-fields.workspace = true

@@ -515,6 +515,24 @@ pub trait Lab {
     fn has_effects(&self) -> bool {
         false
     }
+    /// Everything in the scene and all that each thing is, for the panel of that name.
+    fn objects(&mut self, _ui: &mut Ui) -> Option<Edit> {
+        None
+    }
+    fn has_objects(&self) -> bool {
+        false
+    }
+    /// A control asked for that panel. Asked once a frame.
+    fn wants_objects(&mut self) -> bool {
+        false
+    }
+    /// Take away what is picked, and make another one of it.
+    fn remove(&mut self) -> Edit {
+        Edit::None
+    }
+    fn make_another(&mut self) -> Edit {
+        Edit::None
+    }
     /// A question out of a book that the scene answers, for the panel of that name.
     fn question(&mut self, _ui: &mut Ui) -> Option<Edit> {
         None
@@ -1132,6 +1150,9 @@ impl Fishsticks {
         }
         if self.shows_hotbar() {
             self.lab_bar(ui, rect, busy, &mut bench);
+        }
+        if bench.lab_mut().wants_objects() {
+            self.panel = if self.panel == Some(Panel::Object) { None } else { Some(Panel::Object) };
         }
         self.lab = Some(bench);
         self.canvas = rect;

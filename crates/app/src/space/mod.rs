@@ -9,7 +9,9 @@ mod ground;
 mod joints;
 mod look;
 mod net;
+mod number;
 mod pace;
+mod properties;
 mod setups;
 
 use crate::camera::Camera;
@@ -24,14 +26,18 @@ use fs_core::math::{TAU, cos, sin};
 use fs_core::{Id, V3, v3};
 use fs_laws::{Verdict, check_space};
 use fs_session::Step;
-use fs_space::{Body, Effect, Hold as Held, Joint, Kind, NewBody, Shape, Switch, UPRIGHT, USUAL, World};
+use fs_space::{Body, Effect, Hold as Held, Joint, Kind, NewBody, Switch, UPRIGHT, USUAL, World};
 use look::Part;
+use number::Number;
 use pace::Pace;
+use properties::What;
 use setups::{Item, Light, Setup};
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
+/// Things that a scene can hold.
+const MOST: usize = 40;
 /// Points of the paths behind things.
 const TRAIL: usize = 420;
 /// Size of the handle at the tip of the arrow, in points.
@@ -75,11 +81,17 @@ struct View {
     at: Option<[f64; 2]>,
     /// Steps of the solution that are shown.
     solved: usize,
+    /// The panel with all that things are was asked for.
+    details: bool,
 }
 
 #[derive(Clone)]
 struct Thing {
     name: String,
+    /// What it was called at first. That tells how it looks, and a question finds it so.
+    made: String,
+    /// A colour that a person chose.
+    paint: Option<Color32>,
     /// How far it has turned about its axis, for the picture.
     turned: f64,
     /// How a wheel lies, for the same.
@@ -90,7 +102,7 @@ struct Thing {
 
 impl Thing {
     fn new(name: &str) -> Self {
-        Self { name: name.into(), turned: 0.0, frame: UPRIGHT, wreck: vec![] }
+        Self { name: name.into(), made: name.into(), paint: None, turned: 0.0, frame: UPRIGHT, wreck: vec![] }
     }
 }
 
@@ -202,8 +214,8 @@ fn is_station(name: &str) -> bool {
 fn colour(name: &str, body: &Body) -> Color32 {
     let rgb = Color32::from_rgb;
     match body.kind {
-        _ if body.charge > 0.0 => RED,
-        _ if body.charge < 0.0 => BLUE,
+        Kind::Ball | Kind::Stone if body.charge > 0.0 => RED,
+        Kind::Ball | Kind::Stone if body.charge < 0.0 => BLUE,
         Kind::Ball if name.starts_with("Tennis") => rgb(0xC9, 0xDF, 0x3C),
         Kind::Car if name.starts_with("Truck") => rgb(0x3F, 0x7F, 0xB5),
         Kind::Car => rgb(0xD9, 0x4F, 0x3D),
@@ -258,6 +270,7 @@ impl SpaceLab {
             clocks: setup.clocks,
             at: None,
             solved: 0,
+            details: false,
         };
         let every = points_apart(setup.tail, setup.speed, setup.step);
         let arrow = 0.32 * setup.reach / fastest.max(1e-300);
@@ -278,6 +291,10 @@ impl SpaceLab {
         lab.mark();
         lab.measure_light();
         lab
+    }
+
+    fn ink_of(&self, i: usize) -> Color32 {
+        self.things[i].paint.unwrap_or_else(|| colour(&self.things[i].made, self.world.body(i)))
     }
 
     fn middle(&self) -> V3 {
@@ -308,7 +325,7 @@ impl SpaceLab {
     /// What a view of this one looks at, from its middle.
     fn home(&self, by: Option<usize>) -> V3 {
         match &self.setup.ground {
-            Some(g) if by == Some(0) => g.middle - self.setup.things[0].1.at,
+            Some(g) if by == Some(0) => g.middle + self.foot(),
             _ => V3::ZERO,
         }
     }
@@ -468,16 +485,20 @@ impl SpaceLab {
             let r = r.on_hover_text(hint);
             let r = r.on_disabled_hover_text("Not everything lies and moves in one plane");
             if r.clicked() && !on {
-                view.camera.flat = flat;
-                [view.camera.yaw, view.camera.pitch] = if flat {
-                    self.setup.from()
-                } else if self.setup.flat {
-                    if self.setup.ground.is_some() { self.setup.eye } else { [0.45, 0.6] }
-                } else {
-                    self.setup.eye
-                };
+                self.show_flat(view, flat);
             }
         }
+    }
+
+    fn show_flat(&self, view: &mut View, flat: bool) {
+        view.camera.flat = flat;
+        [view.camera.yaw, view.camera.pitch] = if flat {
+            self.setup.from()
+        } else if self.setup.flat {
+            if self.setup.ground.is_some() { self.setup.eye } else { [0.45, 0.6] }
+        } else {
+            self.setup.eye
+        };
     }
 
     fn fresh_name(&self, base: &str) -> String {
@@ -536,7 +557,7 @@ impl SpaceLab {
 
     /// The tip of the arrow of what is picked.
     fn tip(&self, view: &View) -> Option<(usize, V3)> {
-        let i = view.picked.filter(|&i| self.world.here(i))?;
+        let i = view.picked.filter(|&i| self.world.here(i) && !self.is_ground(i))?;
         let at = self.seen(i)?.1 - self.origin(view.by);
         let least = self.pace().reach * 0.16;
         let v = self.moving(view, i) * self.arrow;
@@ -563,7 +584,7 @@ impl SpaceLab {
         let trail = || self.trail.iter().filter(move |w| w.step < last || self.part >= 1.0);
         let here = self.origin(view.by);
         for i in (0..self.world.count()).filter(|&i| !self.is_ground(i)) {
-            let ink = blend(colour(&self.things[i].name, self.world.body(i)), theme::INK, 0.25);
+            let ink = blend(self.ink_of(i), theme::INK, 0.25);
             let paper = theme::ink(theme::PAPER);
             let now = self.seen(i).map(|x| x.1 - here);
             let line: Vec<V3> = trail().map(|w| w.at[i] - from(w)).chain(now).collect();
@@ -662,7 +683,7 @@ impl SpaceLab {
     fn draw_things(&self, painter: &Painter, rect: Rect, view: &View) {
         let from = self.origin(view.by);
         if let Some(g) = &self.setup.ground {
-            ground::draw(self.world.body(0).shape, g, painter, rect, &view.camera, from);
+            ground::draw(self.world.body(0), g, painter, rect, &view.camera, from);
         }
         let mut p = Picture::new(&view.camera, rect);
         if let Some(g) = &self.setup.ground {
@@ -681,7 +702,7 @@ impl SpaceLab {
             let (body, at) = (&body, at - from);
             let Some((_, depth)) = view.camera.to_screen(at) else { continue };
             let r = self.radius(view, body, depth);
-            let ink = colour(&self.things[i].name, body);
+            let ink = self.things[i].paint.unwrap_or_else(|| colour(&self.things[i].made, body));
             let size = f64::from(r) / view.camera.points(depth);
             let real = body.radius * view.camera.points(depth) > 13.0;
             match body.kind {
@@ -695,7 +716,7 @@ impl SpaceLab {
                     self.draw_part(&mut p, &view.camera, i, at, &Part::of(body, ink), depth);
                 }
                 Kind::Wheel => self.draw_wheel(&mut p, i, at, size, ink),
-                Kind::Ball if is_station(&self.things[i].name) => {
+                Kind::Ball if is_station(&self.things[i].made) => {
                     self.draw_station(&mut p, at, size, ink);
                 }
                 Kind::Hole => {
@@ -753,8 +774,10 @@ impl SpaceLab {
         } else if view.net {
             net::words(&self.world, painter, rect, view, from, self.part);
         }
-        if let Some((q, r)) =
-            view.picked.filter(|&i| self.world.here(i)).and_then(|i| self.on_screen(view, i))
+        if let Some((q, r)) = view
+            .picked
+            .filter(|&i| self.world.here(i) && !self.is_ground(i))
+            .and_then(|i| self.on_screen(view, i))
         {
             let ring = Stroke::new(1.8, theme::GREEN);
             painter.circle_stroke(q + rect.min.to_vec2(), r + 5.0, ring);
@@ -935,7 +958,7 @@ impl Lab for SpaceLab {
 
     fn place(&mut self, slot: usize, at: [f64; 2], _: &Camera) -> Edit {
         let Some(&(_, base, item)) = setups::slots().nth(slot) else { return Edit::None };
-        if self.world.count() >= 40 {
+        if self.world.count() >= MOST {
             return Edit::None;
         }
         let make = match item {
@@ -1072,73 +1095,19 @@ impl Lab for SpaceLab {
             let Some(i) = view.picked.filter(|&i| self.world.here(i)) else { return };
             ui.separator();
             ui.add(egui::Label::new(egui::RichText::new(&self.things[i].name).strong()).truncate());
-            let body = *self.world.body(i);
-            let mut number = |ui: &mut Ui, v: &mut f64, hint: &str, unit: &str, speed: f64| {
-                let field = crate::format::drag(v).speed(speed).suffix(unit);
-                let r = ui.add(field).on_hover_text(hint);
-                let still = r.dragged() || r.has_focus();
-                if r.changed() {
-                    let first = !std::mem::replace(&mut view.changing, still);
-                    edit = if first { Edit::New } else { Edit::More };
-                } else if !still {
-                    view.changing = false;
-                }
-                r.changed()
-            };
-            let mut new = body;
-            let mut spin = self.world.turning(i);
-            let mut changed = number(ui, &mut new.mass, "Mass", " kg", 0.01 * body.mass);
-            if changed {
-                new.mass = new.mass.clamp(1e-6, 1e40);
-                new = match body.kind {
-                    Kind::Hole => Body { charge: body.charge, ..Body::hole(new.mass) },
-                    _ => new,
-                };
-            }
-            if body.kind == Kind::Box {
-                let Shape::Box(half) = body.shape else { return };
-                let mut size = 2.0 * half;
-                let mut any = false;
-                for (k, hint) in ["Length", "Height", "Width"].into_iter().enumerate() {
-                    let pace = 0.01 * size[k];
-                    any |= number(ui, &mut size[k], hint, " m", pace);
-                }
-                if any {
-                    let size = size.clamp(V3::splat(0.02), V3::splat(20.0));
-                    // Of the same wood.
-                    let mass = body.mass * size.element_product() / (8.0 * half.element_product());
-                    new = Body { friction: body.friction, charge: body.charge, ..Body::new_box(mass, size) };
-                    changed = true;
-                }
-            }
-            if matches!(body.kind, Kind::Ball | Kind::Stone) {
-                let mut micro = body.charge * 1e6;
-                if number(ui, &mut micro, "Charge", " µC", 0.01) {
-                    new.charge = micro.clamp(-1e6, 1e6) * 1e-6;
-                    changed = true;
-                }
-            }
-            if spin.length() * self.pace().speed > 1e-3 && !matches!(body.kind, Kind::Car | Kind::Box) {
-                let day = TAU / spin.length();
-                let (unit, name) = if day > 7200.0 { (3600.0, " h a turn") } else { (1.0, " s a turn") };
-                let mut turn = day / unit;
-                if number(ui, &mut turn, "Time to turn once", name, 0.01 * day / unit) {
-                    // Faster than this it would fly apart.
-                    let whole = fs_core::constants::NATURE.g * body.mass;
-                    let least = 1.2 * TAU * (body.radius * body.radius * body.radius / whole).sqrt();
-                    let least = if body.kind == Kind::Planet { least } else { 1e-3 };
-                    spin = spin.normalize() * (TAU / (turn.abs() * unit).max(least));
-                    changed = true;
-                }
-            }
-            if changed {
+            let ground = self.is_ground(i);
+            let (mass, limits) = (self.world.body(i).mass, self.limits(i, What::Mass));
+            let hint = "Mass: drag sideways, or tap to type";
+            let field =
+                Number { name: "Mass", hint, family: &number::MASS, limits, pace: 0.01 * mass, told: false };
+            if let Some((to, e)) = ui.push_id(i, |ui| field.field(ui, mass)).inner {
                 drop(view);
-                self.alter(|all| {
-                    if let Some(b) = &mut all[i] {
-                        (b.body, b.turning) = (new, spin);
-                    }
-                });
+                self.set(i, What::Mass, to);
+                edit = e;
                 return;
+            }
+            if icons::button(ui, Icon::Details, "All that it is, to change").clicked() {
+                view.details = true;
             }
             if self.pace().by != Some(i)
                 && self.is_far_too_small(&view, i)
@@ -1153,10 +1122,15 @@ impl Lab for SpaceLab {
                 view.by = Some(i);
                 view.camera.centre = self.home(Some(i));
             }
-            if icons::button(ui, Icon::Bin, "Remove").clicked() {
-                drop(view);
-                self.alter(|all| all[i] = None);
-                edit = Edit::New;
+            if ground {
+                return;
+            }
+            drop(view);
+            if icons::button(ui, Icon::Copy, "Make another (Ctrl D)").clicked() {
+                edit = self.copy_picked();
+            }
+            if icons::button(ui, Icon::Bin, "Remove (Delete)").clicked() {
+                edit = self.remove_picked();
             }
         });
         edit
@@ -1173,6 +1147,26 @@ impl Lab for SpaceLab {
 
     fn has_effects(&self) -> bool {
         true
+    }
+
+    fn objects(&mut self, ui: &mut Ui) -> Option<Edit> {
+        Some(self.show_objects(ui))
+    }
+
+    fn has_objects(&self) -> bool {
+        true
+    }
+
+    fn wants_objects(&mut self) -> bool {
+        std::mem::take(&mut self.view.borrow_mut().details)
+    }
+
+    fn remove(&mut self) -> Edit {
+        self.remove_picked()
+    }
+
+    fn make_another(&mut self) -> Edit {
+        self.copy_picked()
     }
 
     fn question(&mut self, ui: &mut Ui) -> Option<Edit> {
@@ -1348,7 +1342,7 @@ impl Lab for SpaceLab {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use fs_laws::State;
 
@@ -1371,7 +1365,7 @@ mod tests {
         setups::clocks,
     ];
 
-    fn open(build: fn() -> Setup) -> SpaceLab {
+    pub fn open(build: fn() -> Setup) -> SpaceLab {
         let lab = SpaceLab::open(build());
         lab.view.borrow_mut().camera.size = [800.0, 600.0];
         lab

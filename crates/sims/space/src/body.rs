@@ -6,7 +6,7 @@ use fs_core::V3;
 use fs_core::constants::{NATURE, SUN_MASS};
 use fs_core::math::{PI, cbrt, exp};
 
-/// Metres in which air gets thinner by a factor e, as on Earth.
+/// Metres in which air gets thinner by a factor e on Earth.
 pub const AIR_HIGH: f64 = 8500.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -50,6 +50,8 @@ pub struct Body {
     pub drag: f64,
     /// Kilograms of air in a cubic metre at its surface, if it has any.
     pub air: f64,
+    /// Metres of height in which that gets thinner by a factor e.
+    pub thins: f64,
 }
 
 impl Body {
@@ -79,6 +81,7 @@ impl Body {
             sticks: if kind == Kind::Car { 5.0 } else { 60.0 },
             drag: 0.5,
             air: 0.0,
+            thins: AIR_HIGH,
         }
     }
 
@@ -201,7 +204,7 @@ impl Body {
 
     /// Kilograms of air in a cubic metre at this height over its surface.
     pub fn air_at(&self, height: f64) -> f64 {
-        if self.air == 0.0 { 0.0 } else { self.air * exp(-height.max(0.0) / AIR_HIGH) }
+        if self.air == 0.0 { 0.0 } else { self.air * exp(-height.max(0.0) / self.thins) }
     }
 
     /// Its push at the surface, in m/s².

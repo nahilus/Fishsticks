@@ -30,11 +30,11 @@ impl Part {
     }
 }
 
-fn out_of(f: &Faces, v: V3) -> V3 {
+pub fn out_of(f: &Faces, v: V3) -> V3 {
     f[0] * v.x + f[1] * v.y + f[0].cross(f[1]) * v.z
 }
 
-fn into(f: &Faces, v: V3) -> V3 {
+pub fn into(f: &Faces, v: V3) -> V3 {
     V3::new(v.dot(f[0]), v.dot(f[1]), v.dot(f[0].cross(f[1])))
 }
 
@@ -83,13 +83,7 @@ impl SpaceLab {
 
     /// Metres from its middle to the lowest corner, for something with edges.
     pub fn lowest(&self, i: usize, up: V3) -> f64 {
-        let (body, f) = (self.world.body(i), self.world.lies()[i]);
-        let down = into(&f, up).abs();
-        let half = match body.shape {
-            Shape::Car { half, wheels } => half.max(wheels),
-            _ => body.shape.half().unwrap_or(V3::splat(body.radius)),
-        };
-        half.dot(down)
+        super::properties::extent(self.world.body(i), &self.world.lies()[i], up)
     }
 
     /// Things that crashed and locked in the last step go on as one, and keep their
@@ -109,7 +103,9 @@ impl SpaceLab {
             let middle = knots[k].all[kept][0];
             let mut all = vec![];
             for i in [kept, gone] {
-                let ink = super::colour(&self.things[i].name, self.world.was(i));
+                let ink = self.things[i]
+                    .paint
+                    .unwrap_or_else(|| super::colour(&self.things[i].made, self.world.was(i)));
                 let own = std::mem::take(&mut self.things[i].wreck);
                 let own = if own.is_empty() { vec![Part::of(self.world.was(i), ink)] } else { own };
                 for part in own {

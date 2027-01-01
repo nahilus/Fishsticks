@@ -9,10 +9,9 @@ use crate::fields::picture::{Picture, blend};
 use crate::icons::Icon;
 use crate::theme;
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke};
-use fs_core::constants::EARTH_RADIUS;
 use fs_core::math::{PI, TAU, cos, log10_floor, pow, sin};
 use fs_core::{V3, v3};
-use fs_space::{Hold, Shape};
+use fs_space::{Body, Hold, Shape};
 
 const GRASS: Color32 = Color32::from_rgb(0xDC, 0xE8, 0xD2);
 const ROAD: Color32 = Color32::from_rgb(0x8E, 0x94, 0x96);
@@ -20,21 +19,22 @@ const SEATS: Color32 = Color32::from_rgb(0xB9, 0xC6, 0xD6);
 
 const MARS: Color32 = Color32::from_rgb(0xE3, 0xB9, 0x9B);
 
-/// How high the ground is at this distance, above its lowest place in view.
-fn height(shape: Shape, r: f64) -> f64 {
+/// How high the ground is at this distance, above where the scene stands on it.
+fn height(body: &Body, r: f64) -> f64 {
     let bowl = |deep: f64, wide: f64| if r < wide { 0.5 * deep * (1.0 - cos(PI * r / wide)) } else { deep };
-    -0.5 * r * r / EARTH_RADIUS + if let Shape::Bowl { deep, wide } = shape { bowl(deep, wide) } else { 0.0 }
+    -0.5 * r * r / body.radius
+        + if let Shape::Bowl { deep, wide } = body.shape { bowl(deep, wide) } else { 0.0 }
 }
 
 /// The ground lies under everything, so it is painted first.
-pub fn draw(shape: Shape, ground: &Ground, painter: &Painter, rect: Rect, camera: &Camera3, from: V3) {
-    let lower = |r: f64| height(shape, r);
+pub fn draw(body: &Body, ground: &Ground, painter: &Painter, rect: Rect, camera: &Camera3, from: V3) {
+    let lower = |r: f64| height(body, r);
     let earth = if ground.props == Props::Basin { MARS } else { GRASS };
     let middle = camera.centre + from;
     let seen = camera.distance * camera.lens;
     if camera.flat && ground.upright {
         // From the side it is an edge, or the cut through a bowl.
-        if let Shape::Bowl { .. } = shape {
+        if let Shape::Bowl { .. } = body.shape {
             let mut line = vec![];
             for k in 0..=160 {
                 let x = middle.x + seen * 1.8 * (f64::from(k) / 80.0 - 1.0);
@@ -86,7 +86,7 @@ pub fn draw(shape: Shape, ground: &Ground, painter: &Painter, rect: Rect, camera
     p.paint(painter);
     if ground.props == Props::Crossing {
         let mut p = Picture::new(camera, rect);
-        crossing(&mut p, from);
+        crossing(body, &mut p, from);
         p.paint(painter);
     }
     if let Props::Bend(far) = ground.props {
@@ -104,8 +104,8 @@ pub fn draw(shape: Shape, ground: &Ground, painter: &Painter, rect: Rect, camera
 }
 
 /// Two roads that cross, with a line along the middle of each.
-fn crossing(p: &mut Picture, from: V3) {
-    let at = |x: f64, z: f64, up: f64| v3(x, height(Shape::Ball, (x * x + z * z).sqrt()) + up, z) - from;
+fn crossing(body: &Body, p: &mut Picture, from: V3) {
+    let at = |x: f64, z: f64, up: f64| v3(x, height(body, (x * x + z * z).sqrt()) + up, z) - from;
     let strip = |p: &mut Picture, a: [f64; 2], b: [f64; 2], up: f64, turned: bool, ink: Color32| {
         let corners = [[a[0], b[0]], [a[1], b[0]], [a[1], b[1]], [a[0], b[1]]];
         p.face(&corners.map(|[l, w]| if turned { at(w, l, up) } else { at(l, w, up) }), ink);

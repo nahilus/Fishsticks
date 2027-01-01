@@ -466,7 +466,7 @@ impl SpaceLab {
     /// The thing that the question is about.
     pub fn asked(&self) -> Option<usize> {
         let name = self.setup.things.get(1)?.0;
-        self.things.iter().position(|t| t.name == name).filter(|&i| self.world.here(i))
+        self.things.iter().position(|t| t.made == name).filter(|&i| self.world.here(i))
     }
 
     /// The tyres give all that they can, and it is not enough.

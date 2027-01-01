@@ -395,7 +395,13 @@ impl Fishsticks {
         if self.lab.is_none() && chord(command, Key::D) {
             self.duplicate();
         }
-        if pressed(Key::Delete) || pressed(Key::Backspace) {
+        if let Some(bench) = &mut self.lab {
+            let another = ctx.input_mut(|i| i.consume_key(command, Key::D));
+            let gone = pressed(Key::Delete) || pressed(Key::Backspace);
+            if another || gone {
+                bench.alter(true, |l| ((), if gone { l.remove() } else { l.make_another() }));
+            }
+        } else if pressed(Key::Delete) || pressed(Key::Backspace) {
             self.delete_selected();
         }
         if pressed(Key::Escape) && self.enlarged.is_none() {
