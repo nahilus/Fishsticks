@@ -37,7 +37,7 @@ symbols = [
     'g: free-fall acceleration, about 9.8 m/s² near the ground',
 ]
 holds = "Small swings. At 45° it is about 4% off"
-scenes = ["pendulum"]
+scenes = ["pendulum", "measure-gravity"]
 
 [[note]]
 name = "Swings that die away"

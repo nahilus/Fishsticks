@@ -395,6 +395,12 @@ pub const LABS: &[Entry] = &[
         build: space::station,
     },
     Entry {
+        id: "measure-gravity",
+        title: "Oscillations: a pendulum measures gravity",
+        topic: Topic::Experimental,
+        build: space::measure,
+    },
+    Entry {
         id: "mercury",
         title: "Relativity: the oval of Mercury",
         topic: Topic::Experimental,

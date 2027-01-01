@@ -312,6 +312,7 @@ fn events(w: &World, names: &[&str], ui: &mut Ui) {
         .rev()
         .map(|e| match e {
             Event::On { effect, .. } => format!("{} grew and came on", name(*effect)),
+            Event::Broke { load, .. } => format!("Something broke at {load:.3e} N"),
             Event::One { kept, gone, .. } => format!("{} took in {}", names[*kept], names[*gone]),
         })
         .take(4)
