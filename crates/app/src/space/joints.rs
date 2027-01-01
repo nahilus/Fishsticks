@@ -5,10 +5,9 @@
 use super::setups::Item;
 use super::{SpaceLab, View};
 use crate::fields::picture::{Picture, RED, blend};
-use crate::icons::{self, Icon};
 use crate::lab::Edit;
-use crate::{format, theme};
-use eframe::egui::{Color32, Pos2, Ui};
+use crate::theme;
+use eframe::egui::{Color32, Pos2};
 use fs_core::V3;
 use fs_core::math::{TAU, cos, sin};
 use fs_space::{Body, Faces, Hold, Joint};
@@ -18,7 +17,7 @@ const SWINGS: f64 = 1.2;
 /// A string is so stiff that it would tremble this much faster.
 const STRING: f64 = 40.0;
 /// Part of its length by which a string or a rod stretches before it breaks.
-const SNAPS: f64 = 0.01;
+pub(super) const SNAPS: f64 = 0.01;
 
 /// The mass that resists at the end of an arm, where a body can also turn.
 fn at_arm(body: &Body, arm: V3) -> f64 {
@@ -30,6 +29,11 @@ fn turn([from, to]: [V3; 2], v: V3) -> V3 {
     let k = from.cross(to);
     let c = k.cross(v);
     v + c + k.cross(c) / (1.0 + from.dot(to)).max(1e-9)
+}
+
+/// It keeps two points at one distance.
+pub(super) fn rigid(j: &Joint) -> bool {
+    !j.broken && matches!(j.hold, Hold::Rod { .. } | Hold::Hinge { .. })
 }
 
 impl SpaceLab {
@@ -116,30 +120,31 @@ impl SpaceLab {
         self.tie(Joint { most, ..Joint::hinge([a, b], hook, arm, pin, stiff) })
     }
 
+    /// All that hangs together with this, but for what is behind `without`.
+    pub(super) fn reached(&self, links: &[&Joint], first: usize, without: Option<usize>) -> Vec<usize> {
+        let mut all = vec![first];
+        let mut k = 0;
+        while k < all.len() {
+            let one = all[k];
+            for j in links.iter().filter(|j| j.a == one || j.b == one) {
+                let o = if j.a == one { j.b } else { j.a };
+                if !self.is_ground(one) && Some(o) != without && !all.contains(&o) {
+                    all.push(o);
+                }
+            }
+            k += 1;
+        }
+        all
+    }
+
     /// Drag something on rods or hinges. On one that leads to the ground it swings about
     /// that, with all that hangs on it. If nothing leads there, all go along. `false` if
     /// nothing like that holds it.
     pub(super) fn drag_held(&mut self, i: usize, to: V3) -> bool {
         let joints = self.world.joints();
-        let rigid = |j: &&Joint| !j.broken && matches!(j.hold, Hold::Rod { .. } | Hold::Hinge { .. });
-        let links: Vec<&Joint> = joints.iter().filter(rigid).collect();
+        let links: Vec<&Joint> = joints.iter().filter(|j| rigid(j)).collect();
         let other = |j: &Joint, i: usize| if j.a == i { j.b } else { j.a };
-        // All that hangs together with this, but for what is behind `i`.
-        let reached = |first: usize, without: Option<usize>| {
-            let mut all = vec![first];
-            let mut k = 0;
-            while k < all.len() {
-                let one = all[k];
-                for j in links.iter().filter(|j| j.a == one || j.b == one) {
-                    let o = other(j, one);
-                    if !self.is_ground(one) && Some(o) != without && !all.contains(&o) {
-                        all.push(o);
-                    }
-                }
-                k += 1;
-            }
-            all
-        };
+        let reached = |first: usize, without: Option<usize>| self.reached(&links, first, without);
         let mine: Vec<&Joint> = links.iter().copied().filter(|j| j.a == i || j.b == i).collect();
         if mine.is_empty() {
             return false;
@@ -240,84 +245,6 @@ impl SpaceLab {
     pub(super) fn pin_under(&self, view: &View, p: Pos2) -> Option<usize> {
         let hinge = |&i: &usize| matches!(self.world.joints()[i].hold, Hold::Hinge { .. });
         self.joint_under(view, p).filter(hinge)
-    }
-
-    pub fn joint_controls(&mut self, ui: &mut Ui, which: usize) -> Edit {
-        let mut edit = Edit::None;
-        let Joint { hold, mut most, broken, .. } = self.world.joints()[which];
-        let (name, mut length, mut stiff) = match hold {
-            Hold::String { length, stiff } => ("String", length, stiff),
-            Hold::Spring { length, stiff } => ("Spring", length, stiff),
-            Hold::Rod { length, stiff } => ("Rod", length, stiff),
-            Hold::Hinge { stiff } => ("Hinge", 0.0, stiff),
-            Hold::Wheels { .. } => return edit,
-        };
-        ui.separator();
-        ui.strong(if broken { format!("Broken {}", name.to_lowercase()) } else { name.to_owned() });
-        let mut changed = false;
-        let mut number = |ui: &mut Ui, v: &mut f64, hint: &str, unit: &str| {
-            let pace = 0.01 * *v;
-            let r = ui.add(format::drag(v).speed(pace).suffix(unit)).on_hover_text(hint);
-            let still = r.dragged() || r.has_focus();
-            if r.changed() {
-                changed = true;
-                let begun = std::mem::replace(&mut self.view.borrow_mut().changing, still);
-                edit = if begun { Edit::More } else { Edit::New };
-            } else if !still && r.lost_focus() || r.drag_stopped() {
-                self.view.borrow_mut().changing = false;
-            }
-        };
-        if length > 0.0 && !broken {
-            number(ui, &mut length, "Length", " m");
-        }
-        if name == "Spring" {
-            number(ui, &mut stiff, "Stiffness", " N/m");
-        }
-        if most.is_finite() && !broken {
-            number(ui, &mut most, "Pull at which it breaks", " N");
-        }
-        if changed {
-            let (length, stiff) = (length.clamp(1e-3, 1e15), stiff.clamp(1e-9, 1e30));
-            let new = match hold {
-                Hold::Spring { .. } => Hold::Spring { length, stiff },
-                Hold::String { .. } => Hold::String { length, stiff },
-                Hold::Rod { .. } => Hold::Rod { length, stiff },
-                _ => hold,
-            };
-            self.stretch_to(which, new);
-            self.alter_all(|_, joints| joints[which].most = most.max(1e-9));
-        }
-        if icons::button(ui, Icon::Bin, "Remove").clicked() {
-            self.alter_all(|_, joints| {
-                joints.remove(which);
-            });
-            self.view.borrow_mut().joint = None;
-            edit = Edit::New;
-        }
-        edit
-    }
-
-    /// A rod that gets another length takes along what hangs on it, or it would burst.
-    fn stretch_to(&mut self, which: usize, new: Hold) {
-        let j = self.world.joints()[which];
-        if let (Hold::Rod { length: old, .. }, Hold::Rod { length, .. }) = (j.hold, new) {
-            let way = {
-                let at = self.world.place(j.a).at + j.arm;
-                (at - (self.world.place(j.b).at + j.hook)).normalize_or(-V3::Y)
-            };
-            let to = self.world.place(j.a).at + way * (length - old);
-            if length > old && !self.world.fits(&[(j.a, to, self.world.lies()[j.a])]) {
-                return;
-            }
-            self.alter_all(|all, joints| {
-                joints[which].hold = new;
-                if let Some(b) = &mut all[j.a] {
-                    b.at += way * (length - old);
-                }
-            });
-            return;
-        }
-        self.alter_all(|_, joints| joints[which].hold = new);
     }
 
     /// What is left of one that broke: a bit at each end.

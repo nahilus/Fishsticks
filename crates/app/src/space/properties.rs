@@ -2,9 +2,11 @@
 //! thing has is a list of `What`, with one place that reads each and one that sets it.
 //! See docs/app/effects.md.
 
+use super::joints::rigid;
 use super::number::{self, ANGLE, CHARGE, DENSITY, Family, LENGTH, MASS, Number, PLAIN, PRESSURE, PULL};
-use super::number::{SPEED, STIFFNESS, TIME, TURN};
+use super::number::{SPEED, TIME, TURN};
 use super::setups::Light;
+use super::ties::tie_name;
 use super::{SpaceLab, look};
 use crate::icons::{self, Icon};
 use crate::lab::Edit;
@@ -60,7 +62,7 @@ pub(super) enum What {
 }
 
 impl What {
-    fn says(self) -> (&'static str, &'static str, &'static Family) {
+    pub(super) fn says(self) -> (&'static str, &'static str, &'static Family) {
         match self {
             Self::Mass => ("Mass", "Its size stays. You can type 2 Earths or 3 Suns too", &MASS),
             Self::Density => ("Density", "Changes its mass, not its size", &DENSITY),
@@ -142,12 +144,12 @@ fn lying(angles: [f64; 3]) -> Faces {
 }
 
 /// A direction by how far it is from upright and to which side, in degrees.
-fn way_of([lean, to]: [f64; 2]) -> V3 {
+pub(super) fn way_of([lean, to]: [f64; 2]) -> V3 {
     let [lean, to] = [lean, to].map(|a| a * DEGREE);
     v3(sin(lean) * cos(to), cos(lean), -sin(lean) * sin(to))
 }
 
-fn leaning(way: V3) -> [f64; 2] {
+pub(super) fn leaning(way: V3) -> [f64; 2] {
     let level = (way.x * way.x + way.z * way.z).sqrt();
     [atan2(level, way.y), if level > 0.0 { atan2(-way.z, way.x) } else { 0.0 }].map(|a| a / DEGREE)
 }
@@ -349,6 +351,8 @@ impl SpaceLab {
             What::Pull => mass.map(|m| m * NATURE.g / (b.radius * b.radius)),
             What::Radius if self.is_ground(i) => [1e5, 1e8],
             What::Radius => match b.kind {
+                // Nothing that stands on a ground is as large as that.
+                Kind::Ball | Kind::Stone if self.setup.ground.is_some() => [1e-3, 1e3],
                 Kind::Ball | Kind::Stone => [1e-3, 1e7],
                 Kind::Wheel => [0.02, 20.0],
                 Kind::Planet => [10.0, 1e9],
@@ -396,7 +400,7 @@ impl SpaceLab {
             return;
         }
         let Some(mut new) = self.world.bodies()[i].clone() else { return };
-        let was = new.body;
+        let (was, lay, gaps) = (new.body, new.lies, self.gaps());
         let foot = self.foot();
         change_body(&mut new.body, what, to);
         let b = &new.body;
@@ -407,6 +411,9 @@ impl SpaceLab {
                 at[k] = to;
                 // Seen from the middle of everything, that moves along with it.
                 let step = (at + self.base() - new.at) / (1.0 - part);
+                if self.drag_held(i, new.at + step) {
+                    return self.keep_flat();
+                }
                 new.at = self.on_its_string(i, new.at + step);
             }
             What::Speed | What::Velocity(_) => {
@@ -438,14 +445,29 @@ impl SpaceLab {
             _ => {}
         }
         new.turning = new.turning.clamp_length_max(TAU / shortest_turn(b));
-        let (grown, ground) = (b.radius / was.radius, self.is_ground(i));
+        let ground = self.is_ground(i);
+        // What holds it does so at the same point of it, so that turns and grows too.
+        let grown = match (was.shape.half(), b.shape.half()) {
+            (Some(old), Some(half)) => half / old,
+            _ => V3::ONE * (b.radius / was.radius),
+        };
+        let lies = new.lies;
+        let goes_along = |r: V3| look::out_of(&lies, look::into(&lay, r) * grown);
+        let changed = !ground && (grown != V3::ONE || lies != lay);
         self.alter_all(|all, joints| {
             all[i] = Some(new);
-            // What is tied to its outside stays there.
-            for j in joints.iter_mut().filter(|j| j.b == i && !ground && j.hook.length() > 0.5 * was.radius) {
-                j.hook *= grown;
+            for j in joints.iter_mut().filter(|_| changed) {
+                if j.a == i {
+                    j.arm = goes_along(j.arm);
+                }
+                if j.b == i {
+                    j.hook = goes_along(j.hook);
+                }
             }
         });
+        if changed {
+            self.back_on_its_pin(i, &gaps);
+        }
         let lower = self.foot() - foot;
         if ground && lower != V3::ZERO {
             // The scene stays where it is, and the middle of the ground goes down.
@@ -463,6 +485,7 @@ impl SpaceLab {
         let moves = !matches!(what, What::Speed | What::Velocity(_) | What::Turn | What::Lean | What::LeanTo);
         if moves {
             self.make_room(i, matches!(what, What::At(_) | What::Lies(_)));
+            self.hold_on(&gaps);
         }
         self.keep_flat();
     }
@@ -472,7 +495,7 @@ impl SpaceLab {
         let mut at = at;
         for j in self.world.joints().iter().filter(|j| j.a == i || j.b == i) {
             let Hold::String { length, .. } = j.hold else { continue };
-            let (other, hook) = if j.a == i { (j.b, j.hook) } else { (j.a, -j.hook) };
+            let (other, hook) = if j.a == i { (j.b, j.hook - j.arm) } else { (j.a, j.arm - j.hook) };
             let other = self.world.place(other).at + hook;
             at = other + (at - other).clamp_length_max(length);
         }
@@ -492,7 +515,7 @@ impl SpaceLab {
         let mut moved = vec![i];
         for _ in 0..200 {
             let Some(one) = moved.pop() else { break };
-            for &other in ids.iter().filter(|&&k| k != one) {
+            for &other in ids.iter().filter(|&&k| k != one && !self.world.pinned(one, k)) {
                 let larger = self.world.body(one).reach() > self.world.body(other).reach();
                 let (small, large) = if larger { (other, one) } else { (one, other) };
                 let body = self.world.body(small);
@@ -640,7 +663,7 @@ impl SpaceLab {
             }
         }
         for (k, j) in self.world.joints().iter().enumerate() {
-            if let Some(name) = tie_name(&j.hold)
+            if let Some(name) = tie_name(j)
                 && line(ui, theme::SOFT_INK, &format!("{name}: {} to {}", self.end(j.a), self.end(j.b)))
             {
                 pick[1] = Some(k);
@@ -657,12 +680,12 @@ impl SpaceLab {
         }
     }
 
-    fn end(&self, i: usize) -> &str {
+    pub(super) fn end(&self, i: usize) -> &str {
         &self.things[self.world.root(i)].name
     }
 
     /// The way back to the list, and what can be done with the whole of it.
-    fn head(&mut self, ui: &mut Ui, copies: bool, goes: bool) -> Edit {
+    pub(super) fn head(&mut self, ui: &mut Ui, copies: bool, goes: bool) -> Edit {
         let mut edit = Edit::None;
         ui.horizontal(|ui| {
             if ui.button("‹ All objects").clicked() {
@@ -698,6 +721,10 @@ impl SpaceLab {
                         None => "the middle of everything",
                     };
                     soft(ui, &format!("Seen from {from}"));
+                    let held = |j: &Joint| rigid(j) && (j.a == i || j.b == i);
+                    if name == "Place" && self.world.joints().iter().any(held) {
+                        soft(ui, "A rod or a hinge holds it, so it only goes where that lets it.");
+                    }
                 }
                 for what in all {
                     let (name, hint, family) = what.says();
@@ -739,7 +766,7 @@ impl SpaceLab {
     }
 
     /// How much one point of dragging changes it.
-    fn pace_of(&self, i: usize, what: What, value: f64) -> f64 {
+    pub(super) fn pace_of(&self, i: usize, what: What, value: f64) -> f64 {
         let view = self.view.borrow();
         match what {
             // As far as the pointer goes.
@@ -816,92 +843,6 @@ impl SpaceLab {
         edit
     }
 
-    fn show_tie(&mut self, ui: &mut Ui, k: usize) -> Edit {
-        let edit = self.head(ui, false, true);
-        if edit != Edit::None || self.view.borrow().joint != Some(k) {
-            return edit;
-        }
-        let was = self.world.joints()[k];
-        let mut new = was;
-        let Some(name) = tie_name(&was.hold) else { return Edit::None };
-        ui.heading(name);
-        let mut edit = Edit::None;
-        let mut field = |ui: &mut Ui, name, hint, family, limits: [f64; 2], pace, v: &mut f64| {
-            if let Some((to, e)) = (Number { name, hint, family, limits, pace, told: false }).row(ui, *v) {
-                (*v, edit) = (to, e);
-            }
-        };
-        match &mut new.hold {
-            Hold::String { length, stiff } | Hold::Spring { length, stiff } => {
-                let pace = 0.01 * *length;
-                field(ui, "Length", "While nothing pulls on it", &LENGTH, [1e-3, 1e15], pace, length);
-                let pace = 0.01 * *stiff;
-                let hint = "Newtons for each metre of stretch";
-                field(ui, "Stiffness", hint, &STIFFNESS, [1e-9, 1e30], pace, stiff);
-            }
-            Hold::Wheels { .. } => {}
-        }
-        ui.add_space(4.0);
-        ui.label(RichText::new("What it holds").strong());
-        let ids: Vec<usize> = self.world.ids().collect();
-        for first in [true, false] {
-            let (here, other) = if first { (was.a, was.b) } else { (was.b, was.a) };
-            ui.horizontal(|ui| {
-                ui.label(if first { "From" } else { "To" });
-                let pick = egui::ComboBox::from_id_salt(first).width(150.0).truncate();
-                pick.selected_text(self.end(here)).show_ui(ui, |ui| {
-                    for &i in ids.iter().filter(|&&i| i != other && !(first && self.is_ground(i))) {
-                        if ui.selectable_label(i == here, &self.things[i].name).clicked() && i != here {
-                            if first {
-                                new.a = i
-                            } else {
-                                (new.b, new.hook) = (i, V3::ZERO)
-                            }
-                            edit = Edit::New;
-                        }
-                    }
-                });
-            });
-        }
-        if (new.a, new.b) != (was.a, was.b) {
-            // It is as long as it has to be there, so that it does not snap.
-            let place = |i: usize| self.world.place(i).at;
-            if new.b != was.b {
-                let (to, far) = (place(new.a) - place(new.b), self.world.body(new.b).radius);
-                if far > 5.0 * self.world.body(new.a).radius {
-                    new.hook = to.normalize_or(V3::Y) * far;
-                }
-            }
-            let long = (place(new.a) - place(new.b) - new.hook).length().max(1e-3);
-            if let Hold::String { length, .. } | Hold::Spring { length, .. } = &mut new.hold {
-                *length = long;
-            }
-        }
-        let foot = if self.is_ground(new.b) { self.foot() } else { V3::ZERO };
-        ui.add_space(4.0);
-        ui.label(RichText::new("Where its end is").strong());
-        soft(ui, if self.is_ground(new.b) { "From the ground" } else { "From the middle of what it holds" });
-        let pace = self.pace_of(new.a, What::At(0), 0.0);
-        let mut change = None;
-        for axis in 0..3 {
-            let (name, hint, family) = What::At(axis).says();
-            let row = Number { name, hint, family, limits: [-1e15, 1e15], pace, told: false };
-            let at = (new.hook - foot)[axis];
-            let at = if at.abs() < 1e-9 * self.pace().reach { 0.0 } else { at };
-            if let Some(x) = row.row(ui, at) {
-                change = Some((axis, x));
-            }
-        }
-        if let Some((axis, (to, e))) = change {
-            new.hook[axis] = to + foot[axis];
-            edit = e;
-        }
-        if edit != Edit::None {
-            self.alter_all(|_, joints| joints[k] = new);
-        }
-        edit
-    }
-
     fn show_light(&mut self, ui: &mut Ui, k: usize) -> Edit {
         let edit = self.head(ui, false, true);
         if edit != Edit::None || self.view.borrow().light != Some(k) {
@@ -944,15 +885,7 @@ impl SpaceLab {
     }
 }
 
-fn tie_name(hold: &Hold) -> Option<&'static str> {
-    match hold {
-        Hold::String { .. } => Some("String"),
-        Hold::Spring { .. } => Some("Spring"),
-        Hold::Wheels { .. } => None,
-    }
-}
-
-fn soft(ui: &mut Ui, text: &str) {
+pub(super) fn soft(ui: &mut Ui, text: &str) {
     ui.add(egui::Label::new(RichText::new(text).small().color(theme::SOFT_INK)).wrap());
 }
 
@@ -1024,7 +957,8 @@ mod tests {
     use super::*;
     use fs_laws::{State, Verdict};
 
-    const SCENES: [fn() -> setups::Setup; 8] = [
+    const SCENES: [fn() -> setups::Setup; 9] = [
+        setups::measure,
         setups::planets,
         setups::dead_stars,
         setups::floating,

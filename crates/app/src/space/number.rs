@@ -84,6 +84,12 @@ pub const PRESSURE: Family = Family {
     base: "Pa",
     nothing: "",
 };
+pub const FORCE: Family = Family {
+    shown: &[(0.0, 1.0, "N"), (1e4, 1e3, "kN"), (1e6, 1e6, "MN")],
+    typed: &[],
+    base: "N",
+    nothing: "",
+};
 pub const DENSITY: Family =
     Family { shown: &[(0.0, 1.0, "kg/m³")], typed: &[], base: "kg/m^3", nothing: "" };
 pub const PULL: Family =
@@ -295,6 +301,7 @@ mod tests {
             (&PULL, "1.62 m/s²", 9.8, 1.62),
             (&TIME, "24 h", 1.0, 86_400.0),
             (&ANGLE, "30°", 1.0, 30.0),
+            (&FORCE, "2 kN", 1.0, 2000.0),
             (&PLAIN, "80 %", 1.0, 0.8),
         ];
         for (family, text, was, v) in all {

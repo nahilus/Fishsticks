@@ -13,6 +13,7 @@ mod number;
 mod pace;
 mod properties;
 mod setups;
+mod ties;
 
 use crate::camera::Camera;
 use crate::camera3::Camera3;
@@ -26,7 +27,7 @@ use fs_core::math::{TAU, cos, sin};
 use fs_core::{Id, V3, v3};
 use fs_laws::{Verdict, check_space};
 use fs_session::Step;
-use fs_space::{Body, Effect, Hold as Held, Joint, Kind, NewBody, Switch, UPRIGHT, USUAL, World};
+use fs_space::{Body, Effect, Hold as Held, Joint, Kind, NewBody, Shape, Switch, UPRIGHT, USUAL, World};
 use look::Part;
 use number::Number;
 use pace::Pace;
@@ -72,7 +73,6 @@ struct View {
     fitted: f64,
     hold: Hold,
     arrows: bool,
-    changing: bool,
     /// The net that shows how spacetime bends.
     net: bool,
     /// The clock of each thing.
@@ -269,7 +269,6 @@ impl SpaceLab {
             fitted: setup.reach,
             hold: Hold::Nothing,
             arrows: setup.flat && setup.reach < 10.0,
-            changing: false,
             net: false,
             clocks: setup.clocks,
             at: None,

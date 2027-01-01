@@ -5,12 +5,13 @@
 use super::effects::length;
 use super::examples::{OVAL, STARLIGHT};
 use super::net::{card, round_up};
+use super::number::{LENGTH, Number};
 use super::setups::Light;
 use super::{SpaceLab, View};
 use crate::fields::picture::{Picture, blend};
 use crate::icons::{self, Icon};
 use crate::lab::Edit;
-use crate::{format, theme};
+use crate::theme;
 use eframe::egui::{Color32, Painter, Pos2, Rect, Stroke, Ui, Vec2};
 use fs_core::V3;
 use fs_core::constants::NATURE;
@@ -190,16 +191,22 @@ impl SpaceLab {
         let mut edit = Edit::None;
         ui.separator();
         ui.strong("Starlight");
-        let wide = &mut self.lights[which].wide;
-        let pace = 0.01 * *wide;
-        let r = ui.add(format::drag(wide).speed(pace).suffix(" m")).on_hover_text("Width");
-        let still = r.dragged() || r.has_focus();
-        if r.changed() {
-            *wide = wide.clamp(1e-3, 1e15);
-            let begun = std::mem::replace(&mut self.view.borrow_mut().changing, still);
-            edit = if begun { Edit::More } else { Edit::New };
-        } else if !still {
-            self.view.borrow_mut().changing = false;
+        let wide = self.lights[which].wide;
+        let row = Number {
+            name: "Width",
+            hint: "Width: drag sideways, or tap to type",
+            family: &LENGTH,
+            limits: [1e-3, 1e15],
+            pace: 0.01 * wide,
+            told: false,
+        };
+        if let Some((wide, e)) = ui.push_id(("light", which), |ui| row.field(ui, wide)).inner {
+            self.lights[which].wide = wide;
+            self.light_changed();
+            return e;
+        }
+        if icons::button(ui, Icon::Details, "All that it is, to change").clicked() {
+            self.view.borrow_mut().details = true;
         }
         if icons::button(ui, Icon::Bin, "Remove").clicked() {
             self.lights.remove(which);
