@@ -1238,6 +1238,7 @@ dependencies = [
  "fs-compute",
  "fs-core",
  "fs-curved",
+ "fs-expr",
  "fs-fields",
  "fs-fluids",
  "fs-heat",

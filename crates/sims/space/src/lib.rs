@@ -16,7 +16,7 @@ mod world;
 
 pub use body::{AIR_HIGH, Body, Kind, Place, melt};
 pub use effect::{Effect, Set, Switch};
-pub use force::Sabotage;
+pub use force::{COULOMB, Sabotage};
 pub use joint::{Hold, Joint};
 pub use light::{End, Mark, Ray};
 pub use shape::{Faces, Shape, UPRIGHT};

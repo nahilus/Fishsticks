@@ -549,7 +549,7 @@ impl Track {
             (at[i].at, lies[i]) = (to, way);
         }
         let is_moved = |i: usize| moved.iter().any(|m| m.0 == i);
-        let free = |a: usize, b: usize| !self.joints.iter().any(|j| pinned(j, [a, b], &self.bodies));
+        let free = |a: usize, b: usize| !self.pinned(a, b);
         let rest =
             || (0..self.bodies.len()).filter(|&k| !is_moved(k) && self.here(k) && self.bodies[k].solid());
         moved
@@ -557,11 +557,16 @@ impl Track {
             .all(|m| rest().all(|k| !free(m.0, k) || apart([m.0, k], &self.bodies, &at, &lies) >= 0.0))
     }
 
+    /// Whether one holds the other so near that they may be in each other.
+    pub fn pinned(&self, a: usize, b: usize) -> bool {
+        self.joints.iter().any(|j| pinned(j, [a, b], &self.bodies))
+    }
+
     /// Whether two solids press on each other.
     fn touches(&self, at: &[Place], lies: &[Faces]) -> bool {
         let n = self.bodies.len();
         let solid = |i: usize| self.here(i) && self.bodies[i].solid();
-        let free = |a: usize, b: usize| !self.joints.iter().any(|j| pinned(j, [a, b], &self.bodies));
+        let free = |a: usize, b: usize| !self.pinned(a, b);
         let press = |a: usize, b: usize| free(a, b) && apart([a, b], &self.bodies, at, lies) < 0.0;
         (0..n).any(|a| solid(a) && (a + 1..n).any(|b| solid(b) && press(a, b)))
     }

@@ -10,7 +10,7 @@
 //! O'Connell), and the quadrupole. What waves of gravity take is the order
 //! 1/c⁵ in the form of Burke, Thorne and Schäfer.
 
-use crate::body::{AIR_HIGH, Body, Kind, Place};
+use crate::body::{Body, Kind, Place};
 use crate::effect::{Effect, Set};
 use crate::joint::{Joint, Turns};
 use crate::shape::{Contact, Faces, Shape, Spring, contacts, flat_stiffness, round_stiffness};
@@ -466,7 +466,7 @@ pub fn between(scene: &Scene, on: Set) -> f64 {
             if on.has(Effect::Air) && g > 0.0 {
                 // The push of the air gets less upwards, and that is what lifts.
                 for (small, big) in [(one, two), (two, one)].into_iter().filter(|x| x.1.air > 0.0) {
-                    let push = big.air_at(d - big.radius) * big.surface_pull() * AIR_HIGH;
+                    let push = big.air_at(d - big.radius) * big.surface_pull() * big.thins;
                     sum.add(push * small.room());
                 }
             }

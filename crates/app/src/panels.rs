@@ -106,38 +106,64 @@ pub fn floating(app: &mut Fishsticks, ctx: &egui::Context, canvas: egui::Rect) {
     });
     let under = corner.response.rect.left_bottom() + Vec2::new(0.0, 8.0);
     egui::Area::new(egui::Id::unique("scenes")).fixed_pos(under).show(ctx, |ui| {
-        if round_button(ui, "Scenes", Icon::Scenes, theme::GREEN, false).clicked() {
+        if round_button(ui, "Scenes", Icon::Scenes, theme::GREEN, (false, ROUND)).clicked() {
             app.catalog.show();
         }
     });
     area("rounds", Align2::RIGHT_TOP).show(ctx, |ui| {
-        ui.spacing_mut().item_spacing.y = 5.0;
-        for (panel, name, icon, colour) in [
+        ui.spacing_mut().item_spacing = Vec2::splat(GAP);
+        let all = [
             (Panel::Question, "Question", Icon::Copy, theme::YELLOW),
             (Panel::Effects, "Effects", Icon::Effects, theme::GREEN),
+            (Panel::Object, "Objects", Icon::Box, theme::YELLOW),
             (Panel::Learn, "Learn", Icon::Learn, theme::YELLOW),
             (Panel::Laws, "Laws", Icon::Laws, theme::GREEN),
             (Panel::Notebook, "Notebook", Icon::Notebook, theme::YELLOW),
             (Panel::Ask, "Ask", Icon::Ask, theme::GREEN),
             (Panel::Energy, "Energy", Icon::Energy, theme::GREEN),
             (Panel::Plots, "Plots", Icon::Plots, theme::YELLOW),
-        ] {
+        ];
+        let lab = app.lab.as_ref().map(|b| b.lab());
+        let shown = all.into_iter().filter(|x| match x.0 {
             // Bodies have their own energy account. A lab lists its laws and plots.
-            if app.lab.is_some() && panel == Panel::Energy {
-                continue;
+            Panel::Energy => lab.is_none(),
+            Panel::Effects => lab.is_some_and(|l| l.has_effects()),
+            Panel::Question => lab.is_some_and(|l| l.has_question()),
+            Panel::Object => lab.is_some_and(|l| l.has_objects()),
+            _ => true,
+        });
+        let shown: Vec<_> = shown.collect();
+        let (size, rows) = fit_rounds(shown.len(), canvas.height() - 20.0);
+        // The first ones are at the edge.
+        ui.horizontal_top(|ui| {
+            for column in shown.chunks(rows).rev() {
+                ui.vertical(|ui| {
+                    for &(panel, name, icon, colour) in column {
+                        let open = app.panel == Some(panel);
+                        if round_button(ui, name, icon, colour, (open, size)).clicked() {
+                            app.panel = if open { None } else { Some(panel) };
+                            app.notebook.back = None;
+                        }
+                    }
+                });
             }
-            let switched = app.lab.as_ref().is_some_and(|b| b.lab().has_effects());
-            let asked = app.lab.as_ref().is_some_and(|b| b.lab().has_question());
-            if panel == Panel::Effects && !switched || panel == Panel::Question && !asked {
-                continue;
-            }
-            let open = app.panel == Some(panel);
-            if round_button(ui, name, icon, colour, open).clicked() {
-                app.panel = if open { None } else { Some(panel) };
-                app.notebook.back = None;
-            }
-        }
+        });
     });
+}
+
+/// How large a round button is, and the room between two, in points.
+const ROUND: f32 = 54.0;
+const GAP: f32 = 5.0;
+
+/// How large so many round buttons can be in this height, and how many go in a column.
+/// They get a little smaller first, and then a second column.
+fn fit_rounds(count: usize, high: f32) -> (f32, usize) {
+    let size = ((high + GAP) / count.max(1) as f32 - GAP).min(ROUND);
+    if size >= 44.0 {
+        (size, count.max(1))
+    } else {
+        (ROUND, (((high + GAP) / (ROUND + GAP)) as usize).max(1))
+    }
 }
 
 /// Views the scene offers, for sizes that do not fit in one picture.
@@ -157,22 +183,29 @@ fn looks(app: &mut Fishsticks, ui: &mut Ui) {
     });
 }
 
-fn round_button(ui: &mut Ui, name: &str, icon: Icon, colour: Color32, open: bool) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(54.0), Sense::click());
+fn round_button(
+    ui: &mut Ui,
+    name: &str,
+    icon: Icon,
+    colour: Color32,
+    (open, size): (bool, f32),
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let paint = ui.painter();
-    let radius = if response.hovered() { 26.0 } else { 25.0 };
+    let radius = size / 2.0 - if response.hovered() { 1.0 } else { 2.0 };
     let (fill, ink) = if open {
         (colour, if colour == theme::YELLOW { theme::INK } else { Color32::WHITE })
     } else {
         (theme::CARD, theme::INK)
     };
     paint.circle(rect.center(), radius, fill, Stroke::new(2.5, colour));
-    let picture = egui::Rect::from_center_size(rect.center() - Vec2::new(0.0, 5.0), Vec2::splat(22.0));
-    icon.paint(paint, picture, ink, fill);
-    let at = rect.center() + Vec2::new(0.0, 13.0);
-    let size = if name.len() > 7 { 9.0 } else { 10.0 };
-    paint.text(at, Align2::CENTER_CENTER, name, egui::FontId::proportional(size), ink);
+    let part = size / ROUND;
+    let middle = rect.center() - Vec2::new(0.0, 5.0 * part);
+    icon.paint(paint, egui::Rect::from_center_size(middle, Vec2::splat(22.0 * part)), ink, fill);
+    let at = rect.center() + Vec2::new(0.0, 13.0 * part);
+    let letters = if name.len() > 7 { 9.0 } else { 10.0 } * part.max(0.88);
+    paint.text(at, Align2::CENTER_CENTER, name, egui::FontId::proportional(letters), ink);
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
@@ -366,7 +399,10 @@ fn inside(app: &mut Fishsticks, ui: &mut Ui, panel: Panel) {
         Panel::Energy => energy(app, ui),
         Panel::Ask => crate::ask::show(app, ui),
         Panel::Plots => crate::plots::show(app, ui),
-        Panel::Object => object(app, ui),
+        Panel::Object => match &mut app.lab {
+            Some(bench) => bench.alter(true, |l| ((), l.objects(ui).unwrap_or(crate::lab::Edit::None))),
+            None => object(app, ui),
+        },
     }
 }
 
@@ -725,6 +761,15 @@ pub mod tests {
     /// Something too wide makes all that follows as wide, and its right side,
     /// such as the latest part of a graph, is cut off.
     #[test]
+    fn round_buttons_stay_in_the_scene() {
+        for (count, high) in [(8, 624.0), (8, 400.0), (8, 314.0), (5, 400.0), (6, 120.0)] {
+            let (size, rows) = fit_rounds(count, high);
+            assert!((44.0..=ROUND).contains(&size), "{size}");
+            assert!(rows as f32 * (size + GAP) - GAP <= high + 1e-3, "{count} in {high}: {size}, {rows}");
+        }
+    }
+
+    #[test]
     fn nothing_is_cut_off_at_the_side_of_a_panel() {
         use Panel::{Energy, Laws, Learn, Notebook, Object, Plots};
         let mut wide = vec![];
@@ -759,6 +804,15 @@ pub mod tests {
             let mut app = Fishsticks::start(Some(l.id));
             (0..30).for_each(|_| app.clock().step());
             look(&mut app, l.id, &[Learn, Laws, Notebook, Plots]);
+            if app.lab.as_ref().unwrap().lab().has_objects() {
+                look(&mut app, l.id, &[Object]);
+                // What was put in last is picked, and the panel shows all that it is.
+                for slot in 0..app.lab.as_ref().unwrap().lab().slots().len() {
+                    let (camera, bench) = (app.camera.clone(), app.lab.as_mut().unwrap());
+                    bench.lab_mut().place(slot, [300.0, 200.0], &camera);
+                    look(&mut app, l.id, &[Object]);
+                }
+            }
             let bench = app.lab.as_mut().unwrap();
             let count = bench.lines().len();
             bench.against = (0..count).map(|i| (i, (i + 1) % count)).collect();

@@ -243,6 +243,11 @@ impl World {
         self.now.fits(moved)
     }
 
+    /// Whether a hinge lets these two be in each other.
+    pub fn pinned(&self, a: usize, b: usize) -> bool {
+        self.now.pinned(a, b)
+    }
+
     /// How everything lies: its own x and y axes.
     pub fn lies(&self) -> Vec<Faces> {
         self.now.lies()

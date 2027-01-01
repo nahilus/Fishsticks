@@ -14,7 +14,7 @@
 | Waves | Loss to waves of gravity, order 1/c⁵ |
 | Loss | A bounce keeps a fixed part of the speed |
 | Friction | Coulomb's, fading below 1 cm/s |
-| Air | Drag ½ρCAv² against the air of a planet, which turns with it and thins by a factor e every 8.5 km, and lift by the weight of the air in its place |
+| Air | Drag ½ρCAv² against the air of a planet, which turns with it and thins by a factor e every 8.5 km, or what `Body::thins` says, and lift by the weight of the air in its place |
 
 - **One energy function.** Places, momenta and spins follow the slopes of one H (`force.rs`). So energy, momentum and angular momentum are kept whichever effects are on. A test holds the slopes against differences of H.
 - Heat and waves are worked out from their own causes, and summed beside the motion.
