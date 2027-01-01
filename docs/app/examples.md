@@ -10,6 +10,7 @@ A scene of the [shared space](../engine/space.md) can answer a question from a t
 | `crossing` | 9.5, a car and a truck that lock | 33.3 km/h |
 | `lost-wheel` | 11.1, a wheel that rolls into a basin on Mars | 9.63 m/s |
 | `space-station` | 13.4, the space station | 7.67 km/s, 5550 s |
+| `measure-gravity` | 15.4, gravity from a pendulum | 9.83 m/s² |
 | `mercury` | Astronomy 24.3, the oval of Mercury | 43″ a century |
 | `orbit-clocks` | Astronomy 24.4, a GPS clock | 38 µs a day |
 | `past-the-sun` | Astronomy 24.3, light at the edge of the Sun | 1.75″ |

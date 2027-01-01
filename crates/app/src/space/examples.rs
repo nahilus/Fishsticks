@@ -201,6 +201,40 @@ pub const SWING: Example = Example {
     ..BOOK
 };
 
+pub const MEASURE: Example = Example {
+    about: "How strong is gravity here? A ball on a rod tells. Time one swing, and the length of the rod does \
+            the rest. The bar beside it is half as long again, and still it swings along. Change the \
+            length of the rod, or the mass of the ball, and see which of them counts.",
+    hint: ("Ball on a rod", "Tap it and make it heavier"),
+    note: "Pendulum",
+    section: "15.4 Pendulums",
+    name: "Measuring Acceleration due to Gravity by the Period of a Pendulum",
+    link: "https://pressbooks.online.ucf.edu/osuniversityphysics/chapter/15-4-pendulums/",
+    question: "What is the acceleration due to gravity in a region where a simple pendulum having a length \
+               75.000 cm has a period of 1.7357 s?",
+    steps: &[
+        ("The time of a small swing hangs only on the length and on gravity.", "T = 2π sqrt{frac{L}{g}}"),
+        ("Square both sides.", "T^2 = 4π^2 frac{L}{g}"),
+        ("Solve for g.", "g = 4π^2 frac{L}{T^2}"),
+        ("Put in the numbers.", "g = 4π^2 · frac{0.75 \"m\"}{(1.7357 \"s\")^2} = 9.83 \"m/s\"^2"),
+        (
+            "The bar swings like a ball at two thirds of its length, and two thirds of 1.125 m are 0.75 m.",
+            "T = 2π sqrt{frac{2L}{3g}}",
+        ),
+    ],
+    answers: &[
+        Answer { name: "Time of one swing", book: "1.7357", unit: "s", digits: 3, slip: None },
+        Answer { name: "Gravity", book: "9.8281", unit: "m/s²", digits: 2, slip: None },
+    ],
+    real: "Air makes each swing a little smaller, but hardly changes its time. That is why pendulums were \
+           good clocks.",
+    after: "Measured from one swing to the next. Pull it far aside, and a swing takes longer than the \
+            formula says.",
+    leaves: &[Effect::Air],
+    world: "With air",
+    ..BOOK
+};
+
 /// Metres from the bottom of the basin up to where the wheel starts.
 pub const BASIN: f64 = 25.0;
 
@@ -514,6 +548,20 @@ impl SpaceLab {
             let side = if old.x >= 0.0 { 1.0 } else { -1.0 };
             if let Some(t) = when(&|r: V3| r.x * side >= 0.0) {
                 self.found.values = vec![speed(t).length()];
+            }
+        } else if example.name == MEASURE.name {
+            let rod = self.world.joints().into_iter().find(|j| j.a == i && !j.broken);
+            let Some(rod) = rod else { return self.found.values.clear() };
+            let hang = self.world.place(rod.b).at + rod.hook;
+            // Each time it comes by below its nail to the right.
+            if let Some(t) = when(&|r: V3| r.x >= hang.x) {
+                let time = self.time() - (1.0 - t) * h;
+                let last = std::mem::replace(&mut self.found.last, time);
+                if self.found.start.is_some() {
+                    let (swing, long) = (time - last, (to - hang).length());
+                    self.found.values = vec![swing, TAU * TAU * long / (swing * swing)];
+                }
+                self.found.start = Some([from, old]);
             }
         } else if example.name == CRASH.name {
             // At the moment they lock, before the road has slowed them.

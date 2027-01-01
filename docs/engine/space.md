@@ -34,15 +34,18 @@
 
 How a body with edges lies is its own x and y axis, part of what is worked out. A box turns by its own three moments, so it tumbles like a real one.
 
-## Strings, springs, wheels and the ground
+## Strings, springs, rods, hinges and the ground
 
 `joint.rs` has ways to hold a body to a hook on another. The hook turns with its body and is part of what is worked out.
 
 - **A string** pulls as a stiff spring when stretched, and does nothing when slack.
 - **A spring** pulls when long and pushes when short, F = kx. It does not bend and has no mass.
+- **A rod** is a spring so stiff that its length hardly changes. It has no mass, and its ends turn freely.
+- **A hinge** is a pin that holds a point of one body (`arm`) on a point of the other (`hook`). In 3D they turn about the pin only: half of it is carried along in both bodies (`axes`), and a push brings the two together. Two on one hinge go through each other, as scissors do. It turns without friction.
+- **Breaking.** `Joint::most` is the pull or push at which one breaks, in newtons. The step is cut so that this moment is met to a part in a billion, and steps are short while it may be near. What the joint held as a spring, ½kx², turns into heat. A tiny error moves the moment, and with it all that follows, so it is carried over the break too (`snap` in `track.rs`). A broken one stays in the list, as `broken`, and does nothing.
 - **A driver** (`Wheels`) turns the front wheels to follow a circle. Without one a car rolls straight on. Cars have no engine and coast.
 
-All push on both bodies along one line, so momentum, energy and angular momentum are kept. `crates/laws/tests/held.rs` checks that, for a string on two bodies of about the same size.
+All push on both bodies at one point or along one line, so momentum, energy and angular momentum are kept. `crates/laws/tests/held.rs` checks that, for a string and a hinge on two bodies of about the same size.
 
 The ground is a planet. How far a small thing is above it is worked out from the end of the nearest axis (`above` in `shape.rs`): from the middle, rounding would shake it by a nanometre, and that is a lot for a stiff contact.
 
@@ -102,11 +105,11 @@ What lies on something takes steps of up to half a swing of the contact. Every s
 
 ## Checked
 
-Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and for a moving observer, the plane of an orbit turned by Earth's bulge and by a spinning hole, Gravity Probe B's 6.6″ a year, Peters's loss, γ² between charges side by side, clocks in orbit (+38 µs a day for GPS, −25 µs for the space station), a clock at 0.6 c, starlight at the edge of the Sun (1.75″), radio to Mars and back (247 µs late), light that nearly circles a black hole against the integral for its spacetime (2 parts in 10 000), the edge of its shadow, 5/7 of the speed left when a ball starts to roll, the books for all 32 sets of effects and through three kinds of merger, and that a scene that starts in a plane never leaves it.
+Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and for a moving observer, the plane of an orbit turned by Earth's bulge and by a spinning hole, Gravity Probe B's 6.6″ a year, Peters's loss, γ² between charges side by side, clocks in orbit (+38 µs a day for GPS, −25 µs for the space station), a clock at 0.6 c, starlight at the edge of the Sun (1.75″), radio to Mars and back (247 µs late), light that nearly circles a black hole against the integral for its spacetime (2 parts in 10 000), the edge of its shadow, a pendulum of 75 cm (1.7357 s at 9.8281 m/s²) and a bar on a hinge that swings with it, a rod that breaks where 3mg·cos θ says, 5/7 of the speed left when a ball starts to roll, the books for all 32 sets of effects and through three kinds of merger, and that a scene that starts in a plane never leaves it.
 
 ## Limits
 
-- No rods or hinges yet. Light bends, but does not push, and nothing is warmed by it. The lit side of a planet is only drawn.
+- Rods do not bend, and a hinge has no end stops and no motor. Light bends, but does not push, and nothing is warmed by it. The lit side of a planet is only drawn.
 - A wheel is a ball with the turning mass of a ring: it stands upright and cannot fall over. The wheels of a car have no mass of their own.
 - A box on a slope that holds still creeps, by less than 1 cm/s. Gravity pulls on its middle only, so a long one in orbit does not turn to the planet.
 - A wreck is one box as large as the heavier car, though both are drawn.

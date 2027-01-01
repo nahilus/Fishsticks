@@ -409,6 +409,16 @@ fn steer(lane: &Joint, lies: &Faces, at: V3, from: V3, long: f64) -> f64 {
     (round * (long / bend + STEERS[0] * (far - bend)) - STEERS[1] * off).clamp(-STEERS[2], STEERS[2])
 }
 
+/// Two on one hinge go through each other, as a blade goes past its handle. Something on
+/// a hinge that stands on the ground still falls on that ground.
+pub fn pinned(j: &Joint, [a, b]: [usize; 2], bodies: &[Body]) -> bool {
+    let (one, two) = (bodies[a].reach(), bodies[b].reach());
+    matches!(j.hold, Hold::Hinge { .. })
+        && !j.broken
+        && ((j.a, j.b) == (a, b) || (j.a, j.b) == (b, a))
+        && one.max(two) <= GROUND * one.min(two)
+}
+
 /// Everywhere that two solids press on each other.
 pub fn contacts(
     [a, b]: [usize; 2],
@@ -422,6 +432,9 @@ pub fn contacts(
     let (one, two) = (&bodies[a], &bodies[b]);
     let (p, q) = (at[a].at, at[b].at);
     if !one.solid() || !two.solid() || bounds(one, two, p, q) > 0.0 {
+        return;
+    }
+    if joints.iter().any(|j| pinned(j, [a, b], bodies)) {
         return;
     }
     let r = p - q;

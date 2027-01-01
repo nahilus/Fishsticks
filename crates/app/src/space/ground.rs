@@ -153,7 +153,7 @@ impl SpaceLab {
                 // Where the ball of the question would hang still.
                 for j in self.world.joints().iter().take(self.setup.joints.len()) {
                     let hang = self.world.place(j.b).at + j.hook - from;
-                    let Hold::String { length, .. } = j.hold else { continue };
+                    let (Hold::String { length, .. } | Hold::Rod { length, .. }) = j.hold else { continue };
                     for i in 0..10 {
                         let y = |k: f64| hang - V3::Y * (1.15 * length * k / 10.0);
                         p.path(&[y(f64::from(i)), y(f64::from(i) + 0.5)], 1.0, dark);

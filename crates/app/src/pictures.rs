@@ -68,6 +68,7 @@ const OTHERS: &[(&str, f64, f64)] = &[
     ("crossing", 2.4, 1.6),
     ("lost-wheel", 5.0, 1.1),
     ("space-station", 4.0, 1.0),
+    ("measure-gravity", 0.0, 1.05),
     ("mercury", 14.0, 1.0),
     ("orbit-clocks", 6.0, 1.0),
     ("past-the-sun", 1.0, 1.0),

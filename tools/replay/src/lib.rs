@@ -125,7 +125,7 @@ fn shared() -> u64 {
         Placed { turning: V3::ZERO, ..on(Mass::car(900.0, v3(4.4, 1.0, 1.8)), 8.0, 0.82, v3(5.0, 0.0, 0.0)) },
         on(Mass::new(Sort::Wheel, 5.0, 0.25), -2.0, 0.3, v3(-1.0, 0.0, 0.0)),
     ];
-    let spring = Tie { a: 3, b: 1, hook: V3::ZERO, hold: Held::Spring { length: 2.0, stiff: 40.0 } };
+    let spring = Tie::new(3, 1, V3::ZERO, Held::Spring { length: 2.0, stiff: 40.0 });
     let mut c = Everything::held_by(&[spring], &ground, 0.01, 0.02, 20.0);
     (0..200).for_each(|_| c.step());
     let all = |w: &Everything| {

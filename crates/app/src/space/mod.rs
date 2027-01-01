@@ -200,6 +200,10 @@ pub fn station() -> Box<dyn Lab> {
     Box::new(SpaceLab::open(setups::station()))
 }
 
+pub fn measure() -> Box<dyn Lab> {
+    Box::new(SpaceLab::open(setups::measure()))
+}
+
 /// Steps between points of the paths, which cover so many seconds of watching.
 fn points_apart(tail: f64, speed: f64, step: f64) -> u64 {
     ((tail * speed / step) as u64 / TRAIL as u64).max(1)
@@ -528,8 +532,17 @@ impl SpaceLab {
     }
 
     fn under(&self, view: &View, p: Pos2) -> Option<usize> {
+        let from = self.origin(view.by);
+        let inside = self.pointed(view, [f64::from(p.x), f64::from(p.y)]).map(|r| r + from);
         let near = |i: usize| {
             let (at, r) = self.on_screen(view, i)?;
+            if self.world.here(i) && matches!(self.world.body(i).shape, Shape::Box(_)) {
+                // A long one is not round at all.
+                let off = self.world.over(i, inside?, 0.0).0 * view.camera.points(view.camera.distance);
+                if off < 8.0 {
+                    return Some((r, i));
+                }
+            }
             let off = at.distance(p);
             // Small ones in front of large ones can still be taken.
             (off < r.max(14.0)).then_some((r, i))
@@ -964,7 +977,7 @@ impl Lab for SpaceLab {
         let make = match item {
             Item::Thing(make) => make,
             Item::Starlight => return self.place_light(at),
-            Item::String | Item::Spring => return self.place_joint(item, at),
+            Item::String | Item::Spring | Item::Rod | Item::Hinge => return self.place_joint(item, at),
         };
         let body = make();
         self.part = 1.0;
@@ -1211,7 +1224,8 @@ impl Lab for SpaceLab {
             && let Some(p) = response.interact_pointer_pos().map(local)
             && tip(self, view, p).is_none()
         {
-            view.picked = self.under(view, p);
+            let pin = self.pin_under(view, p);
+            view.picked = if pin.is_some() { None } else { self.under(view, p) };
             view.joint = if view.picked.is_none() { self.joint_under(view, p) } else { None };
             view.light = self.light_under(view, p).map(|x| x.0);
             if view.light.is_some() {
@@ -1289,6 +1303,11 @@ impl Lab for SpaceLab {
             view.hold = Hold::Nothing;
         }
         drop(guard);
+        if let Some((i, Some(at), None)) = to
+            && self.drag_held(i, at)
+        {
+            return Some(edit);
+        }
         if let Some((i, at, mut velocity)) = to {
             // Never into another: it stops where they touch.
             let mut at = at;
@@ -1346,7 +1365,8 @@ pub mod tests {
     use super::*;
     use fs_laws::State;
 
-    const ALL: [fn() -> Setup; 16] = [
+    const ALL: [fn() -> Setup; 17] = [
+        setups::measure,
         setups::planets,
         setups::dead_stars,
         setups::bulge,
@@ -1839,5 +1859,57 @@ pub mod tests {
             assert!((now - at).length() < 0.08, "{name} {at} {now}");
             assert!((lab.world.lies()[i][1] - V3::Y).length() < 1e-3, "{name}");
         }
+    }
+
+    #[test]
+    fn a_pendulum_measures_gravity_as_in_the_book() {
+        let mut lab = open(setups::measure);
+        (0..400).for_each(|_| lab.step());
+        let [time, g] = lab.found.values[..] else { panic!("{:?}", lab.found) };
+        // At 2.5° a swing takes 1 + θ²/16 times as long as the formula for small ones.
+        assert!((time - 1.7357).abs() < 3e-4, "{time}");
+        assert!((g - 9.8281).abs() < 4e-3, "{g}");
+        sound(&lab, "pendulum");
+        // The bar swings along, and after four seconds it is still beside the ball.
+        let tilt = |i: usize| {
+            let j = lab.world.joints()[i - 1];
+            let r = lab.world.place(i).at - lab.world.place(0).at - j.hook;
+            r.x / -r.y
+        };
+        assert!((tilt(1) - tilt(2)).abs() < 4e-4, "{} {}", tilt(1), tilt(2));
+        // A heavier ball takes as long, and a shorter rod does not.
+        lab.alter(|all| all[1].as_mut().unwrap().body.mass = 5.0);
+        (0..400).for_each(|_| lab.step());
+        assert!((lab.found.values[0] - time).abs() < 2e-4, "{:?}", lab.found.values);
+    }
+
+    #[test]
+    fn what_is_on_a_rod_or_a_hinge_swings_round_when_it_is_dragged() {
+        let mut lab = open(setups::measure);
+        let hang = |lab: &SpaceLab, i: usize| {
+            lab.world.place(0).at + lab.world.joints()[i - 1].hook - lab.world.place(i).at
+        };
+        for i in [1, 2] {
+            let long = hang(&lab, i).length();
+            let to = lab.world.place(i).at + v3(-0.4, 0.3, 0.0);
+            assert!(lab.drag_held(i, to));
+            let after = hang(&lab, i);
+            assert!((after.length() - long).abs() < 1e-3, "{after}");
+            assert!(after.x > 0.3, "{after}");
+        }
+        let arm = lab.world.joints()[1].arm;
+        assert!((arm - hang(&lab, 2)).length() < 1e-9, "{arm}");
+        (0..200).for_each(|_| lab.step());
+        assert!(lab.world.joints().iter().all(|j| !j.broken));
+        sound(&lab, "dragged");
+    }
+
+    #[test]
+    fn a_rod_bursts_under_something_too_heavy() {
+        let mut lab = open(setups::measure);
+        lab.alter(|all| all[1].as_mut().unwrap().body.mass = 60.0);
+        (0..30).for_each(|_| lab.step());
+        assert!(lab.world.joints()[0].broken && !lab.world.joints()[1].broken);
+        sound(&lab, "burst");
     }
 }

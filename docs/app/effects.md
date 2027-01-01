@@ -12,7 +12,8 @@
 In the bar below:
 
 - **Things to add.** A few are pinned for each scene (`Setup::pins`). The dots open the bar and show everything, in the same groups in every scene (`setups::GROUPS`): anything can be put anywhere.
-- **Strings and springs** are dropped like things. On a thing: they tie it to the nearest other one. On nothing, in a scene with a ground: to a nail in the air there. In space: they join the two that are nearest. A tap on one gives its length, its stiffness and a bin (`joints.rs`).
+- **Strings, springs and rods** are dropped like things. On a thing: they tie it to the nearest other one. On nothing, in a scene with a ground: to a nail in the air there. In space: they join the two that are nearest. A tap on one gives its length, its stiffness, the pull at which it breaks, and a bin (`joints.rs`). They get red as they near that pull.
+- **A hinge** goes through the thing it is dropped on. It pins that to another thing in the same place, or else to the air. What hangs on a rod or a hinge swings round it when it is dragged, with all that hangs on it.
 - **Zoom and speed follow what is added** (`pace.rs`). A ball among planets, or a planet beside a ball, could not be seen, so the view goes to it and time runs as fast as suits it: about what falls across the view in two seconds. *Go to it* does the same for something that was tapped, and *Back to the whole scene* undoes it. It is part of what undo and rewind bring back.
 - **2D and 3D.** 2D is a map from straight above, or a view from the side for what is thrown or swings. It is offered while everything lies and moves in one plane; the physics is the same. A `Setup` with `flat` starts so.
 - **The net** (`net.rs`) sinks where clocks go slower, by ΣGM/rc². Pointing at it gives what a clock loses in a year there, and how much longer a metre is. It leaves out speed and spin, says so, and is cut off where that part passes a tenth.
