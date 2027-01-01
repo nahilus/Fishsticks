@@ -143,7 +143,7 @@ fn boxes_stand_on_each_other_and_a_leaning_one_falls() {
 fn a_spring_swings_in_the_time_of_the_formula() {
     let (one, two) = (Body::new(Kind::Ball, 0.2, 0.03), Body::new(Kind::Ball, 0.6, 0.03));
     let stiff = 5.0;
-    let spring = Joint { a: 0, b: 1, hook: V3::ZERO, hold: Hold::Spring { length: 0.5, stiff } };
+    let spring = Joint::new(0, 1, V3::ZERO, Hold::Spring { length: 0.5, stiff });
     let all = [NewBody::new(one, V3::X * 0.4), NewBody::new(two, V3::X * -0.2)];
     let mut w = World::held_by(&[spring], &all, 0.01, 0.02, 10.0);
     let time = TAU * (0.2 * 0.6 / 0.8 / stiff).sqrt();
@@ -195,7 +195,7 @@ fn a_car_tips_over_only_if_it_is_high_and_the_road_is_rough() {
         let car = Body { friction: rub, ..Body::car(900.0, v3(4.4, high, 1.8)) };
         let at = v3(40.0, 0.5 * high + high / 3.0 - 0.03, 0.0);
         let on = NewBody { velocity: V3::Z * 14.0, lies: [V3::Z, V3::Y], ..NewBody::new(car, at) };
-        let road = Joint { a: 1, b: 0, hook: V3::Y * EARTH_RADIUS, hold: Hold::Wheels { bend: 40.0 } };
+        let road = Joint::new(1, 0, V3::Y * EARTH_RADIUS, Hold::Wheels { bend: 40.0 });
         let mut w = World::held_by(&[road], &[ground(), on], 0.02, 0.02, 60.0);
         run(&mut w, 3.0);
         sound(&w, "tip");

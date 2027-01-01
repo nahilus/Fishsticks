@@ -12,7 +12,7 @@
 
 use crate::body::{AIR_HIGH, Body, Kind, Place};
 use crate::effect::{Effect, Set};
-use crate::joint::Joint;
+use crate::joint::{Joint, Turns};
 use crate::shape::{Contact, Faces, Shape, Spring, contacts, flat_stiffness, round_stiffness};
 use fs_core::V3;
 use fs_core::constants::{EPSILON_0, NATURE};
@@ -44,7 +44,8 @@ pub struct Rates {
     pub heat: [f64; 2],
     pub waves: f64,
     pub twist: V3,
-    pub hooks: Vec<V3>,
+    /// Of what turns with the two ends of each joint.
+    pub hooks: Vec<Turns>,
     pub lies: Vec<Faces>,
     /// Room to work in.
     contacts: Vec<Contact>,
@@ -204,7 +205,7 @@ pub fn rates(scene: &Scene, on: Set, bug: Option<Sabotage>, out: &mut Rates) {
     }
     touching(scene, on, turning, bug, out);
     out.hooks.clear();
-    out.hooks.extend(joints.iter().map(|j| turning(j.b).cross(j.hook)));
+    out.hooks.extend(joints.iter().map(|j| j.turns(turning)));
     out.lies.clear();
     out.lies.extend(lies.iter().enumerate().map(|(i, f)| f.map(|v| turning(i).cross(v))));
 }

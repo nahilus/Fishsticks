@@ -42,6 +42,8 @@ pub enum Event {
     /// An effect grew too large to leave out. The energy that the change of
     /// rules added, in joules, is not part of the account.
     On { step: u64, effect: Effect, jump: f64 },
+    /// A joint broke, when it was pulled or pushed with so many newtons.
+    Broke { step: u64, joint: usize, load: f64 },
     /// Two became one.
     One { step: u64, kept: usize, gone: usize, speed: f64 },
 }
@@ -236,6 +238,11 @@ impl World {
         surface(self.body(i), &self.now.lies()[i], self.place(i).at, at, size)
     }
 
+    /// Whether these could be put there without pressing into anything else.
+    pub fn fits(&self, moved: &[(usize, V3, Faces)]) -> bool {
+        self.now.fits(moved)
+    }
+
     /// How everything lies: its own x and y axes.
     pub fn lies(&self) -> Vec<Faces> {
         self.now.lies()
@@ -244,6 +251,12 @@ impl World {
     /// Strings, springs and lanes, with their hooks where they are now.
     pub fn joints(&self) -> Vec<Joint> {
         self.now.joints()
+    }
+
+    /// The newtons with which each of them pulls or pushes now.
+    pub fn loads(&self) -> Vec<f64> {
+        let at = self.now.places();
+        self.now.joints().iter().map(|j| j.load(&at)).collect()
     }
 
     /// How heavy a car is on its road, and how hard the road pushes its wheels
@@ -442,7 +455,12 @@ impl World {
 
     /// What rounding may do to the same three.
     pub fn rounding(&self) -> [f64; 3] {
-        let [energy, push, round] = self.now.peak;
+        let [mut energy, push, round] = self.now.peak;
+        // A hook far from the middle of its body is known only to some digits, and what
+        // hangs there is pulled along that little way.
+        for (j, load) in self.now.joints().iter().zip(self.loads()) {
+            energy += load * (j.hook.length() + j.arm.length());
+        }
         [1e-15 * energy, 1e-13 * push, 1e-13 * round].map(|x| x + 1e-300)
     }
 
@@ -655,6 +673,9 @@ impl World {
         for m in &merges {
             let (kept, gone, speed) = (m.kept, m.gone, m.speed);
             self.events.push(Event::One { step: self.steps, kept, gone, speed });
+        }
+        for &(joint, load) in &self.now.snapped {
+            self.events.push(Event::Broke { step: self.steps, joint, load });
         }
         if let Some(t) = &mut self.truth {
             t.advance(h);

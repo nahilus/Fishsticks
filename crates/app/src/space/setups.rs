@@ -19,6 +19,8 @@ pub enum Item {
     Thing(fn() -> Body),
     String,
     Spring,
+    Rod,
+    Hinge,
     Starlight,
 }
 
@@ -175,7 +177,15 @@ pub const GROUPS: &[(&str, &[Slot])] = &[
             (Icon::Truck, "Truck", Thing(truck)),
         ],
     ),
-    ("Ties", &[(Icon::String, "String", Item::String), (Icon::Spring, "Spring", Item::Spring)]),
+    (
+        "Ties",
+        &[
+            (Icon::String, "String", Item::String),
+            (Icon::Spring, "Spring", Item::Spring),
+            (Icon::Rod, "Rod", Item::Rod),
+            (Icon::Pin, "Hinge", Item::Hinge),
+        ],
+    ),
     (
         "Charges",
         &[
@@ -216,6 +226,8 @@ const NEAR: &[&str] =
     &["Ball", "Box", "Spring", "Ball with positive charge", "Ball with negative charge", "Stone"];
 const ROCKS: &[&str] = &["Rock", "Boulder", "Small world"];
 const EVERYDAY: &[&str] = &["Tennis ball", "Box", "Car", "String", "Spring"];
+
+const TIES: &[&str] = &["Ball", "Box", "String", "Spring", "Rod", "Hinge"];
 
 /// Regulation size and weight. The felt gives it more drag than a smooth ball.
 fn tennis() -> Body {
@@ -575,7 +587,7 @@ pub fn bend() -> Setup {
     car.lies = [ahead, (up - ahead * ahead.dot(up)).normalize()];
     car.turning = V3::Y * (25.0 / far);
     let hook = V3::Y * EARTH_RADIUS;
-    let road = Joint { a: 1, b: 0, hook, hold: Hold::Wheels { bend: far } };
+    let road = Joint::new(1, 0, hook, Hold::Wheels { bend: far });
     Setup {
         reach: 620.0,
         joints: vec![road],
@@ -598,7 +610,8 @@ pub fn swing() -> Setup {
     let slack = length - ball.mass * PULL * cos(angle) / stiff;
     let at = hang + v3(-sin(angle), -cos(angle), 0.0) * length;
     let hook = V3::Y * EARTH_RADIUS + hang;
-    let string = Joint { a: 1, b: 0, hook, hold: Hold::String { length: slack, stiff } };
+    // Steel that thin bears about this much.
+    let string = Joint { most: 60.0, ..Joint::new(1, 0, hook, Hold::String { length: slack, stiff }) };
     Setup {
         reach: 1.15,
         joints: vec![string],
@@ -610,6 +623,39 @@ pub fn swing() -> Setup {
             &examples::SWING,
         )
     }
+}
+
+/// The same book, section 15.4. A bar on a hinge, half as long again, swings along.
+pub fn measure() -> Setup {
+    // As heavy as the answer of the book says that this region is.
+    let pull = 9.8281;
+    let (length, angle) = (0.75, 2.5 * TAU / 360.0);
+    let way = v3(-sin(angle), -cos(angle), 0.0);
+    let hang = v3(-0.25, 2.0, 0.0);
+    let ball = Body::new(Kind::Ball, 1.0, 0.04);
+    // So stiff that a heavier ball hardly makes it longer.
+    let stiff = 4e5;
+    let slack = length - ball.mass * pull * cos(angle) / stiff;
+    let down = V3::Y * EARTH_RADIUS;
+    let rod = Joint { most: 400.0, ..Joint::new(1, 0, down + hang, Hold::Rod { length: slack, stiff }) };
+    // It hangs by its very end.
+    let size = v3(0.05, 1.5 * length, 0.02);
+    let (bar, side) = (Body::new_box(1.0, size), hang + V3::X * 0.55);
+    let arm = -way * (0.5 * size.y);
+    let hinge = Joint { most: 400.0, ..Joint::hinge([2, 0], down + side, arm, V3::Z * (0.3 * size.y), 4e4) };
+    let lies = [v3(cos(angle), -sin(angle), 0.0), -way];
+    let ball = new(ball, hang + way * length, V3::ZERO, V3::ZERO);
+    let mut setup = Setup {
+        reach: 0.95,
+        joints: vec![rod, hinge],
+        eye: [0.35, 0.15],
+        pins: TIES,
+        star: Effect::Gravity,
+        ..on_ground(("Ball on a rod", ball), Props::Ceiling, v3(0.0, 1.45, 0.0), &examples::MEASURE)
+    };
+    setup.things[0].1.body.mass *= pull / PULL;
+    setup.things.push(("Bar on a hinge", NewBody { lies, ..NewBody::new(bar, side - arm) }));
+    setup
 }
 
 /// The same book, section 9.5. East is to the right, and north is up.

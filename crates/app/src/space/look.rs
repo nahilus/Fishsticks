@@ -127,7 +127,7 @@ impl SpaceLab {
         let f = part.lies.map(|v| out_of(&whole, v));
         let (x, y, z) = (f[0], f[1], f[0].cross(f[1]));
         // Never too small to see.
-        let big = (15.0 / camera.points(depth) / part.half.x).max(1.0);
+        let big = (15.0 / camera.points(depth) / part.half.max_element()).max(1.0);
         let back = camera.back();
         let middle = at + out_of(&whole, part.at) * big;
         let h = part.half * big;
@@ -143,7 +143,10 @@ impl SpaceLab {
                 if c.dot(back).abs() > 1e-6 * c.length() {
                     let m = middle + side;
                     p.path(&[m + a + b, m - a + b, m - a - b, m + a - b, m + a + b], 1.2, dark);
-                    p.path(&[m + a + b, m - a - b], 1.2, dark);
+                    // A bar has none across it.
+                    if a.length().max(b.length()) < 4.0 * a.length().min(b.length()) {
+                        p.path(&[m + a + b, m - a - b], 1.2, dark);
+                    }
                 }
             }
             p.near = 0.0;
