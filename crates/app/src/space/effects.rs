@@ -6,7 +6,7 @@ use crate::lab::Edit;
 use crate::{format, theme};
 use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, Vec2};
 use fs_core::math::log10_floor;
-use fs_space::{Effect, Event, Halt, Set, Switch, Unmodelled, World};
+use fs_space::{Busy, Effect, Event, Halt, Set, Switch, Unmodelled, World};
 
 pub fn name(e: Effect) -> &'static str {
     match e {
@@ -129,6 +129,36 @@ pub fn reason(halt: Halt, names: &[&str]) -> String {
     }
 }
 
+/// Why time runs slower than it was asked to, if it does, or why it stands still.
+pub fn slower<'a>(w: &World, name: impl Fn(usize) -> &'a str) -> Option<String> {
+    let light_first = |a: usize, b: usize| {
+        let (a, b) = if w.body(a).mass <= w.body(b).mass { (a, b) } else { (b, a) };
+        (name(a), name(b))
+    };
+    let (why, until) = match w.stuck().or(w.slowed())? {
+        Busy::Touch(a, b) => {
+            let (a, b) = light_first(a, b);
+            (format!("{a} bounces, slides or rolls on {b}"), " until it lies still")
+        }
+        Busy::Held(a, b) => {
+            let (a, b) = (name(a), name(b));
+            (format!("{a} is held to {b} by something very stiff, and trembles or swings"), "")
+        }
+        Busy::Round(a, b) => {
+            let (a, b) = light_first(a, b);
+            (format!("{a} goes round or past {b} very quickly"), "")
+        }
+    };
+    Some(if w.stuck().is_some() {
+        format!("Stopped. {why}, and even the shortest steps are too long for that. Undo, or take one away.")
+    } else {
+        format!(
+            "{why}. To stay right, each step is only {}, so time runs slower{until}.",
+            format::time(w.step_size())
+        )
+    })
+}
+
 /// `look` is what a person looks at.
 pub fn show(w: &mut World, setup: &Setup, names: &[&str], look: Option<usize>, ui: &mut Ui) -> Edit {
     let mut edit = Edit::None;
@@ -141,14 +171,13 @@ pub fn show(w: &mut World, setup: &Setup, names: &[&str], look: Option<usize>, u
     let look = look.or_else(|| w.ids().find(|&i| w.above(i).is_some())).or_else(|| w.ids().next());
     if let Some(halt) = w.halt() {
         said(ui, format!("Stopped. {} Rewind, undo or change something.", reason(halt, names)));
-    } else if let Some([a, b]) = w.stuck() {
-        let text = format!(
-            "Stopped: {} and {} are so close that they move too fast to follow. Undo, or take one away.",
-            names[a], names[b]
-        );
-        said(ui, text);
+    } else if w.stuck().is_some() {
+        said(ui, slower(w, |i| names[i]).unwrap_or_default());
     } else if let Some(look) = look {
         status(w, names, look, ui);
+        if let Some(text) = slower(w, |i| names[i]) {
+            ui.add(egui::Label::new(RichText::new(text).small()).wrap());
+        }
         if w.soon().is_some() {
             said(ui, "Two come very close. If they meet, the scene has to stop.".into());
         }

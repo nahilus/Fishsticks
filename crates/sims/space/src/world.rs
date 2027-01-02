@@ -15,9 +15,10 @@ use crate::joint::Joint;
 use crate::light::{Mass, Ray, ray};
 use crate::shape::{Faces, UPRIGHT, surface};
 use crate::size::{Pulls, Sized, Unmodelled, pulls, sizes};
-use crate::track::{HEAVIEST_DEAD, Halt, Track};
+use crate::track::{Busy, HEAVIEST_DEAD, Halt, Track};
 use fs_core::V3;
 use fs_core::constants::NATURE;
+use fs_core::math::{cos, sin};
 
 /// An effect may shift things by this part of what they may be off, before it
 /// is switched on.
@@ -32,6 +33,13 @@ const CAUTION: f64 = 2.0;
 fn most(count: usize) -> u64 {
     (2_000_000 / (count * count).max(1) as u64).clamp(60_000, 400_000)
 }
+/// From this step on, in seconds, what lies still is carried along. Shorter ones follow
+/// each contact.
+const RIDES: f64 = 0.1;
+/// The shortest step, as a part of the one that was asked for.
+const SHORTEST: f64 = 1e-8;
+/// A step ten times longer is tried once one took this many times less than the most.
+const EASY: u64 = 40;
 /// Parts of its radius by which a thing may be off: at the start, and the range
 /// that a person can choose.
 pub const USUAL: f64 = 0.02;
@@ -112,8 +120,14 @@ pub struct World {
     events: Vec<Event>,
     /// The bodies before the last step.
     was: Vec<Body>,
-    /// Two that are too quick to follow. Nothing moves until something is changed.
-    stuck: Option<[usize; 2]>,
+    /// The step that was asked for. `step_size` is shorter while something is too quick for
+    /// that, and what it is.
+    wanted: f64,
+    slowed: Option<Busy>,
+    /// Seconds from the last change by hand to step `since`.
+    lived: f64,
+    /// What even the shortest step is too long for. Nothing moves until something is changed.
+    stuck: Option<Busy>,
 }
 
 impl World {
@@ -138,6 +152,9 @@ impl World {
             start: Start::default(),
             events: vec![],
             was: vec![],
+            wanted: step_size,
+            slowed: None,
+            lived: 0.0,
             stuck: None,
         };
         new.fill(bodies, joints);
@@ -225,7 +242,7 @@ impl World {
 
     /// Seconds since the last change by hand.
     pub fn age(&self) -> f64 {
-        (self.steps - self.since) as f64 * self.step_size
+        self.lived + (self.steps - self.since) as f64 * self.step_size
     }
 
     pub fn events(&self) -> &[Event] {
@@ -255,13 +272,13 @@ impl World {
 
     /// Strings, springs and lanes, with their hooks where they are now.
     pub fn joints(&self) -> Vec<Joint> {
-        self.now.joints()
+        self.now.joints().into_iter().filter(|j| !j.rests()).collect()
     }
 
     /// The newtons with which each of them pulls or pushes now.
     pub fn loads(&self) -> Vec<f64> {
         let at = self.now.places();
-        self.now.joints().iter().map(|j| j.load(&at)).collect()
+        self.joints().iter().map(|j| j.load(&at)).collect()
     }
 
     /// How heavy a car is on its road, and how hard the road pushes its wheels
@@ -373,7 +390,9 @@ impl World {
     pub fn doubt(&self) -> f64 {
         let g = self.grown();
         let added = g.added_but(None);
-        CAUTION * g.most() * (added.slip + added.left.iter().sum::<f64>()) + self.now.curve
+        CAUTION * g.most() * (added.slip + added.left.iter().sum::<f64>())
+            + CAUTION * g.borne()
+            + self.now.curve
     }
 
     /// Everything that may be wrong in this world.
@@ -463,7 +482,7 @@ impl World {
         let [mut energy, push, round] = self.now.peak;
         // A hook far from the middle of its body is known only to some digits, and what
         // hangs there is pulled along that little way.
-        for (j, load) in self.now.joints().iter().zip(self.loads()) {
+        for (j, load) in self.joints().iter().zip(self.loads()) {
             energy += load * (j.hook.length() + j.arm.length());
         }
         [1e-15 * energy, 1e-13 * push, 1e-13 * round].map(|x| x + 1e-300)
@@ -517,7 +536,7 @@ impl World {
     /// Go on in steps of another size, for things of another size. Effects are judged
     /// anew, for so many seconds ahead.
     pub fn set_pace(&mut self, step: f64, ahead: f64) {
-        (self.step_size, self.ahead) = (step, ahead);
+        (self.step_size, self.wanted, self.ahead) = (step, step, ahead);
         self.changed();
     }
 
@@ -529,14 +548,21 @@ impl World {
 
     /// Something is other than it was. Judge every effect again.
     fn changed(&mut self) {
-        self.stuck = None;
-        self.since = self.steps;
+        (self.stuck, self.slowed) = (None, None);
+        self.step_size = self.wanted;
+        (self.since, self.lived) = (self.steps, 0.0);
+        self.now.rides = self.wanted >= RIDES;
+        if !self.now.rides {
+            self.now.let_go(self.kept, |_| true);
+        }
         self.now.halt = None;
         self.now.knots.clear();
         self.now.curve = 0.0;
         (self.now.age, self.now.fuzz) = (0.0, 0.0);
         let places = self.now.places();
         self.now.norm = Norm::of(&self.now.bodies, &places, self.part, self.ahead / 60.0);
+        self.now.grown = None;
+        self.now.loosen();
         self.now.watch_errors();
         self.now.gone = self.missed();
         let pulls = pulls(&self.now.bodies, &places, self.now.gone, self.ahead);
@@ -604,15 +630,20 @@ impl World {
             self.steps += 1;
             return;
         }
+        self.hurry();
         loop {
             let before = self.clone();
             self.go_on();
             if self.now.over {
-                // Back to before, rather than show what is only half worked out.
-                let steps = self.steps;
+                // Back to before, and only as far as it came.
+                let (busy, came) = (self.now.busy(), self.now.came);
                 *self = before;
-                (self.steps, self.stuck) = (steps, Some(self.quickest()));
-                return;
+                self.slow_down(busy, came);
+                if self.stuck.is_some() {
+                    self.steps += 1;
+                    return;
+                }
+                continue;
             }
             // Something came so close within this step that what was left out
             // mattered after all. Then take the step again with it.
@@ -635,24 +666,57 @@ impl World {
         self.now.halt
     }
 
-    /// Two that would keep the simulation too busy, if there are any.
-    pub fn stuck(&self) -> Option<[usize; 2]> {
+    /// What is so quick that nothing can go on, if there is such a thing.
+    pub fn stuck(&self) -> Option<Busy> {
         self.stuck
     }
 
-    fn quickest(&self) -> [usize; 2] {
-        let mut best = ([0, 0], f64::INFINITY);
-        for a in self.ids() {
-            for b in self.ids().filter(|&b| b > a) {
-                let (p, q) = (self.now.place(a), self.now.place(b));
-                let v = p.push / self.body(a).mass - q.push / self.body(b).mass;
-                let time = (p.at - q.at).length() / v.length();
-                if time < best.1 {
-                    best = ([a, b], time);
-                }
-            }
+    /// What is too quick for the step that was asked for, so that steps are shorter now.
+    pub fn slowed(&self) -> Option<Busy> {
+        self.slowed
+    }
+
+    /// The step that was asked for.
+    pub fn asked_step(&self) -> f64 {
+        self.wanted
+    }
+
+    /// What this one lies still on, and is carried round by.
+    pub fn rests_on(&self, i: usize) -> Option<usize> {
+        self.now.rests_on(i)
+    }
+
+    fn pace_to(&mut self, step: f64) {
+        self.lived = self.age();
+        (self.since, self.step_size) = (self.steps, step);
+    }
+
+    /// Shorter steps, by tens, so that one of them can be worked out.
+    fn slow_down(&mut self, busy: Option<Busy>, came: f64) {
+        let mut step = 0.1 * self.step_size;
+        while step > 0.5 * came && step > SHORTEST * self.wanted {
+            step *= 0.1;
         }
-        best.0
+        if step < SHORTEST * self.wanted {
+            self.stuck = busy.or(Some(Busy::Round(0, 0)));
+            return;
+        }
+        self.pace_to(step);
+        self.slowed = busy;
+    }
+
+    /// Longer steps again, once the last one was easy.
+    fn hurry(&mut self) {
+        if self.slowed.is_none() || self.now.did > self.now.most / EASY {
+            return;
+        }
+        let step = 10.0 * self.step_size;
+        if step > 0.5 * self.wanted {
+            self.pace_to(self.wanted);
+            self.slowed = None;
+        } else {
+            self.pace_to(step);
+        }
     }
 
     /// What will stop it soon, so that a person is warned.
@@ -714,7 +778,17 @@ fn on_curve(t: &Track, i: usize, time: f64) -> V3 {
         Some(k) if k > 0 => {
             let (a, b) = (&t.knots[k - 1], &t.knots[k]);
             let h = b.time - a.time;
-            curve(a.all[i], b.all[i], h, (time - a.time) / h)
+            let part = (time - a.time) / h;
+            let Some(ride) = a.rests.iter().find(|r| r.on[0] == i) else {
+                return curve(a.all[i], b.all[i], h, part);
+            };
+            let host = ride.on[1];
+            let (w, t) = (ride.turning, time - a.time);
+            let axis = w.normalize_or_zero();
+            let along = axis * axis.dot(ride.arm);
+            let angle = w.length() * t;
+            let arm = along + (ride.arm - along) * cos(angle) + axis.cross(ride.arm) * sin(angle);
+            curve(a.all[host], b.all[host], h, part) + arm
         }
         _ => t.place(i).at,
     }

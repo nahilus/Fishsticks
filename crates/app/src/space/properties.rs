@@ -50,6 +50,7 @@ pub(super) enum What {
     Lies(usize),
     Bounce,
     Friction,
+    Rolls,
     Stiff,
     Sticks,
     Charge,
@@ -93,6 +94,9 @@ impl What {
                 ("Bounce", "Part of the speed that is left: 1 loses nothing, 0 stays down", &PLAIN)
             }
             Self::Friction => ("Friction", "0 is smoother than ice, 1 is rubber on a road", &PLAIN),
+            Self::Rolls => {
+                ("Rolling resistance", "0 rolls on for ever, 0.01 is a ball on short grass", &PLAIN)
+            }
             Self::Stiff => ("Stiffness", "Rubber is soft, steel is stiff", &PRESSURE),
             Self::Sticks => ("Breaks above", "Hit faster than this, two become one", &SPEED),
             Self::Charge => ("Charge", "Like charges push each other away, unlike ones attract", &CHARGE),
@@ -257,7 +261,11 @@ impl SpaceLab {
         }
         out.push(("Turning", true, turns));
         if b.solid() {
-            out.push(("When it touches", false, vec![Bounce, Friction, Stiff, Sticks]));
+            let mut touch = vec![Bounce, Friction, Stiff, Sticks];
+            if matches!(b.kind, Kind::Ball | Kind::Stone | Kind::Wheel | Kind::Car) {
+                touch.insert(2, Rolls);
+            }
+            out.push(("When it touches", false, touch));
             let mut air = vec![];
             if !self.is_ground(i) {
                 air.push(Drag);
@@ -322,6 +330,7 @@ impl SpaceLab {
             What::Lies(k) => seen(angles(&self.world.lies()[i])[k], 1e3),
             What::Bounce => b.bounce,
             What::Friction => b.friction,
+            What::Rolls => b.rolls,
             What::Stiff => b.stiff,
             What::Sticks => b.sticks,
             What::Charge => b.charge,
@@ -376,6 +385,7 @@ impl SpaceLab {
             What::Lies(_) => [-90.0, 90.0],
             What::Bounce => [0.0, 1.0],
             What::Friction => [0.0, 2.0],
+            What::Rolls => [0.0, 1.0],
             // Softer tyres would let the car down on its floor.
             What::Stiff => [if b.kind == Kind::Car { 3e5 } else { 1e4 }, 1e10],
             What::Sticks => [0.1, 1e4],
@@ -774,6 +784,7 @@ impl SpaceLab {
             What::Speed | What::Velocity(_) => 1.0 / (self.arrow * view.camera.points(view.camera.distance)),
             What::Lean | What::LeanTo | What::Lies(_) => 0.5,
             What::Bounce | What::Friction | What::Drag | What::Inertia | What::Gives => 0.005,
+            What::Rolls => 0.0005,
             What::Charge if value == 0.0 => 1e-2 * most_charge(self.world.body(i)).min(1e-6),
             What::Turn if value == 0.0 => 1e-6 * self.pace().speed,
             What::Air if value == 0.0 => 0.01,
@@ -929,6 +940,7 @@ fn change_body(b: &mut Body, what: What, to: f64) {
         }
         What::Bounce => b.bounce = to,
         What::Friction => b.friction = to,
+        What::Rolls => b.rolls = to,
         What::Stiff => b.stiff = to,
         What::Sticks => b.sticks = to,
         What::Charge => b.charge = to,
@@ -1023,6 +1035,7 @@ mod tests {
                     What::Stiff => undone.stiff = before.stiff,
                     What::Bounce => undone.bounce = before.bounce,
                     What::Friction => undone.friction = before.friction,
+                    What::Rolls => undone.rolls = before.rolls,
                     What::Sticks => undone.sticks = before.sticks,
                     What::Drag => undone.drag = before.drag,
                     What::Air => undone.air = before.air,
@@ -1053,6 +1066,7 @@ mod tests {
             stiff: _,
             bounce: _,
             friction: _,
+            rolls: _,
             sticks: _,
             drag: _,
             air: _,
@@ -1061,7 +1075,20 @@ mod tests {
         use What::*;
         for what in [Mass, Radius, Side(0), Wheels(1), BowlDeep, Inertia, Gives, Charge, Stiff, Bounce]
             .into_iter()
-            .chain([Friction, Sticks, Drag, Air, AirHigh, At(0), Velocity(0), Turn, Lean, Lies(0), Clock])
+            .chain([
+                Friction,
+                Rolls,
+                Sticks,
+                Drag,
+                Air,
+                AirHigh,
+                At(0),
+                Velocity(0),
+                Turn,
+                Lean,
+                Lies(0),
+                Clock,
+            ])
         {
             assert!(found.contains(&what), "{what:?}");
         }

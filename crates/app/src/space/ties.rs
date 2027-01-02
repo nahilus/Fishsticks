@@ -42,7 +42,7 @@ pub(super) fn tie_name(j: &Joint) -> Option<&'static str> {
         (Hold::Rod { .. }, true) => "Broken rod",
         (Hold::Hinge { .. }, false) => "Hinge",
         (Hold::Hinge { .. }, true) => "Broken hinge",
-        (Hold::Wheels { .. }, _) => return None,
+        (Hold::Wheels { .. } | Hold::Rest { .. }, _) => return None,
     })
 }
 
@@ -181,7 +181,7 @@ impl SpaceLab {
                 match &mut new.hold {
                     Hold::String { stiff, .. } | Hold::Spring { stiff, .. } => *stiff = to,
                     Hold::Rod { stiff, .. } | Hold::Hinge { stiff } => *stiff = to,
-                    Hold::Wheels { .. } => {}
+                    Hold::Wheels { .. } | Hold::Rest { .. } => {}
                 }
                 return self.stretch_to(k, new.hold);
             }

@@ -66,6 +66,20 @@ impl SpaceLab {
         self.mark();
     }
 
+    /// Something was too quick for a step, or is no longer, and from this step on they are
+    /// of another size.
+    pub fn follow_steps(&mut self, from: u64) {
+        let step = self.world.step_size();
+        if step == self.pace().step {
+            return;
+        }
+        let from = from as f64;
+        let new = Pace { step, since: [from, time_of(&self.paces, from)], ..self.pace().clone() };
+        self.paces.retain(|p| p.since[0] < from);
+        self.every = super::points_apart(self.setup.tail, new.speed, step);
+        self.paces.push(new);
+    }
+
     /// How many times its view a usual arrow is worth in a second of watching. The
     /// arrows of a scene are drawn for its fastest thing, and those of a thing that was
     /// gone to for what crosses the view in two seconds.

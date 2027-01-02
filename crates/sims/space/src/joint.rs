@@ -26,6 +26,10 @@ pub enum Hold {
     /// `a` is a car, and its driver steers along a circle round the hook. It has no
     /// engine, so it coasts.
     Wheels { bend: f64 },
+    /// `a` lies still on `b`, which carries it round. The engine makes these itself, see
+    /// `rest.rs`. `load` is the push that held it up when it came to rest, and it is let
+    /// go when that changes by more than `slack` newtons.
+    Rest { load: f64, slack: f64 },
 }
 
 impl Hold {
@@ -39,7 +43,7 @@ impl Hold {
         match *self {
             Self::String { stiff, .. } | Self::Spring { stiff, .. } => stiff,
             Self::Rod { stiff, .. } | Self::Hinge { stiff } => stiff,
-            Self::Wheels { .. } => 0.0,
+            Self::Wheels { .. } | Self::Rest { .. } => 0.0,
         }
     }
 }
@@ -132,6 +136,11 @@ impl Joint {
 
     pub(crate) fn breaks(&self) -> bool {
         !self.broken && self.most.is_finite()
+    }
+
+    /// Whether `a` lies still on `b`.
+    pub(crate) fn rests(&self) -> bool {
+        matches!(self.hold, Hold::Rest { .. })
     }
 
     /// Metres that a slack string has left.

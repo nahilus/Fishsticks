@@ -8,6 +8,7 @@
 - **Each switch** has a line that says how far the effect would move something in the time ahead. Pale means on, but too small to matter, so left out. Off means that nothing is worked out for it.
 - *Not built yet* lists effects that are only sized.
 - When something comes that this engine cannot tell, time stops and the line says what and why. A warning comes before.
+- When something is too quick for the time that runs, such as a ball that bounces while planets go round, time slows down by itself, and the line and a card in the view say what it is. It speeds up again once the ball lies still: then the planet carries it round.
 
 In the bar below:
 
