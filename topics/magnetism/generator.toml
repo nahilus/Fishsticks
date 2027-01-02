@@ -1,0 +1,27 @@
+title = "When does a generator push hardest?"
+sections = "30.5"
+scene = "generator"
+
+[[step]]
+say = "This is a bicycle dynamo. A hand turns the coil once each second between two magnets. The flux through it rises and falls."
+show = ["magnetic"]
+
+[[step]]
+ask = "When is the current largest?"
+options = ["When most field goes through the coil", "When no field goes through it", "It is always the same"]
+answer = 1
+because = "The emf follows how fast the flux changes, not how large it is. It changes fastest as it passes through zero."
+until = 0.25
+note = "Generator"
+
+[[step]]
+ask = "Is energy conserved for the coil alone?"
+options = ["Yes", "No, something puts energy in"]
+answer = 1
+because = "The current makes the coil hard to turn. The work of the hand all ends up as heat in the wire."
+law = "ENE-2"
+holds = false
+until = 1.0
+
+[[step]]
+say = "Swipe over the coil to spin it faster. The bulb gets brighter, and the coil gets harder to turn."

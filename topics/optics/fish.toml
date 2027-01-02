@@ -1,0 +1,20 @@
+title = "Spear a fish"
+sections = "34.4"
+scene = "fish"
+
+[[step]]
+say = "You stand by a pond and see a fish. The aim is set to where you see it. Light from the fish reaches your eye along the yellow line, and your eye takes for granted that it came straight."
+until = 4e-9
+
+[[step]]
+ask = "Where must you aim to hit the fish?"
+options = ["Right at it", "Above where you see it", "Below where you see it"]
+answer = 2
+because = "Light bends as it leaves the water. Traced straight back, it leads to a place above the real fish. So aim lower."
+law = "OPT-2"
+holds = true
+until = 8e-9
+note = "Water looks shallower than it is"
+
+[[step]]
+say = "Drag the aim until you hit. Then move your eye right above the fish, or empty the pond, and see what changes."

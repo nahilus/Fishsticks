@@ -1,0 +1,116 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Magnetic force"
+formulas = ['vec{F} = q vec{v} × vec{B}', 'vec{F} = q(vec{E} + vec{v} × vec{B})']
+about = "A magnetic field pushes only moving charges, always sideways to both the motion and the field. The second adds the electric push."
+symbols = [
+    'q: charge (C)',
+    'vec{v}: velocity (m/s)',
+    'vec{B}: magnetic field (T)',
+    'vec{E}: electric field (N/C)',
+]
+holds = "All three measured by the same observer"
+scenes = ["field", "bottle"]
+main_in = ["bottle"]
+
+[[note]]
+name = "A magnetic force does no work"
+formulas = ['ΔK = 0']
+about = "Always sideways, it turns a charge without speeding it up. For an observer who moves past, there is an electric field as well, and that one does work."
+symbols = [
+    'K: kinetic energy (J)',
+]
+holds = "Only a steady magnetic field acts, for this observer"
+laws = ["MAG-1"]
+scenes = ["field", "bottle"]
+
+[[note]]
+name = "Circling in a field"
+formulas = ['r = frac{mv}{qB}', 'T = frac{2πm}{qB}']
+about = "A charge goes round in a circle. Faster ones take a larger circle, in the same time."
+symbols = [
+    'r: radius of the circle (m)',
+    'm: mass (kg)',
+    'q: charge (C)',
+    'B: magnetic field (T)',
+    'T: time for one turn (s)',
+]
+holds = "The field is even, and the motion is across it"
+scenes = ["field", "bottle"]
+
+[[note]]
+name = "No magnetic charge"
+formulas = ['∮vec{B}·d vec{A} = 0']
+about = "Magnetic field lines never begin or end. Cut a magnet in two, and you have two magnets."
+symbols = [
+    'vec{B}: magnetic field (T)',
+    'd vec{A}: a small piece of a closed surface (m²)',
+]
+holds = "Always"
+laws = ["MAG-2"]
+scenes = ["wires", "bottle"]
+
+[[note]]
+name = "Field of a wire"
+formulas = ['B = frac{μ_0I}{2πr}']
+about = "A current is wrapped in circles of magnetic field. Point your right thumb along the current, and your fingers curl the way of the field."
+symbols = [
+    'μ_0: 4π × 10⁻⁷ T·m/A',
+    'I: current (A)',
+    'r: distance from the wire (m)',
+]
+holds = "A long, straight wire"
+scenes = ["wires"]
+
+[[note]]
+name = "Field of any current (Biot and Savart)"
+formulas = ['d vec{B} = frac{μ_0}{4π} frac{I d vec{s} × hat{r}}{r^2}']
+about = "Each short piece of wire adds a little field. Add up all pieces to get the field of a loop or a coil."
+symbols = [
+    'I: current (A)',
+    'd vec{s}: a short piece of the wire (m)',
+    'r, hat{r}: distance and direction from the piece to the place',
+]
+holds = "Steady currents"
+scenes = ["bottle"]
+
+[[note]]
+name = "Field around a loop (Ampère and Maxwell)"
+formulas = ['∮vec{B}·d vec{s} = μ_0I + μ_0ε_0 frac{dΦ_E}{dt}']
+about = "Going once round, the field adds up to the current through the loop. A changing electric field counts like a current, and that is what makes light possible."
+symbols = [
+    'd vec{s}: a small step round the loop (m)',
+    'I: current through the loop (A)',
+    'Φ_E: electric flux through it (V·m)',
+    'μ_0, ε_0: constants of nature',
+]
+holds = "Always"
+laws = ["MAG-3"]
+scenes = ["wires"]
+
+[[note]]
+name = "Induction (Faraday and Lenz)"
+formulas = ['Φ_B = ∫vec{B}·d vec{A}', '∮vec{E}·d vec{s} = −frac{dΦ_B}{dt}']
+about = "A changing magnetic flux drives a current. The minus sign says that it always works against the change. Only the change matters, not how strong the field is."
+symbols = [
+    'Φ_B: magnetic flux, the field through the loop (Wb)',
+    'd vec{s}: a small step round the loop (m)',
+    't: time (s)',
+]
+holds = "Always"
+laws = ["MAG-4"]
+scenes = ["magnet-and-coil", "falling-magnet", "generator"]
+
+[[note]]
+name = "Generator"
+formulas = ['V = NBAω sin ωt']
+about = "A coil that turns in a field gives a voltage that swings to and fro. It is largest as the flux passes through zero, because that is when the flux changes fastest."
+symbols = [
+    'N: number of turns of wire',
+    'B: magnetic field (T)',
+    'A: area of the coil (m²)',
+    'ω: turning rate (rad/s)',
+]
+holds = "The field is even, and turning is steady"
+scenes = ["generator"]

@@ -30,9 +30,9 @@ S is stored and ω is derived, because S is the conserved quantity. This matters
 
 Mass, centre and moment of inertia are integrated from the shape and density. The parallel-axis rule combines parts of a compound body and is checked against direct integration.
 
-## One crate, two halves
+## Two crates
 
-`shared/` holds force laws, the contact solver loop and ledger entries. `flat/` holds 2D shapes and collision detection. `solid/` holds the 3D versions. Vectors that leave the crate always have three components, with z = 0 for flat scenes.
+`sims/bodies` holds flat scenes, and `sims/solids` holds [solids in 3D](solids.md). Vectors that leave either crate always have three components, with z = 0 for flat scenes.
 
 ## Collision detection
 

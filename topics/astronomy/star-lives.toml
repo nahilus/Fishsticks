@@ -1,0 +1,40 @@
+title = "Which stars live longest?"
+sections = "Astronomy 2e, chapter 22"
+scene = "star-lives"
+idea = "The lives of stars"
+remember = [
+    "A star shines by turning hydrogen into helium. When it runs out in the middle, the star swells into a giant.",
+    "Heavy stars burn their hydrogen so fast that they die young.",
+    "Stars like the Sun end as white dwarfs. Heavy ones blow up, and leave a neutron star or a black hole.",
+]
+example = "A star with 10 times the mass of the Sun has 10 times the hydrogen, but shines about 5000 times as bright. So it lasts only a few hundredths of a thousand million years, while the Sun has 10 of those."
+challenge = "Which is the lightest star here that ends as a black hole?"
+formulas = ["What a star lives on", "Light of a star"]
+
+[[step]]
+say = "Each dot on the chart is a star. Bright ones are high up, and hot ones on the left. All were born together. The bright ring marks the Sun. It is about halfway through its life."
+show = ["sun"]
+until = 4.0
+
+[[step]]
+ask = "What will the Sun do when the hydrogen in the middle runs out?"
+options = ["Go out at once", "Swell into a red giant", "Blow up"]
+answer = 1
+because = "Hydrogen goes on burning around the middle, stronger than before. The Sun gets more than 100 times as wide, and cooler outside. In the end it sheds its outer gas and leaves a white dwarf as small as the Earth."
+until = 14.166667
+law = "AST-7"
+holds = true
+
+[[step]]
+ask = "A star of 15 Suns has 15 times as much to burn. How long does it last?"
+options = [
+    "15 times as long as the Sun",
+    "As long as the Sun",
+    "About a thousandth as long",
+]
+answer = 2
+because = "It is so hot in the middle that it shines 20 000 times brighter. After 13 million years it is all over. While it lived, the Sun had hardly begun."
+then = ["heavy"]
+until = 28.333333
+law = "AST-7"
+holds = true

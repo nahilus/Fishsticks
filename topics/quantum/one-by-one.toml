@@ -1,0 +1,34 @@
+title = "One electron at a time"
+sections = "39.4 to 39.6"
+scene = "electrons"
+idea = "Matter is a wave too"
+remember = [
+    "Electrons, atoms and all other matter travel as waves, and are found as particles.",
+    "The wave gives only the chance of finding the particle in each place. Nobody can say where the next one will land.",
+    "If anything records which way it went, the stripes vanish.",
+]
+example = "An electron at 1 % of the speed of light has waves as long as an atom is wide. A thrown ball has waves of only 10⁻³⁴ m, far too short to notice. So balls do not make stripes."
+challenge = "Choose Two gaps again and tap the screen a few times to send more electrons. After how many can you first see the stripes?"
+formulas = ["Wavelength of matter", "Where it is found is chance"]
+
+[[step]]
+say = "Electrons are tiny bits of matter. Here they fly one by one at a wall with two gaps. Each makes a single dot on the screen behind it."
+
+[[step]]
+ask = "Thousands of electrons go through, one at a time. What picture do the dots make?"
+options = ["Two bright patches, one behind each gap", "Many stripes"]
+answer = 1
+then = ["many"]
+because = "Stripes are what waves make behind two gaps, as light did. But only one electron was there at a time! So each one goes through both gaps as a wave, and lands in one place as a dot."
+note = "Where it is found is chance"
+
+[[step]]
+ask = "You put a lamp at the gaps, to see which way each electron goes. What happens to the stripes?"
+options = ["They stay", "They vanish"]
+answer = 1
+because = "Once there is a record of the way, each electron has gone through one gap or the other, and the two parts of the wave no longer add up. It does not matter whether anyone looks at the record."
+then = ["watched", "many"]
+law = "QUA-1"
+holds = true
+until = 2e-14
+note = "Where it is found is chance"

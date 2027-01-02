@@ -1,0 +1,36 @@
+title = "Falling on the way up"
+sections = "3.7, 3.8 and 4.6"
+scene = "two-balls"
+idea = "Velocity and acceleration"
+remember = [
+    "Velocity says how fast and which way. Acceleration says how fast the velocity changes.",
+    "Without air, everything near the ground accelerates downward at 9.8 m/s², heavy or light, going up or coming down.",
+    "Something can move up while it accelerates down.",
+]
+example = "After 1 s, the dropped ball moves down at 9.8 m/s. The thrown ball started at 15 m/s upward and has lost the same 9.8 m/s, so it still rises at 5.2 m/s."
+challenge = "Rewind, tap a ball and give it 100 times the mass. Does it fall any differently?"
+formulas = ["Free fall", "Steady acceleration"]
+
+[[step]]
+say = "One ball is dropped from 30 m up. At the same moment, another is thrown up from the ground at 15 m/s. Green arrows show velocity, orange arrows show acceleration."
+view = "Ground"
+show = ["velocity", "acceleration"]
+
+[[step]]
+ask = "The thrown ball is still on its way up. Which way does it accelerate?"
+options = ["Up", "Down", "Not at all"]
+answer = 1
+because = "It moves up, but slower and slower. A velocity that shrinks upward is an acceleration downward. Gravity gives both balls the same one: each second, the speed changes by 9.8 m/s."
+until = 1.0
+note = "Free fall"
+
+[[step]]
+ask = "Now ride along on the dropped ball. How does the thrown ball move, as you see it?"
+options = ["Towards you at a steady 15 m/s", "Up, then down", "Faster and faster"]
+answer = 0
+because = "Gravity changes your speed and its speed by the same amount, so the difference between you stays 15 m/s all the time."
+view = "Dropped"
+see = [0.0, -13.0, 40.0]
+show = ["velocity"]
+until = 2.0
+note = "Relative velocity"

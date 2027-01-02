@@ -1,0 +1,33 @@
+title = "What light is"
+sections = "33.1 to 33.7"
+scene = "antenna"
+idea = "Electromagnetic waves"
+remember = [
+    "A changing electric field makes a magnetic field, and a changing magnetic field makes an electric one. Together they travel on as a wave.",
+    "Radio, microwaves, infrared, visible light, ultraviolet, X-rays and gamma rays are all this same wave. Only the wavelength differs.",
+    "In empty space they all travel at 300 000 km/s, the speed of light.",
+]
+example = "Wi-Fi swings 2.4 billion times each second. Its waves are 300 000 000 ÷ 2 400 000 000 = 0.125 m long, about as wide as your hand is long."
+challenge = "Carry the phone around the rod, and then straight above it. Where is there no signal, even though it is close?"
+formulas = ["Light comes from fields", "Wavelength and colour"]
+
+[[step]]
+say = "This is a transmitter: electric charge swings up and down in a short rod. The colours show the electric field around it, orange for up and green for down. The phone shows how much of the signal arrives."
+show = ["electric"]
+
+[[step]]
+ask = "The charge swings. What happens to the field further out?"
+options = ["It changes everywhere at the same moment", "The change travels out at the speed of light"]
+answer = 1
+because = "News of the charge's movement needs time. It runs outward as a wave of electric and magnetic field, and that is what light is. Radio and visible light differ only in how fast the charge swings."
+until = 5e-9
+note = "Light comes from fields"
+
+[[step]]
+ask = "The transmitter is switched off. What about the wave that has already left?"
+options = ["It is gone at once", "It keeps going by itself"]
+answer = 1
+because = "The fields carry their own energy, and need neither the rod nor any stuff to travel through. That is how light from stars can reach us that burned out long ago."
+law = "MAG-6"
+holds = true
+until = 7e-9

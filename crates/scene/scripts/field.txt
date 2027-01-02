@@ -1,0 +1,13 @@
+scene "Charge in a magnetic field" -step 1 ms
+topic magnetism
+about "The magnetic force is always sideways, so the speed never changes. For a moving observer the speed \
+    does change: they find an electric field as well."
+
+create ball Charge at (-1, 0) m @ Start -v (0, 2) m/s @ Start -m 1 kg -r 15 cm -q 1 C
+create observer "Moving observer" at (0, 0) m @ Start -v (1, 0) m/s @ Start
+field @ Start -B (0, 0, 2) T
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+
+view Start -height 5 m
+observers Start, "Moving observer", Charge
+trace Charge

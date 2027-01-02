@@ -16,6 +16,7 @@ Book chapters 10 to 12. Angular momentum is always *about a named anchor*.
 
 ## Notes
 
+- In Minkowski spacetime a push between balls crosses the distance between their centres at one moment for the solver's frame only. For someone passing by, ΔL then differs by Σ r × J over both ends, and `ROT-1` and `ROT-2` fail by exactly that. Tested with fast balls that meet off centre.
 - A body moving in a straight line has angular momentum about any anchor off that line. It is constant when no force acts.
 - A skater pulling in their arms keeps L and gains K. The gain equals the work done by the arms. `ROT-2` holds and `ENE-3` must fail, unless the arms' stored energy is in the system.
 - `ROT-8` must hold about every anchor, so the test picks several at random.

@@ -1,0 +1,36 @@
+title = "Two atoms share an electron"
+sections = "42.1"
+scene = "molecule"
+idea = "What holds molecules together"
+remember = [
+    "An electron that has room around two nuclei has less energy than around one. This is what a chemical bond is.",
+    "Too close, the nuclei push each other away. Too far, the electron no longer reaches both. In between is the length of the bond.",
+    "Atoms in a molecule are never still. They swing about that distance.",
+]
+example = "The real molecule with two protons and one electron is 0.106 nm long, and it takes 2.65 eV to pull it apart. A battery of 3 V gives one electron a little more than that."
+challenge = "Drag another nucleus from the bar into the picture. Can one electron hold three together?"
+formulas = ["An electron can hold two atoms together"]
+
+[[step]]
+say = "Two hydrogen nuclei, in red, push each other away. Between them is one electron, the blue cloud. The curve shows how much energy the two have at each distance."
+until = 6e-15
+
+[[step]]
+ask = "You pull the nuclei apart and let go. What do they do?"
+options = ["They fly apart, since both are positive", "They come back together", "They stay where they are"]
+answer = 1
+then = ["apart"]
+because = "The electron still reaches both, and its energy is lower with more room. That pulls the nuclei back, down the slope of the curve. They run past the lowest point, turn, and swing like balls on a spring."
+law = "ENE-2"
+holds = true
+until = 2.4e-14
+
+[[step]]
+ask = "And if you press them close together?"
+options = ["They stick", "They jump apart, and then swing"]
+answer = 1
+then = ["close"]
+because = "Close together, the push between the nuclei wins. The curve is steep there. That is also why solid things are hard to press."
+law = "ENE-2"
+holds = true
+until = 4.2e-14

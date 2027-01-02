@@ -1,0 +1,93 @@
+# Builds the desktop app for each system. The files are on the run's page.
+# Started by hand with "publish" ticked, it also makes them a release, which the
+# app then offers to everyone who has it. See docs/app/updates.md.
+name: Desktop
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this version to everyone
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+  pull_request:
+    paths: [.github/workflows/desktop.yml, crates/update/**, tools/release/**]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}-${{ inputs.publish }}
+jobs:
+  # Says what is missing before the long builds, not after.
+  ready:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HAS_KEY: ${{ secrets.UPDATE_KEY != '' }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/release/news.sh
+      - if: inputs.publish
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF_NAME" = "$BRANCH" ] || stop "Publish from $BRANCH, not from $GITHUB_REF_NAME."
+          [ "$HAS_KEY" = true ] || stop "The secret UPDATE_KEY is not set. See docs/app/updates.md."
+          version=$(tools/release/version.sh)
+          ! gh release view "v$version" > /dev/null 2>&1 ||
+            stop "Version $version is already published. Raise it in Cargo.toml and add its news."
+  build:
+    needs: ready
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - shell: bash
+        run: tools/release/pack.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fishsticks-${{ matrix.os }}
+          path: target/download
+  publish:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: download
+          pattern: fishsticks-*
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+      - name: Sign
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          printf '%s\n' "$UPDATE_KEY" | tr -d '\r' > "$RUNNER_TEMP/key"
+          tools/release/list.sh download "$RUNNER_TEMP/key"
+          rm "$RUNNER_TEMP/key"
+      # Seen by nobody until every file is there.
+      - name: Publish
+        run: |
+          version=$(tools/release/version.sh)
+          { tools/release/news.sh; cat tools/release/page.md; } > notes.md
+          gh release create "v$version" download/* --draft --target "$GITHUB_SHA" \
+            --title "Fishsticks $version" --notes-file notes.md
+          gh release edit "v$version" --draft=false --latest
+  # The browser version moves on together with the desktop app.
+  web:
+    needs: publish
+    uses: ./.github/workflows/web.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

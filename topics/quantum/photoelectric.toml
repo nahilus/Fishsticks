@@ -1,0 +1,46 @@
+title = "Why red light fails"
+sections = "39.2"
+scene = "photoelectric"
+idea = "Light comes in packets: photons"
+remember = [
+    "Light gives its energy in packets, called photons.",
+    "The colour sets the energy of one photon: blue ones have more than red ones.",
+    "Brighter light means more photons, and not stronger ones.",
+]
+example = "A red photon of 650 nm has 1.9 eV of energy, and a blue one of 440 nm has 2.8 eV. An eV is a tiny unit: the energy of one electron after 1 volt. Each metal needs a certain amount to let an electron go."
+challenge = "Drag the colour slowly from red to blue. Where exactly do the first electrons come off?"
+formulas = ["Light comes in packets", "Light frees electrons"]
+
+[[step]]
+say = "Light shines on a piece of metal, and can knock electrons out of it. Solar panels and cameras start with something like this. The lamp is red now."
+show = ["red", "dim"]
+until = 3e-08
+
+[[step]]
+ask = "Red light frees no electrons from this metal. What if you make it much brighter?"
+options = ["Then electrons come off", "Still none"]
+answer = 1
+because = "Light comes in packets. Brighter light has more packets, but each red one is too weak to free an electron. It is like trying to knock over a bowling pin with cotton balls: more of them do not help."
+show = ["red"]
+then = ["bright"]
+until = 6e-08
+note = "Light frees electrons"
+
+[[step]]
+ask = "Blue light does free electrons. You make it twice as bright. What changes?"
+options = ["The electrons fly faster", "More electrons come off, just as fast"]
+answer = 1
+because = "One packet frees one electron. More packets free more electrons, but the energy of each depends only on the colour. This won Einstein his Nobel Prize."
+show = ["blue", "dim"]
+then = ["twice"]
+law = "QUA-10"
+holds = true
+until = 9e-08
+note = "Light comes in packets"
+
+[[step]]
+ask = "Why does ultraviolet light give you sunburn, while visible light does not?"
+options = ["There is more of it", "Each of its photons has more energy"]
+answer = 1
+because = "One ultraviolet photon has enough energy to damage a molecule in your skin. A photon of visible light has not, and many weak ones do not add up."
+note = "Light comes in packets"

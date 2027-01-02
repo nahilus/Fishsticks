@@ -1,0 +1,57 @@
+[package]
+name = "fishsticks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = "0.23"
+bytemuck.workspace = true
+eframe.workspace = true
+egui-wgpu.workspace = true
+egui_plot.workspace = true
+fs-ask.workspace = true
+fs-bodies.workspace = true
+fs-compute.workspace = true
+fs-core.workspace = true
+fs-fluids.workspace = true
+fs-heat.workspace = true
+fs-curved.workspace = true
+fs-expr.workspace = true
+fs-nuclei.workspace = true
+fs-quantum.workspace = true
+fs-fields.workspace = true
+fs-laws.workspace = true
+fs-optics.workspace = true
+fs-solids.workspace = true
+fs-space.workspace = true
+fs-stars.workspace = true
+fs-particles.workspace = true
+fs-render.workspace = true
+fs-scene.workspace = true
+fs-session.workspace = true
+fs-waves.workspace = true
+miniz_oxide = "0.9"
+png = "0.18"
+rfd = "0.18"
+web-time.workspace = true
+wgpu.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["x11", "wayland"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dirs = "6"
+fs-update.workspace = true
+pollster = "0.4"
+ureq = { version = "3", features = ["platform-verifier"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Cache", "CacheStorage", "CssStyleDeclaration", "Document", "Element", "EventTarget", "HtmlCanvasElement", "HtmlElement", "Location", "Response", "Window"] }
+
+[lints]
+workspace = true

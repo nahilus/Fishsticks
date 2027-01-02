@@ -1,0 +1,40 @@
+title = "Does a falling ball break the law?"
+sections = "9.2"
+scene = "drop"
+
+[[step]]
+say = "A 2 kg ball is about to fall. The system is the ball alone."
+view = "Start"
+system = ["Ball"]
+show = ["momentum"]
+
+[[step]]
+ask = "Is the momentum of this system conserved while it falls?"
+options = ["Yes", "No"]
+answer = 1
+because = "Earth pulls on the ball, and Earth is outside this system. The law does not apply, and the ball's momentum changes by exactly the impulse from Earth."
+law = "MOM-2"
+system = ["Ball"]
+holds = false
+until = 2.0
+
+[[step]]
+ask = "Now put Earth in the system as well. Is momentum conserved?"
+options = ["Yes", "No"]
+answer = 0
+because = "The ball pulls Earth up as hard as Earth pulls the ball down. Earth moves by less than the width of an atom's nucleus, but it moves."
+law = "MOM-2"
+system = ["Ball", "Earth"]
+holds = true
+until = 2.0
+
+[[step]]
+ask = "Last question. Stand on the ground, which rides on Earth. Do you find the total momentum conserved?"
+options = ["Yes", "No"]
+answer = 1
+because = "Standing on Earth, you accelerate with it. The law is for observers who do not accelerate. Your tiny acceleration times Earth's huge mass makes up the whole difference."
+view = "Ground"
+law = "MOM-2"
+system = ["Ball", "Earth"]
+holds = false
+until = 2.0

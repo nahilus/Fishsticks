@@ -1,0 +1,13 @@
+scene "Two masses and a spring" -step 1 ms
+topic oscillations
+about "Each mass moves in a complicated way, but their centre of mass drifts in a straight line. \
+    Anchor the camera to it."
+
+create ball Red at (-1.5, 0) m @ Start -v (0.6, 1.2) m/s @ Start -m 1 kg -r 25 cm
+create ball Blue at (1.5, 0) m @ Start -v (0.6, -0.2) m/s @ Start -m 3 kg -r 40 cm
+spring Red to Blue -k 6 N/m -rest 2 m
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+
+view Start -centre (2, 0) m -height 8 m
+observers Start, Red, Blue
+trace Red, Blue

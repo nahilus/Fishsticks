@@ -1,0 +1,85 @@
+# The core course: what Learn shows, in order. See README.md.
+# Lessons that are not listed here are offered beside their own scene.
+
+[[unit]]
+name = "Motion and forces"
+about = "How things move, and what makes them change their motion."
+lessons = ["motion/truck", "motion/two-balls", "forces/astronauts", "forces/skydiver", "forces/slope"]
+
+[[unit]]
+name = "What stays the same"
+about = "Energy, momentum and spin can be passed on, but never made or lost."
+lessons = ["energy/bouncing", "momentum/bump", "rotation/beams", "rotation/skaters", "gravity/solar-system"]
+
+[[unit]]
+name = "Liquids, gases and heat"
+about = "What countless tiny molecules do together."
+lessons = ["fluids/floating", "fluids/channel", "heat/gas", "heat/mixing", "heat/engine"]
+
+[[unit]]
+name = "Waves and sound"
+about = "How a movement travels on while the stuff stays behind."
+lessons = ["oscillations/resonance", "waves/pulse", "waves/speakers", "waves/harmonics", "waves/siren"]
+
+[[unit]]
+name = "Electricity and magnetism"
+about = "Two forces that turn out to be one, and make light."
+lessons = ["electricity/lines", "magnetism/wires", "magnetism/who-moves", "light/antenna"]
+
+[[unit]]
+name = "Light"
+about = "How light bends, makes pictures, has colours, and can cancel itself."
+lessons = ["optics/refraction", "optics/camera", "optics/prism", "light/two-slits"]
+
+[[unit]]
+name = "Special relativity"
+about = "What follows if light has the same speed for everyone."
+lessons = ["relativity/light-clock", "relativity/muons", "relativity/interval", "relativity/crash"]
+
+[[unit]]
+name = "General relativity"
+about = "Gravity as the shape of space and time."
+lessons = ["relativity/falling", "relativity/why-fall", "relativity/straight", "relativity/gps", "relativity/dark-sky", "relativity/black-hole", "relativity/ripples"]
+
+[[unit]]
+name = "The quantum world"
+about = "Very small things are waves and grains at once."
+lessons = [
+    "quantum/photoelectric",
+    "quantum/one-by-one",
+    "quantum/squeeze",
+    "quantum/trap",
+    "quantum/atom",
+    "quantum/shells",
+    "quantum/spin",
+    "quantum/bell",
+]
+
+[[unit]]
+name = "Inside the nucleus"
+about = "What holds matter together, decay by chance, and energy out of mass."
+lessons = ["nuclei/nucleus", "nuclei/wood", "nuclei/shields", "nuclei/chain", "nuclei/fusion", "nuclei/quarks"]
+
+[[unit]]
+name = "The sky from here"
+about = "The Moon, the seasons and the sea, and what starlight tells."
+lessons = [
+    "astronomy/moon",
+    "astronomy/seasons",
+    "astronomy/tides",
+    "astronomy/star-distance",
+    "astronomy/starlight",
+    "astronomy/wink",
+]
+
+[[unit]]
+name = "Stars and the universe"
+about = "How stars are born, live and die, and space that grows."
+lessons = [
+    "astronomy/squeeze-star",
+    "astronomy/cloud",
+    "astronomy/star-lives",
+    "astronomy/collapse",
+    "astronomy/galaxy",
+    "astronomy/expanding",
+]

@@ -1,5 +1,9 @@
 target/
+/mind/
+/crates/app/mind/
 dist/
 __pycache__/
 /textbook/
 *.pdf
+crash.txt
+FILE

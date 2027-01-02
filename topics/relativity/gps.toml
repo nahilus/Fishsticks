@@ -1,0 +1,35 @@
+title = "Why maps need Einstein"
+sections = "38.9"
+scene = "gps"
+idea = "Gravity slows time"
+remember = [
+    "Clocks run slower where gravity is stronger: a clock in the cellar ticks a little slower than one in the attic.",
+    "Speed also makes clocks run slow. Satellites feel both effects.",
+    "Without Einstein's theory, the map on your phone would be wrong by kilometres after a day.",
+]
+example = "The clock of a satellite gains 46 µs a day from its height and loses 7 µs from its speed. In the 38 µs that remain, light goes 11 km."
+challenge = "The satellite now flies as low as the space station. Drag it up slowly. At which height do its clock and yours run equally fast?"
+formulas = ["Clocks run slow near a mass"]
+
+[[step]]
+say = "Your phone finds its place from signals that satellites send with the exact time. It works out how long each signal was on its way. In one millionth of a second (1 µs), light goes 300 m, so the clocks must be right."
+until = 20000.0
+
+[[step]]
+ask = "The satellite is 20 000 km up, where gravity is weaker. After a day, is its clock ahead of yours or behind?"
+options = ["Ahead", "Behind", "The same"]
+answer = 0
+because = "Weaker gravity makes it run faster. Its speed of 4 km/s makes it run slower, but by less. In all, it gains 38 µs each day."
+law = "REL-14"
+holds = true
+until = 86400.0
+
+[[step]]
+ask = "The space station is only 400 km up, and moves twice as fast. And its clock?"
+options = ["Ahead", "Behind"]
+answer = 1
+because = "Down there, gravity is almost as strong as on the ground, and the speed wins. Astronauts come home a little younger, by about 25 µs for each day."
+law = "REL-14"
+holds = true
+then = ["station"]
+until = 130000.0

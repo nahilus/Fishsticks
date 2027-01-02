@@ -1,0 +1,18 @@
+scene "A crate on a moving belt" -step 1 ms
+topic energy
+about "The crate is set down on a belt that is already moving, and slides until it keeps up. From the ground, friction speeds the crate up. From the belt, friction stops it."
+
+create earth
+# A motor keeps the belt going, so it is held at constant velocity.
+create observer Belt at (0, 1) m @ Ground -v (2.5, 0) m/s @ Ground
+create box Crate at (-3, 1.5) m @ Ground -m 5 kg -width 1 m -height 1 m
+gravity
+floor on Belt -normal (0, 1) -bounce 0 -stick 0.4 -slide 0.25
+contact -bounce 0 -stick 0.4 -slide 0.25
+settle
+
+view Ground -centre (0, 2) m -height 6 m
+observers Ground, Belt, Crate
+trace Crate
+system Crate, Earth
+speed 0.5

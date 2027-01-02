@@ -1,0 +1,31 @@
+title = "Why a smell never goes back"
+sections = "21.1, 21.6 and 21.7"
+scene = "mixing"
+idea = "Entropy and the second law"
+remember = [
+    "Entropy counts in how many ways the parts of something can be arranged.",
+    "Left alone, things go towards the arrangements that are most common: mixed, spread out, evenly warm.",
+    "So the total entropy never goes down (the second law). It is what makes the past differ from the future.",
+]
+example = "The chance that 10 molecules are all in the left half is 1 in 1024. For 100 molecules it is 1 in 10³⁰, a 1 with 30 zeros. In a room there are more than 10²⁷ molecules."
+challenge = "Tap the middle to put the wall back. Does that sort them?"
+formulas = ["Second law", "Entropy"]
+
+[[step]]
+say = "A smell is shut in on the left, with clean air on the right. The wall between them is about to go. The molecules only fly straight and bounce off each other. Nothing tells them to mix."
+
+[[step]]
+ask = "They will mix. Will the smell ever go back to its own side by itself?"
+options = ["Yes, soon", "It could, but it never happens in practice", "No, a law of motion forbids it"]
+answer = 1
+because = "Each single bounce could just as well run backwards. But there are vastly more ways to be mixed than to be sorted. With this many molecules, you could wait for longer than the age of the universe."
+until = 1.0e-9
+law = "THE-2"
+holds = true
+
+[[step]]
+ask = "Hot tea cools down in a cold room. Why does it never take heat from the room and get hotter?"
+options = ["Energy would not be conserved", "Spreading the energy out is far more likely"]
+answer = 1
+because = "Energy would be conserved either way. But there are far more ways to share energy among all the molecules of the room than to keep it in one cup. So heat flows from hot to cold."
+note = "Second law"

@@ -1,0 +1,37 @@
+title = "Does a heavy box slide faster?"
+sections = "5.7 and 5.8"
+scene = "slope"
+idea = "Friction and slopes"
+remember = [
+    "On a slope, only part of the weight pulls you down along it. The steeper, the larger the part.",
+    "Friction grows with how hard the surfaces are pressed together, and turns motion into heat.",
+    "Mass cancels: heavy and light things slide down alike.",
+]
+example = "On this slope of 25°, gravity alone would give 9.8 × sin 25° = 4.1 m/s². Friction takes away 0.3 × 9.8 × cos 25° = 2.7 m/s². What is left is 1.5 m/s², for both boxes."
+challenge = "Rewind and tap a box. Under Surfaces, raise stick for the floor. From which value on do the boxes no longer start to slide?"
+formulas = ["Slope", "Friction"]
+
+[[step]]
+say = "Two boxes stand on a slope, held in place. One has 1 kg, the other 8 kg. Both are made of the same material."
+view = "Ground"
+see = [-3.6, 2.4, 11.0]
+show = ["velocity"]
+
+[[step]]
+ask = "They are let go together. Which one slides down faster?"
+options = ["The light box", "The heavy box", "Both the same"]
+answer = 2
+because = "The heavy box is pulled eight times as hard. But it also rubs eight times as hard, and it is eight times as hard to speed up. It all cancels."
+until = 2.0
+note = "Slope"
+
+[[step]]
+ask = "Friction holds the boxes back. Where does the energy go that it takes from them?"
+options = ["It is used up", "Into heat"]
+answer = 1
+because = "Rub your hands together and you feel it. The slope and the boxes get a little warmer. With this heat counted, no energy is missing."
+law = "ENE-2"
+system = ["Light box", "Heavy box", "Earth"]
+holds = true
+until = 2.0
+note = "Heat from friction"

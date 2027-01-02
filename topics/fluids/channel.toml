@@ -1,0 +1,33 @@
+title = "Fast liquid, low pressure"
+sections = "14.5 and 14.6"
+scene = "channel"
+idea = "Flow and Bernoulli's principle"
+remember = [
+    "The same amount must pass everywhere, so a liquid runs faster where the pipe is narrow.",
+    "Where a liquid runs faster, its pressure is lower (Bernoulli's principle).",
+    "This is energy conservation: pressure does work on the liquid and speeds it up. In thick liquids, friction takes a share too.",
+]
+example = "A garden hose has an opening of 4 cm². Cover three quarters of it with your thumb and only 1 cm² is left. The water then leaves four times as fast."
+challenge = "Squeeze the hose harder and watch the thin tubes. Then drop a wing into the flow. Which way is it pushed?"
+formulas = ["Narrow means fast", "Fast means low pressure (Bernoulli)"]
+
+[[step]]
+say = "A pump on the left drives oil through a hose that is squeezed in the middle. The thin tubes on top show the pressure: the higher the oil stands in a tube, the higher the pressure below it."
+
+[[step]]
+ask = "Where does the oil move fastest?"
+options = ["In the wide part", "In the narrow part", "Equally fast everywhere"]
+answer = 1
+because = "Whatever goes in must come out. The same amount of oil has to pass everywhere in each second, so with less room it must go faster."
+until = 14.0
+law = "FLU-3"
+holds = true
+
+[[step]]
+ask = "And where is the pressure lower?"
+options = ["Where the oil is fast", "In the wide part before it"]
+answer = 0
+because = "The oil speeds up on its way into the narrow part, so something pushes it: higher pressure behind than ahead. Oil is also thick, and friction takes some pressure away. So the simple formula is a little off here."
+until = 14.0
+law = "FLU-4"
+holds = false

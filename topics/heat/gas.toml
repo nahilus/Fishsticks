@@ -1,0 +1,41 @@
+title = "What pressure is made of"
+sections = "19.5, 20.1 and 20.5"
+scene = "gas"
+idea = "Temperature, pressure and molecules"
+remember = [
+    "A gas is countless molecules that fly about and bounce.",
+    "Pressure is their bounces on the walls, added up. Temperature is the average energy of their motion.",
+    "Hotter, more crowded or squeezed into less room: each gives more pressure.",
+]
+example = "A tyre starts at 17 °C, which is 290 K. After a long drive it is at 46 °C, or 319 K. That is 10 % more, so the pressure of the air inside is 10 % higher too."
+challenge = "Push the handle in slowly and watch the temperature. Then do it suddenly. That is why a bicycle pump gets warm."
+formulas = ["Ideal gas", "What temperature means"]
+
+[[step]]
+say = "This is the air chamber of a bicycle pump, with a thumb on its end. Each dot is one molecule, hugely enlarged and slowed down. Fast ones are red, slow ones are blue."
+
+[[step]]
+ask = "What makes the pressure on the walls?"
+options = ["Molecules that bounce off them", "Molecules that push each other apart"]
+answer = 0
+because = "Each bounce is a tiny push. In real air, so many molecules hit your skin in each second that you feel one steady pressure."
+until = 1.6e-9
+law = "KIN-1"
+holds = true
+
+[[step]]
+ask = "The gas has one temperature. Do all of its molecules have the same speed?"
+options = ["Yes", "No, some are fast and some slow"]
+answer = 1
+because = "They hit each other all the time and share out their energy anew. Temperature tells only the average. The bars show how many molecules have each speed, and the curve is what theory predicts."
+until = 1.6e-9
+law = "KIN-3"
+holds = true
+
+[[step]]
+ask = "You heat the gas in a closed can. What happens to the pressure?"
+options = ["It goes up", "It goes down", "It stays the same"]
+answer = 0
+because = "Hotter means faster molecules. They hit the walls more often, and harder. This is why you must never put a spray can in a fire."
+until = 1.6e-9
+note = "Ideal gas"

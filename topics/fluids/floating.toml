@@ -1,0 +1,41 @@
+title = "Why an iron boat floats"
+sections = "14.1, 14.2 and 14.4"
+scene = "floating"
+idea = "Archimedes' principle"
+remember = [
+    "Water pushes up on everything in it. This push is called buoyancy.",
+    "Archimedes' principle: the push equals the weight of the water that is moved aside.",
+    "A thing floats if it can move aside as much water as it weighs itself. So it floats if it is, on the whole, less dense than water.",
+]
+example = "A 7.9 kg ball of iron takes up 1 litre. It moves aside 1 litre of water, which weighs as much as 1 kg. The push is far too small, so it sinks. Shaped into a hull that moves aside 7.9 litres, the same iron floats."
+challenge = "Push the boat under and let go. Then start the lift: the scale reads more, but does the wood float any deeper?"
+formulas = ["Buoyancy (Archimedes)", "Pressure and depth"]
+
+[[step]]
+say = "An iron ball, a boat made of just as much iron, and a block of wood drop into water. Green arrows show how hard the water pushes up, red arrows show weight."
+
+[[step]]
+ask = "The ball and the boat weigh the same. Which of them floats?"
+options = ["Both", "Neither, iron is heavy", "Only the boat"]
+answer = 2
+because = "The water pushes up with the weight of the water that was moved aside. The hollow boat takes up a lot of room, so it moves aside a lot of water. The small ball cannot."
+law = "FLU-2"
+holds = true
+until = 12.0
+
+[[step]]
+ask = "Why does water push up at all?"
+options = ["Pressure is larger deeper down", "Water is lighter than air", "Water wants to get out"]
+answer = 0
+because = "Deeper water carries more water on top, so it is under more pressure. The bottom of a thing is deeper than its top, so the push from below wins."
+until = 12.0
+law = "FLU-1"
+holds = true
+
+[[step]]
+ask = "This wood is 0.6 times as dense as water. How much of the block ends up under water?"
+options = ["Half", "0.6 of it", "All of it"]
+answer = 1
+because = "It sinks until the water it moves aside weighs as much as the whole block. For ice in the sea this number is about 0.9, which is why most of an iceberg is hidden."
+until = 12.0
+note = "Buoyancy (Archimedes)"

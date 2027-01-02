@@ -1,0 +1,68 @@
+# Questions as a student would type them, and the sections of the book that
+# answer them. Tests and the choice of the search are measured with these.
+why do ships float | 1.14.4
+what is torque | 1.10.6
+why is the sky blue | 3.1.7
+how does a fridge work | 2.4.3
+why do I feel pushed outwards when a car turns | 1.6.3
+why do heavy and light things fall at the same speed | 1.3.5 1.13.2
+how do magnets work | 2.11.1 2.12.7
+why does a skater spin faster when pulling in arms | 1.11.3 1.11.2 1.11
+why does a straw look bent in water | 3.1.3 3.2.3
+how do noise cancelling headphones work | 1.17.4 1.16.5
+can anything go faster than light | 3.5.6 3.5.9 3.5.8 1.13.7 3.5.5
+why are soap bubbles colourful | 3.3.4
+how do glasses help me see | 3.2.5 3.2.4
+what happens when two cars crash into each other | 1.9.4 1.9.2 1.9.5
+why does an ambulance sound different after it drives past | 1.17.7
+why do astronauts float in the space station | 1.13.4 1.13.2 1.5.4 1.5.6
+does time slow down when you move fast | 3.5.3
+what would happen if I fell into a black hole | 1.13.7
+how does a rocket move in empty space | 1.9.7
+why do planes stay up | 1.14.6
+why does hot air rise | 2.1.6 1.14.4
+why does metal feel colder than wood | 2.1.6 2.1.1
+why does ice float on water | 1.14.4 2.1.3
+why are there two tides a day | 1.13.6
+what keeps the moon from falling down | 1.13.1 1.13.4 1.13.5 1.13.2 1.13
+why does my hair stand up when I rub a balloon | 2.5.1 2.5.2
+am I safe in a car when lightning strikes | 2.6.4 2.5.2 2.7.5 2.7.6
+how does a microwave heat food | 2.16.5 1.15.6 2.5.7 2.16.2
+how does wireless charging work | 2.14.1 2.13.7 2.13.1 2.15.6 2.13.4
+what makes a rainbow | 3.1.5
+why can't you see around corners but you can hear around them | 3.4.1 3.1.6 3.4
+why do mirrors swap left and right | 3.2.1
+how do polarised sunglasses cut glare | 3.1.7
+what is inside an atom | 3.6.4 3.10.1 3.8.1 2.5.1 3.8
+is light a wave or a particle | 3.6.6 3.6.2 3.6.3 3.3 3.6.5
+how does the sun make energy | 3.10.6
+how do nuclear power plants work | 3.10.5
+how old is a fossil, how do they know | 3.10.3
+can a particle go through a wall | 3.7.6
+why do wine glasses break when someone sings | 1.16.6 1.15.6 1.16 1.15 1.17.4
+why did the tacoma bridge collapse | 1.15.6 1.15 1.16.6
+how hard is it to stop a truck compared to a bike | 1.9.1 1.9.2 1.7.2 1.5.3
+why do we wear seat belts | 1.5.2 1.9.2 1.9.4 1.5.3
+why does pushing on a wall not do any work | 1.7.1
+where does the energy go when a ball stops bouncing | 1.8.2 1.8.3 1.9.4 1.8.1 1.15.5
+how can a small force lift a car | 1.14.3 1.10.6 1.14
+why do my ears hurt when I dive deep | 1.14.1 1.14.2 1.14
+why does a spinning top not fall over | 1.11.4
+what does a transformer do | 2.15.6
+what is the difference between mass and weight | 1.5.4
+why do things in space keep moving forever | 1.5.2
+how fast does a skydiver fall | 1.6.4
+why is it easier to slide a box once it is moving | 1.6.2
+how does a camera flash store energy | 2.8.3 2.10.5 2.8.1
+why do power lines use high voltage | 2.15.6 2.9.5 2.15
+why does a compass point north | 2.11.1 2.11.2
+how did the universe begin | 3.11.6 3.11.7
+why does time go forwards and not backwards | 2.4.6 2.4.1 2.4.7 2.4.4
+what is absolute zero | 2.1.2 2.4.6 2.2.1 2.1.6
+how do lasers work | 3.8.6
+why do bridges have gaps in the road | 2.1.3
+why does sweating cool you down | 2.1.5
+what are quarks | 3.11.3
+how does an MRI scanner see inside you | 3.10.7 3.8.3 2.12.6 2.9.6 2.11.5 3.9.8
+how can I throw a ball the furthest | 1.4.3
+why does a pendulum clock run slow when it is hot | 1.15.4 2.1.3 1.15.1

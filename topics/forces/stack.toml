@@ -1,0 +1,21 @@
+title = "What holds a stack up?"
+sections = "5.6 and 5.7"
+scene = "stack"
+
+[[step]]
+say = "Three boxes stand on each other: 1 kg on 2 kg on 3 kg."
+view = "Ground"
+show = ["forces"]
+
+[[step]]
+ask = "Where is the push between two surfaces largest?"
+options = ["Between the top two boxes", "Between the lower two boxes", "Under the bottom box"]
+answer = 2
+because = "The ground carries all three boxes, so it pushes with the weight of 6 kg. Each box pushes only with what rests on it."
+until = 1.0
+note = "Weight"
+
+[[step]]
+say = "A ball is on its way. Watch the pushes change."
+show = ["velocity"]
+until = 3.0

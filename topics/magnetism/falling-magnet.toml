@@ -1,0 +1,24 @@
+title = "A magnet that falls slowly"
+sections = "30.1, 30.3 and 30.6"
+scene = "falling-magnet"
+
+[[step]]
+say = "A magnet falls through closed coils without a battery, and a plain ball falls beside it. Nothing touches the magnet on its way."
+show = ["magnetic"]
+
+[[step]]
+ask = "How does the magnet fall through the coils?"
+options = ["Like any stone", "More slowly", "Faster, because the coils pull it in"]
+answer = 1
+because = "Each current runs the way that opposes the change: it pushes the magnet away as it comes, and holds it back as it leaves."
+until = 0.45
+note = "Induction (Faraday and Lenz)"
+
+[[step]]
+ask = "Where does the missing kinetic energy go?"
+options = ["Into heat in the coils", "Nowhere, it is lost"]
+answer = 0
+because = "The currents warm the wire. Kinetic energy, field energy and heat add up exactly to what gravity gave."
+law = "ENE-1"
+holds = true
+until = 0.6

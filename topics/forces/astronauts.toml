@@ -1,0 +1,44 @@
+title = "Who pulls harder?"
+sections = "5.4, 5.6 and 9.2"
+scene = "astronauts"
+idea = "Force, mass and acceleration"
+remember = [
+    "A force changes motion: acceleration is force divided by mass (Newton's second law).",
+    "Forces come in pairs. If you pull on something, it pulls back on you just as hard (Newton's third law).",
+    "The same pull moves a light thing more than a heavy one.",
+]
+example = "At first the cord pulls with 200 N at each end. The light astronaut gets 200 ÷ 60 = 3.3 m/s² and the heavy one 200 ÷ 120 = 1.7 m/s², half as much."
+challenge = "Rewind to the start, tap an astronaut and give both the same mass. Where do they meet now?"
+formulas = ["Force and acceleration (Newton's second law)", "Equal and opposite (Newton's third law)"]
+
+[[step]]
+say = "Two astronauts float in space with a stretched elastic cord between them. One has a mass of 60 kg, the other 120 kg. Red arrows show the forces on them."
+view = "Start"
+show = ["forces", "velocity"]
+
+[[step]]
+ask = "Which astronaut is pulled harder?"
+options = ["The light one", "The heavy one", "Both the same"]
+answer = 2
+because = "Compare the red arrows: they are equally long and point in opposite directions. It is always so. When you push a wall, the wall pushes you back just as hard."
+law = "MOM-1"
+system = ["Light astronaut"]
+holds = true
+until = 0.5
+note = "Equal and opposite (Newton's third law)"
+
+[[step]]
+ask = "The pulls are equal. Which astronaut gains more speed?"
+options = ["The light one", "The heavy one", "Both the same"]
+answer = 0
+because = "Mass is how hard it is to change something's motion. With half the mass, the same pull gives twice the acceleration."
+show = ["velocity"]
+until = 1.0
+note = "Force and acceleration (Newton's second law)"
+
+[[step]]
+ask = "Earth pulls you down. How hard do you pull Earth up?"
+options = ["Not at all", "A tiny bit", "Just as hard"]
+answer = 2
+because = "It is a pair, like the two astronauts. But Earth has so much mass that your pull hardly moves it: by far less than the width of an atom when you jump."
+note = "Equal and opposite (Newton's third law)"

@@ -1,0 +1,48 @@
+title = "Why the planets do not fall down"
+sections = "13.1, 13.3 and 13.4"
+scene = "solar-system"
+idea = "Gravity and orbits"
+remember = [
+    "All things with mass pull on each other. Twice the distance means a quarter of the pull (Newton's law of gravity).",
+    "An orbit is a fall that keeps missing. The planet falls towards the Sun, but moves sideways fast enough to miss it.",
+    "Closer planets move faster and have shorter years.",
+]
+example = "In each second, the Moon falls about 1.4 mm towards Earth, and moves 1 km sideways. That keeps it going round, instead of coming down."
+challenge = "Tap the Sun and make it half as heavy. Do the planets still go round?"
+formulas = ["Gravity", "Orbits (Kepler's laws)"]
+
+[[step]]
+say = "These are the real planets, with their real masses and distances, starting from 1 January 2027. Only gravity moves them. The dots are drawn far too large: at this scale even the Sun would be a speck."
+look = "Sun to Mars"
+until = 1.0e7
+note = "Gravity"
+
+[[step]]
+ask = "The Sun pulls on Earth all the time. Why does Earth not fall into it?"
+look = "Sun to Mars"
+show = ["velocity", "acceleration"]
+options = ["Another force pushes Earth away", "Earth moves sideways and keeps missing", "Earth is too far away to be pulled"]
+answer = 1
+because = "Look at the arrows, best at Mercury. The orange one, acceleration, points at the Sun, so the planet does fall. But the green one, velocity, points sideways. By the time it has fallen a bit, it has also moved on round the curve."
+until = 1.6e7
+note = "Gravity"
+
+[[step]]
+ask = "Which of these planets moves fastest?"
+look = "Sun to Mars"
+show = ["velocity"]
+options = ["Mercury, the nearest to the Sun", "Earth, in the middle", "Mars, the farthest out"]
+answer = 0
+because = "Nearer to the Sun the pull is stronger, so a planet must go faster to keep missing. Mercury does about 47 km/s, Earth 30 and Mars 24."
+until = 3.2e7
+note = "Orbits (Kepler's laws)"
+
+[[step]]
+ask = "Now stand on Earth and watch Mars for three years. How does it move around you?"
+look = "Sky from Earth"
+show = ["velocity"]
+options = ["Always the same way round", "Mostly one way, but backwards for a while"]
+answer = 1
+because = "Earth is faster and overtakes Mars, which then seems to slide back, like a slower car that you pass. These loops puzzled people for 2000 years. Seen from the Sun, they are gone."
+until = 1.28e8
+note = "Position is relative"

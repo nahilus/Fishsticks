@@ -1,0 +1,53 @@
+title = "Why is summer warm?"
+sections = "Astronomy 2e, chapter 4"
+scene = "seasons"
+idea = "The tilted Earth"
+remember = [
+    "The axis of the Earth is tilted by 23.4° and points the same way all year.",
+    "In summer your half leans to the Sun: the Sun stands higher, and stays up longer.",
+    "When it is summer in the north, it is winter in the south. So it cannot be the distance to the Sun.",
+]
+example = "London is at 51.5° north. At noon in June the Sun stands 90° − |51.5° − 23.4°| = 62° high. In December it is only 90° − |51.5° + 23.4°| = 15°."
+challenge = "Drag the yellow dot to the Arctic Circle. In which months does the Sun not set?"
+formulas = ["The Sun at noon", "Length of a day"]
+
+[[step]]
+say = "Sunlight comes from the left. The Earth turns once a day, and the line shows the way of a person in London: yellow by day, blue by night. As the months go by, more or less of that way lies in the light."
+show = ["London", "tilted"]
+until = 2103840.0
+
+[[step]]
+ask = "The Earth is closest to the Sun in January. So why is it cold in London then?"
+options = [
+    "The north leans away from the Sun",
+    "January is further from the Sun after all",
+    "The Sun gives less light in winter",
+]
+answer = 0
+because = "The distance changes by only 3 %. What counts is the lean: the winter Sun stands low, so its light is spread over more ground, and it is up for only 8 hours."
+then = ["december"]
+until = 2805120.0
+law = "AST-14"
+note = "Length of a day"
+holds = true
+
+[[step]]
+ask = "Near the equator, in Singapore, how long is the day in December?"
+options = ["8 hours", "12 hours", "16 hours"]
+answer = 1
+because = "At the equator the way of a person through a day is cut in half by the edge of the light, however the Earth leans. So days are 12 hours long all year, and there is no winter."
+then = ["Singapore"]
+until = 4908960.0
+law = "AST-14"
+note = "Length of a day"
+holds = true
+
+[[step]]
+ask = "What if the axis stood upright?"
+options = ["Summer all year everywhere", "No seasons at all", "The seasons would swap"]
+answer = 1
+because = "Then each day would be like the one before. Every place would have 12 hours of daylight, and the same height of the Sun at noon."
+then = ["London", "upright"]
+until = 7714080.0
+law = "AST-13"
+holds = true

@@ -1,0 +1,38 @@
+title = "How is a star made?"
+sections = "Astronomy 2e, chapter 21"
+scene = "cloud"
+idea = "Clouds become stars"
+remember = [
+    "Stars are made from cold, dark clouds of gas and dust.",
+    "Gravity pulls a cloud together, and its warmth pushes back. Cold and heavy clouds fall in.",
+    "A small push, such as from a star that blows up nearby, can start it. After about 100 thousand years there is a new star.",
+]
+example = "A cloud with the mass of the Sun is about 0.2 light years wide, and has 100 000 molecules in each cubic centimetre. That is much emptier than the best vacuum that we can make."
+challenge = "Find the warmest cloud that still becomes a star. Then make the cloud heavier and try again."
+formulas = ["How heavy a cloud must be", "How long it takes to fall in"]
+
+[[step]]
+say = "This dark cloud has as much matter as the Sun, but is more than a million times as wide. It has −256 °C, and just holds itself up."
+until = 284018400000.0
+
+[[step]]
+ask = "What if the cloud is colder, at −263 °C?"
+options = ["It freezes and stays", "Gravity wins, and it falls together", "It spreads out"]
+answer = 1
+because = "Colder gas pushes less. Nothing stops gravity now. As the cloud gets smaller, the middle falls faster and faster, and a star begins to shine there."
+then = ["cold"]
+until = 4733640000000.0
+law = "ENE-1"
+note = "How heavy a cloud must be"
+holds = true
+
+[[step]]
+ask = "And at −223 °C?"
+options = ["It falls in even faster", "It does not fall in", "It becomes a hotter star"]
+answer = 1
+because = "Molecules that move faster push outwards more than gravity can pull. This is why stars are born only in the coldest places."
+then = ["warm"]
+until = 6627096000000.0
+law = "ENE-1"
+note = "How heavy a cloud must be"
+holds = true

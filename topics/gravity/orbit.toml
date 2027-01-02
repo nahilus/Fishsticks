@@ -1,0 +1,27 @@
+title = "What do planets go around?"
+sections = "13.1, 13.3 and 13.4"
+scene = "orbit"
+
+[[step]]
+say = "Two stars pull on each other, and a distant planet is pulled by both. Nothing in this scene is fixed in place."
+note = "Gravity"
+
+[[step]]
+ask = "Stand on the gold star. What does the red star's path look like?"
+view = "Gold"
+options = ["A circle or ellipse around you", "A wavy line", "A straight line"]
+answer = 0
+because = "From either star, the other one appears to go around. Neither view is more true than the other."
+until = 1.0e7
+note = "Position is relative"
+
+[[step]]
+ask = "Which quantities are conserved for the two stars and the planet together?"
+view = "Start"
+options = ["Only energy", "Only momentum", "Energy, momentum and angular momentum"]
+answer = 2
+because = "Gravity acts along the line between each pair, equally both ways, and depends only on distance. Each of those facts gives one conservation law."
+law = "ROT-2"
+system = ["Gold", "Red", "Planet"]
+holds = true
+until = 1.0e7

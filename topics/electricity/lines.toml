@@ -1,0 +1,34 @@
+title = "How charges push without touching"
+sections = "22.1 to 22.6"
+scene = "charges"
+idea = "Electric charge and field"
+remember = [
+    "Charge is positive or negative. Like charges push each other away, and unlike charges attract.",
+    "Twice the distance means a quarter of the force (Coulomb's law), just as for gravity.",
+    "A charge fills the space around it with an electric field. The field then pushes on other charges.",
+]
+example = "Two balls with a millionth of a coulomb each, 10 cm apart, push each other with 0.9 N. That is about the weight of a small apple."
+challenge = "Drag the red and blue balls around and watch the lines. Then put the two far apart. What do the lines look like close to each ball?"
+formulas = ["Force between charges (Coulomb)", "Electric field"]
+
+[[step]]
+say = "The red ball has positive charge, the blue one negative. The lines show the electric field: which way a small positive charge would be pushed. They leave the positive charge and end on the negative one. Drag the background to look around."
+show = ["electric"]
+
+[[step]]
+ask = "The loose ball has positive charge. It is let go. Which way does it start to move?"
+options = ["Towards the red ball", "Away from red, along the line", "It stays"]
+answer = 1
+because = "Like charges push each other away, and the line shows which way. Later, the ball leaves its line where the line bends. A field line shows the push, and not the path."
+until = 0.8
+note = "Electric field"
+
+[[step]]
+ask = "The ball speeds up. Where does its energy come from?"
+options = ["From nowhere", "It was stored in the electric field"]
+answer = 1
+because = "To bring charges together you must push, and that work is stored, as in a squeezed spring. Now it comes back as motion. A battery stores energy by keeping charges apart."
+law = "ENE-2"
+holds = true
+until = 0.8
+note = "Electric potential"

@@ -1,0 +1,24 @@
+title = "The flip you cannot stop"
+sections = "10.9 and 11.2 to 11.4"
+scene = "phones"
+
+[[step]]
+say = "Three phones float in a place with no gravity. Each is spun about another direction: along its length, across it, and flat like a record."
+view = "Space"
+show = ["spin"]
+
+[[step]]
+ask = "Which phone will not keep spinning the way it was started?"
+options = ["The one spun along its length", "The one spun across it, end over end", "The one spun flat", "None of them"]
+answer = 1
+because = "End over end is the middle way: neither the easiest to spin nor the hardest. The smallest wobble grows, and the phone turns over. Try it above a bed."
+until = 3.0
+
+[[step]]
+ask = "The purple arrow is the spin of a phone. What does it do while the phone turns over?"
+options = ["It turns over too", "It shrinks", "It stays as it is"]
+answer = 2
+because = "Nothing outside twists the phone, so its angular momentum cannot change. Only the line it turns about, in orange, wanders."
+law = "ROT-3"
+holds = true
+until = 6.0

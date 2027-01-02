@@ -1,0 +1,31 @@
+title = "Which tower falls first?"
+sections = "15.1, 15.2 and 15.7"
+scene = "resonance"
+idea = "Oscillation and resonance"
+remember = [
+    "Things that are pulled back to the middle swing to and fro, in a rhythm of their own.",
+    "Frequency is the number of swings in a second, in hertz (Hz).",
+    "Resonance: small pushes in the right rhythm add up to a large swing.",
+]
+example = "A playground swing takes 2 s to go there and back, so its frequency is 0.5 Hz. Push it once every 2 s and it goes higher each time. Push at the wrong moments and you slow it down."
+challenge = "Tap another tower to shake the table in its rhythm. Which towers need slow shaking, the tall or the low ones?"
+formulas = ["Simple oscillation", "Resonance"]
+
+[[step]]
+say = "Five model towers stand on a table that shakes once a second, as if in an earthquake. Pull a tower aside and it sways by itself, in its own rhythm. The number under each tells how often."
+
+[[step]]
+ask = "All five are shaken in the same way. Which one will sway the most?"
+options = ["The tallest one", "The one that sways once a second by itself", "The lowest one", "All the same"]
+answer = 1
+because = "Only there does each push come when the tower already moves that way, so every push adds a little. For the others, some pushes help and others hinder."
+law = "OSC-5"
+holds = true
+until = 32.0
+
+[[step]]
+ask = "How do engineers keep a real building safe from this?"
+options = ["Make sure its rhythm is not that of the ground", "Make it as tall as possible", "Paint it"]
+answer = 0
+because = "They change how stiff or heavy it is. Some skyscrapers also carry a huge pendulum near the top, which swings against the building and takes up its energy."
+note = "Resonance"

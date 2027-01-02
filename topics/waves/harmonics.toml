@@ -1,0 +1,34 @@
+title = "Why strings have notes"
+sections = "17.2 to 17.4"
+scene = "harmonics"
+idea = "Standing waves and musical notes"
+remember = [
+    "On a string held at both ends, only certain waves fit: one loop, two loops, three and so on.",
+    "Each has its own frequency. The lowest is the note that you hear.",
+    "Shorter, tighter or lighter strings give higher notes.",
+]
+example = "Waves run along the A string of a guitar at 143 m/s, and it is 65 cm long. Its note is 143 ÷ (2 × 0.65) = 110 Hz. Press it down in the middle, and half the length gives 220 Hz."
+challenge = "Take the end of the rope and shake it yourself: slowly for one loop, twice as fast for two."
+formulas = ["Standing waves"]
+
+[[step]]
+say = "A machine shakes the left end of a skipping rope once a second, by only three centimetres. Waves run to the right end, turn round, and meet the next ones."
+until = 0.8
+
+[[step]]
+ask = "What will the rope do after a while?"
+options = ["Small ripples, as large as the shaking", "A few large loops that stay in place", "Wilder and wilder tangles"]
+answer = 1
+because = "Here a wave takes two seconds to go there and back, exactly as long as two shakes. So each wave comes back just in time to be helped by the next one. This is resonance again."
+law = "WAV-2"
+holds = true
+until = 16.0
+note = "Standing waves"
+
+[[step]]
+ask = "A guitar player presses a string down, so that a shorter part of it swings. What happens to the note?"
+options = ["It gets higher", "It gets lower", "It only gets quieter"]
+answer = 0
+because = "A shorter string holds a shorter wave. The wave travels just as fast, so it goes to and fro more often: a higher frequency, and a higher note."
+until = 16.0
+note = "Standing waves"

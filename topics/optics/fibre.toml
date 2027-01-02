@@ -1,0 +1,19 @@
+title = "Light that cannot get out"
+sections = "34.7"
+scene = "fibre"
+
+[[step]]
+say = "Light goes into the end of a glass rod. Watch what it does at the sides."
+until = 4e-9
+
+[[step]]
+ask = "How much of the light leaks out of the sides?"
+options = ["About half at each side", "A little at each side", "None at all"]
+answer = 2
+because = "The angle on the inside is more than 41°. Snell's law would ask for a sine above 1 outside, and there is no such angle. So all of the light stays in."
+law = "OPT-3"
+holds = true
+until = 9e-9
+
+[[step]]
+say = "Turn the rod against the laser until light does leak out. The internet reaches you through fibres like this, thinner than a hair."

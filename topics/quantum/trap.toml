@@ -1,0 +1,37 @@
+title = "Trap an electron"
+sections = "39.7, 40.1 and 40.2"
+scene = "trap"
+idea = "Energy steps and uncertainty"
+remember = [
+    "A trapped wave must fit between its walls, like a wave on a guitar string. So only certain energies are possible.",
+    "The smaller the trap, the higher the energies, and the further apart.",
+    "Place and momentum cannot both be exact (Heisenberg's uncertainty principle). So nothing small is ever fully at rest.",
+]
+example = "In a box 1 nm wide, the lowest energy of an electron is 0.38 eV. In a box half as wide it is four times as much, 1.5 eV."
+challenge = "Draw your own valley with a finger. Then tap a number to put the electron on that line. How many humps does its wave have?"
+formulas = ["Energies in a box", "Place and momentum are never both sharp"]
+
+[[step]]
+say = "An electron is caught between two walls. It is a wave, and its height shows how likely you are to find it in each place. The lines are the energies that it can have. Nothing in between is possible."
+show = ["box"]
+until = 1.2e-14
+
+[[step]]
+ask = "You make the trap narrower. What happens to the energies?"
+options = ["They go down", "They go up and move apart", "They stay"]
+answer = 1
+because = "Think of the guitar string: a shorter one holds shorter waves. For an electron, a shorter wave means more momentum, and so more energy."
+then = ["narrow"]
+law = "QUA-2"
+holds = true
+until = 2.4e-14
+note = "Energies in a box"
+
+[[step]]
+ask = "Can you make the electron stand still at the bottom of the trap?"
+options = ["Yes, if it is cold enough", "No, never"]
+answer = 1
+because = "Then you would know exactly where it is and also that it has no momentum. No wave can be like that. This is also why atoms do not collapse: an electron squeezed onto the nucleus would need too much energy."
+law = "QUA-3"
+holds = true
+until = 3.6e-14

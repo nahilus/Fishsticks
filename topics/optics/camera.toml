@@ -1,0 +1,35 @@
+title = "How a lens makes a picture"
+sections = "35.3, 35.4 and 35.6"
+scene = "camera"
+idea = "Lenses, cameras and eyes"
+remember = [
+    "Light from each point of a thing spreads out in all directions. A lens bends it together again into one point.",
+    "All these points together are the picture, and it is upside down.",
+    "Where the picture is sharp depends on how far away the thing is. Moving or changing the lens to fit is called focusing.",
+]
+example = "A lens has a focal length of 50 mm. Far things are sharp 50 mm behind it. A face 1 m away is sharp at 52.6 mm, so the lens has to move by 2.6 mm."
+challenge = "Drag the sensor until the flower is sharp. Then make the opening narrower. Why are both sharp now?"
+formulas = ["Images from lenses and mirrors", "Focal length of a lens"]
+
+[[step]]
+say = "A lens throws a picture onto the sensor of a camera. Light from the top of the tree meets in one place on the sensor, so the tree is sharp. Light from the flower would meet further back, so it makes a blurred patch."
+show = ["far"]
+until = 4e-9
+
+[[step]]
+ask = "Which way must the sensor move to make the flower sharp?"
+options = ["Away from the lens", "Towards the lens"]
+answer = 0
+because = "Light from something close still spreads a lot as it reaches the lens. The lens bends it as much as before, so it meets further back."
+then = ["near"]
+law = "OPT-4"
+holds = true
+until = 8e-9
+note = "Images from lenses and mirrors"
+
+[[step]]
+ask = "Your eye cannot move its screen. How does it focus on something close?"
+options = ["Its lens gets rounder", "It lets in more light", "It moves forward"]
+answer = 0
+because = "Small muscles make the lens rounder, so that it bends light more. If an eye cannot do this well enough, a second lens in front of it helps: glasses."
+note = "Focal length of a lens"

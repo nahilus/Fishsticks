@@ -1,0 +1,37 @@
+title = "What survives a crash?"
+sections = "9.1 to 9.4"
+scene = "bump"
+idea = "Conservation of momentum"
+remember = [
+    "Momentum is mass times velocity. It has a direction, so momentum to the left counts as negative.",
+    "If nothing pushes from outside, the total momentum stays the same, in every crash, bounce or explosion.",
+    "Energy of motion can turn into heat in a crash. Momentum cannot turn into anything else.",
+]
+example = "Before: 2 kg × 3 m/s − 1 kg × 1 m/s = 5 kg·m/s. After: 2 kg × 1 m/s + 1 kg × 3 m/s = 5 kg·m/s. The energy of motion fell from 9.5 J to 5.5 J, so 4 J became heat."
+challenge = "Rewind, tap Blue and make it 20 kg. Can you guess which way Red goes after the crash?"
+formulas = ["Momentum", "Momentum is conserved"]
+
+[[step]]
+say = "Two balls head for each other: red with 2 kg at 3 m/s, blue with 1 kg at 1 m/s. The purple arrows show momentum, which is mass times velocity. It tells how hard something is to stop."
+view = "Start"
+show = ["momentum"]
+
+[[step]]
+ask = "They crash. How does the total momentum of the two compare before and after?"
+options = ["It is the same", "Some is lost in the crash"]
+answer = 0
+because = "During the crash, each ball pushes the other just as hard and just as long. What one gains, the other loses."
+law = "MOM-2"
+system = ["Red", "Blue"]
+holds = true
+until = 2.0
+
+[[step]]
+ask = "And their energy of motion?"
+options = ["It is the same", "Some is gone"]
+answer = 1
+because = "The balls are squeezed and do not spring back fully. Part of the motion became heat inside them. That is also how the front of a car protects you: it crumples and takes up energy."
+law = "ENE-3"
+system = ["Red", "Blue"]
+holds = false
+until = 2.0

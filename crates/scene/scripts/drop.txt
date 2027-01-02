@@ -1,0 +1,17 @@
+scene "A ball falls, and Earth rises" -step 1 ms
+topic momentum
+about "The ball alone gains momentum. The ball and Earth together do not. Tick Earth in and out \
+    of the system and watch the law."
+
+create earth
+create ball Ball at (0, 40) m @ Ground -m 2 kg -r 30 cm
+gravity
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+floor on Ground -normal (0, 1) -bounce 0.5 -stick 0.6 -slide 0.5
+settle
+
+for i in -40 to 40: decorate tree at (12*i + 3*rem(i, 3), 0) m @ Ground -height (3 + mod(i, 4)) m
+view Ground -centre (0, 20) m -height 48 m
+observers Ground, Ball, Start
+trace Ball
+system Ball, Earth

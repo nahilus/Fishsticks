@@ -1,0 +1,39 @@
+[[note]]
+name = "How large is an effect?"
+formulas = ['Δx = frac{1}{2}at^2', 'Δx = 3at/ω']
+about = "Nature applies all its rules at once, but most of them hardly matter. A small extra pull shifts a free thing by ½at². In an orbit it changes how long a turn takes, and then the shift grows with time and not with its square. If the shift stays far below what you ask for, the effect can be left out."
+symbols = ['Δx: how far the effect shifts something (m)', 'a: extra acceleration from the effect (m/s²)', 't: time (s)', 'ω: turning rate of the orbit (rad/s)']
+holds = "Small effects. All that is left out is added up while the scene runs"
+scenes = ["one-space", "floating-balls", "small-world", "space-pool"]
+
+[[note]]
+name = "Relativity, the first step beyond Newton"
+formulas = ['Δφ = frac{6πG(m_1 + m_2)}{c^2 a(1 - e^2)}']
+about = "Newton's ovals close. In nature each turn ends a little further round. Energy of motion and gravity itself have weight too, and space and time are bent. Mercury's oval turns by 43 seconds of arc in a century, and that of two neutron stars by degrees in a year or faster."
+symbols = ['Δφ: extra turn of the oval each time round (rad)', 'G: gravitational constant (N·m²/kg²)', 'm_1, m_2: the two masses (kg)', 'c: speed of light (m/s)', 'a: half the length of the oval, from one star to the other (m)', 'e: how long the oval is, from 0 for a circle to 1']
+holds = "Speeds well below that of light, and far outside black holes"
+scenes = ["dead-stars", "one-space"]
+
+[[note]]
+name = "Spinning makes things wide"
+formulas = ['J_2 = frac{k_2 ω^2 R^3}{3GM}', 'Ω = -frac{3}{2}nJ_2 (R/a)^2 cos i']
+about = "Something large that spins is wider round its middle than from pole to pole. The belt pulls on moons that pass above and below it, and so the plane of their orbit swings round. The Earth is 43 km wider than it is high."
+symbols = ['J_2: how much of the pull comes from the bulge', 'k_2: how easily it gives way', 'ω: rate of spin (rad/s)', 'R: radius (m)', 'G: gravitational constant (N·m²/kg²)', 'M: mass (kg)', 'Ω: turning rate of the plane of the orbit (rad/s)', 'n: how fast the moon goes round (rad/s)', 'a: radius of the orbit (m)', 'i: tilt of the orbit against the middle (rad)']
+holds = "Spins well below the one at which it flies apart"
+scenes = ["wide-planet"]
+
+[[note]]
+name = "What spins drags space"
+formulas = ['Ω = frac{2GS}{c^2 a^3}']
+about = "Space goes round a little with anything that spins, and takes orbits and gyroscopes along. Close to the Earth it is far too little to notice, and it took a satellite with the best gyroscopes ever made to measure it. Close to a black hole nothing can stand still."
+symbols = ['Ω: turning rate of the plane of the orbit (rad/s)', 'G: gravitational constant (N·m²/kg²)', 'S: angular momentum of the spin (kg·m²/s)', 'c: speed of light (m/s)', 'a: radius of the orbit (m)']
+holds = "Far outside black holes"
+scenes = ["dead-stars"]
+
+[[note]]
+name = "Bent spacetime"
+formulas = ['t = t_0 (1 - frac{GM}{rc^2})', 'l = l_0 (1 + frac{GM}{rc^2})']
+about = "Mass bends space and time together. Close to something heavy a clock goes slower than one far away, and there is more space than the distance round it would tell. On the ground a clock loses 0.02 seconds in a year. The net sinks where clocks go slower. That is why things fall: each goes as straight as it can through bent spacetime. Nothing rolls down the net."
+symbols = ['t: time that passes on the clock (s)', 't_0: time that passes far away (s)', 'l: real length of what would be a metre with no mass there (m)', 'l_0: length with no mass there (m)', 'G: gravitational constant (N·m²/kg²)', 'M: mass (kg). With more than one, their parts add up', 'r: distance from its middle (m)', 'c: speed of light (m/s)']
+holds = "Where GM/rc² is far below 1, so not close to a black hole. What speed and spin add is left out"
+scenes = ["figure-eight", "one-space", "dead-stars"]

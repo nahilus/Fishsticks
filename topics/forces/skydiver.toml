@@ -1,0 +1,32 @@
+title = "Why a skydiver stops speeding up"
+sections = "5.7 and 6.4"
+scene = "skydiver"
+idea = "Balanced forces and air drag"
+remember = [
+    "What counts is the sum of all forces. If they cancel, the velocity stays as it is.",
+    "Zero total force does not mean standing still. It means no change.",
+    "Air drag grows with speed. Falling things speed up until drag equals their weight.",
+]
+example = "This diver has 80 kg and weighs 80 × 9.8 = 784 N. At 54 m/s, or 194 km/h, the air pushes up with 784 N too. From then on the speed stays the same."
+challenge = "Tap the diver, change the mass, and play again. Does a heavier diver fall faster in air?"
+formulas = ["Terminal speed", "Air drag"]
+
+[[step]]
+say = "A skydiver has just left a plane. Two forces act: the weight pulls down, and the air pushes against the motion. The faster the fall, the harder the air pushes. You fall along with the diver."
+show = ["velocity", "forces"]
+view = "Skydiver"
+
+[[step]]
+ask = "The parachute stays shut. What happens to the falling speed?"
+options = ["It grows until the ground", "It grows, then stays the same", "It grows, then goes back to zero"]
+answer = 1
+because = "Drag grows until it is as large as the weight. The two forces then cancel, and nothing is left to change the speed. This is called terminal speed."
+until = 20.0
+note = "Terminal speed"
+
+[[step]]
+ask = "The diver now falls at a steady speed. How large is the total force?"
+options = ["As large as the weight", "Zero", "A little more than zero, to keep it moving"]
+answer = 1
+because = "Motion needs no force to go on. Only a change of motion does. A car at a steady speed is the same: its engine only makes up for drag and friction."
+note = "Inertia (Newton's first law)"

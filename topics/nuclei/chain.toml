@@ -1,0 +1,34 @@
+title = "Hold back a chain reaction"
+sections = "44.1 to 44.3"
+scene = "chain"
+idea = "Nuclear energy"
+remember = [
+    "Splitting a heavy nucleus (fission) or joining light ones (fusion) turns a little mass into a lot of energy.",
+    "Each split of uranium frees neutrons, which can split more nuclei: a chain reaction.",
+    "A power plant keeps it steady, with exactly one new split for each split. Fusion is what makes the Sun shine.",
+]
+example = "If every split led to two more, there would be 1, 2, 4, 8 and so on. After 10 rounds it is 1000 at a time, and after 82 rounds more than there are atoms in a kilogram of uranium."
+challenge = "Pull the rods up a little at a time. Can you keep the meter in the green for ten seconds?"
+formulas = ["Energy from mass", "Chain reaction"]
+
+[[step]]
+say = "A neutron hits a nucleus of uranium and splits it. This frees energy and three more neutrons, which may split three more nuclei. The rods from above swallow neutrons and hold this back."
+until = 0.0006
+
+[[step]]
+ask = "You pull the rods far out. What happens?"
+options = ["The power rises a bit, then holds", "It grows faster and faster"]
+answer = 1
+because = "As soon as each split leads to more than one new split, the number grows by the same factor again and again. Here the rods then drop by themselves, as in a real reactor."
+then = ["out"]
+until = 0.0016
+note = "Chain reaction"
+
+[[step]]
+ask = "Where does the energy come from?"
+options = ["From the neutrons that you add", "The pieces have less mass than the nucleus had"]
+answer = 1
+because = "About a thousandth of the mass is gone, and E = mc² tells how much energy that is. One gram of uranium gives as much heat as about three tonnes of coal."
+law = "NUC-3"
+holds = true
+until = 0.0022

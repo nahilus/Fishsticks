@@ -1,0 +1,171 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Temperature scales"
+formulas = ['T_K = T_C + 273.15']
+about = "Kelvin counts from the coldest there can be. Use it in every formula with T, unless only a difference matters."
+symbols = [
+    'T_K: temperature in kelvin',
+    'T_C: temperature in degrees Celsius',
+]
+holds = "Always"
+
+[[note]]
+name = "Warming up"
+formulas = ['Q = mcΔT']
+about = "Heat needed to warm something. Water needs a lot, metals little."
+symbols = [
+    'Q: heat (J)',
+    'm: mass (kg)',
+    'c: specific heat, 4186 J/(kg·K) for water',
+    'ΔT: change in temperature (K)',
+]
+holds = "Nothing melts or boils"
+scenes = ["bar"]
+
+[[note]]
+name = "Conduction"
+formulas = ['P = kA frac{ΔT}{L}']
+about = "Heat flows from hot to cold, faster through metal, a thick bar or a short one."
+symbols = [
+    'P: heat passed each second (W)',
+    'k: conductivity (W/(m·K))',
+    'A: area (m²)',
+    'ΔT: temperature difference between the ends (K)',
+    'L: length (m)',
+]
+holds = "The temperatures have stopped changing"
+laws = ["THE-4"]
+scenes = ["bar"]
+main_in = ["bar"]
+
+[[note]]
+name = "Ideal gas"
+formulas = ['PV = Nk_{"B"}T']
+about = "Pressure is countless molecules hitting the walls. More molecules, hotter or in less room: more pressure."
+symbols = [
+    'P: pressure (Pa)',
+    'V: volume (m³)',
+    'N: number of molecules',
+    'k_{"B"}: 1.381 × 10⁻²³ J/K',
+    'T: temperature (K)',
+]
+holds = "A thin gas that has settled"
+laws = ["KIN-1"]
+scenes = ["gas", "engine"]
+main_in = ["gas"]
+
+[[note]]
+name = "What temperature means"
+formulas = ['K_{"avg"} = frac{d}{2}k_{"B"}T']
+about = "Temperature measures the mean energy of a molecule's motion. Light and heavy molecules have the same, so the light ones are faster."
+symbols = [
+    'K_{"avg"}: mean kinetic energy of one molecule (J)',
+    'd: directions it can move in, 3 in space and 2 on a flat screen',
+    'T: temperature (K)',
+]
+holds = "The gas has settled, and is at rest as a whole"
+laws = ["KIN-2"]
+scenes = ["gas", "mixing"]
+
+[[note]]
+name = "Spread of speeds (Maxwell and Boltzmann)"
+formulas = ['N(v) ∝ v^{d−1}e^{−mv^2/2k_{"B"}T}']
+about = "Molecules do not all move alike. Collisions deal the energy out again and again, and the speeds settle into this curve."
+symbols = [
+    'N(v): how many molecules have about this speed',
+    'd: directions they can move in, 3 in space and 2 on a flat screen',
+    'm: mass of a molecule (kg)',
+    'T: temperature (K)',
+]
+holds = "The gas has settled"
+laws = ["KIN-3"]
+scenes = ["gas"]
+
+[[note]]
+name = "Heat capacity of a gas"
+formulas = ['C_V = frac{d}{2}Nk_{"B"}']
+about = "Heat needed for each degree, while the volume stays the same."
+symbols = [
+    'C_V: heat capacity (J/K)',
+    'd: directions the molecules can move in',
+    'N: number of molecules',
+]
+holds = "Molecules of one atom"
+laws = ["KIN-4"]
+
+[[note]]
+name = "First law"
+formulas = ['ΔE_{"int"} = Q + W']
+about = "A gas gets warmer from heat, or from being squeezed. It is energy conservation for a gas."
+symbols = [
+    'ΔE_{"int"}: change in internal energy (J)',
+    'Q: heat that came in (J)',
+    'W: work done on the gas (J)',
+]
+holds = "Always, for a gas at rest as a whole"
+laws = ["THE-1"]
+scenes = ["gas", "engine", "bar"]
+
+[[note]]
+name = "Work on a gas"
+formulas = ['W = −∫P dV']
+about = "Squeezing puts energy in, and expanding takes it out. On a graph of pressure against volume, the work of one round is the area inside the loop."
+symbols = [
+    'P: pressure (Pa)',
+    'V: volume (m³)',
+]
+holds = "Slow changes"
+scenes = ["engine"]
+
+[[note]]
+name = "Squeezing without heat"
+formulas = ['TV^{γ−1} "is constant"', 'PV^γ "is constant"']
+about = "Squeezed quickly enough that no heat escapes, but not suddenly, a gas gets hot. A bicycle pump does this."
+symbols = [
+    'γ: 1 + 2/d, or 5/3 for single atoms in space',
+    'T: temperature (K)',
+    'V: volume (m³)',
+]
+holds = "No heat in or out, and a slow change"
+laws = ["KIN-5"]
+scenes = ["gas", "engine"]
+
+[[note]]
+name = "Entropy"
+formulas = ['ΔS = ∫frac{dQ}{T}']
+about = "Heat brings entropy with it, more when it is cold. Entropy counts in how many ways the parts can be arranged."
+symbols = [
+    'ΔS: change in entropy (J/K)',
+    'dQ: a little heat that comes in (J)',
+    'T: temperature (K)',
+]
+holds = "Along a path that could also run backwards"
+laws = ["THE-5"]
+scenes = ["engine", "mixing"]
+
+[[note]]
+name = "Second law"
+formulas = ['ΔS_{"total"} ≥ 0']
+about = "Hot things cool, gases mix, and neither undoes itself. The reverse is not forbidden, only fantastically unlikely."
+symbols = [
+    'ΔS_{"total"}: change in all entropy together (J/K)',
+]
+holds = "Many molecules, and nothing left out"
+laws = ["THE-2"]
+scenes = ["mixing", "engine", "bar"]
+main_in = ["mixing"]
+
+[[note]]
+name = "Limit of every engine (Carnot)"
+formulas = ['e ≤ 1 − frac{T_c}{T_h}', 'e = frac{W}{Q_h}']
+about = "An engine turns only part of the heat into work. The rest must go into something cold. No design can beat this limit."
+symbols = [
+    'e: part of the heat that becomes work',
+    'Q_h: heat taken from the hot body (J)',
+    'T_c, T_h: temperatures of the cold and the hot body (K)',
+]
+holds = "Any engine between two temperatures"
+laws = ["THE-3"]
+scenes = ["engine"]
+main_in = ["engine"]

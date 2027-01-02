@@ -1,0 +1,31 @@
+title = "Is there a magnetic field?"
+sections = "22.5, 29.1 and 38.5"
+scene = "fast-charge"
+
+[[step]]
+say = "The ball passes at nine tenths of the speed of light. Its lines crowd towards the sides."
+show = ["electric"]
+view = "Start"
+
+[[step]]
+ask = "The field is squeezed. Is the flux through the bubble still the charge inside over ε₀?"
+options = ["Yes", "No, it is larger"]
+answer = 0
+because = "The field is stronger at the sides, and weaker ahead and behind. The sum over the surface is the same, because charge is the same for everyone."
+law = "ELE-3"
+holds = true
+until = 1.5e-9
+
+[[step]]
+ask = "Look from the ball. What happens to its magnetic field?"
+view = "Red"
+show = ["electric", "magnetic"]
+options = ["It gets stronger", "It is gone"]
+answer = 1
+because = "The ball is at rest for this observer, so there is no current. Electric and magnetic fields are two views of one thing."
+until = 1.5e-9
+note = "Field of a fast charge"
+
+[[step]]
+say = "Slide the speed up and down. At everyday speeds the lines leave evenly in all directions."
+view = "Start"

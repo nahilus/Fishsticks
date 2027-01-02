@@ -1,0 +1,94 @@
+# The notebook. See topics/README.md for the keys and how to write a formula.
+
+[[note]]
+name = "Density and pressure"
+formulas = ['ρ = frac{m}{V}', 'P = frac{F}{A}']
+about = "Density is mass packed into a volume. Pressure is force spread over an area. In a liquid at rest it pushes equally in all directions."
+symbols = [
+    'ρ: density (kg/m³), 1000 for water',
+    'P: pressure (Pa)',
+    'F: force (N)',
+    'A: area (m²)',
+]
+holds = "Always"
+scenes = ["floating"]
+
+[[note]]
+name = "Pressure and depth"
+formulas = ['P = P_0 + ρgh']
+about = "Deeper down, more liquid rests on top. Only depth matters, not the shape of the tank."
+symbols = [
+    'P_0: pressure at the surface (Pa)',
+    'ρ: density of the liquid (kg/m³)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+    'h: depth (m)',
+]
+holds = "At rest, and the density is the same everywhere"
+laws = ["FLU-1"]
+scenes = ["floating"]
+
+[[note]]
+name = "Buoyancy (Archimedes)"
+formulas = ['B = ρ_{"liquid"}V_{"under"}g']
+about = "A liquid pushes up with the weight of the liquid that was moved aside. A thing floats when that can equal its own weight."
+symbols = [
+    'B: upward push (N)',
+    'ρ_{"liquid"}: density of the liquid (kg/m³)',
+    'V_{"under"}: volume below the surface (m³)',
+    'g: free-fall acceleration, about 9.8 m/s² near the ground',
+]
+holds = "At rest"
+laws = ["FLU-2"]
+scenes = ["floating"]
+main_in = ["floating"]
+
+[[note]]
+name = "Narrow means fast"
+formulas = ['A_1v_1 = A_2v_2']
+about = "What goes in must come out. Where a pipe is narrow, the liquid has to go faster."
+symbols = [
+    'A: area of the opening (m²)',
+    'v: mean speed there (m/s)',
+]
+holds = "Steady flow of something that cannot be squeezed"
+laws = ["FLU-3"]
+scenes = ["channel"]
+
+[[note]]
+name = "Fast means low pressure (Bernoulli)"
+formulas = ['P + frac{1}{2}ρv^2 + ρgy "is constant"']
+about = "Along the way of the liquid, pressure is traded for speed and height. It is energy conservation for each cubic metre. Thick liquids also lose some to friction."
+symbols = [
+    'P: pressure (Pa)',
+    'ρ: density (kg/m³)',
+    'v: speed (m/s)',
+    'y: height (m)',
+]
+holds = "Steady, cannot be squeezed, no friction"
+laws = ["FLU-4"]
+scenes = ["channel"]
+
+[[note]]
+name = "Flow through a pipe (Poiseuille)"
+formulas = ['I_V = frac{πr^4ΔP}{8ηL}']
+about = "The flow grows with the fourth power of the radius: half as wide lets through one sixteenth."
+symbols = [
+    'I_V: volume each second (m³/s)',
+    'r, L: radius and length of the pipe (m)',
+    'ΔP: pressure difference between the ends (Pa)',
+    'η: viscosity, how thick the liquid is (Pa·s)',
+]
+holds = "Smooth, slow flow in a round pipe"
+laws = ["FLU-5"]
+
+[[note]]
+name = "Push of a flow"
+formulas = ['vec{F} = frac{d vec{p}}{dt}']
+about = "Speeding a liquid up, slowing it down or turning it takes a force, and the liquid pushes back. That is what a wing or a garden hose feels."
+symbols = [
+    'vec{F}: force on the liquid (N)',
+    'vec{p}: momentum of the flow (kg·m/s)',
+]
+holds = "Steady flow"
+laws = ["FLU-6"]
+scenes = ["channel"]

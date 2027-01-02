@@ -1,0 +1,32 @@
+title = "Why every engine wastes heat"
+sections = "19.4 and 21.1 to 21.4"
+scene = "engine"
+idea = "Heat engines and their limit"
+remember = [
+    "Heat is energy that flows from hot to cold. Heat and work both change the energy of a gas (the first law).",
+    "An engine turns part of the heat that flows from hot to cold into work.",
+    "It can never turn all of it into work. The hotter the hot side and the colder the cold side, the better it can get.",
+]
+example = "A power plant makes steam of 800 K and is cooled by a river of 300 K. At best, 1 − 300/800 = 62.5 % of the heat becomes work. Real plants get around 40 %."
+challenge = "Turn the wheel backwards by hand. Heat now goes from cold to hot, and you pay with work. That is a refrigerator."
+formulas = ["First law", "Limit of every engine (Carnot)"]
+
+[[step]]
+say = "Gas in a cylinder is heated by something hot. It expands, pushes the piston and turns the wheel. Then something cold cools it, and the piston goes back in with less effort. What is left over in each round is the work that you get."
+until = 40.0
+
+[[step]]
+ask = "Could a perfect engine, without any friction, turn all of the heat into work?"
+options = ["Yes, without friction", "No, some heat must go to the cold side"]
+answer = 1
+because = "To start the next round, the gas must be cooled first, or pushing it back would cost all the work that it gave. So some heat always has to leave. That is the second law, applied to engines."
+until = 160.0
+law = "THE-3"
+holds = true
+
+[[step]]
+ask = "How can you make an engine that wastes less?"
+options = ["Make the hot side hotter", "Make the cold side warmer", "Turn it faster"]
+answer = 0
+because = "The share of heat that can become work depends only on the two temperatures. The further apart they are, the larger it is."
+note = "Limit of every engine (Carnot)"

@@ -18,6 +18,18 @@ The camera is an observer with a zoom. It always follows something, and the corn
 - Arrows use the camera's observer unless pinned to another. A pinned arrow carries a label naming its observer.
 - Two views side by side can show the same run from two observers.
 
+- A scene that holds very different sizes offers its own views as buttons, each with an observer, a zoom and a speed (`Scene::looks`).
+- Bodies too small to see are drawn as dots, larger ones a little larger. A dot right beside a larger one loses its name and arrows until you zoom in.
+
 ## In code
 
 The camera holds an observer, an offset, a rotation and a zoom, never a world position. For each frame it asks for positions relative to itself, in 64-bit, and converts to 32-bit last. Large distances from the origin therefore never cause jitter.
+
+## In three dimensions
+
+Field scenes use `Camera3`: an observer, the place it looks at, two angles, a distance and a lens. The place is relative to the observer, so changing observer moves the numbers and not the picture.
+
+- Drag the background to look around. Drag with the right button, or with two fingers, to slide.
+- Scroll or pinch to zoom.
+- A dragged thing moves in the plane that faces the camera.
+- The floor belongs to the observer, like the grid in 2D.

@@ -1,0 +1,14 @@
+scene "A gull, a ship and a lighthouse" -step 5 ms
+topic motion
+about "Seen from above. Where the gull is from the lighthouse is where the ship is from the lighthouse, \
+    plus where the gull is from the ship."
+
+create observer Lighthouse at (0, 0) m @ Start
+create ball Ship at (-12, -6) m @ Lighthouse -v (3, 1) m/s @ Lighthouse -m 5e4 kg -r 1.6 m
+create ball Gull at (0, 4) m @ Ship -v (-1, 1) m/s @ Ship -m 1 kg -r 40 cm
+contact -bounce 0.5 -stick 0.6 -slide 0.5
+
+decorate post at (0, 0) m @ Lighthouse -height 1.5 m
+view Lighthouse -height 26 m
+observers Lighthouse, Ship, Gull
+trace Ship, Gull

@@ -1,0 +1,45 @@
+title = "Where does the bounce go?"
+sections = "7.4, 7.5, 8.2 and 8.4"
+scene = "bouncing"
+idea = "Conservation of energy"
+remember = [
+    "Energy has many forms: motion, height, a stretched spring, heat. It changes from one into another.",
+    "The total never changes. This holds in all of physics.",
+    "Friction and drag do not destroy energy. They turn it into heat, which is hard to get back.",
+]
+example = "The 2 kg weight falls about 1 m at first and gives up 2 × 9.8 × 1 ≈ 20 J of height energy. At the lowest point nearly all 20 J are in the stretched spring."
+challenge = "Open Energy on the right and press Play. Which bar grows all the time?"
+formulas = ["Kinetic energy", "Height energy", "Spring energy", "Energy is conserved"]
+
+[[step]]
+say = "A weight hangs on a spring and is let go. Energy is what it takes to get things moving, to lift them, to stretch or to warm them. High up, the weight has height energy. As it falls, this becomes energy of motion and stretches the spring."
+view = "Ground"
+show = ["velocity"]
+
+[[step]]
+ask = "At the lowest point the weight stops for a moment. Where is the energy then?"
+options = ["Gone", "Mostly in the spring", "Mostly in the motion"]
+answer = 1
+because = "The weight has no motion there and little height, but the spring is stretched the most. The spring gives the energy back and pulls the weight up again."
+until = 0.7
+note = "Spring energy"
+
+[[step]]
+ask = "Watch for a while. The bounces get smaller. What happens to the energy of motion, height and spring together?"
+options = ["It stays the same", "It gets less"]
+answer = 1
+because = "The weight has to push the air aside, and the air pushes back. A little is lost to that at every bounce."
+law = "ENE-3"
+system = ["Weight", "Earth"]
+holds = false
+until = 8.0
+
+[[step]]
+ask = "And if you also count the heat in the air and the weight?"
+options = ["Then nothing is missing", "Some is still missing"]
+answer = 0
+because = "Everything that the bounces lost is now heat. The app works out this heat from the drag itself, and then checks that the total is the same as at the start."
+law = "ENE-2"
+system = ["Weight", "Earth"]
+holds = true
+until = 8.0

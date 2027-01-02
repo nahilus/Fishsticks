@@ -1,0 +1,16 @@
+scene "Two flashes, one moment?" minkowski -step 0.1 ns
+topic relativity
+about "For the road, both flashes start at time zero and meet in the middle. The train's rider also finds \
+    that light moves at c both ways, so the right flash must have started first."
+rename Start to Road
+
+create observer Train at (0, 0) m @ Road -v (0.5*c, 0) @ Road
+create particle "From the left" at (-6, 0) m @ Road -p (1e-27, 0) kg m/s @ Road -m 0 kg
+create particle "From the right" at (6, 0) m @ Road -p -(1e-27, 0) kg m/s @ Road -m 0 kg
+
+for x in -6, 6: decorate post at (x, -0.6) m @ Road -height 1.2 m
+view Road -height 10 m
+observers Road, Train
+trace "From the left", "From the right"
+speed 5e-9
+lead 40 ns

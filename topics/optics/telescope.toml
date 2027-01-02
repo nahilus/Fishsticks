@@ -1,0 +1,17 @@
+title = "Two lenses and a star"
+sections = "35.7"
+scene = "telescope"
+
+[[step]]
+say = "Light from a star arrives with all of its rays in one direction. The front lens gathers them, and the second lens straightens them out again."
+until = 5e-9
+
+[[step]]
+ask = "The light comes in at 2° below level. How steep is it when it comes out?"
+options = ["Also 2°", "About 8°", "It comes out level"]
+answer = 1
+because = "The front lens has four times the focal length of the other, so the angle is four times larger, and upside down. A planet looks four times wider."
+note = "Telescope"
+
+[[step]]
+say = "Turn the lamp a little to look at another star. Make the second lens rounder, and move it to where the rays come out side by side."

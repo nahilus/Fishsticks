@@ -1,0 +1,33 @@
+title = "What does a wave carry?"
+sections = "16.1 to 16.4"
+scene = "pulse"
+idea = "What a wave is"
+remember = [
+    "A wave is a movement that travels. The stuff itself stays where it is and only swings to and fro.",
+    "What a wave carries is energy.",
+    "Speed equals frequency times wavelength. The medium sets the speed: tighter and lighter means faster.",
+]
+example = "Waves on a lake are 2 m long from crest to crest, and 3 of them pass a post in 4 s, so 0.75 each second. They travel at 0.75 × 2 = 1.5 m/s."
+challenge = "Tap the post to change it into a loose ring. Then flick the green hand. Which way up does the pulse come back now?"
+formulas = ["Travelling wave", "Speed of a wave"]
+
+[[step]]
+say = "Someone has flicked a rope, and a pulse runs along it to a post. One piece of the rope is painted yellow. Keep an eye on it."
+
+[[step]]
+ask = "What will the yellow piece do when the pulse passes?"
+options = ["Travel along with the pulse", "Move aside and come back", "Stay still"]
+answer = 1
+because = "The rope only moves sideways. What travels is the shape, and with it the energy of the flick. In the same way, a cork on the sea goes up and down, and does not come ashore with the waves."
+law = "WAV-1"
+holds = true
+until = 0.4
+
+[[step]]
+ask = "The rope is tied to the post. How will the pulse come back?"
+options = ["On the same side", "Turned over, on the other side", "It will not come back"]
+answer = 1
+because = "The rope pulls the post one way, so the post pulls the rope the other way (Newton's third law). That pull sends back a pulse that is turned over."
+law = "WAV-3"
+holds = true
+until = 1.2

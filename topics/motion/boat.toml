@@ -1,0 +1,22 @@
+title = "Crossing a river"
+sections = "4.6"
+scene = "boat"
+
+[[step]]
+say = "The boat's bow points straight across the river. You are on the bank, looking down from above."
+view = "Bank"
+
+[[step]]
+ask = "Where will the boat land?"
+options = ["Directly opposite its start", "Downstream", "Upstream"]
+answer = 1
+because = "Its velocity relative to the bank is its velocity relative to the water plus the water's velocity relative to the bank."
+until = 6.0
+note = "Relative velocity"
+
+[[step]]
+say = "Now drift with the water. The boat goes straight across, and the banks slide past."
+view = "River"
+
+[[step]]
+say = "Look at the raft. It started at rest beside the bank, and the water dragged it along. Relative to the water, drag slowed it down. Relative to the bank, the same drag sped it up."

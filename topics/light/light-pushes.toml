@@ -1,0 +1,25 @@
+title = "Light has momentum"
+sections = "33.4 and 33.5"
+scene = "light-pushes"
+
+[[step]]
+say = "A flash of light comes from the left, and washes over two charges that can move."
+show = ["electric"]
+
+[[step]]
+ask = "Is the momentum of the two charges conserved as the light passes?"
+options = ["Yes, nothing touches them", "No, the light pushes them"]
+answer = 1
+because = "The electric field starts them moving, and the magnetic field then pushes them forward. Light gives up some of its own momentum."
+law = "MOM-2"
+holds = false
+until = 6e-9
+
+[[step]]
+say = "Count the momentum of the fields too, and nothing is missing."
+law = "MAG-5"
+holds = true
+until = 6e-9
+
+[[step]]
+say = "Tap the lamps to send more flashes. Can you stop the pair again? Spacecraft with large mirrors have sailed on this push."

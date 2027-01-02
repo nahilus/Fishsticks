@@ -1,0 +1,56 @@
+title = "How does a black hole form?"
+sections = "13.6, and Astronomy 2e, chapters 23 and 24"
+scene = "collapse"
+idea = "From white dwarf to black hole"
+remember = [
+    "Without a fire, a dead star is held up by matter that cannot be packed closer: first electrons, then neutrons.",
+    "Both have a limit. Beyond about 1.4 Suns electrons give way, and beyond 2 to 3 Suns neutrons do too.",
+    "Then nothing can stop the fall. Once the star is smaller than 2GM/c², not even light gets out.",
+]
+example = "To turn the Earth into a black hole, it would have to be squeezed into a ball 18 mm wide. The Sun would have to be 6 km wide."
+challenge = "Follow the green dot on the chart. At which mass does it leave each of the blue lines?"
+formulas = ["Size of a black hole", "The heaviest white dwarf", "Size of a dead star"]
+
+[[step]]
+say = "This is the core of a star whose fire has gone out: a white dwarf. It is as heavy as the Sun and smaller than the Earth. Crowded electrons hold it up."
+until = 1.0
+
+[[step]]
+ask = "More matter is poured on it. What happens to its size?"
+options = ["It grows", "It shrinks", "It stays the same"]
+answer = 1
+because = "More weight squeezes the electrons closer. That is not what you know from a snowball: the heavier a white dwarf, the smaller it is."
+then = ["pour"]
+until = 2.5
+law = "ENE-1"
+note = "Size of a dead star"
+holds = true
+
+[[step]]
+ask = "Near 1.4 Suns the electrons give way. What comes next?"
+options = [
+    "The core falls together in a second, and neutrons stop it",
+    "It turns into a black hole at once",
+    "It falls apart",
+]
+answer = 0
+because = "Electrons and protons are pressed into neutrons, and the core falls from the size of a planet to that of a city. A flood of neutrinos flies out, and in a real star the outside blows up: a supernova."
+then = ["pour"]
+until = 13.333333
+law = "ENE-1"
+note = "The heaviest white dwarf"
+holds = true
+
+[[step]]
+ask = "The neutrons hold. And if still more falls on it?"
+options = [
+    "They hold up any weight",
+    "In the end nothing can hold it",
+    "It turns back into a white dwarf",
+]
+answer = 1
+because = "By Einstein's gravity, pressure has weight too. So pushing harder only makes gravity stronger. In less than a thousandth of a second the star is inside its own black hole."
+then = ["neutrons", "pour"]
+until = 25.0
+law = "AST-4"
+holds = true

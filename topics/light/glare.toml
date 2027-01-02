@@ -1,0 +1,21 @@
+title = "How sunglasses stop glare"
+sections = "37.6"
+scene = "glare"
+
+[[step]]
+say = "The sky is reflected in a lake, and hides the fish. Half of the light that arrives swings level, and half swings up and down."
+show = ["bare"]
+until = 5e-9
+
+[[step]]
+ask = "These sunglasses let through only light that swings up and down. What do you see now?"
+options = ["Everything is half as bright", "The glare is gone", "The fish are gone"]
+answer = 1
+because = "At 53°, water throws back only light that swings level, and the glasses stop just that. Half of the light from the fish still gets through."
+show = ["glasses"]
+law = "OPT-12"
+holds = true
+until = 1e-8
+
+[[step]]
+say = "Turn the glasses by dragging the round view. This is what you see when you tilt your head. Then drag the light of the sky higher, and the glasses help less."
