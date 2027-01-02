@@ -277,6 +277,7 @@ impl SpaceLab {
             let along = at - hook;
             let long = along.length();
             match j.hold {
+                Hold::Rest { .. } => {}
                 _ if j.broken => {}
                 Hold::Rod { .. } => {
                     p.path(&[hook, at], 5.0, ink);

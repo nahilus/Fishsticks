@@ -47,6 +47,8 @@ pub struct Rates {
     /// Of what turns with the two ends of each joint.
     pub hooks: Vec<Turns>,
     pub lies: Vec<Faces>,
+    /// Newtons with which each thing that lies still is held, in the order of the joints.
+    pub holds: Vec<V3>,
     /// Room to work in.
     contacts: Vec<Contact>,
 }
@@ -204,10 +206,12 @@ pub fn rates(scene: &Scene, on: Set, bug: Option<Sabotage>, out: &mut Rates) {
         j.pull(bodies, at, turning, on, out);
     }
     touching(scene, on, turning, bug, out);
+    crate::rest::carry(scene, turning, out);
     out.hooks.clear();
     out.hooks.extend(joints.iter().map(|j| j.turns(turning)));
     out.lies.clear();
-    out.lies.extend(lies.iter().enumerate().map(|(i, f)| f.map(|v| turning(i).cross(v))));
+    let with = |i: usize| joints.iter().find(|j| j.rests() && j.a == i).map_or(i, |j| j.b);
+    out.lies.extend(lies.iter().enumerate().map(|(i, f)| f.map(|v| turning(with(i)).cross(v))));
 }
 
 /// By what part the clock of each goes faster than one far away. It lies on its
@@ -316,6 +320,8 @@ pub struct Touch {
     /// Part of the damping after which nothing swings any more.
     part: f64,
     rub: f64,
+    /// Newton metres that stop rolling, for each newton of the push.
+    rolls: f64,
     /// Metres under which flat sides hardly brake yet, so that a push never jumps.
     soft: f64,
 }
@@ -332,6 +338,7 @@ impl Touch {
             flat: flat_stiffness(a, b),
             part: -l / (l * l + PI * PI).sqrt(),
             rub: (a.friction * b.friction).sqrt(),
+            rolls: a.rolls.max(b.rolls) * a.radius * b.radius / (a.radius + b.radius),
             soft: 1e-4 * a.reach().min(b.reach()),
         }
     }
@@ -346,6 +353,11 @@ impl Touch {
     /// decides whether it has to be shorter.
     pub fn beat(&self, deep: f64) -> f64 {
         7.0 * (self.mass / (1.5 * self.round * deep.sqrt())).sqrt()
+    }
+
+    /// Newtons for a metre, this deep.
+    pub fn firm(&self, deep: f64, edges: bool) -> f64 {
+        if edges { self.flat } else { 1.5 * self.round * deep.sqrt() }
     }
 
     /// The same for something with edges, which may rock faster than it bounces.
@@ -404,7 +416,28 @@ fn touching(scene: &Scene, on: Set, turning: impl Fn(usize) -> V3, bug: Option<S
                     };
                     let rub =
                         along * (-rub * press.max(0.0) / (along.length_squared() + CREEP * CREEP).sqrt());
+                    // What is round also bends where it presses, which brakes its rolling.
+                    if let (Spring::Round(_), true) = (c.spring, touch.rolls > 0.0) {
+                        let w = spins[0] - spins[1];
+                        let slow = CREEP * (1.0 / one.radius + 1.0 / two.radius);
+                        let turn =
+                            w * (-touch.rolls * press.max(0.0) / (w.length_squared() + slow * slow).sqrt());
+                        out.all[a].spin += turn;
+                        out.all[b].spin -= turn;
+                        if bug != Some(Sabotage::HeatLost) {
+                            out.heat[1] -= turn.dot(w);
+                        }
+                    }
                     f += rub;
+                    if let (Some(axle), true) = (c.axle, touch.rolls > 0.0) {
+                        let ahead = slip - c.way * away - axle * axle.dot(slip);
+                        let part = one.rolls.max(two.rolls) * press.max(0.0);
+                        let brake = ahead * (-part / (ahead.length_squared() + CREEP * CREEP).sqrt());
+                        f += brake;
+                        if bug != Some(Sabotage::HeatLost) {
+                            out.heat[1] -= brake.dot(ahead);
+                        }
+                    }
                     if bug != Some(Sabotage::HeatLost) {
                         out.heat[1] -= rub.dot(along);
                     }

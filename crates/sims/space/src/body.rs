@@ -9,6 +9,9 @@ use fs_core::math::{PI, cbrt, exp};
 /// Metres in which air gets thinner by a factor e on Earth.
 pub const AIR_HIGH: f64 = 8500.0;
 
+/// Of a ball on short grass or a tyre on a road.
+pub const ROLLS: f64 = 0.01;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
     Ball,
@@ -44,6 +47,8 @@ pub struct Body {
     /// Part of the speed that is left after a bounce.
     pub bounce: f64,
     pub friction: f64,
+    /// What keeps it from rolling on for ever, as a part of what presses on it.
+    pub rolls: f64,
     /// Metres a second at which it does not bounce any more, but sticks.
     pub sticks: f64,
     /// How much a ball of its size would slow it in air: the drag coefficient.
@@ -78,6 +83,11 @@ impl Body {
             stiff,
             bounce,
             friction,
+            rolls: if matches!(kind, Kind::Ball | Kind::Stone | Kind::Wheel | Kind::Car) {
+                ROLLS
+            } else {
+                0.0
+            },
             sticks: if kind == Kind::Car { 5.0 } else { 60.0 },
             drag: 0.5,
             air: 0.0,

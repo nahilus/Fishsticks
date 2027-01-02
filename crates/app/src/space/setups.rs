@@ -578,7 +578,7 @@ fn on_wheels(car: Body, at: V3, velocity: V3) -> NewBody {
 /// The same book, section 6.3.
 pub fn bend() -> Setup {
     let far = 500.0;
-    let car = Body { mass: 900.0, ..car() };
+    let car = Body { mass: 900.0, rolls: 0.0, ..car() };
     // It leans out of the bend and stands a little askew in it from the first moment,
     // as it does after some seconds of driving round.
     let mut car = on_wheels(car, v3(far - 0.054, 0.0, 0.0), V3::Z * -25.0);
@@ -663,8 +663,8 @@ pub fn crash() -> Setup {
     let (east, north) = (60.0 / 3.6, 40.0 / 3.6);
     // Their middles would be at the crossing at the same moment.
     let time = 2.2;
-    let car = on_wheels(car(), V3::X * (-east * time), V3::X * east);
-    let truck = on_wheels(truck(), V3::Z * (north * time), V3::Z * -north);
+    let car = on_wheels(Body { rolls: 0.0, ..car() }, V3::X * (-east * time), V3::X * east);
+    let truck = on_wheels(Body { rolls: 0.0, ..truck() }, V3::Z * (north * time), V3::Z * -north);
     let mut setup = on_ground(("Truck", truck), Props::Crossing, v3(3.0, 0.0, 0.0), &examples::CRASH);
     setup.things.push(("Car", car));
     Setup { reach: 34.0, eye: [0.5, 0.6], ahead: 20.0, star: Effect::Friction, ..setup }
@@ -674,7 +674,8 @@ pub fn crash() -> Setup {
 pub fn wheel() -> Setup {
     let (pull, radius) = (3.71, 3.3895e6);
     let (deep, wide) = (30.0, 100.0);
-    let wheel = lost_wheel();
+    // The book has nothing brake it.
+    let wheel = Body { rolls: 0.0, ..lost_wheel() };
     let turn = TAU / 2.0 / wide;
     // Its middle, when it touches the side of the basin so far out.
     let middle = |x: f64| {

@@ -276,10 +276,10 @@ fn a_bounce_leaves_its_part_of_the_speed_and_the_rest_is_heat() {
 fn little_world() -> Vec<NewBody> {
     let body = Body { gives: 0.0, ..Body::new(Kind::Planet, 1.5e15, 150.0) };
     let deep = 1e-4;
-    vec![
-        NewBody { body, at: V3::ZERO, velocity: V3::ZERO, turning: V3::ZERO, lies: UPRIGHT },
-        ball(V3::Y * (150.05 - deep), V3::X * 3.0),
-    ]
+    // What brakes its rolling is left out, or there would be less than 5/7.
+    let mut slides = ball(V3::Y * (150.05 - deep), V3::X * 3.0);
+    slides.body.rolls = 0.0;
+    vec![NewBody { body, at: V3::ZERO, velocity: V3::ZERO, turning: V3::ZERO, lies: UPRIGHT }, slides]
 }
 
 #[test]

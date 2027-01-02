@@ -21,6 +21,8 @@ pub struct Norm {
     pub above: Vec<Option<usize>>,
     /// An error of speed counts as what it does in this many seconds.
     pub time: f64,
+    /// Of what will soon lie still, its speed counts only for the seconds until then.
+    pub until: Vec<f64>,
 }
 
 impl Norm {
@@ -46,20 +48,37 @@ impl Norm {
                 (0..n).filter(|&b| b != i).filter(large).max_by(|a, b| holds(a).total_cmp(&holds(b)))
             })
             .collect();
-        let mut finest = metres.clone();
-        for i in 0..n {
-            let mut up = above[i];
+        let mut new = Self { finest: vec![], metres, above, time, until: vec![f64::INFINITY; n] };
+        new.refine(&vec![false; n]);
+        new
+    }
+
+    /// Seconds for which an error in the speed of this one counts.
+    pub fn time(&self, i: usize) -> f64 {
+        self.time.min(self.until[i])
+    }
+
+    /// Work out again how fine each has to be, without those that lie still on another.
+    pub fn refine(&mut self, rests: &[bool]) {
+        self.finest.clone_from(&self.metres);
+        for i in (0..self.metres.len()).filter(|&i| !rests[i]) {
+            let mut up = self.above[i];
             while let Some(b) = up {
-                finest[b] = finest[b].min(metres[i]);
-                up = above[b];
+                self.finest[b] = self.finest[b].min(self.metres[i]);
+                up = self.above[b];
             }
         }
-        Self { metres, finest, above, time }
     }
 
     /// A metre for each.
     pub fn even(n: usize) -> Self {
-        Self { metres: vec![1.0; n], finest: vec![1.0; n], above: vec![None; n], time: 1.0 }
+        Self {
+            metres: vec![1.0; n],
+            finest: vec![1.0; n],
+            above: vec![None; n],
+            time: 1.0,
+            until: vec![f64::INFINITY; n],
+        }
     }
 }
 
@@ -77,7 +96,7 @@ pub struct Added {
 }
 
 impl Added {
-    fn sum(&self) -> f64 {
+    pub fn sum(&self) -> f64 {
         self.slip + self.left.iter().sum::<f64>() + self.others.iter().sum::<f64>()
     }
 
@@ -114,6 +133,13 @@ pub struct Grown {
     root: Option<usize>,
     /// Seconds so far.
     pub time: f64,
+    /// What each lies still on, and how far an error of that one takes it along, in times.
+    rests: Vec<Option<usize>>,
+    borne: Vec<f64>,
+    /// What the arm of each that lies still may be off. That does not grow.
+    arms: Vec<f64>,
+    /// The real size of the errors that are followed while something comes to rest.
+    real: f64,
 }
 
 impl Grown {
@@ -127,7 +153,7 @@ impl Grown {
         let mut way = V3::new(0.36, 0.48, 0.8);
         for i in order {
             for (k, aside) in asides.iter_mut().enumerate() {
-                let own = way * if k == 0 { norm.metres[i] } else { norm.metres[i] / norm.time };
+                let own = way * if k == 0 { norm.metres[i] } else { norm.metres[i] / norm.time(i) };
                 let own = if root == Some(i) { V3::ZERO } else { own };
                 aside[i][k] = own + norm.above[i].map_or(V3::ZERO, |a| aside[a][k]);
             }
@@ -137,12 +163,23 @@ impl Grown {
             let one = |(a, b): (&[V3; 2], &Body)| [a[0], a[1] * b.mass, V3::ZERO];
             a.iter().zip(bodies).flat_map(one).flat_map(|v| v.to_array()).collect()
         });
-        Self { asides, grown: vec![1.0; n], added: vec![Added::default(); n], root, ..Self::default() }
+        Self {
+            asides,
+            grown: vec![1.0; n],
+            added: vec![Added::default(); n],
+            rests: vec![None; n],
+            borne: vec![0.0; n],
+            arms: vec![0.0; n],
+            root,
+            ..Self::default()
+        }
     }
 
-    /// The most that an error has grown to for any but this one.
+    /// The most that an error has grown to for any but this one. What lies still has its
+    /// own account, see `borne`.
     pub fn most_but(&self, gone: Option<usize>) -> f64 {
-        self.grown.iter().enumerate().filter(|x| Some(x.0) != gone).map(|x| *x.1).fold(1.0, f64::max)
+        let moves = |x: &(usize, &f64)| Some(x.0) != gone && self.rests[x.0].is_none();
+        self.grown.iter().enumerate().filter(moves).map(|x| *x.1).fold(1.0, f64::max)
     }
 
     pub fn most(&self) -> f64 {
@@ -151,13 +188,92 @@ impl Grown {
 
     /// The most that was added to any but this one.
     pub fn added_but(&self, gone: Option<usize>) -> Added {
-        let all = self.added.iter().enumerate().filter(|x| Some(x.0) != gone);
+        let all = self.added.iter().enumerate().filter(|x| Some(x.0) != gone && self.rests[x.0].is_none());
         all.fold(Added::default(), |sum, x| sum.or(&x.1.bounded(), 1.0))
     }
 
     /// How far anything but this one may be off by now, with this error more.
     pub fn error_but(&self, gone: Option<usize>, more: f64) -> f64 {
         self.most_but(gone) * (self.added_but(gone).sum() + more)
+    }
+
+    /// This one has come to rest, and its error is so many times what it was.
+    pub fn calmed(&mut self, i: usize, times: f64) {
+        self.grown[i] = self.grown[i].min(times);
+    }
+
+    /// Who lies still on whom, from now on.
+    pub fn rest(&mut self, on: Vec<Option<usize>>) {
+        for (i, (old, new)) in self.rests.clone().into_iter().zip(&on).enumerate() {
+            if old != *new {
+                if let Some(host) = old {
+                    self.added[i].slip += self.borne[i] * self.added[host].sum() + self.arms[i];
+                }
+                (self.borne[i], self.arms[i]) = (0.0, 0.0);
+            }
+        }
+        self.rests = on;
+    }
+
+    /// The arm of this one may be off by so much more, as a part of what it may be off.
+    pub fn slide(&mut self, i: usize, by: f64) {
+        self.arms[i] += by;
+    }
+
+    /// The most that anything that lies still may be off: what it was when it came to rest,
+    /// its arm since then, and what its host is off.
+    pub fn borne(&self) -> f64 {
+        let one = |(i, on): (usize, &Option<usize>)| {
+            on.map_or(0.0, |h| {
+                self.borne[i] * self.added[h].sum() + self.arms[i] + self.grown[i] * self.added[i].sum()
+            })
+        };
+        self.rests.iter().enumerate().map(one).fold(0.0, f64::max)
+    }
+
+    /// Follow an error of the real size that it has by now, for those that come to rest.
+    /// What it had grown to stays, and what was added since begins here.
+    pub fn take_real(&mut self, bodies: &[Body], norm: &Norm) -> f64 {
+        let falls =
+            |i: &usize| bodies[*i].mass > 0.0 && self.rests[*i].is_none() && norm.time(*i) < norm.time;
+        let falls: Vec<usize> = (0..bodies.len()).filter(falls).collect();
+        let new = falls.iter().map(|&i| self.added[i].sum().clamp(1e-5, 1.0)).fold(0.0, f64::max);
+        if new <= self.real {
+            return if falls.is_empty() { 0.0 } else { self.real };
+        }
+        let old = std::mem::replace(&mut self.real, new);
+        let keep = old / new;
+        for &i in falls.iter().filter(|_| old > 0.0) {
+            self.grown[i] = (self.grown[i] * keep).max(1.0);
+            let shares = norm.above[i].map_or(0.0, |a| bodies[i].mass / bodies[a].mass);
+            for (which, a) in self.asides.iter_mut().enumerate() {
+                for (k, way) in [0.36, 0.48, 0.8].into_iter().enumerate() {
+                    let above = norm.above[i].map_or([0.0; 2], |h| [a[9 * h + k], a[9 * h + 3 + k] * shares]);
+                    let unit = way * norm.metres[i] * (1.0 - keep);
+                    let more =
+                        if which == 0 { [unit, 0.0] } else { [0.0, unit * bodies[i].mass / norm.time(i)] };
+                    for (at, (above, more)) in
+                        [9 * i + k, 9 * i + 3 + k].into_iter().zip(above.into_iter().zip(more))
+                    {
+                        a[at] = above + (a[at] - above) * keep + more;
+                    }
+                    a[9 * i + 6 + k] *= keep;
+                }
+            }
+        }
+        new
+    }
+
+    /// Its speed counts for less time from now on, so a larger error of it is followed.
+    pub fn hurried(&mut self, i: usize, push: f64) {
+        for (k, x) in [0.36, 0.48, 0.8].into_iter().enumerate() {
+            self.asides[1][9 * i + 3 + k] += push * x;
+        }
+    }
+
+    /// What this one may be off has changed, so its errors are another part of that.
+    pub fn rescale(&mut self, i: usize, part: f64) {
+        self.added[i] = Added::default().or(&self.added[i], part);
     }
 
     /// Nothing can be said any more, so there is nothing to follow.
@@ -174,8 +290,10 @@ impl Grown {
         }
         for aside in &self.asides {
             for i in (0..bodies.len()).filter(|&i| bodies[i].mass > 0.0) {
-                self.grown[i] =
-                    self.grown[i].max(size(aside, bodies, i, norm, if touching { 0.0 } else { norm.time }));
+                let size = size(aside, bodies, i, norm, if touching { 0.0 } else { norm.time(i) });
+                // It goes wrong only as its host does, and not by what it was off itself.
+                let to = if self.rests[i].is_some() { &mut self.borne[i] } else { &mut self.grown[i] };
+                *to = to.max(size);
             }
         }
     }

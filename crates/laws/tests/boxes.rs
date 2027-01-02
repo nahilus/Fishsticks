@@ -168,7 +168,7 @@ fn a_ring_rolls_down_half_as_far_in_motion() {
         ..ground()
     };
     for (kind, part) in [(Kind::Wheel, 1.0), (Kind::Ball, 10.0 / 7.0)] {
-        let body = Body { friction: 0.8, ..Body::new(kind, 5.0, 0.25) };
+        let body = Body { friction: 0.8, rolls: 0.0, ..Body::new(kind, 5.0, 0.25) };
         let x = 60.0;
         let slope = 0.5 * deep * TAU / 2.0 / wide * sin(x * TAU / 2.0 / wide);
         let high = 0.5 * deep * (1.0 - cos(x * TAU / 2.0 / wide));
@@ -210,9 +210,9 @@ fn a_car_tips_over_only_if_it_is_high_and_the_road_is_rough() {
 fn a_crash_that_locks_keeps_momentum_and_books_the_heat() {
     let car = NewBody {
         velocity: V3::X * 15.0,
-        ..NewBody::new(Body::car(1200.0, v3(4.4, 1.0, 1.8)), v3(-20.0, 0.8, 0.0))
+        ..NewBody::new(Body { rolls: 0.0, ..Body::car(1200.0, v3(4.4, 1.0, 1.8)) }, v3(-20.0, 0.8, 0.0))
     };
-    let truck = Body::car(3000.0, v3(6.6, 1.8, 2.4));
+    let truck = Body { rolls: 0.0, ..Body::car(3000.0, v3(6.6, 1.8, 2.4)) };
     let truck = NewBody {
         velocity: V3::Z * -11.0,
         lies: [-V3::Z, V3::Y],

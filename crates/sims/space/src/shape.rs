@@ -409,6 +409,13 @@ fn steer(lane: &Joint, lies: &Faces, at: V3, from: V3, long: f64) -> f64 {
     (round * (long / bend + STEERS[0] * (far - bend)) - STEERS[1] * off).clamp(-STEERS[2], STEERS[2])
 }
 
+/// Whether two lie still on the same thing, or one on the other.
+pub fn rest_together(joints: &[Joint], [a, b]: [usize; 2]) -> bool {
+    let on = |i: usize| joints.iter().find(|j| j.rests() && j.a == i).map(|j| j.b);
+    let (one, two) = (on(a), on(b));
+    one == Some(b) || two == Some(a) || one.is_some() && one == two
+}
+
 /// Two on one hinge go through each other, as a blade goes past its handle. Something on
 /// a hinge that stands on the ground still falls on that ground.
 pub fn pinned(j: &Joint, [a, b]: [usize; 2], bodies: &[Body]) -> bool {
@@ -434,7 +441,7 @@ pub fn contacts(
     if !one.solid() || !two.solid() || bounds(one, two, p, q) > 0.0 {
         return;
     }
-    if joints.iter().any(|j| pinned(j, [a, b], bodies)) {
+    if joints.iter().any(|j| pinned(j, [a, b], bodies)) || rest_together(joints, [a, b]) {
         return;
     }
     let r = p - q;

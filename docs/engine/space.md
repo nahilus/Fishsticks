@@ -1,6 +1,6 @@
 # One space for everything
 
-`crates/sims/space` holds balls, boxes, wheels, cars, stones, planets, stars, neutron stars and black holes in one space of three dimensions, all under the same list of effects. Nothing in it is made for one scene: a scene is only a list of things and a zoom (`crates/app/src/space/setups.rs`). It is experimental. The tests are in `crates/laws/tests/space.rs`, `held.rs`, `boxes.rs` and `clocks.rs`.
+`crates/sims/space` holds balls, boxes, wheels, cars, stones, planets, stars, neutron stars and black holes in one space of three dimensions, all under the same list of effects. Nothing in it is made for one scene: a scene is only a list of things and a zoom (`crates/app/src/space/setups.rs`). It is experimental. The tests are in `crates/laws/tests/space.rs`, `held.rs`, `boxes.rs`, `clocks.rs` and `rest.rs`.
 
 ## Effects
 
@@ -13,7 +13,7 @@
 | Dragging | Spin with orbit, and spin with spin |
 | Waves | Loss to waves of gravity, order 1/c⁵ |
 | Loss | A bounce keeps a fixed part of the speed |
-| Friction | Coulomb's, fading below 1 cm/s |
+| Friction | Coulomb's, fading below 1 cm/s, and rolling resistance: what presses on something round or on a wheel brakes its rolling by a part of that push (`Body::rolls`, 0.01 at first) |
 | Air | Drag ½ρCAv² against the air of a planet, which turns with it and thins by a factor e every 8.5 km, or what `Body::thins` says, and lift by the weight of the air in its place |
 
 - **One energy function.** Places, momenta and spins follow the slopes of one H (`force.rs`). So energy, momentum and angular momentum are kept whichever effects are on. A test holds the slopes against differences of H.
@@ -55,6 +55,18 @@ The ground is a planet. How far a small thing is above it is worked out from the
 - **Left out because small.** `size.rs` gives the pull of each effect from its formula at every step. From it comes how far the effect would shift something in the time ahead: ½at², or 3at/ω once that is more than a turn, but for waves of gravity, which take energy for good.
 - An effect comes on when that is above a hundredth of what any one thing may be off. It stays on until something is changed by hand. If something came so close within a step that a left-out effect mattered, the step is taken again with it.
 
+## Lying still
+
+A contact swings a thousand times a second, and a planet takes a year to go round. No step follows both. So with steps of 0.1 s or more, what has come to rest on something a thousand times heavier becomes a part of it, as one rigid body (`rest.rs`, `World::rests_on`).
+
+- **When.** Its contact is followed exactly until nothing is left of its motion but the creep that friction allows, and it speeds up by less than a twentieth of what friction could do. Something with edges has to lie like that for ten times the time in which it would tip. In a heap all have to lie still.
+- **What holds it.** The push and the twist that it takes to go round with its host are worked out at every moment, and act on both. So momentum, energy and angular momentum are kept. What was left of its motion turns into heat, counted as the work of that last small blow.
+- **When it is let go.** If that push changes by a tenth of what friction can hold, the step is taken again with its contact: something hit it, gravity was switched off, or the ground spins faster. A merger of anything lets all go.
+- **How far off.** Its place is its arm on the host, so the rounding of a far place does not reach it. It has its own account in `Grown`: what it was off when it came to rest, its arm since, and the turning of its host. After 100 days a ball of 5 cm was 0.02 mm from where the ground had taken it, and 1 mm is allowed.
+- While something falls or rolls to rest, an error of its speed counts only until then (`Norm::until`), and the error that is followed has its real size. In ever smaller bounces the tiniest one would grow without end, yet two balls that lie still are not far apart.
+
+Real friction holds still what creeps in the exact contact, at up to 1 cm/s. So on ground that leans, such as that of a ball that spins, the carried one is the better of the two.
+
 ## Clocks
 
 Each thing carries a clock, `World::clocks`: how many seconds it is ahead of one far away, which is always less than nothing. It lies on the surface, at a pole, so a planet's own mass counts and its spin does not. The rate is √(1 − 2ΣGM/rc² − v²/c²), which is right to the first order for masses and to all orders for speed. It is worked out in the same steps as the motion and changes nothing that moves. Without relativity all clocks agree. A black hole has none.
@@ -82,6 +94,12 @@ In 400 random scenes the true error was never above the reported one. It is ofte
 Extrapolated midpoint steps of the tenth order inside a fixed main step (`track.rs`). They get short where surfaces come close, so nothing runs through anything. The moment two become one is found to a millionth of their size.
 
 Between steps `seen(i, part)` follows a curve through the places and speeds of all moments that were worked out (`Knot`). How far the curve may be off counts in the error. A test compares it with smaller steps.
+
+## When something is too quick for the step
+
+A step may look at the effects 60 000 to 400 000 times, fewer where there are many things. If that is not enough, nothing is shown that is only half worked out: the step is taken again, ten times shorter or more (`World::slow_down`). So time runs slower, and nothing is skipped. Once a step was easy, the next is ten times longer, up to the one that was asked for. `slowed()` says what it was: two that touch, something stiff that holds two together, or two that go past each other. Only if a hundred-millionth of the step is still too long does it stop, and `stuck()` says why.
+
+What a crash buries deep in something far larger becomes a part of it.
 
 ## Where it stops
 
@@ -111,11 +129,11 @@ Mercury 43″ a century, the Hulse–Taylor pair 4.2° a year for a still and fo
 
 - Rods do not bend, and a hinge has no end stops and no motor. Light bends, but does not push, and nothing is warmed by it. The lit side of a planet is only drawn.
 - A wheel is a ball with the turning mass of a ring: it stands upright and cannot fall over. The wheels of a car have no mass of their own.
-- A box on a slope that holds still creeps, by less than 1 cm/s. Gravity pulls on its middle only, so a long one in orbit does not turn to the planet.
+- With steps under 0.1 s, a box on a slope that holds still creeps, by less than 1 cm/s. Gravity pulls on its middle only, so a long one in orbit does not turn to the planet.
 - A wreck is one box as large as the heavier car, though both are drawn.
 - Air has one drag coefficient for each thing, no wind and no lift from spin. It does not heat what falls through it.
 - Stones are taken as softer than they are (10⁸ Pa), so that a bounce takes fewer steps.
 - Close to a black hole, or near the speed of light, the first order is not enough. The second order's size then passes the precision, and the scene says so.
-- Two that circle each other thousands of times in a step are too much work. The scene then stops and says which two.
+- What never comes to rest, such as a pendulum or two that circle each other thousands of times in a step, makes time run as slowly as it needs.
 - The heat of a merger stays inside. It is not sent out as light, and no pieces fly off.
 - Rocks that settle on the ground with ever smaller bounces make the reported error far larger than the true one.

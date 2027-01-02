@@ -417,7 +417,9 @@ impl SpaceLab {
         change(&mut all, &mut joints);
         let thrown = self.found.thrown;
         self.found = self.nothing_found(true);
-        if before.is_some() && way(&all) == before {
+        // A clock is read anew from here, as its rate may be another one now.
+        let clocks = self.setup.example.is_some_and(|e| e.name == examples::CLOCKS.name);
+        if before.is_some() && way(&all) == before && !clocks {
             self.found.thrown = thrown;
         }
         // Those that are gone leave the list, and paths keep to their things.
@@ -774,6 +776,8 @@ impl SpaceLab {
             let names: Vec<&str> = self.things.iter().map(|t| t.name.as_str()).collect();
             let text = format!("Stopped. {}", effects::reason(halt, &names));
             net::card(painter, rect, vec![text], |_| theme::ink(theme::ACCELERATION));
+        } else if let Some(text) = effects::slower(&self.world, |i| &self.things[i].name) {
+            net::card(painter, rect, vec![text], |_| theme::INK);
         } else if view.clocks {
             let one = |i: usize| {
                 let (at, r) = self.on_screen(view, i)?;
@@ -820,7 +824,9 @@ impl Lab for SpaceLab {
         let before = before.map(|i| (self.world.place(i).at, self.world.velocities()[i]));
         let first = (self.world.place(0).at, self.world.velocities()[0]);
         let (known, lies) = (self.world.events().len(), self.world.lies());
+        let from = self.world.step_number();
         self.world.step();
+        self.follow_steps(from);
         self.lock_up(known, &lies);
         self.measure(before, first);
         let h = self.world.step_size();
@@ -1734,6 +1740,8 @@ pub mod tests {
         let before = lab.world.clocks().to_vec();
         lab.alter(|all| all[2] = None);
         assert_eq!(lab.world.clocks(), &before[..2]);
+        (0..100).for_each(|_| lab.step());
+        near(lab.found.values[0], found[0], 1e-3);
         lab.begin_again(false);
         near(answered(&mut lab, 1)[0] + 1.0, 1.0, 1e-12);
     }
@@ -1820,8 +1828,10 @@ pub mod tests {
             assert_eq!(new.speed < 1e-2 * first.speed, smaller, "{new:?}");
             assert_eq!(lab.time_of(50.0), before);
             (0..50).for_each(|_| lab.step());
-            assert!((lab.world.age() - 50.0 * new.step).abs() < 1e-9 * new.step + 1e-9);
-            assert!((lab.time_of(100.0) - before - 50.0 * new.step).abs() < 1e-9 * new.step + 1e-9);
+            let age = lab.world.age();
+            // A planet that lifts the ball off its ground takes shorter steps.
+            assert!(age > 2.0 * new.step && (!smaller || (age - 50.0 * new.step).abs() < 1e-9 * new.step));
+            assert!((lab.time_of(100.0) - before - age).abs() < 1e-9 * new.step + 1e-9);
             assert!((lab.step_at(lab.time_of(77.0)) - 77.0).abs() < 1e-6);
             sound(&lab, name);
             assert!(!smaller || lab.world.error() < 0.1, "{}", lab.world.error());
@@ -1910,5 +1920,37 @@ pub mod tests {
         (0..30).for_each(|_| lab.step());
         assert!(lab.world.joints()[0].broken && !lab.world.joints()[1].broken);
         sound(&lab, "burst");
+    }
+
+    #[test]
+    fn time_runs_fast_with_a_ball_on_the_ground() {
+        for (name, build) in [
+            ("planets", setups::planets as fn() -> Setup),
+            ("station", setups::station),
+            ("clocks", setups::clocks),
+        ] {
+            let mut lab = open(build);
+            let fast = lab.pace().step;
+            let earth = lab.things.iter().position(|t| t.name == "Earth").unwrap();
+            let p = lab.on_screen(&lab.view.borrow(), earth).unwrap().0;
+            put(&mut lab, slot("Ball"), [f64::from(p.x), f64::from(p.y)]);
+            let new = lab.things.len() - 1;
+            lab.go_home();
+            let began = lab.time_of(lab.step_number() as f64);
+            let mut before = began;
+            while lab.world.rests_on(new) != Some(earth) || lab.world.slowed().is_some() {
+                lab.step();
+                let now = lab.time_of(lab.step_number() as f64);
+                assert!(now > before && !lab.stopped() && lab.step_number() < 1000, "{name}");
+                before = now;
+            }
+            // The clock of the app and the world agree, whatever steps it took.
+            assert!((before - began - lab.world.age()).abs() < 1e-9 * lab.world.age(), "{name}");
+            assert_eq!((lab.pace().step, lab.world.step_size()), (fast, fast), "{name}");
+            (0..50).for_each(|_| lab.step());
+            assert!(lab.world.error() < 1.0, "{name}: {}", lab.world.error());
+            assert_eq!(lab.world.rests_on(new), Some(earth), "{name}");
+            sound(&lab, name);
+        }
     }
 }
